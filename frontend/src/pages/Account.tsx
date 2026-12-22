@@ -12,10 +12,11 @@ import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { getUserQuizResults, getUserQuizAttempts } from "@/services/api";
 import type { SavedQuizAttempt, SavedQuizResult } from "@/types/quiz";
+import { ExplanationPanel } from "@/components/llm/ExplanationPanel";
 import { PackageInfoCard } from "@/components/packages/PackageInfoCard";
 import { getUserInvoices, type Invoice } from "@/services/invoices";
 import { getPackageInfo, claimPackage } from "@/services/packages";
-import { PackageInfo, PackageTier } from "@/lib/packages";
+import { PackageFeature, PackageInfo, PackageTier } from "@/lib/packages";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -154,6 +155,8 @@ const Account = () => {
   };
 
   const hasActivePackage = packageInfo && packageInfo.package_tier !== PackageTier.FREE;
+
+  const canExplainResults = packageInfo?.features.includes(PackageFeature.RANKED_RECOMMENDATIONS);
 
   const handleDownloadPDF = (attemptId: number) => {
     if (!hasActivePackage) {
@@ -418,6 +421,7 @@ const Account = () => {
                                       <span className="ml-2 text-xs opacity-75">(Premium)</span>
                                     )}
                                   </Button>
+                                  {canExplainResults && <ExplanationPanel quizResultId={result.id} />}
                                 </CardContent>
                               </Card>
                             </div>
