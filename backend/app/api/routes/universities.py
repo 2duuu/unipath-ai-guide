@@ -3,6 +3,7 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 
+from app.catalog.descriptions import description_translations
 from app.db.database import SessionLocal
 
 router = APIRouter()
@@ -56,13 +57,15 @@ async def get_universities(
                 ).all()
                 program_fields = list(set([p.field for p in programs if p.field]))
                 
+                description = uni.description_en or uni.description or ""
                 result.append({
                     "id": uni.id,
                     "name": uni.name,
                     "name_en": uni.name_en or uni.name,
                     "city": uni.city,
                     "country": uni.country,
-                    "description": uni.description_en or uni.description or "",
+                    "description": description,
+                    "description_translations": description_translations(uni.id, description),
                     "tuition_annual_eur": uni.tuition_annual_eur,
                     "tuition_annual_ron": getattr(uni, "tuition_annual_ron", None),
                     "acceptance_rate": uni.acceptance_rate,

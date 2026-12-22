@@ -36,7 +36,7 @@ CLAUDE.md was updated in the same change.
 ## Consequences and limitations
 
 - Quiz questions and options are translated since 0002, match explanations since
-  0003. Still English in Romanian mode: university catalog descriptions, catalog
+  0003, university descriptions since 0004. Still English in Romanian mode: catalog
   course/program names, saved-result explanations and API error messages.
 - jsPDF's built-in font cannot draw ă, ș and ț, so the PDF report is written without
   diacritics. Embedding a Unicode font would fix this.

@@ -38,5 +38,5 @@ options and option descriptions are defined in the backend (`app/quiz/initial.py
 
 ## Remaining English in Romanian mode
 
-University catalog descriptions, course and program names from the catalog, and API
-error messages. Match explanations are translated since 0003.
+Course and program names from the catalog, and API error messages. Match explanations
+are translated since 0003, university descriptions since 0004.

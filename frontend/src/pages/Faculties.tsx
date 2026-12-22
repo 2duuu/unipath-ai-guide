@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { getPackageInfo } from "@/services/packages";
 import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
-import { useCopy } from "@/i18n";
+import { useCopy, useLanguage } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 import {
   Dialog,
@@ -26,6 +26,8 @@ interface University {
   city: string;
   country: string;
   description: string;
+  /** Description per interface language ({ en, ro }); may be missing. */
+  description_translations?: Record<string, string>;
   tuition_annual_eur: number | null;
   tuition_annual_ron: number | null;
   acceptance_rate: number | null;
@@ -42,6 +44,9 @@ const ALL = "__all__";
 
 const Faculties = () => {
   const en = useCopy();
+  const language = useLanguage();
+  const describe = (university: University) =>
+    university.description_translations?.[language] ?? university.description;
   const fieldTranslations = en.universities.fields;
   const t = en.universities;
 
@@ -262,7 +267,7 @@ const Faculties = () => {
                       {university.name}
                     </h3>
                     <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                      {university.description || t.defaultDescription}
+                      {describe(university) || t.defaultDescription}
                     </p>
 
                     <div className="flex flex-wrap gap-4 mb-6">
@@ -383,7 +388,7 @@ const Faculties = () => {
               <div>
                 <h3 className="font-semibold text-foreground mb-2">{t.description}</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  {selectedUniversity.description || t.noDetails}
+                  {describe(selectedUniversity) || t.noDetails}
                 </p>
               </div>
 
