@@ -3,6 +3,9 @@
  */
 import axios, { AxiosError } from 'axios';
 import type {
+  SaveQuizAttemptRequest,
+  SavedQuizAttempt,
+  SavedQuizResult,
   InitialQuizResponse,
   InitialSubmitRequest,
   InitialSubmitResponse,
@@ -130,7 +133,7 @@ export const submitFeedback = async (
 /**
  * Get current user's quiz results
  */
-export const getUserQuizResults = async (): Promise<any> => {
+export const getUserQuizResults = async (): Promise<{ quiz_results: SavedQuizResult[] }> => {
   try {
     const token = localStorage.getItem('access_token');
     const response = await api.get('/api/quiz/results', {
@@ -147,7 +150,7 @@ export const getUserQuizResults = async (): Promise<any> => {
 /**
  * Get user's saved quiz attempts
  */
-export const getUserQuizAttempts = async (): Promise<any> => {
+export const getUserQuizAttempts = async (): Promise<{ quiz_attempts: SavedQuizAttempt[] }> => {
   try {
     const token = localStorage.getItem('access_token');
     const response = await api.get('/api/quiz/attempts', {
@@ -164,7 +167,7 @@ export const getUserQuizAttempts = async (): Promise<any> => {
 /**
  * Save a quiz attempt to user profile
  */
-export const saveQuizAttempt = async (data: any): Promise<any> => {
+export const saveQuizAttempt = async (data: SaveQuizAttemptRequest): Promise<unknown> => {
   try {
     const response = await api.post('/api/quiz/save-attempt', data);
     return response.data;

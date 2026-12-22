@@ -1,0 +1,5 @@
+# Reviewed false positives: example curl commands with the placeholder
+# "Bearer YOUR_TOKEN" in PACKAGE_IMPLEMENTATION_SUMMARY.md (now docs/packages/).
+377d1aa187fa1e72a674aa55d8df70f0fda0e451:PACKAGE_IMPLEMENTATION_SUMMARY.md:curl-auth-header:222
+377d1aa187fa1e72a674aa55d8df70f0fda0e451:PACKAGE_IMPLEMENTATION_SUMMARY.md:curl-auth-header:230
+377d1aa187fa1e72a674aa55d8df70f0fda0e451:PACKAGE_IMPLEMENTATION_SUMMARY.md:curl-auth-header:238

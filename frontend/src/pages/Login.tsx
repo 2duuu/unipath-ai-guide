@@ -65,8 +65,8 @@ export default function Login() {
       } else {
         navigate('/'); // No pending quiz, go to home
       }
-    } catch (err: any) {
-      setError(err.message || t.failed);
+    } catch (err) {
+      setError((err instanceof Error && err.message) || t.failed);
     } finally {
       setLoading(false);
     }

@@ -81,7 +81,6 @@ def seeded_test_db(test_db):
             english_programs=True,
             size="large",
             description_en="Test university for engineering",
-            avg_bac_score=8.0
         )
         db.add(uni1)
         db.flush()
@@ -98,7 +97,6 @@ def seeded_test_db(test_db):
             english_programs=True,
             size="medium",
             description_en="Test university for business",
-            avg_bac_score=7.5
         )
         db.add(uni2)
         db.flush()
