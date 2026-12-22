@@ -14,9 +14,12 @@ export interface Question {
   step?: number;
 }
 
+/** A single quiz answer: an option ID, several option IDs, free text or a number. */
+export type AnswerValue = string | number | string[];
+
 export interface Answer {
   question_id: string;
-  answer: any;
+  answer: AnswerValue;
 }
 
 export interface UniversityMatch {
@@ -49,6 +52,45 @@ export interface ProgramMatch {
 }
 
 export type Match = UniversityMatch | ProgramMatch;
+
+/** Body of POST /api/quiz/save-attempt. */
+export interface SaveQuizAttemptRequest {
+  user_id: number;
+  quiz_type: 'initial' | 'extended';
+  num_questions: number;
+  main_match: string;
+  score_percentage: number;
+  matched_universities: string[];
+  quiz_answers: Record<string, AnswerValue>;
+}
+
+/** One saved result from GET /api/quiz/results. */
+export interface SavedQuizResult {
+  id: number;
+  quiz_type: string;
+  main_match_field: string | null;
+  compatibility_score: number | null;
+  description: string | null;
+  matched_universities: string[];
+  matched_programs?: string[] | null;
+  created_at: string;
+}
+
+/** One saved attempt from GET /api/quiz/attempts. */
+export interface SavedQuizAttempt {
+  id: number;
+  quiz_label: string;
+  quiz_type: string;
+  num_questions: number;
+  main_match: string;
+  score_percentage: number;
+  matched_universities: string[];
+  created_at: string;
+}
+
+/** Name used to list a match in a saved attempt (university first, as before). */
+export const matchListName = (match: Match): string =>
+  match.university_name || ("program_name" in match ? match.program_name : "");
 
 export interface InitialQuizResponse {
   questions: Question[];
