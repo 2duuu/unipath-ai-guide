@@ -113,7 +113,9 @@ class UniversityMatch(BaseModel):
     """Model representing a university match with reasoning."""
     university: University
     match_score: float = Field(ge=0.0, le=100.0)
-    reasoning: str
+    reasoning: str  # English
+    # Explanation per interface language, e.g. {"en": ..., "ro": ...}; {} if unknown.
+    reasoning_translations: Dict[str, str] = Field(default_factory=dict)
     match_type: str  # "safety", "target", "reach"
 
 
@@ -164,7 +166,9 @@ class ProgramMatch(BaseModel):
     duration_years: int
     tuition_annual: int  # EUR
     match_score: float = Field(ge=0.0, le=100.0)
-    reasoning: str
+    reasoning: str  # English
+    # Explanation per interface language, e.g. {"en": ..., "ro": ...}; {} if unknown.
+    reasoning_translations: Dict[str, str] = Field(default_factory=dict)
     match_type: str  # "safety", "target", "reach"
     strength_rating: Optional[float] = None  # From database (1-10 scale)
     specific_courses: List[str] = []  # Related course names from the program

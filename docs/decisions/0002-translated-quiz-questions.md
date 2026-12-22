@@ -38,6 +38,5 @@ options and option descriptions are defined in the backend (`app/quiz/initial.py
 
 ## Remaining English in Romanian mode
 
-Match explanations ("Why this match"), university catalog descriptions, course and
-program names from the catalog, and API error messages. These need their own
-translated sources or catalog fields.
+University catalog descriptions, course and program names from the catalog, and API
+error messages. Match explanations are translated since 0003.

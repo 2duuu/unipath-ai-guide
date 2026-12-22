@@ -142,13 +142,14 @@ def test_romanian_uses_quiz_labels_for_student_preferences():
 
 
 def test_romanian_course_counts_use_romanian_plurals():
-    assert program("target", ("high_interest_courses", {"count": 3})).render("ro").endswith(
+    # The first phrase is capitalized (pinned by other tests), so compare in lower case.
+    assert program("target", ("high_interest_courses", {"count": 3})).render("ro").lower().endswith(
         "ai arătat un interes mare pentru 3 cursuri"
     )
-    assert program("target", ("high_interest_courses", {"count": 21})).render("ro").endswith(
+    assert program("target", ("high_interest_courses", {"count": 21})).render("ro").lower().endswith(
         "ai arătat un interes mare pentru 21 de cursuri"
     )
-    assert program("target", ("moderate_interest_courses", {"count": 1})).render("ro").endswith(
+    assert program("target", ("moderate_interest_courses", {"count": 1})).render("ro").lower().endswith(
         "interes moderat pentru 1 curs"
     )
 

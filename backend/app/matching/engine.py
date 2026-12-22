@@ -7,6 +7,7 @@ from app.domain.models import (
     AcademicLevel, BudgetLevel, LocationPreference, CareerFocus
 )
 from app.db.queries import UniversityDatabaseQuery
+from app.matching.explanations import Explanation, translations_of
 
 
 class MatchingEngine:
@@ -38,11 +39,11 @@ class MatchingEngine:
         academic_score = self._score_academic_level(profile, university)
         score += academic_score * 30
         if academic_score > 0.8:
-            reasoning_parts.append("strong academic match")
+            reasoning_parts.append(("strong_academic_match", {}))
         elif academic_score > 0.5:
-            reasoning_parts.append("good academic fit")
+            reasoning_parts.append(("good_academic_fit", {}))
         elif academic_score > 0:
-            reasoning_parts.append("academic reach")
+            reasoning_parts.append(("academic_reach", {}))
         
         # Field of interest match (30 points) - Q1
         if profile.fields_of_interest:
@@ -54,18 +55,17 @@ class MatchingEngine:
             
             if field_match > 0:
                 matching_fields = profile_fields & uni_fields
-                fields_display = ', '.join([f.replace('_', ' ').title() for f in matching_fields])
-                reasoning_parts.append(f"strong programs in {fields_display}")
+                reasoning_parts.append(("strong_programs", {"fields": list(matching_fields)}))
         
         # Budget Level (20 points) - Q5 (EUR)
         budget_score = self._score_budget_level(profile, university)
         score += budget_score * 20
         if budget_score >= 1.0:
-            reasoning_parts.append("within budget")
+            reasoning_parts.append(("within_budget", {}))
         elif budget_score > 0.5:
-            reasoning_parts.append("slightly over budget")
+            reasoning_parts.append(("slightly_over_budget", {}))
         elif budget_score > 0:
-            reasoning_parts.append("over budget")
+            reasoning_parts.append(("over_budget", {}))
         
         # Career Focus (10 points) - Q2
         if profile.career_focus:
@@ -73,7 +73,7 @@ class MatchingEngine:
             score += career_score * 10
             if career_score > 0.5:
                 career_val = profile.career_focus.value if hasattr(profile.career_focus, 'value') else str(profile.career_focus)
-                reasoning_parts.append(f"aligns with {career_val.replace('_', ' ')} goals")
+                reasoning_parts.append(("career_goals", {"career": career_val}))
         
         # Location Preference (10 points) - Q6 (country/region based)
         if profile.location_preference:
@@ -81,12 +81,13 @@ class MatchingEngine:
             score += location_score * 10
             if location_score >= 1.0:
                 loc_val = profile.location_preference.value if hasattr(profile.location_preference, 'value') else str(profile.location_preference)
-                reasoning_parts.append(f"matches {loc_val.replace('_', ' ')} preference")
+                reasoning_parts.append(("location_preference", {"location": loc_val}))
         
         # Determine match type based on academic scores
         match_type = self._determine_match_type(profile, university)
         
-        reasoning = f"This is a {match_type} school. " + ", ".join(reasoning_parts) if reasoning_parts else f"This is a {match_type} school."
+        # English text as before; Explanation can also render it in Romanian.
+        reasoning = Explanation("school", match_type, reasoning_parts)
         
         return score, match_type, reasoning
     
@@ -281,7 +282,8 @@ class MatchingEngine:
             matches.append(UniversityMatch(
                 university=uni,
                 match_score=score,
-                reasoning=reasoning,
+                reasoning=str(reasoning),
+                reasoning_translations=translations_of(reasoning),
                 match_type=match_type
             ))
         

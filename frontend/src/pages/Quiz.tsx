@@ -391,7 +391,7 @@ export default function Quiz() {
           
           <div className="match-reasoning">
             <strong>{q.whyThisMatch}</strong>
-            <p>{match.reasoning}</p>
+            <p>{match.reasoning_translations?.[language] ?? match.reasoning}</p>
           </div>
         </div>
       );
