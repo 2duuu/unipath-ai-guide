@@ -309,6 +309,19 @@ class SavedQuizAttemptDB(Base):
     updated_at = Column(String)
 
 
+class LLMUsageDB(Base):
+    """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
+    __tablename__ = "llm_usage"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    month = Column(String, nullable=False, index=True)  # "YYYY-MM" (UTC)
+    task = Column(String, nullable=False)  # e.g. "explain_results"
+    input_tokens = Column(Integer, nullable=False)
+    output_tokens = Column(Integer, nullable=False)
+    created_at = Column(String, nullable=False)
+
+
 def get_db():
     """Get database session."""
     db = SessionLocal()

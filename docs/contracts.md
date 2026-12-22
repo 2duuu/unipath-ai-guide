@@ -67,6 +67,7 @@ errors: they return 200 with a deterministic explanation and a `fallback_reason`
   - `provider_unavailable`: timeout, connection error or error response after retries;
   - `invalid_output`: the model's answer failed validation;
   - `insufficient_evidence`: the saved result has no university that is still in the catalog.
+- `evidence` lists everything available, not only cited items.
 - `universities` keeps the **saved** order; `rank` starts at 1. A university no longer in
   the catalog stays in place with `university_id: null`, no reasons or tradeoffs, and a
   `missing_data` note.
@@ -102,7 +103,8 @@ and `tradeoffs`, in the shapes above. It is rejected (`invalid_output`) if:
 - it is not valid JSON, or has missing or extra fields;
 - the university IDs or their order differ from the backend's;
 - a cited ID does not exist, or a statement about one university cites another's evidence;
-- a statement contains a number that its cited evidence does not contain;
+- a statement contains a number that its cited evidence does not contain (numbers inside the
+  official university name are allowed);
 - it contains admission-prediction or guarantee wording, a URL, or HTML.
 
 ### Token budget
@@ -110,7 +112,8 @@ and `tradeoffs`, in the shapes above. It is rejected (`invalid_output`) if:
 Usage is recorded per user and calendar month (UTC), without prompts or answers. Before a
 call, the backend adds an estimate of the prompt and the maximum output tokens to the
 month's usage. If the sum is above the package's limit, no call is made. Every provider
-response that reports usage is counted, including rejected ones.
+response that reports usage is counted, including rejected ones. A response without usage
+counts as 0, so use a provider that reports it. A package without a configured limit has 0.
 
 ### Backend interfaces (`backend/app/llm/`)
 
@@ -131,6 +134,7 @@ These names are fixed so tests can be written before the code.
 - `config.py`
   - `LLMSettings` (Pydantic model) with `enabled`, `base_url`, `model`, `api_key`,
     `timeout_seconds` (10), `max_output_tokens` (1200), `max_retries` (1),
+    Base URL, model and key are all required; use a placeholder key for a keyless server.
     `monthly_token_limits: dict[str, int]` keyed by package tier.
   - `get_llm_settings()`: reads the environment; a FastAPI dependency.
   - Variables: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`,
