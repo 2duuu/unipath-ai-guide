@@ -148,6 +148,14 @@ Write the tests before the implementation. The tests define what "correct" means
 5. **Never change a test to make it pass.** If a test turns out to be wrong, say so explicitly in the commit message and handoff, and get agreement from the task owner or lead (QA for acceptance tests). Never weaken assertions, delete cases, add skips or mock away the behavior under test just to get green.
 6. **Ground tests in reality.** Assert against agreed contracts, real schemas and synthetic fixtures. Never use invented university facts or guessed API shapes. If a contract is missing, ask the lead to define it before writing tests against it.
 
+**Who writes the tests.** For features and bug fixes, the lead calls the `qa` agent (`.claude/agents/qa.md`) twice:
+
+1. *Specify:* before any production code, give `qa` the acceptance criteria and contracts. It commits failing acceptance tests and returns the commit hash.
+2. *Implement:* the implementation owner makes those tests pass without editing them, and may add unit tests of its own. Disputed tests go back to `qa`.
+3. *Verify:* `qa` checks the result independently. A task is not done until it returns PASS.
+
+Push the test and implementation commits together, so a pull request's latest commit is expected to pass CI.
+
 Exceptions: pure refactors (behavior unchanged) instead require existing tests, or a recorded before/after characterization check, to pass unchanged. Documentation-only and configuration-only changes need no new tests, but must not break existing checks. A bug fix starts with a test that reproduces the bug.
 
 ## Deployment and approval boundary
