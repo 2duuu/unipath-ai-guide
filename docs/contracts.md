@@ -21,9 +21,9 @@ Unknown body fields are rejected (422), so a client cannot send its own scores.
 | --- | --- | --- |
 | 200 | An explanation was produced, by either method | below |
 | 401 | Missing or invalid access token | `{"detail": "..."}` |
-| 403 | The user's package lacks `ranked_recommendations` | `{"detail": "Your package does not include this feature"}` |
+| 403 | The user's package lacks `ranked_recommendations`; an unrecognised package counts as free | `{"detail": "Your package does not include this feature"}` |
 | 404 | The result does not exist **or belongs to someone else** (same body) | `{"detail": "Quiz result not found"}` |
-| 422 | Invalid body | FastAPI validation error |
+| 422 | Invalid body, including an ID above 2^63 - 1 | FastAPI validation error |
 
 Order of checks: 401, 422, 403, 404. Provider problems and an exhausted budget are not
 errors: they return 200 with a deterministic explanation and a `fallback_reason`.
@@ -71,6 +71,9 @@ errors: they return 200 with a deterministic explanation and a `fallback_reason`
 - `universities` keeps the **saved** order; `rank` starts at 1. A university no longer in
   the catalog stays in place with `university_id: null`, no reasons or tradeoffs, and a
   `missing_data` note.
+- Deterministic statements describe only what the score measured. For career focus the engine
+  matches keywords in the university's name and description, so the text says exactly that
+  and never that the university suits the student's career goals.
 - `missing_data` is always written by the backend, never by the model.
 - Every `evidence_ids` entry exists in `evidence`. Every reason and tradeoff cites at least one.
 
@@ -105,14 +108,25 @@ and `tradeoffs`, in the shapes above. It is rejected (`invalid_output`) if:
 - a cited ID does not exist, or a statement about one university cites another's evidence;
 - a statement contains a number that its cited evidence does not contain (numbers inside the
   official university name are allowed);
-- it contains admission-prediction or guarantee wording, a URL, or HTML.
+- it contains admission-prediction or guarantee wording, HTML, a link, or any domain name or
+  email address. This includes contractions ("you'll be admitted"), "you'll get in",
+  "going to be admitted", "sure to be admitted", "admission is assured", "your place is
+  secured" and "we promise you a place";
+- it contains a number written as a word from "eleven" up, or "hundred", "thousand" or
+  "million". Smaller words such as "one" are allowed because they are common in normal text;
+- it contains an invisible formatting character or a letter that is not Latin.
+
+These checks cannot catch every unsupported claim: one without a number, such as "tuition is
+free here", can pass. Measure this with an evaluation set before enabling a provider.
 
 ### Token budget
 
 Usage is recorded per user and calendar month (UTC), without prompts or answers. Before a
 call, the backend adds an estimate of the prompt and the maximum output tokens to the
 month's usage. If the sum is above the package's limit, no call is made. Every provider
-response that reports usage is counted, including rejected ones. A response without usage
+response that reports usage is counted, including rejected ones and ones without usable text.
+Missing, null, negative or non-integer token counts count as 0. If usage cannot be stored,
+the error is logged and the student still gets the explanation. A response without usage
 counts as 0, so use a provider that reports it. A package without a configured limit has 0.
 
 ### Backend interfaces (`backend/app/llm/`)
@@ -130,13 +144,18 @@ These names are fixed so tests can be written before the code.
     returns a string. `.requests` lists the requests received. A string reply counts as 100
     input and 50 output tokens.
   - `OpenAICompatibleProvider(settings, client=None)`: `client` is an optional
-    `httpx.Client`. Posts to `{base_url}/chat/completions`.
+    `httpx.Client`. Posts to `{base_url}/chat/completions`. A successful response that is a
+    JSON object but has no text (for example `content: null`) is an `LLMResult` with empty
+    `text`, so its usage counts and validation rejects it. A body that is not a JSON object
+    is a `ProviderError`. `timeout_seconds` limits each network step, and reading stops with
+    `ProviderTimeout` once that long has passed since the request started.
 - `config.py`
   - `LLMSettings` (Pydantic model) with `enabled`, `base_url`, `model`, `api_key`,
     `timeout_seconds` (10), `max_output_tokens` (1200), `max_retries` (1),
     Base URL, model and key are all required; use a placeholder key for a keyless server.
     `monthly_token_limits: dict[str, int]` keyed by package tier.
-  - `get_llm_settings()`: reads the environment; a FastAPI dependency.
+  - `get_llm_settings()`: reads the environment; a FastAPI dependency. Any invalid value,
+    including an infinite timeout or a base URL that is not `http(s)://…`, disables the feature.
   - Variables: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`,
     `LLM_TIMEOUT_SECONDS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_MAX_RETRIES`,
     `LLM_MONTHLY_TOKENS_<TIER>` (for example `LLM_MONTHLY_TOKENS_DECISION_CLARITY`).
@@ -154,7 +173,9 @@ These names are fixed so tests can be written before the code.
 - `src/components/llm/ExplanationPanel.tsx`: `<ExplanationPanel quizResultId={12} />`,
   a named export. `Account.tsx` renders it under each saved result only when
   `packageInfo.features` includes `ranked_recommendations`.
-- `src/components/llm/copy.ts`: all visible text.
+- All visible text is in `src/i18n/en.ts` and `ro.ts` under `explanation`; the strings below
+  are the English ones. Text generated by the backend (summary, reasons, tradeoffs, notes,
+  labels) is English in both languages for now, like explanations on saved results.
 
 | State | Behavior |
 | --- | --- |
