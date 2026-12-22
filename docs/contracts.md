@@ -160,7 +160,8 @@ These names are fixed so tests can be written before the code.
 | --- | --- |
 | Idle | Button "Explain these results"; nothing is requested until it is pressed |
 | Loading | Button disabled; a `role="status"` region says "Preparing your explanation…" |
-| Loaded | Focus moves to the "Why these universities" heading. Shows the summary, universities in order, "Why it fits", "Tradeoffs", "Missing information", and the evidence with "Not verified" labels |
+| Loaded | Focus moves to the "Why these universities" heading. Shows the summary, universities in order, "Why it fits", "Tradeoffs", "Missing information", and the evidence |
+| Evidence | Under "What this is based on", grouped under a heading per source: "Your answers" for `profile.*`, then one group per catalog university, headed by its name, in ranking order. Only catalog facts (`uni.<id>.fact.*`) carry a "Not verified" label; answers and scores do not. Option IDs in answers are shown with spaces, for example "english only" |
 | Method label | `llm`: "Written by AI from your quiz results". `deterministic`: "Generated from your match scores, without AI" |
 | Fallback notice | `budget_exceeded`: "You have used this month's AI explanations." `provider_unavailable` and `invalid_output`: "The AI explanation is unavailable right now." No notice for `disabled` or `insufficient_evidence` |
 | Always | "These are preference matches, not predictions of admission." |
