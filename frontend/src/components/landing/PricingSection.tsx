@@ -12,116 +12,30 @@ import {
 } from "@/components/ui/dialog";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { PackageTier } from "@/lib/packages";
+import { PACKAGE_DETAILS, PackageTier } from "@/lib/packages";
 import { getPackageInfo } from "@/services/packages";
+import { useCopy } from "@/i18n";
+import { checkoutPath } from "@/lib/routes";
 
-const plans = [
-  {
-    name: "Choose Confidently",
-    subtitle: "Decision & Clarity",
-    price: "36.30",
-    description: "Ia decizii informate cu claritate completă",
-    features: [
-      { text: "Tot din Academic Orientation", included: true },
-      { text: "Comparații AI avansate (A vs B vs C)", included: true },
-      { text: "Universități & programe clasate după potrivire", included: true },
-      { text: "Analiză trade-off-uri (cost, competitivitate)", included: true },
-      { text: "Requirements & fit check (based on verified, published requirements)", included: true },
-      { text: "Rezumat PDF pentru părinți", included: true },
-      { text: "Chat nelimitat cu AI specializat", included: true },
-    ],
-    popular: true,
-    detailedInfo: {
-      title: "Package 1 — Decision & Clarity",
-      subtitle: "Choose Confidently",
-      includes: [
-        "Full UniHub Quiz (core + extended)",
-        "University recommendations",
-        "Program recommendations",
-        "AI explanations of academic fit",
-        "High-level difficulty indicators",
-        "Advanced AI comparisons (A vs B vs C)",
-        "Ranked best-fit universities & programs",
-        "Trade-off analysis (cost, competitiveness, outcomes)",
-        "Risk & uncertainty overview",
-        "Requirements & fit check: your stated situation compared with verified, published admission requirements",
-        "Parent-friendly written summary (PDF)",
-        "Unlimited chat with Trained AI model in academic advising"
-      ],
-      note: "Ethical note: UniHub never predicts admission chances. The fit check only compares your situation with published requirements."
-    }
-  },
-  {
-    name: "Prepare to Apply",
-    subtitle: "Application Preparation",
-    price: "121",
-    description: "Pregătește aplicația perfectă cu îndrumări personalizate",
-    features: [
-      { text: "Tot din Decision & Clarity", included: true },
-      { text: "Strategie personalizată de aplicare", included: true },
-      { text: "Timeline deadline-uri și cerințe", included: true },
-      { text: "Training pentru scrisoare de motivație", included: true },
-      { text: "Training pentru CV academic", included: true },
-      { text: "Feedback asistat de AI + ghidare umană", included: true },
-    ],
-    popular: false,
-    detailedInfo: {
-      title: "Package 2 — Application Preparation",
-      subtitle: "Prepare to Apply",
-      includes: [
-        "Everything from Decision & Clarity package",
-        "Personalized application strategy",
-        "Deadline & requirement timeline",
-        "Motivation letter training",
-        "Academic CV training",
-        "AI-assisted feedback + human guidance"
-      ],
-      note: "Boundary: UniHub provides guidance and training. All application materials are written by the student."
-    }
-  },
-  {
-    name: "Apply with Support",
-    subtitle: "Guided Application Support",
-    price: "484",
-    description: "Suport complet ghidat pentru aplicare",
-    features: [
-      { text: "Tot din Application Preparation", included: true },
-      { text: "Consiliere academică video call 1-on-1", included: true },
-      { text: "Suport ghidat de om pentru aplicare", included: true },
-      { text: "Verificări completitudine documente", included: true },
-      { text: "Pregătire pentru trimitere", included: true },
-      { text: "Tracking deadline-uri & reminder-e", included: true },
-      { text: "Sesiuni Peer Insight (Bonus)", included: true },
-    ],
-    popular: false,
-    detailedInfo: {
-      title: "Package 3 — Guided Application Support",
-      subtitle: "Apply with Support",
-      includes: [
-        "Everything from Application Preparation package",
-        "1-on-1 academic advising video call",
-        "Human-guided application support",
-        "Document completeness & readiness checks",
-        "Submission preparation (no automated applying)",
-        "Deadline tracking & reminders",
-        "Peer Insight Sessions (Bonus)"
-      ],
-      note: null
-    }
-  },
-];
-
-// Map plan names to package tiers
-const planToTier: Record<string, PackageTier> = {
-  "Choose Confidently": PackageTier.DECISION_CLARITY,
-  "Prepare to Apply": PackageTier.APPLICATION_PREP,
-  "Apply with Support": PackageTier.GUIDED_SUPPORT,
-};
+const PLAN_TIERS = [PackageTier.DECISION_CLARITY, PackageTier.APPLICATION_PREP, PackageTier.GUIDED_SUPPORT];
+const POPULAR_TIER = PackageTier.DECISION_CLARITY;
 
 const PricingSection = () => {
+  const en = useCopy();
   const navigate = useNavigate();
+  const plans = PLAN_TIERS.map((tier) => ({
+    tier,
+    name: PACKAGE_DETAILS[tier].name,
+    subtitle: PACKAGE_DETAILS[tier].displayName,
+    price: PACKAGE_DETAILS[tier].price,
+    description: en.pricing.descriptions[tier],
+    features: en.pricing.features[tier].map((text) => ({ text, included: true })),
+    popular: tier === POPULAR_TIER,
+    detailedInfo: { ...en.pricing.detailed[tier], subtitle: PACKAGE_DETAILS[tier].name },
+  }));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<typeof plans[0] | null>(null);
+  const [selectedTier, setSelectedTier] = useState<PackageTier | null>(null);
+  const selectedPlan = plans.find((plan) => plan.tier === selectedTier) ?? null;
   const [currentPackage, setCurrentPackage] = useState<PackageTier | null>(null);
 
   useEffect(() => {
@@ -137,19 +51,19 @@ const PricingSection = () => {
     }
   };
 
-  const handleViewDetails = (plan: typeof plans[0]) => {
-    setSelectedPlan(plan);
+  const handleViewDetails = (plan: (typeof plans)[number]) => {
+    setSelectedTier(plan.tier);
     setIsDialogOpen(true);
   };
 
   const handleChoosePlan = () => {
     if (!selectedPlan) return;
     
-    const targetTier = planToTier[selectedPlan.name];
+    const targetTier = selectedPlan.tier;
     const fromTier = currentPackage || PackageTier.FREE;
     
     // Navigate to checkout page with from parameter
-    navigate(`/pachete/checkout?package=${targetTier}&from=${fromTier}`);
+    navigate(checkoutPath(targetTier, fromTier));
   };
 
   return (
@@ -169,7 +83,7 @@ const PricingSection = () => {
               {plan.popular && (
                 <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 z-10">
                   <Badge className="bg-[#F59E0B] hover:bg-[#F59E0B] text-white px-4 py-1 text-sm font-semibold">
-                    ⭐ Popular
+                    {en.common.popular}
                   </Badge>
                 </div>
               )}
@@ -192,7 +106,7 @@ const PricingSection = () => {
                         {plan.price}
                       </span>
                     </div>
-                    <div className="text-sm text-muted-foreground">VAT included</div>
+                    <div className="text-sm text-muted-foreground">{en.common.vatIncluded}</div>
                   </div>
                 </CardHeader>
 
@@ -209,12 +123,12 @@ const PricingSection = () => {
 
                 <CardFooter className="pt-6">
                   <Button
-                    variant={plan.name === "Choose Confidently" ? "accent" : "outline"}
+                    variant={plan.popular ? "accent" : "outline"}
                     className="w-full"
                     onClick={() => handleViewDetails(plan)}
                   >
                     <Info className="w-4 h-4 mr-2" />
-                    View Details
+                    {en.pricing.viewDetails}
                   </Button>
                 </CardFooter>
               </Card>
@@ -236,7 +150,7 @@ const PricingSection = () => {
             
             <div className="space-y-6">
               <div>
-                <h4 className="font-semibold text-lg mb-3">Includes:</h4>
+                <h4 className="font-semibold text-lg mb-3">{en.pricing.includes}</h4>
                 <ul className="space-y-2">
                   {selectedPlan?.detailedInfo.includes.map((item, i) => (
                     <li key={i} className="flex items-start gap-3">
@@ -260,17 +174,17 @@ const PricingSection = () => {
               <div className="pt-4 border-t">
                 <div className="flex items-end justify-between mb-4">
                   <div>
-                    <p className="text-sm text-muted-foreground">Price</p>
+                    <p className="text-sm text-muted-foreground">{en.pricing.price}</p>
                     <div className="flex items-end gap-1">
                       <span className="text-muted-foreground">€</span>
                       <span className="font-display text-3xl font-bold text-foreground">
                         {selectedPlan?.price}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground">VAT included • No hidden fees</p>
+                    <p className="text-xs text-muted-foreground">{en.pricing.noHiddenFees}</p>
                   </div>
                   <Button variant="accent" size="lg" onClick={handleChoosePlan}>
-                    Choose {selectedPlan?.name}
+                    {en.pricing.choose(selectedPlan?.name ?? "")}
                   </Button>
                 </div>
               </div>

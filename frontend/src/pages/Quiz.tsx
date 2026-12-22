@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   getInitialQuestions,
@@ -22,8 +22,12 @@ import type {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './Quiz.css';
+import { getCopy, useCopy, useLanguage } from '@/i18n';
+import { ROUTES } from '@/lib/routes';
 
 export default function Quiz() {
+  const en = useCopy();
+  const q = en.quiz;
   const { user } = useAuth();
   const navigate = useNavigate();
   
@@ -49,6 +53,37 @@ export default function Quiz() {
     fetchInitialQuestions();
   }, []);
 
+  // Switching language mid-quiz: fetch the same questions in the new
+  // language. Answers are keyed by question/option id, so they and the
+  // current position are kept. If the request fails, keep what is shown.
+  const language = useLanguage();
+  const questionsLanguage = useRef(language);
+  useEffect(() => {
+    if (questionsLanguage.current === language) return;
+    questionsLanguage.current = language;
+    const request =
+      step === 'initial' ? getInitialQuestions()
+      : step === 'extended' && profileId ? getExtendedQuestions(profileId)
+      : null;
+    if (!request) return;
+    let cancelled = false;
+    request
+      .then((data) => {
+        if (cancelled || data.questions.length === 0) return;
+        setQuestions(data.questions);
+        setCurrentQuestionIndex((index) => Math.min(index, data.questions.length - 1));
+      })
+      .catch(() => {
+        // Keep the questions already on screen.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [language, step, profileId]);
+
+  const optionLabel = (question: Question, option: string) =>
+    (question.labels?.[option] ?? option.replace(/_/g, ' ')).toLocaleUpperCase(en.meta.locale);
+
   const fetchInitialQuestions = async () => {
     setLoading(true);
     setError(null);
@@ -56,7 +91,7 @@ export default function Quiz() {
       const data = await getInitialQuestions();
       setQuestions(data.questions);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : getCopy().common.genericError);
     } finally {
       setLoading(false);
     }
@@ -72,7 +107,7 @@ export default function Quiz() {
       setAnswers({});
       setStep('extended');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -136,7 +171,7 @@ export default function Quiz() {
         setStep('program-results');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -151,13 +186,13 @@ export default function Quiz() {
         matches,
         profileId,
       });
-      navigate('/login?redirect=quiz-save');
+      navigate(`${ROUTES.login}?redirect=quiz-save`);
       return;
     }
 
     setSavingQuiz(true);
     try {
-      const mainMatch = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).university_name : (matches[0] as ProgramMatch).program_name) : 'No match';
+      const mainMatch = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).university_name : (matches[0] as ProgramMatch).program_name) : q.noMatch;
       const score = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).match_score : (matches[0] as ProgramMatch).match_score) : 0;
       const matchedList = matches.map(matchListName);
 
@@ -174,9 +209,9 @@ export default function Quiz() {
       // Dispatch event to refresh quiz results in Account page
       window.dispatchEvent(new CustomEvent('quizSaved'));
 
-      alert('Quiz saved to your profile!');
+      alert(q.savedAlert);
     } catch (err) {
-      alert('Failed to save quiz: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      alert(q.saveFailed(err instanceof Error ? err.message : en.common.unknownError));
     } finally {
       setSavingQuiz(false);
     }
@@ -184,7 +219,7 @@ export default function Quiz() {
 
   const handleSubmitFeedback = async () => {
     if (!profileId || rating === 0 || helpful === null) {
-      setError('Please complete all feedback fields');
+      setError(q.feedback.incomplete);
       return;
     }
 
@@ -199,7 +234,7 @@ export default function Quiz() {
         comments
       });
 
-      alert('Thank you for your feedback!');
+      alert(q.feedback.thanks);
       // Reset to start
       setStep('initial');
       setCurrentQuestionIndex(0);
@@ -211,7 +246,7 @@ export default function Quiz() {
       setComments('');
       fetchInitialQuestions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -230,7 +265,7 @@ export default function Quiz() {
                 className={`option-button ${currentAnswer === option ? 'selected' : ''}`}
                 onClick={() => handleAnswer(question.id, option)}
               >
-                <div className="option-label">{option.replace(/_/g, ' ').toUpperCase()}</div>
+                <div className="option-label">{optionLabel(question, option)}</div>
                 {question.descriptions && (
                   <div className="option-description">{question.descriptions[option]}</div>
                 )}
@@ -256,7 +291,7 @@ export default function Quiz() {
                     handleAnswer(question.id, updated);
                   }}
                 >
-                  <div className="option-label">{option.replace(/_/g, ' ').toUpperCase()}</div>
+                  <div className="option-label">{optionLabel(question, option)}</div>
                   {question.descriptions && (
                     <div className="option-description">{question.descriptions[option]}</div>
                   )}
@@ -302,14 +337,14 @@ export default function Quiz() {
             className="text-input"
             value={currentAnswer || ''}
             onChange={(e) => handleAnswer(question.id, e.target.value)}
-            placeholder="Type your answer..."
+            placeholder={q.answerPlaceholder}
           />
         );
     }
   };
 
   const renderMatches = () => {
-    if (matches.length === 0) return <p>No matches found.</p>;
+    if (matches.length === 0) return <p>{q.noMatches}</p>;
 
     const safety = matches.filter(m => m.match_type === 'safety');
     const target = matches.filter(m => m.match_type === 'target');
@@ -326,39 +361,39 @@ export default function Quiz() {
           <div className="match-header">
             <h3>{isProgram ? (match as ProgramMatch).program_name : (match as UniversityMatch).university_name}</h3>
             <span className={`match-badge ${match.match_type}`}>
-              {match.match_type.toUpperCase()}
+              {q.badge[match.match_type] ?? match.match_type.toUpperCase()}
             </span>
           </div>
           
           <div className="match-score">
             <div className="score-circle">{match.match_score.toFixed(0)}</div>
-            <span>Match Score</span>
+            <span>{q.matchScore}</span>
           </div>
 
           {isProgram ? (
             <>
-              <p><strong>🏫 University:</strong> {(match as ProgramMatch).university_name}</p>
-              <p><strong>📍 Location:</strong> {(match as ProgramMatch).university_location}</p>
-              <p><strong>🎓 Degree:</strong> {(match as ProgramMatch).degree_level.toUpperCase()} ({(match as ProgramMatch).duration_years} years)</p>
-              <p><strong>🗣️ Language:</strong> {(match as ProgramMatch).language}</p>
-              <p><strong>💰 Tuition:</strong> €{match.tuition_annual.toLocaleString()}/year</p>
+              <p><strong>{q.fields.university}</strong> {(match as ProgramMatch).university_name}</p>
+              <p><strong>{q.fields.location}</strong> {(match as ProgramMatch).university_location}</p>
+              <p><strong>{q.fields.degree}</strong> {(match as ProgramMatch).degree_level.toUpperCase()} {q.years((match as ProgramMatch).duration_years)}</p>
+              <p><strong>{q.fields.language}</strong> {(match as ProgramMatch).language}</p>
+              <p><strong>{q.fields.tuition}</strong> {q.perYear(en.format.number(match.tuition_annual))}</p>
               {(match as ProgramMatch).strength_rating && (
-                <p><strong>⭐ Rating:</strong> {(match as ProgramMatch).strength_rating}/10</p>
+                <p><strong>{q.fields.rating}</strong> {(match as ProgramMatch).strength_rating}/10</p>
               )}
             </>
           ) : (
             <>
-              <p><strong>📍 Location:</strong> {(match as UniversityMatch).location}</p>
-              <p><strong>💰 Tuition:</strong> €{match.tuition_annual.toLocaleString()}/year</p>
-              <p><strong>📊 Acceptance Rate:</strong> {((match as UniversityMatch).acceptance_rate * 100).toFixed(0)}%</p>
-              <p><strong>📏 Size:</strong> {(match as UniversityMatch).size}</p>
-              <p><strong>💪 Strong Programs:</strong> {(match as UniversityMatch).strong_programs.join(', ')}</p>
+              <p><strong>{q.fields.location}</strong> {(match as UniversityMatch).location}</p>
+              <p><strong>{q.fields.tuition}</strong> {q.perYear(en.format.number(match.tuition_annual))}</p>
+              <p><strong>{q.fields.acceptanceRate}</strong> {((match as UniversityMatch).acceptance_rate * 100).toFixed(0)}%</p>
+              <p><strong>{q.fields.size}</strong> {(match as UniversityMatch).size}</p>
+              <p><strong>{q.fields.strongPrograms}</strong> {(match as UniversityMatch).strong_programs.join(', ')}</p>
             </>
           )}
           
           <div className="match-reasoning">
-            <strong>Why this match:</strong>
-            <p>{match.reasoning}</p>
+            <strong>{q.whyThisMatch}</strong>
+            <p>{match.reasoning_translations?.[language] ?? match.reasoning}</p>
           </div>
         </div>
       );
@@ -368,31 +403,31 @@ export default function Quiz() {
       <div className="matches-container">
         {safety.length > 0 && (
           <div className="match-group">
-            <h2 className="match-group-title safety">🟢 Safety {matchType === 'program' ? 'Programs' : 'Schools'}</h2>
+            <h2 className="match-group-title safety">{q.groups.safety(matchType === 'program')}</h2>
             <div className="match-grid">{safety.map(renderMatchCard)}</div>
           </div>
         )}
 
         {target.length > 0 && (
           <div className="match-group">
-            <h2 className="match-group-title target">🟡 Target {matchType === 'program' ? 'Programs' : 'Schools'}</h2>
+            <h2 className="match-group-title target">{q.groups.target(matchType === 'program')}</h2>
             <div className="match-grid">{target.map(renderMatchCard)}</div>
           </div>
         )}
 
         {reach.length > 0 && (
           <div className="match-group">
-            <h2 className="match-group-title reach">🔴 Reach {matchType === 'program' ? 'Programs' : 'Schools'}</h2>
+            <h2 className="match-group-title reach">{q.groups.reach(matchType === 'program')}</h2>
             <div className="match-grid">{reach.map(renderMatchCard)}</div>
           </div>
         )}
 
         <div className="strategy-box">
-          <h3>💡 Application Strategy</h3>
+          <h3>{q.strategyTitle}</h3>
           <ul>
-            <li>Apply to {safety.length} safety {matchType === 'program' ? 'program(s)' : 'school(s)'}</li>
-            <li>Apply to {target.length} target {matchType === 'program' ? 'program(s)' : 'school(s)'}</li>
-            <li>Apply to {reach.length} reach {matchType === 'program' ? 'program(s)' : 'school(s)'}</li>
+            <li>{q.strategy.safety(safety.length, matchType === 'program')}</li>
+            <li>{q.strategy.target(target.length, matchType === 'program')}</li>
+            <li>{q.strategy.reach(reach.length, matchType === 'program')}</li>
           </ul>
         </div>
       </div>
@@ -405,7 +440,7 @@ export default function Quiz() {
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="quiz-container">
-          <div className="loading">Loading...</div>
+          <div className="loading" role="status">{en.common.loading}</div>
         </div>
         <Footer />
       </div>
@@ -418,9 +453,9 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="error">
-            <h2>Error</h2>
+            <h2>{en.common.error}</h2>
             <p>{error}</p>
-            <button onClick={() => window.location.reload()}>Retry</button>
+            <button onClick={() => window.location.reload()}>{en.common.retry}</button>
           </div>
         </div>
         <Footer />
@@ -438,12 +473,12 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="quiz-header">
-            <h1>🎓 UniHub - {step === 'initial' ? 'Initial Quiz' : 'Extended Quiz'}</h1>
+            <h1>{step === 'initial' ? q.title.initial : q.title.extended}</h1>
             <div className="progress-bar">
               <div className="progress-fill" style={{ width: `${progress}%` }} />
             </div>
             <p className="progress-text">
-              Question {currentQuestionIndex + 1} of {questions.length}
+              {q.progress(currentQuestionIndex + 1, questions.length)}
             </p>
           </div>
 
@@ -458,14 +493,14 @@ export default function Quiz() {
               onClick={handlePrevious}
               disabled={currentQuestionIndex === 0}
             >
-              ← Previous
+              {q.previous}
             </button>
             <button
               className="nav-button primary"
               onClick={handleNext}
               disabled={!answers[currentQuestion.id]}
             >
-              {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Next →'}
+              {currentQuestionIndex === questions.length - 1 ? q.submit : q.next}
             </button>
           </div>
         </div>
@@ -481,8 +516,8 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="results-header">
-            <h1>🎯 Your University Matches</h1>
-            <p>Based on your profile, here are your personalized recommendations:</p>
+            <h1>{q.universityResultsTitle}</h1>
+            <p>{q.universityResultsIntro}</p>
           </div>
 
           {renderMatches()}
@@ -493,19 +528,19 @@ export default function Quiz() {
               onClick={() => handleSaveQuizAttempt('initial')}
               disabled={savingQuiz}
             >
-              {savingQuiz ? '💾 Saving...' : '💾 Save to Profile (Quiz rapid)'}
+              {savingQuiz ? q.saving : q.saveQuick}
             </button>
             <button
               className="action-button primary"
               onClick={() => profileId && fetchExtendedQuestions(profileId)}
             >
-              📚 Take Extended Quiz for Program Recommendations
+              {q.takeExtended}
             </button>
             <button
               className="action-button secondary"
               onClick={() => setStep('feedback')}
             >
-              ✍️ Provide Feedback
+              {q.giveFeedback}
             </button>
           </div>
         </div>
@@ -521,8 +556,8 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="results-header">
-            <h1>🎯 Your Program Matches</h1>
-            <p>Based on your detailed profile, here are specific program recommendations:</p>
+            <h1>{q.programResultsTitle}</h1>
+            <p>{q.programResultsIntro}</p>
           </div>
 
           {renderMatches()}
@@ -533,13 +568,13 @@ export default function Quiz() {
               onClick={() => handleSaveQuizAttempt('extended')}
               disabled={savingQuiz}
             >
-              {savingQuiz ? '💾 Saving...' : '💾 Save to Profile (Quiz complet)'}
+              {savingQuiz ? q.saving : q.saveFull}
             </button>
             <button
               className="action-button secondary"
               onClick={() => setStep('feedback')}
             >
-              ✍️ Provide Feedback
+              {q.giveFeedback}
             </button>
           </div>
         </div>
@@ -555,17 +590,19 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="feedback-container">
-            <h1>📝 Your Feedback</h1>
-            <p>Help us improve your experience</p>
+            <h1>{q.feedback.title}</h1>
+            <p>{q.feedback.intro}</p>
 
             <div className="feedback-section">
-              <label>How would you rate our recommendations?</label>
+              <label>{q.feedback.ratingQuestion}</label>
               <div className="star-rating">
                 {[1, 2, 3, 4, 5].map(star => (
                   <button
                     key={star}
                     className={`star ${rating >= star ? 'filled' : ''}`}
                     onClick={() => setRating(star)}
+                    aria-label={q.feedback.star(star)}
+                    aria-pressed={rating >= star}
                   >
                     ★
                   </button>
@@ -574,30 +611,31 @@ export default function Quiz() {
             </div>
 
             <div className="feedback-section">
-              <label>Were these recommendations helpful?</label>
+              <label>{q.feedback.helpfulQuestion}</label>
               <div className="yes-no-buttons">
                 <button
                   className={`yes-no-button ${helpful === true ? 'selected' : ''}`}
                   onClick={() => setHelpful(true)}
                 >
-                  👍 Yes
+                  {q.feedback.yes}
                 </button>
                 <button
                   className={`yes-no-button ${helpful === false ? 'selected' : ''}`}
                   onClick={() => setHelpful(false)}
                 >
-                  👎 No
+                  {q.feedback.no}
                 </button>
               </div>
             </div>
 
             <div className="feedback-section">
-              <label>Additional comments (optional)</label>
+              <label htmlFor="feedback-comments">{q.feedback.comments}</label>
               <textarea
+                id="feedback-comments"
                 className="feedback-textarea"
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
-                placeholder="Tell us more about your experience..."
+                placeholder={q.feedback.commentsPlaceholder}
                 rows={4}
               />
             </div>
@@ -607,7 +645,7 @@ export default function Quiz() {
               onClick={handleSubmitFeedback}
               disabled={rating === 0 || helpful === null}
             >
-              Submit Feedback
+              {q.feedback.submit}
             </button>
           </div>
         </div>

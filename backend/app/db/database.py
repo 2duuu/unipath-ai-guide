@@ -292,7 +292,7 @@ class SavedQuizAttemptDB(Base):
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
     
     # Quiz details
-    quiz_label = Column(String, nullable=False)  # "Quiz rapid" or "Quiz complet"
+    quiz_label = Column(String, nullable=False)  # "Quick quiz" or "Full quiz"
     quiz_type = Column(String, nullable=False)  # "initial" or "extended"
     num_questions = Column(Integer)  # Number of questions answered
     

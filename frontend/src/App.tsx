@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import ScrollToTop from "@/components/layout/ScrollToTop";
 import Index from "./pages/Index";
 import HowItWorks from "./pages/HowItWorks";
@@ -15,8 +15,15 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import PackageCheckout from "./pages/PackageCheckout";
 import NotFound from "./pages/NotFound";
+import { ROUTES, LEGACY_REDIRECTS } from "@/lib/routes";
 
 const queryClient = new QueryClient();
+
+/** Redirect an old Romanian path to its English equivalent, keeping the query string. */
+const LegacyRedirect = ({ to }: { to: string }) => {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -26,16 +33,19 @@ const App = () => (
       <BrowserRouter>
         <ScrollToTop />
         <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/cum-functioneaza" element={<HowItWorks />} />
-          <Route path="/quiz" element={<Quiz />} />
-          <Route path="/pachete" element={<Packages />} />
-          <Route path="/pachete/checkout" element={<PackageCheckout />} />
-          <Route path="/facultati" element={<Faculties />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/cont" element={<Account />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+          <Route path={ROUTES.home} element={<Index />} />
+          <Route path={ROUTES.howItWorks} element={<HowItWorks />} />
+          <Route path={ROUTES.quiz} element={<Quiz />} />
+          <Route path={ROUTES.packages} element={<Packages />} />
+          <Route path={ROUTES.checkout} element={<PackageCheckout />} />
+          <Route path={ROUTES.universities} element={<Faculties />} />
+          <Route path={ROUTES.contact} element={<Contact />} />
+          <Route path={ROUTES.account} element={<Account />} />
+          <Route path={ROUTES.login} element={<Login />} />
+          <Route path={ROUTES.signup} element={<Signup />} />
+          {LEGACY_REDIRECTS.map(({ from, to }) => (
+            <Route key={from} path={from} element={<LegacyRedirect to={to} />} />
+          ))}
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

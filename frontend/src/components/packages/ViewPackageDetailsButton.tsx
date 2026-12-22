@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { PackageTier, PACKAGE_DETAILS } from '@/lib/packages';
 import { CheckCircle2 } from 'lucide-react';
+import { useCopy } from '@/i18n';
 
 interface ViewPackageDetailsButtonProps {
   packageTier: PackageTier;
@@ -34,6 +35,8 @@ export function ViewPackageDetailsButton({
 }: ViewPackageDetailsButtonProps) {
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const packageDetails = PACKAGE_DETAILS[packageTier];
+  const en = useCopy();
+  const t = en.packages.details;
 
   return (
     <>
@@ -44,7 +47,7 @@ export function ViewPackageDetailsButton({
         size={size}
       >
         <Info className="mr-2 h-4 w-4" />
-        View Details
+        {t.view}
       </Button>
 
       {/* Package Details Dialog */}
@@ -55,7 +58,7 @@ export function ViewPackageDetailsButton({
               {packageDetails.displayName}
             </DialogTitle>
             <DialogDescription className="pt-2">
-              {packageDetails.description}
+              {en.packages.descriptions[packageTier]}
             </DialogDescription>
           </DialogHeader>
           
@@ -66,18 +69,18 @@ export function ViewPackageDetailsButton({
                 <span className="text-4xl font-bold">
                   €{packageDetails.price}
                 </span>
-                <span className="text-sm text-muted-foreground">one-time payment</span>
+                <span className="text-sm text-muted-foreground">{t.oneTimePayment}</span>
               </div>
               <div className="mt-2">
                 <span className="text-green-600 font-semibold text-sm">
-                  FREE during testing phase
+                  {t.freeDuringTesting}
                 </span>
               </div>
             </div>
 
             {/* Features List */}
             <div className="rounded-lg bg-muted p-4">
-              <h4 className="font-semibold mb-3">What's included:</h4>
+              <h4 className="font-semibold mb-3">{t.whatsIncluded}</h4>
               <ul className="space-y-2">
                 {packageFeatures.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2">
@@ -91,8 +94,7 @@ export function ViewPackageDetailsButton({
             {/* Info Box */}
             <div className="mt-4 bg-blue-50 dark:bg-blue-950 p-3 rounded border border-blue-200 dark:border-blue-800">
               <p className="text-sm text-blue-800 dark:text-blue-200">
-                ℹ️ <strong>Note:</strong> All packages are currently free during our testing phase. 
-                Payment gateway integration coming soon.
+                ℹ️ <strong>{t.noteLabel}</strong> {t.noteText}
               </p>
             </div>
           </div>
@@ -102,7 +104,7 @@ export function ViewPackageDetailsButton({
               variant="outline" 
               onClick={() => setShowDetailsDialog(false)}
             >
-              Close
+              {en.common.close}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -10,8 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { toast } from "@/hooks/use-toast";
+import { useCopy } from "@/i18n";
 
 const Contact = () => {
+  const en = useCopy();
+  const t = en.contact;
+
   const [contactForm, setContactForm] = useState({
     name: "",
     email: "",
@@ -31,8 +35,8 @@ const Contact = () => {
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     toast({
-      title: "Mesaj trimis!",
-      description: "Îți vom răspunde în cel mai scurt timp posibil.",
+      title: t.messageSentTitle,
+      description: t.messageSentText,
     });
     setContactForm({ name: "", email: "", subject: "", message: "" });
   };
@@ -40,8 +44,8 @@ const Contact = () => {
   const handleAppointmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     toast({
-      title: "Programare confirmată!",
-      description: `Ședința ta a fost programată pentru ${appointmentForm.date} la ora ${appointmentForm.time}.`,
+      title: t.bookedTitle,
+      description: t.bookedText(appointmentForm.date, appointmentForm.time),
     });
     setAppointmentForm({ name: "", email: "", phone: "", date: "", time: "", package: "" });
   };
@@ -60,10 +64,10 @@ const Contact = () => {
             className="text-center mb-12"
           >
             <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Contactează-ne
+              {t.title}
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Suntem aici să te ajutăm! Trimite-ne un mesaj sau programează o ședință de consultanță.
+              {t.subtitle}
             </p>
           </motion.div>
         </div>
@@ -80,10 +84,10 @@ const Contact = () => {
             className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12"
           >
             {[
-              { icon: Mail, label: "Email", value: "contact@unihub.ro" },
-              { icon: Phone, label: "Telefon", value: "+40 721 234 567" },
-              { icon: MapPin, label: "Locație", value: "București, România" },
-              { icon: Clock, label: "Program", value: "Luni-Vineri: 9:00-18:00" },
+              { icon: Mail, label: t.info.email, value: "contact@unihub.ro" },
+              { icon: Phone, label: t.info.phone, value: "+40 721 234 567" },
+              { icon: MapPin, label: t.info.location, value: en.footer.address },
+              { icon: Clock, label: t.info.hours, value: t.info.hoursValue },
             ].map((item, index) => (
               <Card key={index} className="text-center border-border/50">
                 <CardContent className="pt-6">
@@ -108,58 +112,58 @@ const Contact = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Mail className="w-5 h-5 text-primary" />
-                    Trimite-ne un mesaj
+                    {t.messageTitle}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleContactSubmit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="contact-name">Nume complet</Label>
+                        <Label htmlFor="contact-name">{t.fullName}</Label>
                         <Input
                           id="contact-name"
                           value={contactForm.name}
                           onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                          placeholder="Ion Popescu"
+                          placeholder={t.namePlaceholder}
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="contact-email">Email</Label>
+                        <Label htmlFor="contact-email">{t.email}</Label>
                         <Input
                           id="contact-email"
                           type="email"
                           value={contactForm.email}
                           onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                          placeholder="ion@email.com"
+                          placeholder={t.emailPlaceholder}
                           required
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="contact-subject">Subiect</Label>
+                      <Label htmlFor="contact-subject">{t.subject}</Label>
                       <Input
                         id="contact-subject"
                         value={contactForm.subject}
                         onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                        placeholder="Despre ce este vorba?"
+                        placeholder={t.subjectPlaceholder}
                         required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="contact-message">Mesaj</Label>
+                      <Label htmlFor="contact-message">{t.message}</Label>
                       <Textarea
                         id="contact-message"
                         value={contactForm.message}
                         onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                        placeholder="Scrie mesajul tău aici..."
+                        placeholder={t.messagePlaceholder}
                         rows={5}
                         required
                       />
                     </div>
                     <Button type="submit" className="w-full gap-2">
                       <Send className="w-4 h-4" />
-                      Trimite mesajul
+                      {t.sendMessage}
                     </Button>
                   </form>
                 </CardContent>
@@ -176,36 +180,36 @@ const Contact = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Calendar className="w-5 h-5 text-accent" />
-                    Programează o ședință
+                    {t.appointmentTitle}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleAppointmentSubmit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="appointment-name">Nume complet</Label>
+                        <Label htmlFor="appointment-name">{t.fullName}</Label>
                         <Input
                           id="appointment-name"
                           value={appointmentForm.name}
                           onChange={(e) => setAppointmentForm({ ...appointmentForm, name: e.target.value })}
-                          placeholder="Ion Popescu"
+                          placeholder={t.namePlaceholder}
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="appointment-email">Email</Label>
+                        <Label htmlFor="appointment-email">{t.email}</Label>
                         <Input
                           id="appointment-email"
                           type="email"
                           value={appointmentForm.email}
                           onChange={(e) => setAppointmentForm({ ...appointmentForm, email: e.target.value })}
-                          placeholder="ion@email.com"
+                          placeholder={t.emailPlaceholder}
                           required
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="appointment-phone">Telefon</Label>
+                      <Label htmlFor="appointment-phone">{t.phone}</Label>
                       <Input
                         id="appointment-phone"
                         type="tel"
@@ -217,7 +221,7 @@ const Contact = () => {
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="appointment-date">Data</Label>
+                        <Label htmlFor="appointment-date">{t.date}</Label>
                         <Input
                           id="appointment-date"
                           type="date"
@@ -227,13 +231,13 @@ const Contact = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="appointment-time">Ora</Label>
+                        <Label htmlFor="appointment-time">{t.time}</Label>
                         <Select
                           value={appointmentForm.time}
                           onValueChange={(value) => setAppointmentForm({ ...appointmentForm, time: value })}
                         >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Alege ora" />
+                          <SelectTrigger id="appointment-time">
+                            <SelectValue placeholder={t.timePlaceholder} />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="09:00">09:00</SelectItem>
@@ -249,25 +253,25 @@ const Contact = () => {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="appointment-package">Tip consultanță</Label>
+                      <Label htmlFor="appointment-package">{t.sessionType}</Label>
                       <Select
                         value={appointmentForm.package}
                         onValueChange={(value) => setAppointmentForm({ ...appointmentForm, package: value })}
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Alege tipul" />
+                        <SelectTrigger id="appointment-package">
+                          <SelectValue placeholder={t.sessionTypePlaceholder} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="free">Ședință gratuită de cunoaștere</SelectItem>
-                          <SelectItem value="basic">Pachet Basic - Discuție rezultate</SelectItem>
-                          <SelectItem value="standard">Pachet Standard - Consultanță completă</SelectItem>
-                          <SelectItem value="premium">Pachet Premium - Sesiune dedicată</SelectItem>
+                          <SelectItem value="free">{t.sessionTypes.free}</SelectItem>
+                          <SelectItem value="basic">{t.sessionTypes.basic}</SelectItem>
+                          <SelectItem value="standard">{t.sessionTypes.standard}</SelectItem>
+                          <SelectItem value="premium">{t.sessionTypes.premium}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <Button type="submit" variant="accent" className="w-full gap-2">
                       <Calendar className="w-4 h-4" />
-                      Programează ședința
+                      {t.bookSession}
                     </Button>
                   </form>
                 </CardContent>

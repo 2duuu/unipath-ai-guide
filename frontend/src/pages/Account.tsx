@@ -26,44 +26,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const sidebarItems = [
-  { id: "profile", label: "Profilul Meu", icon: User },
-  { id: "package", label: "Pachetul Meu", icon: Package },
-  { id: "results", label: "Rezultate Quiz", icon: FileText },
-  { id: "appointments", label: "Programări", icon: Calendar },
-  { id: "payments", label: "Plăți & Facturi", icon: CreditCard },
-];
-
-const mockAIResults = [
-  {
-    id: 1,
-    date: "14 Ianuarie 2026",
-    mainMatch: "Informatică și Științe Aplicate",
-    compatibility: 87,
-    description: "Profilul tău indică o puternică înclinație către rezolvarea problemelor logice și structuri abstracte.",
-  },
-  {
-    id: 2,
-    date: "10 Ianuarie 2026",
-    mainMatch: "Automatică și Calculatoare",
-    compatibility: 82,
-    description: "Aptitudini excelente pentru sisteme automatizate și programare.",
-  },
-];
-
-const mockTestHistory = [
-  { id: 1, date: "14 Ianuarie 2026", type: "Quiz Complet", questions: 25, score: "87%" },
-  { id: 2, date: "10 Ianuarie 2026", type: "Quiz Rapid", questions: 10, score: "82%" },
-  { id: 3, date: "5 Ianuarie 2026", type: "Quiz Complet", questions: 25, score: "79%" },
-];
-
-const mockAppointments = [
-  { id: 1, date: "20 Ianuarie 2026", time: "14:00", type: "Consultanță Standard", status: "Confirmat" },
-  { id: 2, date: "25 Ianuarie 2026", time: "10:00", type: "Sesiune Premium", status: "În așteptare" },
-];
+import { useCopy } from "@/i18n";
+import { ROUTES } from "@/lib/routes";
 
 const Account = () => {
+  const en = useCopy();
+  const t = en.account;
+  const sidebarItems = [
+    { id: "profile", label: t.sidebar.profile, icon: User },
+    { id: "package", label: t.sidebar.package, icon: Package },
+    { id: "results", label: t.sidebar.results, icon: FileText },
+    { id: "appointments", label: t.sidebar.appointments, icon: Calendar },
+    { id: "payments", label: t.sidebar.payments, icon: CreditCard },
+  ];
+  const mockAppointments = t.mockAppointments;
+
   const [activeSection, setActiveSection] = useState("profile");
   const { user, loading, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -82,7 +59,7 @@ const Account = () => {
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      navigate('/login');
+      navigate(ROUTES.login);
     }
   }, [loading, isAuthenticated, navigate]);
 
@@ -151,7 +128,7 @@ const Account = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    navigate(ROUTES.home);
   };
 
   const hasActivePackage = packageInfo && packageInfo.package_tier !== PackageTier.FREE;
@@ -163,13 +140,13 @@ const Account = () => {
       setShowLockedDialog(true);
     } else {
       // TODO: Implement PDF download
-      alert('Descărcare PDF va fi implementată în curând!');
+      alert(t.pdfComingSoon);
     }
   };
 
   const handleUpgradeClick = () => {
     setShowLockedDialog(false);
-    navigate('/pachete');
+    navigate(ROUTES.packages);
   };
 
   const handleRevertToFree = async () => {
@@ -185,15 +162,15 @@ const Account = () => {
       setRefreshKey(prev => prev + 1);
       
       toast({
-        title: 'Pachet Actualizat',
-        description: 'Ai revenit cu succes la pachetul gratuit.',
+        title: t.packageUpdatedTitle,
+        description: t.packageUpdatedText,
       });
       
       setShowRevertDialog(false);
     } catch (error) {
       toast({
-        title: 'Eroare',
-        description: 'Nu am putut reveni la pachetul gratuit. Încearcă din nou.',
+        title: en.common.error,
+        description: t.revertError,
         variant: 'destructive',
       });
     } finally {
@@ -240,8 +217,8 @@ const Account = () => {
                 {getInitials()}
               </div>
               <div>
-                <h1 className="font-display text-2xl md:text-3xl font-bold">Salut, {user.name || user.username}!</h1>
-                <p className="opacity-90">Bine ai revenit pe UniHub.</p>
+                <h1 className="font-display text-2xl md:text-3xl font-bold">{t.greeting(user.name || user.username)}</h1>
+                <p className="opacity-90">{t.welcomeBack}</p>
               </div>
             </div>
           </motion.div>
@@ -280,7 +257,7 @@ const Account = () => {
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-destructive hover:bg-destructive/10 transition-colors text-left"
                     >
                       <LogOut className="w-5 h-5" />
-                      Deconectare
+                      {t.logOut}
                     </button>
                   </nav>
                 </CardContent>
@@ -303,60 +280,56 @@ const Account = () => {
                           value="user-info"
                           className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
                         >
-                          Informații Cont
+                          {t.tabs.info}
                         </TabsTrigger>
                         <TabsTrigger
                           value="ai-results"
                           className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
                         >
-                          Rezultate AI
+                          {t.tabs.aiResults}
                         </TabsTrigger>
                         <TabsTrigger
                           value="history"
                           className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
                         >
-                          Istoric Teste
+                          {t.tabs.history}
                         </TabsTrigger>
                       </TabsList>
 
                       <TabsContent value="user-info" className="p-6">
                         <div className="space-y-6">
                           <div>
-                            <h3 className="font-semibold text-lg mb-4">Informații Personale</h3>
+                            <h3 className="font-semibold text-lg mb-4">{t.personalInfo}</h3>
                             <div className="space-y-4">
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                  <Label className="text-muted-foreground text-sm">Nume</Label>
-                                  <p className="font-medium mt-1">{user.name || 'Nu este setat'}</p>
+                                  <Label className="text-muted-foreground text-sm">{t.name}</Label>
+                                  <p className="font-medium mt-1">{user.name || t.notSet}</p>
                                 </div>
                                 <div>
-                                  <Label className="text-muted-foreground text-sm">Nume utilizator</Label>
+                                  <Label className="text-muted-foreground text-sm">{t.username}</Label>
                                   <p className="font-medium mt-1">{user.username}</p>
                                 </div>
                               </div>
                               <div>
-                                <Label className="text-muted-foreground text-sm">Email</Label>
+                                <Label className="text-muted-foreground text-sm">{t.email}</Label>
                                 <p className="font-medium mt-1">{user.email}</p>
                               </div>
                               <div>
-                                <Label className="text-muted-foreground text-sm">Status verificare</Label>
+                                <Label className="text-muted-foreground text-sm">{t.verification}</Label>
                                 <div className="mt-1">
                                   {user.is_verified ? (
-                                    <Badge className="bg-green-100 text-green-700">Verificat</Badge>
+                                    <Badge className="bg-green-100 text-green-700">{t.verified}</Badge>
                                   ) : (
-                                    <Badge variant="secondary">Neverificat</Badge>
+                                    <Badge variant="secondary">{t.unverified}</Badge>
                                   )}
                                 </div>
                               </div>
                               {user.created_at && (
                                 <div>
-                                  <Label className="text-muted-foreground text-sm">Membru din</Label>
+                                  <Label className="text-muted-foreground text-sm">{t.memberSince}</Label>
                                   <p className="font-medium mt-1">
-                                    {new Date(user.created_at).toLocaleDateString('ro-RO', {
-                                      year: 'numeric',
-                                      month: 'long',
-                                      day: 'numeric'
-                                    })}
+                                    {en.format.date(user.created_at)}
                                   </p>
                                 </div>
                               )}
@@ -375,23 +348,17 @@ const Account = () => {
                             <div key={result.id} className="space-y-4">
                               <div>
                                 <h3 className="font-semibold text-foreground">
-                                  {result.quiz_type === 'initial' ? 'Quiz Inițial' : 'Quiz Extended'}
+                                  {t.quizTypeLabel(result.quiz_type)}
                                 </h3>
                                 <p className="text-sm text-muted-foreground">
-                                  Generat pe {new Date(result.created_at).toLocaleDateString('ro-RO', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                  })}
+                                  {t.generatedOn(en.format.dateTime(result.created_at))}
                                 </p>
                               </div>
                               <Card className="border-border/50">
                                 <CardContent className="p-6">
                                   <div className="flex items-start justify-between mb-4">
                                     <div>
-                                      <h4 className="font-semibold text-lg">Compatibilitate Principală</h4>
+                                      <h4 className="font-semibold text-lg">{t.mainMatch}</h4>
                                       <p className="text-primary font-bold text-xl mt-1">{result.main_match_field}</p>
                                     </div>
                                     <Badge className="bg-green-100 text-green-700 text-lg px-3 py-1">
@@ -401,9 +368,9 @@ const Account = () => {
                                   <p className="text-muted-foreground">{result.description}</p>
                                   {result.matched_universities && result.matched_universities.length > 0 && (
                                     <div className="mt-4">
-                                      <p className="font-semibold text-sm mb-2">Universități Recomandate:</p>
+                                      <p className="font-semibold text-sm mb-2">{t.recommendedUniversities}</p>
                                       <ul className="list-disc list-inside text-sm text-muted-foreground">
-                                        {result.matched_universities.map((uni, idx) => (
+                                        {result.matched_universities.map((uni: string, idx: number) => (
                                           <li key={idx}>{uni}</li>
                                         ))}
                                       </ul>
@@ -416,9 +383,9 @@ const Account = () => {
                                   >
                                     {!hasActivePackage && <Lock className="w-4 h-4" />}
                                     {hasActivePackage && <Download className="w-4 h-4" />}
-                                    Descarcă Raportul Complet (PDF)
+                                    {t.downloadFullReport}
                                     {!hasActivePackage && (
-                                      <span className="ml-2 text-xs opacity-75">(Premium)</span>
+                                      <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
                                     )}
                                   </Button>
                                   {canExplainResults && <ExplanationPanel quizResultId={result.id} />}
@@ -428,9 +395,9 @@ const Account = () => {
                           ))
                         ) : (
                           <div className="text-center py-8">
-                            <p className="text-muted-foreground">Nu ai completat nici un quiz încă.</p>
-                            <Link to="/quiz">
-                              <Button className="mt-4">Completeaza Quiz-ul</Button>
+                            <p className="text-muted-foreground">{t.noQuizCompleted}</p>
+                            <Link to={ROUTES.quiz}>
+                              <Button className="mt-4">{t.takeQuiz}</Button>
                             </Link>
                           </div>
                         )}
@@ -448,15 +415,9 @@ const Account = () => {
                                 <CardContent className="p-4">
                                   <div className="flex items-center justify-between mb-3">
                                     <div>
-                                      <p className="font-medium">{attempt.quiz_label}</p>
+                                      <p className="font-medium">{t.quizTypeLabel(attempt.quiz_type)}</p>
                                       <p className="text-sm text-muted-foreground">
-                                        {new Date(attempt.created_at).toLocaleDateString('ro-RO', {
-                                          year: 'numeric',
-                                          month: 'long',
-                                          day: 'numeric',
-                                          hour: '2-digit',
-                                          minute: '2-digit'
-                                        })} • {attempt.num_questions} întrebări
+                                        {en.format.dateTime(attempt.created_at)} • {t.questions(attempt.num_questions)}
                                       </p>
                                     </div>
                                     <div className="text-right">
@@ -474,9 +435,9 @@ const Account = () => {
                                   >
                                     {!hasActivePackage && <Lock className="w-4 h-4 mr-2" />}
                                     {hasActivePackage && <Download className="w-4 h-4 mr-2" />}
-                                    Descarcă Raport PDF
+                                    {t.downloadReport}
                                     {!hasActivePackage && (
-                                      <span className="ml-2 text-xs opacity-75">(Premium)</span>
+                                      <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
                                     )}
                                   </Button>
                                 </CardContent>
@@ -485,9 +446,9 @@ const Account = () => {
                           </div>
                         ) : (
                           <div className="text-center py-8">
-                            <p className="text-muted-foreground">Nu ai salvat nici un quiz încă.</p>
-                            <Link to="/quiz">
-                              <Button className="mt-4">Completeaza și Salvează un Quiz</Button>
+                            <p className="text-muted-foreground">{t.noQuizSaved}</p>
+                            <Link to={ROUTES.quiz}>
+                              <Button className="mt-4">{t.takeAndSaveQuiz}</Button>
                             </Link>
                           </div>
                         )}
@@ -501,7 +462,7 @@ const Account = () => {
                 <div className="space-y-6">
                   <Card className="border-border/50">
                     <CardHeader>
-                      <CardTitle>Pachetul Meu</CardTitle>
+                      <CardTitle>{t.myPackage}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <PackageInfoCard key={refreshKey} />
@@ -511,9 +472,9 @@ const Account = () => {
                           <div className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 mb-4">
                             <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
                             <div className="flex-1">
-                              <h4 className="font-semibold text-amber-900 mb-1">Revenire la Pachetul Gratuit</h4>
+                              <h4 className="font-semibold text-amber-900 mb-1">{t.revertTitle}</h4>
                               <p className="text-sm text-amber-800">
-                                Poți reveni oricând la pachetul gratuit. Vei pierde accesul la toate funcționalitățile premium.
+                                {t.revertText}
                               </p>
                             </div>
                           </div>
@@ -522,7 +483,7 @@ const Account = () => {
                             className="w-full border-destructive/50 text-destructive hover:bg-destructive/10"
                             onClick={() => setShowRevertDialog(true)}
                           >
-                            Renunță la Pachetul Premium
+                            {t.cancelPremium}
                           </Button>
                         </div>
                       )}
@@ -531,14 +492,14 @@ const Account = () => {
                   
                   <Card className="border-border/50">
                     <CardHeader>
-                      <CardTitle>Actualizează Pachetul</CardTitle>
+                      <CardTitle>{t.updatePackage}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <p className="text-muted-foreground mb-4">
-                        Vrei mai multe funcționalități? Explorează pachetele disponibile și alege cel mai potrivit pentru tine.
+                        {t.updatePackageText}
                       </p>
                       <Button asChild>
-                        <Link to="/pachete">Vezi Toate Pachetele</Link>
+                        <Link to={ROUTES.packages}>{en.common.seeAllPackages}</Link>
                       </Button>
                     </CardContent>
                   </Card>
@@ -548,7 +509,7 @@ const Account = () => {
               {activeSection === "results" && (
                 <Card className="border-border/50">
                   <CardHeader>
-                    <CardTitle>Rezultatele Tale Quiz</CardTitle>
+                    <CardTitle>{t.yourQuizResults}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     {loadingQuizResults ? (
@@ -570,17 +531,13 @@ const Account = () => {
                                 <div className="flex items-start justify-between mb-4">
                                   <div className="flex-1">
                                     <p className="text-sm text-muted-foreground mb-1">
-                                      {new Date(latestAttempt.created_at).toLocaleDateString('ro-RO', {
-                                        day: 'numeric',
-                                        month: 'long',
-                                        year: 'numeric'
-                                      })}
+                                      {en.format.date(latestAttempt.created_at)}
                                     </p>
                                     <h3 className="text-primary font-bold text-xl mb-2">
                                       {latestAttempt.main_match}
                                     </h3>
                                     <p className="text-muted-foreground text-sm mb-3">
-                                      {latestAttempt.quiz_label} • {latestAttempt.num_questions} întrebări
+                                      {t.quizTypeLabel(latestAttempt.quiz_type)} • {t.questions(latestAttempt.num_questions)}
                                     </p>
                                   </div>
                                   <Badge className="bg-green-100 text-green-700 text-lg px-4 py-2 font-bold">
@@ -590,8 +547,7 @@ const Account = () => {
                                 
                                 <div className="bg-muted/50 rounded-lg p-4 mb-4">
                                   <p className="text-foreground/80 leading-relaxed">
-                                    Profilul tău indică o puternică înclinație către această specializare, 
-                                    bazată pe răspunsurile tale la chestionarul de compatibilitate.
+                                    {t.latestResultText}
                                   </p>
                                 </div>
 
@@ -604,9 +560,9 @@ const Account = () => {
                                   >
                                     {!hasActivePackage && <Lock className="w-4 h-4 mr-2" />}
                                     {hasActivePackage && <Download className="w-4 h-4 mr-2" />}
-                                    Descarcă Raport PDF
+                                    {t.downloadReport}
                                     {!hasActivePackage && (
-                                      <span className="ml-2 text-xs opacity-75">(Premium)</span>
+                                      <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
                                     )}
                                   </Button>
                                   <Button
@@ -614,9 +570,9 @@ const Account = () => {
                                     size="sm"
                                     asChild
                                   >
-                                    <Link to="/quiz">
+                                    <Link to={ROUTES.quiz}>
                                       <ChevronRight className="w-4 h-4 mr-2" />
-                                      Refă Testul
+                                      {t.retakeTest}
                                     </Link>
                                   </Button>
                                 </div>
@@ -630,12 +586,12 @@ const Account = () => {
                         <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                           <FileText className="w-8 h-8 text-primary" />
                         </div>
-                        <h3 className="font-semibold text-lg mb-2">Niciun quiz completat încă</h3>
+                        <h3 className="font-semibold text-lg mb-2">{t.noQuizYetTitle}</h3>
                         <p className="text-muted-foreground mb-6">
-                          Completează primul tău quiz pentru a primi recomandări personalizate
+                          {t.noQuizYetText}
                         </p>
                         <Button asChild>
-                          <Link to="/quiz">Începe Quiz-ul</Link>
+                          <Link to={ROUTES.quiz}>{t.startQuiz}</Link>
                         </Button>
                       </div>
                     )}
@@ -646,7 +602,7 @@ const Account = () => {
               {activeSection === "appointments" && (
                 <Card className="border-border/50">
                   <CardHeader>
-                    <CardTitle>Programările Tale</CardTitle>
+                    <CardTitle>{t.yourAppointments}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {mockAppointments.map((appointment) => (
@@ -658,10 +614,10 @@ const Account = () => {
                             </div>
                             <div>
                               <p className="font-medium">{appointment.type}</p>
-                              <p className="text-sm text-muted-foreground">{appointment.date} la {appointment.time}</p>
+                              <p className="text-sm text-muted-foreground">{t.appointmentAt(appointment.date, appointment.time)}</p>
                             </div>
                           </div>
-                          <Badge variant={appointment.status === "Confirmat" ? "default" : "secondary"}>
+                          <Badge variant={appointment.confirmed ? "default" : "secondary"}>
                             {appointment.status}
                           </Badge>
                         </CardContent>
@@ -674,7 +630,7 @@ const Account = () => {
               {activeSection === "payments" && (
                 <Card className="border-border/50">
                   <CardHeader>
-                    <CardTitle>Plăți & Facturi</CardTitle>
+                    <CardTitle>{t.paymentsTitle}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {loadingInvoices ? (
@@ -683,7 +639,7 @@ const Account = () => {
                       </div>
                     ) : invoices.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
-                        Nu ai nicio factură încă.
+                        {t.noInvoices}
                       </div>
                     ) : (
                       invoices.map((invoice) => (
@@ -696,18 +652,14 @@ const Account = () => {
                               <div>
                                 <p className="font-medium">{invoice.package}</p>
                                 <p className="text-sm text-muted-foreground">
-                                  {invoice.invoice_number} • {new Date(invoice.date).toLocaleDateString('ro-RO', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                  })}
+                                  {invoice.invoice_number} • {en.format.date(invoice.date)}
                                 </p>
                               </div>
                             </div>
                             <div className="text-right">
                               <p className="font-semibold">€{invoice.amount.toFixed(2)}</p>
                               <Badge className="mt-1 bg-green-100 text-green-700">
-                                {invoice.status === 'paid' ? 'Plătit' : invoice.status}
+                                {invoice.status === 'paid' ? t.paid : invoice.status}
                               </Badge>
                             </div>
                           </CardContent>
@@ -729,18 +681,17 @@ const Account = () => {
             <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-amber-500/10">
               <Lock className="w-6 h-6 text-amber-600" />
             </div>
-            <DialogTitle className="text-center">Funcție Premium Blocată</DialogTitle>
+            <DialogTitle className="text-center">{t.lockedTitle}</DialogTitle>
             <DialogDescription className="text-center pt-2">
-              Descărcarea raportului PDF este disponibilă doar pentru utilizatorii cu un pachet premium. 
-              Upgrade-ează acum pentru a accesa această funcție și multe altele!
+              {t.lockedText}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col sm:flex-col gap-2 sm:gap-2">
             <Button onClick={handleUpgradeClick} className="w-full">
-              Upgrade la Premium
+              {en.common.upgradeToPremium}
             </Button>
             <Button variant="outline" onClick={() => setShowLockedDialog(false)} className="w-full">
-              Poate mai târziu
+              {en.common.maybeLater}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -753,14 +704,13 @@ const Account = () => {
             <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-destructive/10">
               <AlertTriangle className="w-6 h-6 text-destructive" />
             </div>
-            <DialogTitle className="text-center">Ești sigur?</DialogTitle>
+            <DialogTitle className="text-center">{t.confirmTitle}</DialogTitle>
             <DialogDescription className="text-center pt-2">
-              Dacă revii la pachetul gratuit, vei pierde accesul la toate funcționalitățile premium, inclusiv:
+              {t.confirmText}
               <ul className="list-disc text-left mt-3 space-y-1 pl-6">
-                <li>Comparații AI avansate</li>
-                <li>Descărcare rapoarte PDF</li>
-                <li>Analiza de compatibilitate pentru universități</li>
-                <li>Chat AI nelimitat</li>
+                {t.lostFeatures.map((feature) => (
+                  <li key={feature}>{feature}</li>
+                ))}
               </ul>
             </DialogDescription>
           </DialogHeader>
@@ -774,10 +724,10 @@ const Account = () => {
               {isReverting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Se procesează...
+                  {en.common.processing}
                 </>
               ) : (
-                'Da, Renunță la Premium'
+                t.confirmCancel
               )}
             </Button>
             <Button 
@@ -786,7 +736,7 @@ const Account = () => {
               disabled={isReverting}
               className="w-full"
             >
-              Anulează
+              {en.common.cancel}
             </Button>
           </DialogFooter>
         </DialogContent>

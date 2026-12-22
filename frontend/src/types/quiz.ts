@@ -8,6 +8,8 @@ export interface Question {
   type: 'choice' | 'multiple_choice' | 'text' | 'number' | 'range';
   field: string;
   options?: string[];
+  /** Option labels in the requested language, keyed by option id. */
+  labels?: Record<string, string>;
   descriptions?: Record<string, string>;
   min?: number;
   max?: number;
@@ -28,6 +30,8 @@ export interface UniversityMatch {
   match_score: number;
   match_type: 'safety' | 'target' | 'reach';
   reasoning: string;
+  /** Explanation per interface language ({ en, ro }); may be missing. */
+  reasoning_translations?: Record<string, string>;
   tuition_annual: number;
   acceptance_rate: number;
   strong_programs: string[];
@@ -47,6 +51,8 @@ export interface ProgramMatch {
   match_score: number;
   match_type: 'safety' | 'target' | 'reach';
   reasoning: string;
+  /** Explanation per interface language ({ en, ro }); may be missing. */
+  reasoning_translations?: Record<string, string>;
   strength_rating: number;
   field: string;
 }

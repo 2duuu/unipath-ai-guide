@@ -2,10 +2,11 @@
 Refined matching engine for program-specific recommendations.
 Uses extended profile to match students with specific programs (not just universities).
 """
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 from app.domain.models import UserProfile, ExtendedUserProfile, ProgramMatch, FieldOfInterest
 from app.db.queries import UniversityDatabaseQuery
 from app.db.database import ProgramDB, UniversityDB, CourseDB
+from app.matching.explanations import Explanation, Reason, translations_of
 
 
 class RefinedMatchingEngine:
@@ -45,11 +46,11 @@ class RefinedMatchingEngine:
             score += gpa_score * 23
             
             if gpa_score > 0.8:
-                reasoning_parts.append("excellent academic match")
+                reasoning_parts.append(("excellent_academic_match", {}))
             elif gpa_score > 0.5:
-                reasoning_parts.append("good academic fit")
+                reasoning_parts.append(("good_academic_fit", {}))
             else:
-                reasoning_parts.append("academic stretch")
+                reasoning_parts.append(("academic_stretch", {}))
         
         # 2. Field/Specialization Fit (28 points)
         specialization_score = self._score_specialization_fit(
@@ -58,15 +59,15 @@ class RefinedMatchingEngine:
         score += specialization_score * 28
         
         if specialization_score > 0.8:
-            reasoning_parts.append(f"perfect match for {program.name}")
+            reasoning_parts.append(("perfect_match_for", {"program": program.name}))
         elif specialization_score > 0.5:
-            reasoning_parts.append(f"strong fit for {program.field}")
+            reasoning_parts.append(("strong_fit_for", {"field": program.field}))
         
         # 3. Course Interest Alignment (18 points)
-        course_score, course_reasoning = self._score_course_interest(extended_profile, program)
+        course_score, course_reason = self._score_course_interest(extended_profile, program)
         score += course_score * 18
-        if course_reasoning:
-            reasoning_parts.append(course_reasoning)
+        if course_reason:
+            reasoning_parts.append(course_reason)
         
         # 4. Learning Style Match (15 points)
         learning_score = self._score_learning_style_match(
@@ -75,7 +76,7 @@ class RefinedMatchingEngine:
         score += learning_score * 15
         
         if learning_score > 0.7:
-            reasoning_parts.append("matches your learning preferences")
+            reasoning_parts.append(("learning_preferences", {}))
         
         # 5. Interdisciplinary Match (5 points)
         interdisciplinary_score = self._score_interdisciplinary_match(
@@ -84,7 +85,7 @@ class RefinedMatchingEngine:
         score += interdisciplinary_score * 5
         
         if interdisciplinary_score > 0.8:
-            reasoning_parts.append("matches your interdisciplinary interests")
+            reasoning_parts.append(("interdisciplinary_interests", {}))
         
         # 6. Geographic Focus (5 points)
         geographic_score = self._score_geographic_focus(
@@ -93,9 +94,9 @@ class RefinedMatchingEngine:
         score += geographic_score * 5
         
         if geographic_score > 0.8:
-            reasoning_parts.append("aligns with your international work goals")
+            reasoning_parts.append(("international_goals", {}))
         elif geographic_score < 0.4:
-            reasoning_parts.append("may not match your geographic preferences")
+            reasoning_parts.append(("geographic_mismatch", {}))
         
         # 7. Budget Fit (6 points)
         if profile.budget_max:
@@ -103,21 +104,22 @@ class RefinedMatchingEngine:
             tuition_eur = program.tuition_annual_eur or university.tuition_eu or 2000
             if tuition_eur <= profile.budget_max:
                 score += 6
-                reasoning_parts.append("within budget")
+                reasoning_parts.append(("within_budget", {}))
             else:
                 budget_diff = int(tuition_eur - profile.budget_max)
                 if budget_diff < 2000:
                     score += 3
-                    reasoning_parts.append("slightly over budget")
+                    reasoning_parts.append(("slightly_over_budget", {}))
                 else:
-                    reasoning_parts.append(f"€{budget_diff:,} over budget")
+                    reasoning_parts.append(("over_budget_by", {"amount": budget_diff}))
         
         # Determine match type based on academic fit and program competitiveness
         match_type = self._determine_program_match_type(
             profile, program, university
         )
         
-        reasoning = f"This is a {match_type} program. " + ", ".join(reasoning_parts) if reasoning_parts else f"This is a {match_type} program."
+        # English text as before; Explanation can also render it in Romanian.
+        reasoning = Explanation("program", match_type, reasoning_parts)
         
         return score, match_type, reasoning
     
@@ -376,21 +378,21 @@ class RefinedMatchingEngine:
         self,
         extended_profile: ExtendedUserProfile,
         program: ProgramDB
-    ) -> Tuple[float, str]:
+    ) -> Tuple[float, Optional[Reason]]:
         """
         Score program based on course ratings.
-        Returns normalized score (0.0-1.0) and reasoning string.
+        Returns normalized score (0.0-1.0) and an explanation reason (or None).
         """
         # Get all courses for this program
         courses = self.db_query.get_courses_by_program_id(program.id)
         
         if not courses:
             # No courses in database, give partial credit
-            return (0.5, "")
+            return (0.5, None)
         
         total_courses = len(courses)
         if total_courses == 0:
-            return (0.5, "")
+            return (0.5, None)
         
         # Count course ratings
         high_count = 0
@@ -412,26 +414,24 @@ class RefinedMatchingEngine:
         
         if not rated_courses:
             # No courses rated for this program
-            return (0.5, "")
+            return (0.5, None)
         
         # Weighted scoring: high=1.0, medium=0.6, low=0.3, none=0.0
         weighted_score = (high_count * 1.0 + medium_count * 0.6 + low_count * 0.3) / total_courses
         
-        # Build reasoning
-        reasoning_parts = []
+        # Build the explanation reason
+        reason: Optional[Reason] = None
         if high_count > 0:
             if high_count == 1:
-                reasoning_parts.append(f"you expressed high interest in {rated_courses[0]}")
+                reason = ("high_interest_course", {"course": rated_courses[0]})
             else:
-                reasoning_parts.append(f"you expressed high interest in {high_count} courses")
+                reason = ("high_interest_courses", {"count": high_count})
         elif medium_count > 0:
-            reasoning_parts.append(f"moderate interest in {medium_count} course(s)")
+            reason = ("moderate_interest_courses", {"count": medium_count})
         elif low_count > 0:
-            reasoning_parts.append(f"some interest shown")
-        
-        reasoning = ", ".join(reasoning_parts) if reasoning_parts else ""
-        
-        return (weighted_score, reasoning)
+            reason = ("some_interest", {})
+
+        return (weighted_score, reason)
     
     def _score_teaching_preferences(
         self,
@@ -738,7 +738,8 @@ class RefinedMatchingEngine:
                 duration_years=program.duration_years,
                 tuition_annual=tuition_eur,
                 match_score=score,
-                reasoning=reasoning,
+                reasoning=str(reasoning),
+                reasoning_translations=translations_of(reasoning),
                 match_type=match_type,
                 strength_rating=program.strength_rating,
                 specific_courses=[course.name for course in self.db_query.get_courses_by_program_id(program.id)]

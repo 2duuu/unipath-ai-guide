@@ -22,68 +22,15 @@ import Footer from '@/components/layout/Footer';
 import { PackageTier, PACKAGE_DETAILS, isDowngrade, isUpgrade } from '@/lib/packages';
 import { claimPackage, getPackageInfo } from '@/services/packages';
 import { useToast } from '@/hooks/use-toast';
-
-const PACKAGE_FEATURES = {
-  [PackageTier.FREE]: [
-    'Chestionar inițial ghidat de AI',
-    'Recomandări de bază universități',
-    'Acces la baza de date universități',
-  ],
-  [PackageTier.DECISION_CLARITY]: [
-    'Tot din Decision & Clarity',
-    'Comparări avansate cu AI',
-    'Recomandări clasate',
-    'Analiză tradeoff-uri',
-    'Requirements & Fit Check',
-    'Descărcare rezumat PDF',
-    'Chat AI nelimitat',
-  ],
-  [PackageTier.APPLICATION_PREP]: [
-    'Tot din Decision & Clarity',
-    'Strategie personalizată de aplicare',
-    'Timeline deadline-uri și cerințe',
-    'Training pentru scrisoare de motivație',
-    'Training pentru CV academic',
-    'Feedback asistat de AI + ghidare umană',
-  ],
-  [PackageTier.GUIDED_SUPPORT]: [
-    'Tot din Application Prep',
-    'Sesiuni de consiliere video',
-    'Ghidare expert umană',
-    'Verificări documente',
-    'Pregătire submission',
-    'Tracking deadline-uri',
-    'Insight-uri de la colegi',
-  ],
-};
-
-const PACKAGE_BENEFITS = {
-  [PackageTier.FREE]: [
-    { title: 'Chestionar inițial ghidat de AI', description: 'Descoperă-ți prioritățile' },
-    { title: 'Recomandări de bază universități', description: 'Prime sugestii personalizate' },
-    { title: 'Acces la baza de date', description: 'Explorează opțiunile tale' },
-  ],
-  [PackageTier.DECISION_CLARITY]: [
-    { title: 'Comparări avansate cu AI', description: 'Compară programe cu detalii aprofundate' },
-    { title: 'Recomandări clasate', description: 'Vezi opțiunile sortate după compatibilitate' },
-    { title: 'Descărcare PDF', description: 'Exportă rezultatele tale' },
-  ],
-  [PackageTier.APPLICATION_PREP]: [
-    { title: 'Strategie personalizată de aplicare', description: 'Plan customizat pentru aplicații' },
-    { title: 'Timeline deadline-uri și cerințe', description: 'Nu mai rata nicio dată' },
-    { title: 'Training pentru scrisoare de motivație', description: 'Scrie scrisori de motivație câștigătoare' },
-    { title: 'Training pentru CV academic', description: 'Creează CV-uri profesionale' },
-    { title: 'Feedback asistat de AI + ghidare umană', description: 'Primește sugestii de îmbunătățire' },
-  ],
-  [PackageTier.GUIDED_SUPPORT]: [
-    { title: 'Sesiuni de consiliere video', description: 'Vorbește direct cu experți' },
-    { title: 'Ghidare expert umană', description: 'Suport personalizat 1-la-1' },
-    { title: 'Verificări documente', description: 'Asigură-te că totul e corect' },
-    { title: 'Pregătire submission', description: 'Finalizează aplicațiile perfect' },
-  ],
-};
+import { useCopy } from "@/i18n";
+import { ROUTES, checkoutPath } from '@/lib/routes';
 
 const PackageCheckout = () => {
+  const en = useCopy();
+  const t = en.checkout;
+  const PACKAGE_FEATURES = t.features;
+  const PACKAGE_BENEFITS = t.benefits;
+
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -101,7 +48,7 @@ const PackageCheckout = () => {
 
   useEffect(() => {
     if (!packageTierParam || !Object.values(PackageTier).includes(packageTierParam)) {
-      navigate('/pachete');
+      navigate(ROUTES.packages);
       return;
     }
     
@@ -159,7 +106,7 @@ const PackageCheckout = () => {
     const nextPackage = getNextPackage();
     // Use the user's actual current package (not the viewed package) to determine upgrade/downgrade
     const fromPackage = currentPackage || PackageTier.FREE;
-    navigate(`/pachete/checkout?package=${nextPackage}&from=${fromPackage}`);
+    navigate(checkoutPath(nextPackage, fromPackage));
   };
 
   const handleConfirmPurchase = () => {
@@ -183,13 +130,13 @@ const PackageCheckout = () => {
       setShowSuccessDialog(true);
 
       toast({
-        title: 'Plată reușită!',
+        title: t.paymentSuccessToast,
         description: result.message,
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Eroare la procesarea plății';
+      const errorMessage = error instanceof Error ? error.message : t.paymentErrorFallback;
       toast({
-        title: 'Eroare',
+        title: en.common.error,
         description: errorMessage,
         variant: 'destructive',
       });
@@ -207,11 +154,11 @@ const PackageCheckout = () => {
           {/* Back Button */}
           <Button
             variant="ghost"
-            onClick={() => navigate('/pachete')}
+            onClick={() => navigate(ROUTES.packages)}
             className="mb-6"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Mai vezi alte pachete
+            {t.backToPackages}
           </Button>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -228,45 +175,42 @@ const PackageCheckout = () => {
                       {isDowngradeFlow ? (
                         <>
                           <AlertTriangle className="h-5 w-5 text-orange-500" />
-                          <span className="text-sm font-semibold text-orange-500">Downgrade</span>
+                          <span className="text-sm font-semibold text-orange-500">{t.downgrade}</span>
                         </>
                       ) : isOwnedPackage ? (
                         <>
                           <BadgeCheck className="h-5 w-5 text-blue-500" />
-                          <span className="text-sm font-semibold text-blue-500">Pachetul Tău Actual</span>
+                          <span className="text-sm font-semibold text-blue-500">{t.currentPackage}</span>
                         </>
                       ) : (
                         <>
                           <TrendingUp className="h-5 w-5 text-green-600" />
-                          <span className="text-sm font-semibold text-green-600">Upgrade</span>
+                          <span className="text-sm font-semibold text-green-600">{t.upgrade}</span>
                         </>
                       )}
                     </div>
                     <CardTitle className="text-3xl">{packageDetails.displayName}</CardTitle>
                     <div className="text-lg text-muted-foreground mt-2">
-                      {packageDetails.description}
+                      {en.packages.descriptions[packageTierParam]}
                     </div>
                     {isDowngradeFlow && fromTierParam && (
                       <div className="mt-4 p-3 bg-orange-50 dark:bg-orange-950 rounded-lg border border-orange-200 dark:border-orange-800">
                         <p className="text-sm text-orange-800 dark:text-orange-200">
-                          <strong>Atenție:</strong> Treci de la <strong>{PACKAGE_DETAILS[fromTierParam].displayName}</strong> la <strong>{packageDetails.displayName}</strong>.
-                          Vei pierde accesul la funcționalități premium.
+                          <strong>{t.warningLabel}</strong> {t.downgradeNotice(PACKAGE_DETAILS[fromTierParam].displayName, packageDetails.displayName)}
                         </p>
                       </div>
                     )}
                     {isUpgradeFlow && fromTierParam && (
                       <div className="mt-4 p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
                         <p className="text-sm text-green-800 dark:text-green-200">
-                          <strong>Upgrade:</strong> Treci de la <strong>{PACKAGE_DETAILS[fromTierParam].displayName}</strong> la <strong>{packageDetails.displayName}</strong>.
-                          Vei avea acces la funcționalități premium suplimentare.
+                          <strong>{t.upgradeLabel}</strong> {t.upgradeNotice(PACKAGE_DETAILS[fromTierParam].displayName, packageDetails.displayName)}
                         </p>
                       </div>
                     )}
                     {isOwnedPackage && (
                       <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
                         <p className="text-sm text-blue-800 dark:text-blue-200">
-                          <strong>Activ:</strong> Acest pachet este deja activ pentru contul tău. 
-                          Te bucuri deja de toate funcționalitățile incluse.
+                          <strong>{t.activeLabel}</strong> {t.activeNotice}
                         </p>
                       </div>
                     )}
@@ -279,10 +223,10 @@ const PackageCheckout = () => {
                           <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
                           <div>
                             <h3 className="font-semibold text-lg text-green-900 dark:text-green-100 mb-2">
-                              Funcționalități noi pe care le vei câștiga
+                              {t.newFeaturesTitle}
                             </h3>
                             <p className="text-sm text-green-800 dark:text-green-200 mb-3">
-                              Prin trecerea la {packageDetails.displayName}, vei avea acces la:
+                              {t.newFeaturesIntro(packageDetails.displayName)}
                             </p>
                           </div>
                         </div>
@@ -307,10 +251,10 @@ const PackageCheckout = () => {
                           <AlertTriangle className="h-5 w-5 text-orange-600 dark:text-orange-400 mt-0.5 flex-shrink-0" />
                           <div>
                             <h3 className="font-semibold text-lg text-orange-900 dark:text-orange-100 mb-2">
-                              Funcționalități pe care le vei pierde
+                              {t.lostFeaturesTitle}
                             </h3>
                             <p className="text-sm text-orange-800 dark:text-orange-200 mb-3">
-                              Prin trecerea la {packageDetails.displayName}, nu vei mai avea acces la:
+                              {t.lostFeaturesIntro(packageDetails.displayName)}
                             </p>
                           </div>
                         </div>
@@ -331,7 +275,7 @@ const PackageCheckout = () => {
                     {/* Main Benefits Grid */}
                     <div>
                       <h3 className="font-semibold text-lg mb-4">
-                        {isDowngradeFlow ? 'Ce vei păstra' : isUpgradeFlow ? 'Ce vei păstra + funcționalități noi' : isOwnedPackage ? 'Beneficiile tale actuale' : 'Beneficii principale'}
+                        {isDowngradeFlow ? t.benefitsTitle.downgrade : isUpgradeFlow ? t.benefitsTitle.upgrade : isOwnedPackage ? t.benefitsTitle.owned : t.benefitsTitle.default}
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {benefits.slice(0, 6).map((benefit, index) => (
@@ -352,7 +296,7 @@ const PackageCheckout = () => {
 
                     {/* What You Get */}
                     <div>
-                      <h3 className="font-semibold text-lg mb-4">Ce primești concret</h3>
+                      <h3 className="font-semibold text-lg mb-4">{t.whatYouGet}</h3>
                       <div className="space-y-2">
                         {features.map((feature, index) => (
                           <div key={index} className="flex items-start gap-2">
@@ -365,8 +309,7 @@ const PackageCheckout = () => {
 
                     {/* Disclaimer */}
                     <div className="mt-6 p-4 rounded-lg bg-muted text-sm text-muted-foreground italic">
-                      Boundary: UniHub provides guidance and training. All application materials are
-                      written by the student.
+                      {t.disclaimer}
                     </div>
                   </CardContent>
                 </Card>
@@ -387,63 +330,63 @@ const PackageCheckout = () => {
                       {isDowngradeFlow ? (
                         <>
                           <TrendingDown className="h-5 w-5 text-orange-500" />
-                          <span>Confirmi downgrade?</span>
+                          <span>{t.summaryTitle.downgrade}</span>
                         </>
                       ) : isUpgradeFlow ? (
                         <>
                           <TrendingUp className="h-5 w-5 text-green-600" />
-                          <span>Confirmi upgrade?</span>
+                          <span>{t.summaryTitle.upgrade}</span>
                         </>
                       ) : isOwnedPackage ? (
                         <>
                           <BadgeCheck className="h-5 w-5 text-blue-500" />
-                          <span>Pachetul Tău</span>
+                          <span>{t.summaryTitle.owned}</span>
                         </>
                       ) : (
                         <>
                           <TrendingUp className="h-5 w-5 text-green-600" />
-                          <span>Ești gata?</span>
+                          <span>{t.summaryTitle.default}</span>
                         </>
                       )}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
                       {isDowngradeFlow
-                        ? 'Vei pierde accesul la funcționalități premium, dar vei păstra datele tale.'
+                        ? t.summaryText.downgrade
                         : isUpgradeFlow
-                        ? 'Vei avea acces la funcționalități premium suplimentare imediat.'
+                        ? t.summaryText.upgrade
                         : isOwnedPackage
-                        ? 'Acest pachet este deja activ. Explorează alte pachete folosind butonul de mai jos.'
-                        : 'Confirmă pachetul și vei fi dus în Plăți & Facturi pentru confirmare imediată.'}
+                        ? t.summaryText.owned
+                        : t.summaryText.default}
                     </p>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
-                      <div className="text-sm text-muted-foreground mb-1">Total</div>
+                      <div className="text-sm text-muted-foreground mb-1">{t.total}</div>
                       <div className="flex items-baseline gap-2">
                         <span className="text-4xl font-bold">€{displayPrice}</span>
                       </div>
                       {isUpgradeFlow && fromTierParam && upgradePrice !== parseFloat(packageDetails.price) && (
                         <div className="text-xs text-muted-foreground mt-1">
-                          Preț pachet: €{packageDetails.price} - Preț pachet anterior: €{PACKAGE_DETAILS[fromTierParam].price}
+                          {t.priceBreakdown(packageDetails.price, PACKAGE_DETAILS[fromTierParam].price)}
                         </div>
                       )}
-                      <div className="text-sm text-muted-foreground">{packageTierParam === PackageTier.FREE || isDowngradeFlow ? 'Gratuit' : 'TVA inclus'}</div>
+                      <div className="text-sm text-muted-foreground">{packageTierParam === PackageTier.FREE || isDowngradeFlow ? t.freeLabel : t.vatIncluded}</div>
                       <div className="mt-2">
                         {isDowngradeFlow ? (
                           <span className="text-orange-600 font-semibold text-sm">
-                            Downgrade-ul este gratuit
+                            {t.downgradeIsFree}
                           </span>
                         ) : packageTierParam === PackageTier.FREE ? (
                           <span className="text-blue-600 font-semibold text-sm">
-                            Pachet gratuit permanent
+                            {t.freeForever}
                           </span>
                         ) : isUpgradeFlow && upgradePrice < parseFloat(packageDetails.price) ? (
                           <span className="text-green-600 font-semibold text-sm">
-                            Plătești doar diferența de preț
+                            {t.payDifference}
                           </span>
                         ) : (
                           <span className="text-green-600 font-semibold text-sm">
-                            GRATUIT în perioada de testare
+                            {t.freeDuringTesting}
                           </span>
                         )}
                       </div>
@@ -460,27 +403,27 @@ const PackageCheckout = () => {
                         {isProcessing ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Se procesează...
+                            {en.common.processing}
                           </>
                         ) : isDowngradeFlow ? (
                           <>
                             <TrendingDown className="mr-2 h-4 w-4" />
-                            Confirmă downgrade
+                            {t.confirmDowngrade}
                           </>
                         ) : isUpgradeFlow ? (
                           <>
                             <TrendingUp className="mr-2 h-4 w-4" />
-                            Confirmă upgrade
+                            {t.confirmUpgrade}
                           </>
                         ) : packageTierParam === PackageTier.FREE ? (
                           <>
                             <CheckCircle2 className="mr-2 h-4 w-4" />
-                            Activează pachetul gratuit
+                            {t.activateFree}
                           </>
                         ) : (
                           <>
                             <CreditCard className="mr-2 h-4 w-4" />
-                            Confirmă pachetul
+                            {t.confirmPackage}
                           </>
                         )}
                       </Button>
@@ -491,7 +434,7 @@ const PackageCheckout = () => {
                       onClick={handleViewNextPackage}
                       className="w-full"
                     >
-                      Vezi pachetul următor
+                      {t.nextPackage}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </CardContent>
@@ -510,73 +453,72 @@ const PackageCheckout = () => {
               {isDowngradeFlow ? (
                 <>
                   <AlertTriangle className="h-5 w-5 text-orange-500" />
-                  <span>Confirmare Downgrade</span>
+                  <span>{t.dialogTitle.downgrade}</span>
                 </>
               ) : isUpgradeFlow ? (
                 <>
                   <TrendingUp className="h-5 w-5 text-green-600" />
-                  <span>Confirmare Upgrade</span>
+                  <span>{t.dialogTitle.upgrade}</span>
                 </>
               ) : (
                 <>
                   <CreditCard className="h-5 w-5 text-primary" />
-                  <span>Payment Gateway</span>
+                  <span>{t.dialogTitle.default}</span>
                 </>
               )}
             </DialogTitle>
             <DialogDescription className="pt-4">
               {isDowngradeFlow
-                ? `Confirmi trecerea la ${packageDetails.displayName}?`
+                ? t.dialogDescription.downgrade(packageDetails.displayName)
                 : isUpgradeFlow
-                ? `Confirmi upgrade la ${packageDetails.displayName}?`
-                : `Procesare plată pentru ${packageDetails.displayName}`}
+                ? t.dialogDescription.upgrade(packageDetails.displayName)
+                : t.dialogDescription.default(packageDetails.displayName)}
             </DialogDescription>
           </DialogHeader>
           
           <div className="py-4">
             <div className="rounded-lg bg-muted p-4">
-              <h4 className="font-semibold mb-2">Detalii plată</h4>
+              <h4 className="font-semibold mb-2">{t.paymentDetails}</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span>Pachet:</span>
+                  <span>{t.packageLabel}</span>
                   <span className="font-medium">{packageDetails.displayName}</span>
                 </div>
                 {isUpgradeFlow && fromTierParam && upgradePrice !== parseFloat(packageDetails.price) && (
                   <>
                     <div className="flex justify-between">
-                      <span>Preț pachet nou:</span>
+                      <span>{t.newPackagePrice}</span>
                       <span className="font-medium">€{packageDetails.price}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Preț pachet actual:</span>
+                      <span>{t.currentPackagePrice}</span>
                       <span className="font-medium">-€{PACKAGE_DETAILS[fromTierParam].price}</span>
                     </div>
                     <div className="border-t pt-2 mt-2"></div>
                   </>
                 )}
                 <div className="flex justify-between">
-                  <span>{isUpgradeFlow && upgradePrice !== parseFloat(packageDetails.price) ? 'De plată (diferență):' : 'Preț:'}</span>
+                  <span>{isUpgradeFlow && upgradePrice !== parseFloat(packageDetails.price) ? t.amountDueDifference : t.priceLabel}</span>
                   <span className="font-medium">€{displayPrice}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>TVA:</span>
-                  <span className="font-medium">{isDowngradeFlow || packageTierParam === PackageTier.FREE ? 'N/A' : 'Inclus'}</span>
+                  <span>{t.vatLabel}</span>
+                  <span className="font-medium">{isDowngradeFlow || packageTierParam === PackageTier.FREE ? t.notApplicable : t.vatIncludedShort}</span>
                 </div>
               </div>
               <div className="mt-4 bg-green-50 dark:bg-green-950 p-3 rounded border border-green-200 dark:border-green-800">
                 <p className="text-sm text-green-800 dark:text-green-200">
                   {isDowngradeFlow ? (
                     <>
-                      🎉 <strong>Downgrade gratuit:</strong> Nu vei fi taxat pentru a trece la un pachet mai mic.
+                      🎉 <strong>{t.freeDowngradeLabel}</strong> {t.freeDowngradeText}
                     </>
                   ) : packageTierParam === PackageTier.FREE ? (
                     <>
-                      🎉 <strong>Pachet gratuit:</strong> Acest pachet este și va rămâne gratuit permanent.
+                      🎉 <strong>{t.freePackageLabel}</strong> {t.freePackageText}
                     </>
                   ) : (
                     <>
-                      🎉 <strong>Testare:</strong> Plata va fi marcată ca reușită automat. 
-                      Gateway real de plată va fi integrat în curând.
+                      🎉 <strong>{t.testingLabel}</strong> {t.testingText}
                     </>
                   )}
                 </p>
@@ -589,10 +531,10 @@ const PackageCheckout = () => {
               variant="outline" 
               onClick={() => setShowPaymentDialog(false)}
             >
-              Anulează
+              {en.common.cancel}
             </Button>
             <Button onClick={handlePaymentConfirm}>
-              Confirmă plata
+              {t.confirmPayment}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -604,14 +546,14 @@ const PackageCheckout = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-green-600" />
-              {isDowngradeFlow ? 'Downgrade realizat!' : isUpgradeFlow ? 'Upgrade realizat!' : 'Plată reușită!'}
+              {isDowngradeFlow ? t.successTitle.downgrade : isUpgradeFlow ? t.successTitle.upgrade : t.successTitle.default}
             </DialogTitle>
             <DialogDescription className="pt-4">
               {isDowngradeFlow
-                ? `Ai trecut cu succes la pachetul ${packageDetails.displayName}.`
+                ? t.successDescription.downgrade(packageDetails.displayName)
                 : isUpgradeFlow
-                ? `Ai făcut upgrade cu succes la ${packageDetails.displayName}!`
-                : `Ai achiziționat cu succes pachetul ${packageDetails.displayName}!`}
+                ? t.successDescription.upgrade(packageDetails.displayName)
+                : t.successDescription.default(packageDetails.displayName)}
             </DialogDescription>
           </DialogHeader>
           
@@ -630,7 +572,7 @@ const PackageCheckout = () => {
                   ? 'text-green-900 dark:text-green-100'
                   : 'text-green-900 dark:text-green-100'
               }`}>
-                {isDowngradeFlow ? 'Pachet actualizat' : isUpgradeFlow ? 'Funcționalități noi deblocate!' : 'Funcționalități deblocate!'}
+                {isDowngradeFlow ? t.successHeading.downgrade : isUpgradeFlow ? t.successHeading.upgrade : t.successHeading.default}
               </h4>
               <p className={`text-sm ${
                 isDowngradeFlow
@@ -640,10 +582,8 @@ const PackageCheckout = () => {
                   : 'text-green-800 dark:text-green-200'
               }`}>
                 {isDowngradeFlow
-                  ? 'Datele tale sunt în siguranță. Poți re-upgrade oricând dorești.'
-                  : isUpgradeFlow
-                  ? 'Poți vedea toate funcționalitățile tale noi în secțiunea "Pachetul Meu" din profilul tău.'
-                  : 'Poți vedea toate funcționalitățile tale noi în secțiunea "Pachetul Meu" din profilul tău.'}
+                  ? t.successText.downgrade
+                  : t.successText.default}
               </p>
             </div>
           </div>
@@ -651,12 +591,12 @@ const PackageCheckout = () => {
           <DialogFooter>
             <Button 
               variant="outline"
-              onClick={() => navigate('/pachete')}
+              onClick={() => navigate(ROUTES.packages)}
             >
-              Vezi alte pachete
+              {t.seeOtherPackages}
             </Button>
-            <Button onClick={() => navigate('/cont')}>
-              Mergi la profil
+            <Button onClick={() => navigate(ROUTES.account)}>
+              {t.goToProfile}
             </Button>
           </DialogFooter>
         </DialogContent>

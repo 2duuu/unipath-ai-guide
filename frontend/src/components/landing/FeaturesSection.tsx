@@ -1,40 +1,12 @@
 import { motion } from "framer-motion";
 import { Target, BarChart3, Brain, Lightbulb, Users, Award } from "lucide-react";
+import { useCopy } from "@/i18n";
 
-const features = [
-  {
-    icon: Target,
-    title: "Analizăm interesele tale",
-    description: "Teste psihometrice avansate pentru a descoperi ce te motivează și ce ți-ar plăcea să faci.",
-  },
-  {
-    icon: BarChart3,
-    title: "Comparăm facultăți",
-    description: "Bază de date cu peste 150 de facultăți din România, actualizată constant.",
-  },
-  {
-    icon: Brain,
-    title: "Recomandări cu AI",
-    description: "Algoritmi de machine learning care găsesc matchul perfect pentru profilul tău.",
-  },
-  {
-    icon: Lightbulb,
-    title: "Insight-uri personalizate",
-    description: "Rapoarte detaliate cu puncte forte, puncte slabe și direcții de dezvoltare.",
-  },
-  {
-    icon: Users,
-    title: "Mentorat 1:1",
-    description: "Consilieri educaționali disponibili pentru întrebări și ghidare suplimentară.",
-  },
-  {
-    icon: Award,
-    title: "Rezultate dovedite",
-    description: "95% dintre utilizatorii noștri sunt mulțumiți de alegerea facultății.",
-  },
-];
-
+const featureIcons = [Target, BarChart3, Brain, Lightbulb, Users, Award];
 const FeaturesSection = () => {
+  const en = useCopy();
+  const features = en.features.items.map((item, i) => ({ ...item, icon: featureIcons[i] }));
+
   return (
     <section className="py-20 md:py-28 bg-background">
       <div className="container mx-auto px-4">
@@ -47,10 +19,10 @@ const FeaturesSection = () => {
           className="text-center max-w-2xl mx-auto mb-16"
         >
           <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Ce facem pentru tine?
+            {en.features.title}
           </h2>
           <p className="text-lg text-muted-foreground">
-            O abordare completă pentru a te ajuta să iei cea mai bună decizie pentru viitorul tău academic.
+            {en.features.subtitle}
           </p>
         </motion.div>
 

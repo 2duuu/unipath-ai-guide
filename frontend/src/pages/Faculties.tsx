@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { getPackageInfo } from "@/services/packages";
 import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
+import { useCopy, useLanguage } from "@/i18n";
+import { ROUTES } from "@/lib/routes";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +26,8 @@ interface University {
   city: string;
   country: string;
   description: string;
+  /** Description per interface language ({ en, ro }); may be missing. */
+  description_translations?: Record<string, string>;
   tuition_annual_eur: number | null;
   tuition_annual_ron: number | null;
   acceptance_rate: number | null;
@@ -35,25 +39,24 @@ interface University {
   national_rank: number | null;
 }
 
-const fieldTranslations: Record<string, string> = {
-  "stem": "STEM",
-  "business": "Business & Economie",
-  "arts_humanities": "Arte & Științe Umaniste",
-  "medicine": "Medicină",
-  "law": "Drept",
-  "social_sciences": "Științe Sociale",
-  "engineering": "Inginerie",
-  "it": "IT & Tehnologie",
-};
+/** Filter value meaning "no filter". Kept separate from the visible label. */
+const ALL = "__all__";
 
 const Faculties = () => {
+  const en = useCopy();
+  const language = useLanguage();
+  const describe = (university: University) =>
+    university.description_translations?.[language] ?? university.description;
+  const fieldTranslations = en.universities.fields;
+  const t = en.universities;
+
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCity, setSelectedCity] = useState("Toate");
-  const [selectedDomain, setSelectedDomain] = useState("Toate");
+  const [selectedCity, setSelectedCity] = useState(ALL);
+  const [selectedDomain, setSelectedDomain] = useState(ALL);
   const [universities, setUniversities] = useState<University[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedUniversity, setSelectedUniversity] = useState<University | null>(null);
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
   const [packageLoading, setPackageLoading] = useState(true);
@@ -70,10 +73,10 @@ const Faculties = () => {
         }
         const data = await response.json();
         setUniversities(data.universities || []);
-        setError(null);
+        setLoadFailed(false);
       } catch (err) {
         console.error('Error fetching universities:', err);
-        setError('Nu am putut încărca universitățile. Te rugăm să încerci din nou.');
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -114,28 +117,28 @@ const Faculties = () => {
       setShowLockedDialog(true);
     } else {
       // TODO: Implement AI compatibility feature
-      alert(`Funcția de compatibilitate AI pentru ${university.name} va fi disponibilă în curând!`);
+      alert(t.aiComingSoon(university.name));
     }
   };
 
   const handleUpgradeClick = () => {
     setShowLockedDialog(false);
-    navigate('/pachete');
+    navigate(ROUTES.packages);
   };
 
   // Get unique cities from universities
-  const cities = ["Toate", ...Array.from(new Set(universities.map(u => u.city).filter(Boolean)))].sort();
+  const cities = [ALL, ...Array.from(new Set(universities.map(u => u.city).filter(Boolean))).sort()];
   
   // Get unique domains from universities
-  const domains = ["Toate", ...Array.from(new Set(
+  const domains = [ALL, ...Array.from(new Set(
     universities.flatMap(u => u.program_fields.map(f => fieldTranslations[f] || f))
-  ))].sort();
+  )).sort()];
 
   const filteredUniversities = universities.filter((university) => {
     const matchesSearch = university.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       university.name_en.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCity = selectedCity === "Toate" || university.city === selectedCity;
-    const matchesDomain = selectedDomain === "Toate" || 
+    const matchesCity = selectedCity === ALL || university.city === selectedCity;
+    const matchesDomain = selectedDomain === ALL || 
       university.program_fields.some(f => (fieldTranslations[f] || f) === selectedDomain);
     return matchesSearch && matchesCity && matchesDomain;
   });
@@ -154,10 +157,10 @@ const Faculties = () => {
             className="text-center max-w-3xl mx-auto mb-10"
           >
             <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Explorează <span className="text-primary">universitățile</span> din România
+              {t.titleBefore} <span className="text-primary">{t.titleHighlight}</span> {t.titleAfter}
             </h1>
             <p className="text-lg text-muted-foreground">
-              Caută și compară universități pentru a găsi cea potrivită pentru tine.
+              {t.subtitle}
             </p>
           </motion.div>
 
@@ -174,7 +177,8 @@ const Faculties = () => {
                 <div className="flex-1 relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                   <Input
-                    placeholder="Caută universități..."
+                    placeholder={t.searchPlaceholder}
+                    aria-label={t.searchLabel}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 h-12"
@@ -187,10 +191,11 @@ const Faculties = () => {
                   <select
                     value={selectedCity}
                     onChange={(e) => setSelectedCity(e.target.value)}
+                    aria-label={t.cityFilterLabel}
                     className="h-12 px-4 rounded-lg border border-border bg-background text-foreground"
                   >
                     {cities.map((city) => (
-                      <option key={city} value={city}>{city}</option>
+                      <option key={city} value={city}>{city === ALL ? t.all : city}</option>
                     ))}
                   </select>
                 </div>
@@ -199,10 +204,11 @@ const Faculties = () => {
                 <select
                   value={selectedDomain}
                   onChange={(e) => setSelectedDomain(e.target.value)}
+                  aria-label={t.fieldFilterLabel}
                   className="h-12 px-4 rounded-lg border border-border bg-background text-foreground"
                 >
                   {domains.map((domain) => (
-                    <option key={domain} value={domain}>{domain}</option>
+                    <option key={domain} value={domain}>{domain === ALL ? t.all : domain}</option>
                   ))}
                 </select>
               </div>
@@ -217,20 +223,20 @@ const Faculties = () => {
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <span className="ml-3 text-muted-foreground">Se încarcă universitățile...</span>
+              <span className="ml-3 text-muted-foreground">{t.loading}</span>
             </div>
-          ) : error ? (
+          ) : loadFailed ? (
             <div className="text-center py-20">
-              <p className="text-destructive mb-4">{error}</p>
+              <p className="text-destructive mb-4">{t.loadError}</p>
               <Button onClick={() => window.location.reload()}>
-                Încearcă din nou
+                {en.common.tryAgain}
               </Button>
             </div>
           ) : (
             <>
               <div className="flex justify-between items-center mb-8">
                 <p className="text-muted-foreground">
-                  {filteredUniversities.length} universități găsite
+                  {t.found(filteredUniversities.length)}
                 </p>
               </div>
 
@@ -247,12 +253,12 @@ const Faculties = () => {
                     <div className="flex gap-2 mb-4 flex-wrap">
                       {university.type && (
                         <span className="inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                          {university.type === 'public' ? 'Public' : 'Privat'}
+                          {university.type === 'public' ? t.public : t.private}
                         </span>
                       )}
                       {university.national_rank && (
                         <span className="inline-flex px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs font-medium">
-                          #{university.national_rank} în România
+                          {t.nationalRank(university.national_rank)}
                         </span>
                       )}
                     </div>
@@ -261,7 +267,7 @@ const Faculties = () => {
                       {university.name}
                     </h3>
                     <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                      {university.description || "Universitate în România"}
+                      {describe(university) || t.defaultDescription}
                     </p>
 
                     <div className="flex flex-wrap gap-4 mb-6">
@@ -272,20 +278,20 @@ const Faculties = () => {
                       {university.student_count && (
                         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                           <Users className="w-4 h-4" />
-                          {university.student_count.toLocaleString()} studenți
+                          {t.students(en.format.number(university.student_count))}
                         </div>
                       )}
                       <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <Award className="w-4 h-4" />
-                        {university.programs_count} programe
+                        {t.programs(university.programs_count)}
                       </div>
                     </div>
 
                     {(university.tuition_annual_ron || university.tuition_annual_eur) && (
                       <p className="text-sm text-muted-foreground mb-4">
-                        Taxă: {university.tuition_annual_ron 
-                          ? `${university.tuition_annual_ron.toLocaleString()} RON/an` 
-                          : `${university.tuition_annual_eur?.toLocaleString()} EUR/an`}
+                        {t.tuition} {university.tuition_annual_ron 
+                          ? t.amount(en.format.number(university.tuition_annual_ron), "RON") + t.perYear
+                          : t.amount(en.format.number(university.tuition_annual_eur ?? 0), "EUR") + t.perYear}
                       </p>
                     )}
 
@@ -295,7 +301,7 @@ const Faculties = () => {
                         className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
                         onClick={() => setSelectedUniversity(university)}
                       >
-                        Vezi detalii
+                        {t.viewDetails}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </Button>
                       
@@ -311,9 +317,9 @@ const Faculties = () => {
                         {hasActivePackage && (
                           <Sparkles className="w-4 h-4 mr-2" />
                         )}
-                        Vezi compatibilitate AI
+                        {t.aiCompatibility}
                         {!hasActivePackage && (
-                          <span className="ml-2 text-xs opacity-75">(Premium)</span>
+                          <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
                         )}
                       </Button>
                     </div>
@@ -324,10 +330,10 @@ const Faculties = () => {
               {filteredUniversities.length === 0 && !loading && (
                 <div className="text-center py-20">
                   <p className="text-muted-foreground text-lg mb-2">
-                    Nu am găsit universități care să corespundă criteriilor tale
+                    {t.noResults}
                   </p>
                   <p className="text-muted-foreground text-sm">
-                    Încearcă să modifici filtrele sau termenul de căutare
+                    {t.noResultsHint}
                   </p>
                 </div>
               )}
@@ -355,6 +361,7 @@ const Faculties = () => {
               </div>
               <button
                 onClick={() => setSelectedUniversity(null)}
+                aria-label={t.closeDetails}
                 className="p-2 hover:bg-secondary rounded-lg transition-colors"
               >
                 <X className="w-6 h-6" />
@@ -367,21 +374,21 @@ const Faculties = () => {
               <div className="flex gap-2 flex-wrap">
                 {selectedUniversity.type && (
                   <span className="inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                    {selectedUniversity.type === 'public' ? 'Public' : 'Privat'}
+                    {selectedUniversity.type === 'public' ? t.public : t.private}
                   </span>
                 )}
                 {selectedUniversity.national_rank && (
                   <span className="inline-flex px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs font-medium">
-                    #{selectedUniversity.national_rank} în România
+                    {t.nationalRank(selectedUniversity.national_rank)}
                   </span>
                 )}
               </div>
 
               {/* Description */}
               <div>
-                <h3 className="font-semibold text-foreground mb-2">Descriere</h3>
+                <h3 className="font-semibold text-foreground mb-2">{t.description}</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  {selectedUniversity.description || "Nu sunt disponibile detalii despre această universitate."}
+                  {describe(selectedUniversity) || t.noDetails}
                 </p>
               </div>
 
@@ -391,16 +398,16 @@ const Faculties = () => {
                   <div className="bg-secondary/50 rounded-lg p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Users className="w-5 h-5 text-primary" />
-                      <span className="font-semibold text-foreground">Numărul de studenți</span>
+                      <span className="font-semibold text-foreground">{t.studentCount}</span>
                     </div>
-                    <p className="text-muted-foreground">{selectedUniversity.student_count.toLocaleString()}</p>
+                    <p className="text-muted-foreground">{en.format.number(selectedUniversity.student_count)}</p>
                   </div>
                 )}
                 
                 <div className="bg-secondary/50 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Award className="w-5 h-5 text-primary" />
-                    <span className="font-semibold text-foreground">Programe de studii</span>
+                    <span className="font-semibold text-foreground">{t.studyPrograms}</span>
                   </div>
                   <p className="text-muted-foreground">{selectedUniversity.programs_count}</p>
                 </div>
@@ -408,7 +415,7 @@ const Faculties = () => {
                 {selectedUniversity.acceptance_rate && (
                   <div className="bg-secondary/50 rounded-lg p-4">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="font-semibold text-foreground">Rata de admitere</span>
+                      <span className="font-semibold text-foreground">{t.acceptanceRate}</span>
                     </div>
                     <p className="text-muted-foreground">{(selectedUniversity.acceptance_rate * 100).toFixed(1)}%</p>
                   </div>
@@ -417,12 +424,12 @@ const Faculties = () => {
                 {(selectedUniversity.tuition_annual_ron || selectedUniversity.tuition_annual_eur) && (
                   <div className="bg-secondary/50 rounded-lg p-4">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="font-semibold text-foreground">Taxă anuală</span>
+                      <span className="font-semibold text-foreground">{t.annualTuition}</span>
                     </div>
                     <p className="text-muted-foreground">
                       {selectedUniversity.tuition_annual_ron 
-                        ? `${selectedUniversity.tuition_annual_ron.toLocaleString()} RON` 
-                        : `${selectedUniversity.tuition_annual_eur?.toLocaleString()} EUR`}
+                        ? t.amount(en.format.number(selectedUniversity.tuition_annual_ron), "RON")
+                        : t.amount(en.format.number(selectedUniversity.tuition_annual_eur ?? 0), "EUR")}
                     </p>
                   </div>
                 )}
@@ -431,7 +438,7 @@ const Faculties = () => {
               {/* Program Fields */}
               {selectedUniversity.program_fields.length > 0 && (
                 <div>
-                  <h3 className="font-semibold text-foreground mb-3">Domenii de studiu</h3>
+                  <h3 className="font-semibold text-foreground mb-3">{t.fieldsOfStudy}</h3>
                   <div className="flex flex-wrap gap-2">
                     {selectedUniversity.program_fields.map((field) => (
                       <span
@@ -454,7 +461,7 @@ const Faculties = () => {
                     rel="noopener noreferrer"
                     className="inline-flex items-center text-primary hover:underline"
                   >
-                    Vizitați site-ul universității
+                    {t.visitWebsite}
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </a>
                 </div>
@@ -465,7 +472,7 @@ const Faculties = () => {
                 onClick={() => setSelectedUniversity(null)}
                 className="w-full"
               >
-                Închide
+                {en.common.close}
               </Button>
             </div>
           </motion.div>
@@ -479,18 +486,17 @@ const Faculties = () => {
             <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-amber-500/10">
               <Lock className="w-6 h-6 text-amber-600" />
             </div>
-            <DialogTitle className="text-center">Funcție Premium Blocată</DialogTitle>
+            <DialogTitle className="text-center">{t.lockedTitle}</DialogTitle>
             <DialogDescription className="text-center pt-2">
-              Funcția de compatibilitate AI este disponibilă doar pentru utilizatorii cu un pachet premium. 
-              Upgrade-ează acum pentru a accesa această funcție și multe altele!
+              {t.lockedText}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col sm:flex-col gap-2 sm:gap-2">
             <Button onClick={handleUpgradeClick} className="w-full">
-              Upgrade la Premium
+              {en.common.upgradeToPremium}
             </Button>
             <Button variant="outline" onClick={() => setShowLockedDialog(false)} className="w-full">
-              Poate mai târziu
+              {en.common.maybeLater}
             </Button>
           </DialogFooter>
         </DialogContent>

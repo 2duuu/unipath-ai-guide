@@ -12,6 +12,7 @@ def serialize_university_match(match: UniversityMatch) -> Dict[str, Any]:
         "match_score": match.match_score,
         "match_type": match.match_type,
         "reasoning": match.reasoning,
+        "reasoning_translations": dict(match.reasoning_translations),
         "tuition_annual": match.university.tuition_annual,
         "acceptance_rate": match.university.acceptance_rate,
         "strong_programs": [p.value if hasattr(p, 'value') else str(p) for p in match.university.strong_programs],
@@ -34,6 +35,7 @@ def serialize_program_match(match: ProgramMatch) -> Dict[str, Any]:
         "match_score": match.match_score,
         "match_type": match.match_type,
         "reasoning": match.reasoning,
+        "reasoning_translations": dict(match.reasoning_translations),
         "strength_rating": match.strength_rating,
         "field": match.field,
     }
