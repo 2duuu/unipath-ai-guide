@@ -1,10 +1,11 @@
 import { motion } from "framer-motion";
 import { Star, Quote } from "lucide-react";
-import { en } from "@/i18n/en";
-
-const testimonials = en.testimonials.items.map((item) => ({ ...item, rating: 5 }));
+import { useCopy } from "@/i18n";
 
 const TestimonialsSection = () => {
+  const en = useCopy();
+  const testimonials = en.testimonials.items.map((item) => ({ ...item, rating: 5 }));
+
   return (
     <section className="py-20 md:py-28 bg-secondary/30">
       <div className="container mx-auto px-4">

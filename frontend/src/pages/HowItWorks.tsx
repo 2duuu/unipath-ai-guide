@@ -4,7 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 
 const stepVisuals = [
@@ -15,13 +15,14 @@ const stepVisuals = [
   { icon: Gift, color: "primary" },
 ];
 
-const steps = en.howItWorks.steps.map((step, i) => ({
-  ...step,
-  ...stepVisuals[i],
-  number: String(i + 1).padStart(2, "0"),
-}));
-
 const HowItWorks = () => {
+  const en = useCopy();
+  const steps = en.howItWorks.steps.map((step, i) => ({
+    ...step,
+    ...stepVisuals[i],
+    number: String(i + 1).padStart(2, "0"),
+  }));
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />

@@ -1,12 +1,13 @@
 import { motion } from "framer-motion";
 import { Check, Cpu, TrendingUp, UserCheck } from "lucide-react";
 import aiRobot from "@/assets/ai-assistant.png";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 
 const aiIcons = [Cpu, UserCheck, TrendingUp];
-const aiFeatures = en.ai.items.map((item, i) => ({ ...item, icon: aiIcons[i] }));
-
 const AISection = () => {
+  const en = useCopy();
+  const aiFeatures = en.ai.items.map((item, i) => ({ ...item, icon: aiIcons[i] }));
+
   return (
     <section className="py-20 md:py-28 bg-secondary/30 overflow-hidden">
       <div className="container mx-auto px-4">

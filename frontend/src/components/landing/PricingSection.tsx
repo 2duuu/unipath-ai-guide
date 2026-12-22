@@ -12,95 +12,30 @@ import {
 } from "@/components/ui/dialog";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { PackageTier } from "@/lib/packages";
+import { PACKAGE_DETAILS, PackageTier } from "@/lib/packages";
 import { getPackageInfo } from "@/services/packages";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 import { checkoutPath } from "@/lib/routes";
 
-const plans = [
-  {
-    name: "Choose Confidently",
-    subtitle: "Decision & Clarity",
-    price: "36.30",
-    description: en.pricing.descriptions[PackageTier.DECISION_CLARITY],
-    features: en.pricing.features[PackageTier.DECISION_CLARITY].map((text) => ({ text, included: true })),
-    popular: true,
-    detailedInfo: {
-      title: "Package 1 — Decision & Clarity",
-      subtitle: "Choose Confidently",
-      includes: [
-        "Full UniHub Quiz (core + extended)",
-        "University recommendations",
-        "Program recommendations",
-        "AI explanations of academic fit",
-        "High-level difficulty indicators",
-        "Advanced AI comparisons (A vs B vs C)",
-        "Ranked best-fit universities & programs",
-        "Trade-off analysis (cost, competitiveness, outcomes)",
-        "Risk & uncertainty overview",
-        "Requirements & fit check: your stated situation compared with verified, published admission requirements",
-        "Parent-friendly written summary (PDF)",
-        "Unlimited chat with Trained AI model in academic advising"
-      ],
-      note: "Ethical note: UniHub never predicts admission chances. The fit check only compares your situation with published requirements."
-    }
-  },
-  {
-    name: "Prepare to Apply",
-    subtitle: "Application Preparation",
-    price: "121",
-    description: en.pricing.descriptions[PackageTier.APPLICATION_PREP],
-    features: en.pricing.features[PackageTier.APPLICATION_PREP].map((text) => ({ text, included: true })),
-    popular: false,
-    detailedInfo: {
-      title: "Package 2 — Application Preparation",
-      subtitle: "Prepare to Apply",
-      includes: [
-        "Everything from Decision & Clarity package",
-        "Personalized application strategy",
-        "Deadline & requirement timeline",
-        "Motivation letter training",
-        "Academic CV training",
-        "AI-assisted feedback + human guidance"
-      ],
-      note: "Boundary: UniHub provides guidance and training. All application materials are written by the student."
-    }
-  },
-  {
-    name: "Apply with Support",
-    subtitle: "Guided Application Support",
-    price: "484",
-    description: en.pricing.descriptions[PackageTier.GUIDED_SUPPORT],
-    features: en.pricing.features[PackageTier.GUIDED_SUPPORT].map((text) => ({ text, included: true })),
-    popular: false,
-    detailedInfo: {
-      title: "Package 3 — Guided Application Support",
-      subtitle: "Apply with Support",
-      includes: [
-        "Everything from Application Preparation package",
-        "1-on-1 academic advising video call",
-        "Human-guided application support",
-        "Document completeness & readiness checks",
-        "Submission preparation (no automated applying)",
-        "Deadline tracking & reminders",
-        "Peer Insight Sessions (Bonus)"
-      ],
-      note: null
-    }
-  },
-];
-
-// Map plan names to package tiers
-const planToTier: Record<string, PackageTier> = {
-  "Choose Confidently": PackageTier.DECISION_CLARITY,
-  "Prepare to Apply": PackageTier.APPLICATION_PREP,
-  "Apply with Support": PackageTier.GUIDED_SUPPORT,
-};
+const PLAN_TIERS = [PackageTier.DECISION_CLARITY, PackageTier.APPLICATION_PREP, PackageTier.GUIDED_SUPPORT];
+const POPULAR_TIER = PackageTier.DECISION_CLARITY;
 
 const PricingSection = () => {
+  const en = useCopy();
   const navigate = useNavigate();
+  const plans = PLAN_TIERS.map((tier) => ({
+    tier,
+    name: PACKAGE_DETAILS[tier].name,
+    subtitle: PACKAGE_DETAILS[tier].displayName,
+    price: PACKAGE_DETAILS[tier].price,
+    description: en.pricing.descriptions[tier],
+    features: en.pricing.features[tier].map((text) => ({ text, included: true })),
+    popular: tier === POPULAR_TIER,
+    detailedInfo: { ...en.pricing.detailed[tier], subtitle: PACKAGE_DETAILS[tier].name },
+  }));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<typeof plans[0] | null>(null);
+  const [selectedTier, setSelectedTier] = useState<PackageTier | null>(null);
+  const selectedPlan = plans.find((plan) => plan.tier === selectedTier) ?? null;
   const [currentPackage, setCurrentPackage] = useState<PackageTier | null>(null);
 
   useEffect(() => {
@@ -116,15 +51,15 @@ const PricingSection = () => {
     }
   };
 
-  const handleViewDetails = (plan: typeof plans[0]) => {
-    setSelectedPlan(plan);
+  const handleViewDetails = (plan: (typeof plans)[number]) => {
+    setSelectedTier(plan.tier);
     setIsDialogOpen(true);
   };
 
   const handleChoosePlan = () => {
     if (!selectedPlan) return;
     
-    const targetTier = planToTier[selectedPlan.name];
+    const targetTier = selectedPlan.tier;
     const fromTier = currentPackage || PackageTier.FREE;
     
     // Navigate to checkout page with from parameter
@@ -188,7 +123,7 @@ const PricingSection = () => {
 
                 <CardFooter className="pt-6">
                   <Button
-                    variant={plan.name === "Choose Confidently" ? "accent" : "outline"}
+                    variant={plan.popular ? "accent" : "outline"}
                     className="w-full"
                     onClick={() => handleViewDetails(plan)}
                   >

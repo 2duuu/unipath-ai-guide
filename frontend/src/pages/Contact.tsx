@@ -10,11 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { toast } from "@/hooks/use-toast";
-import { en } from "@/i18n/en";
-
-const t = en.contact;
+import { useCopy } from "@/i18n";
 
 const Contact = () => {
+  const en = useCopy();
+  const t = en.contact;
+
   const [contactForm, setContactForm] = useState({
     name: "",
     email: "",

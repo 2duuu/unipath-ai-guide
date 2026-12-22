@@ -22,14 +22,15 @@ import Footer from '@/components/layout/Footer';
 import { PackageTier, PACKAGE_DETAILS, isDowngrade, isUpgrade } from '@/lib/packages';
 import { claimPackage, getPackageInfo } from '@/services/packages';
 import { useToast } from '@/hooks/use-toast';
-import { en } from '@/i18n/en';
+import { useCopy } from "@/i18n";
 import { ROUTES, checkoutPath } from '@/lib/routes';
 
-const t = en.checkout;
-const PACKAGE_FEATURES = t.features;
-const PACKAGE_BENEFITS = t.benefits;
-
 const PackageCheckout = () => {
+  const en = useCopy();
+  const t = en.checkout;
+  const PACKAGE_FEATURES = t.features;
+  const PACKAGE_BENEFITS = t.benefits;
+
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -190,7 +191,7 @@ const PackageCheckout = () => {
                     </div>
                     <CardTitle className="text-3xl">{packageDetails.displayName}</CardTitle>
                     <div className="text-lg text-muted-foreground mt-2">
-                      {packageDetails.description}
+                      {en.packages.descriptions[packageTierParam]}
                     </div>
                     {isDowngradeFlow && fromTierParam && (
                       <div className="mt-4 p-3 bg-orange-50 dark:bg-orange-950 rounded-lg border border-orange-200 dark:border-orange-800">

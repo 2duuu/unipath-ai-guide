@@ -11,48 +11,17 @@ import { CheckCircle2, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
-
-const PACKAGE_FEATURES = {
-  [PackageTier.DECISION_CLARITY]: [
-    'Basic Quiz & Recommendations',
-    'Advanced AI Comparisons',
-    'Ranked Recommendations',
-    'Trade-off Analysis',
-    'Requirements & Fit Check',
-    'PDF Summary Download',
-    'Unlimited AI Chat',
-  ],
-  [PackageTier.APPLICATION_PREP]: [
-    'Everything in Choose Confidently',
-    'Application Strategy Guide',
-    'Deadline Timeline',
-    'Motivation Letter Training',
-    'CV Training',
-    'AI Document Feedback',
-  ],
-  [PackageTier.GUIDED_SUPPORT]: [
-    'Everything in Prepare to Apply',
-    'Video Counseling Sessions',
-    'Human Expert Guidance',
-    'Document Checks',
-    'Submission Preparation',
-    'Deadline Tracking',
-    'Peer Insights',
-  ],
-};
+import { useCopy } from "@/i18n";
+import { ROUTES } from "@/lib/routes";
 
 const Packages = () => {
+  const en = useCopy();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     setIsLoggedIn(!!token);
   }, []);
-
-  const handleClaimSuccess = () => {
-    // Package claimed successfully - user can check it in their profile
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -81,13 +50,13 @@ const Packages = () => {
       <section className="py-12">
         <div className="container mx-auto px-4">
           <div className="max-w-7xl mx-auto">
-            <h2 className="text-3xl font-bold text-center mb-12">All Packages</h2>
+            <h2 className="text-3xl font-bold text-center mb-12">{en.packagesPage.allPackages}</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {Object.values(PackageTier)
                 .filter(tier => tier !== PackageTier.FREE)
                 .map((tier) => {
                 const details = PACKAGE_DETAILS[tier];
-                const features = PACKAGE_FEATURES[tier];
+                const features = en.packagesPage.cardFeatures[tier];
                 const isPopular = tier === PackageTier.DECISION_CLARITY;
 
                 return (
@@ -112,7 +81,7 @@ const Packages = () => {
                       <CardHeader className="text-center pb-4">
                         <CardTitle className="text-2xl font-bold mb-2">{details.name}</CardTitle>
                         <div className="text-[#3B82F6] font-semibold mb-3">{details.displayName}</div>
-                        <p className="text-sm text-muted-foreground mb-4">{details.description}</p>
+                        <p className="text-sm text-muted-foreground mb-4">{en.packages.descriptions[tier]}</p>
                         <div className="space-y-1">
                           <div className="flex items-baseline justify-center gap-1">
                             <span className="text-sm text-muted-foreground">€</span>
@@ -139,14 +108,12 @@ const Packages = () => {
                         {isLoggedIn ? (
                           <ClaimPackageButton
                             packageTier={tier}
-                            packageName={details.displayName}
                             className="w-full"
-                            onSuccess={handleClaimSuccess}
                           />
                         ) : (
-                          <a href="/login" className="w-full">
+                          <a href={ROUTES.login} className="w-full">
                             <Button className="w-full">
-                              Login to Get Package
+                              {en.packagesPage.logInToGet}
                             </Button>
                           </a>
                         )}

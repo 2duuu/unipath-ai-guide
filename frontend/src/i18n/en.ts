@@ -1,28 +1,23 @@
 /**
- * Centralized English interface copy for UniHub.
+ * Centralized English interface copy for UniHub (the default language).
  *
  * All user-visible strings live here so wording can be reviewed in one
- * place. Official institution names and other proper nouns are not
- * translated; they come from the catalog API.
+ * place. ro.ts must mirror this structure exactly (the Copy type and the
+ * i18n tests enforce it). Official institution names and other proper
+ * nouns are not translated; they come from the catalog API. Package
+ * names are product names and stay the same in every language.
  */
 import { PackageFeature, PackageTier } from "@/lib/packages";
-
-/** Locale used for all interface date and number formatting. */
-export const LOCALE = "en-GB";
-
-const formatDate = (value: string | Date, withTime = false) =>
-  new Date(value).toLocaleDateString(LOCALE, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-  });
+import { makeFormat } from "./format";
 
 export const en = {
-  format: {
-    date: (value: string | Date) => formatDate(value),
-    dateTime: (value: string | Date) => formatDate(value, true),
-    number: (value: number) => value.toLocaleString(LOCALE),
+  format: makeFormat("en-GB"),
+
+  language: {
+    label: "Language",
+    /** This language's name, written in this language. */
+    name: "English",
+    short: "EN",
   },
 
   common: {
@@ -39,6 +34,11 @@ export const en = {
     free: "Free",
     vatIncluded: "VAT included",
     popular: "⭐ Popular",
+    loading: "Loading...",
+    retry: "Retry",
+    genericError: "Something went wrong. Please try again.",
+    unknownError: "Unknown error",
+    warning: "Warning",
   },
 
   nav: {
@@ -195,6 +195,50 @@ export const en = {
     price: "Price",
     noHiddenFees: "VAT included • No hidden fees",
     choose: (name: string) => `Choose ${name}`,
+    detailed: {
+      [PackageTier.DECISION_CLARITY]: {
+        title: "Package 1 — Decision & Clarity",
+        includes: [
+          "Full UniHub quiz (core + extended)",
+          "University recommendations",
+          "Program recommendations",
+          "AI explanations of academic fit",
+          "High-level difficulty indicators",
+          "Advanced AI comparisons (A vs B vs C)",
+          "Best-fit universities & programs, ranked",
+          "Trade-off analysis (cost, competitiveness, outcomes)",
+          "Risk & uncertainty overview",
+          "Requirements & fit check: your stated situation compared with verified, published admission requirements",
+          "Parent-friendly written summary (PDF)",
+          "Unlimited chat with an AI model trained in academic advising",
+        ],
+        note: "Ethical note: UniHub never predicts admission chances. The fit check only compares your situation with published requirements.",
+      },
+      [PackageTier.APPLICATION_PREP]: {
+        title: "Package 2 — Application Preparation",
+        includes: [
+          "Everything in the Decision & Clarity package",
+          "Personalised application strategy",
+          "Deadline & requirements timeline",
+          "Motivation letter training",
+          "Academic CV training",
+          "AI-assisted feedback + human guidance",
+        ],
+        note: "Boundary: UniHub provides guidance and training. All application materials are written by the student.",
+      },
+      [PackageTier.GUIDED_SUPPORT]: {
+        title: "Package 3 — Guided Application Support",
+        includes: [
+          "Everything in the Application Preparation package",
+          "1-on-1 academic advising video call",
+          "Human-guided application support",
+          "Document completeness & readiness checks",
+          "Submission preparation (no automated applying)",
+          "Deadline tracking & reminders",
+          "Peer Insight sessions (bonus)",
+        ],
+      },
+    } as Record<string, { title: string; includes: string[]; note?: string }>,
     descriptions: {
       [PackageTier.DECISION_CLARITY]: "Make informed decisions with complete clarity",
       [PackageTier.APPLICATION_PREP]: "Prepare a strong application with personalised guidance",
@@ -268,6 +312,67 @@ export const en = {
     titleAfter: "package for you",
     subtitle:
       "Every package includes access to our AI. The difference is the level of support and personalisation you get.",
+    allPackages: "All packages",
+    logInToGet: "Log in to get this package",
+    cardFeatures: {
+      [PackageTier.DECISION_CLARITY]: [
+        "Basic quiz & recommendations",
+        "Advanced AI comparisons",
+        "Ranked recommendations",
+        "Trade-off analysis",
+        "Requirements & fit check",
+        "PDF summary download",
+        "Unlimited AI chat",
+      ],
+      [PackageTier.APPLICATION_PREP]: [
+        "Everything in Choose Confidently",
+        "Application strategy guide",
+        "Deadline timeline",
+        "Motivation letter training",
+        "CV training",
+        "AI feedback on documents",
+      ],
+      [PackageTier.GUIDED_SUPPORT]: [
+        "Everything in Prepare to Apply",
+        "Video counselling sessions",
+        "Guidance from a human expert",
+        "Document checks",
+        "Submission preparation",
+        "Deadline tracking",
+        "Peer insights",
+      ],
+    } as Record<string, string[]>,
+  },
+
+  packages: {
+    descriptions: {
+      [PackageTier.FREE]: "Basic quiz and university recommendations",
+      [PackageTier.DECISION_CLARITY]: "Advanced AI comparisons and PDF summaries",
+      [PackageTier.APPLICATION_PREP]: "Complete application guidance and training",
+      [PackageTier.GUIDED_SUPPORT]: "Full 1-to-1 support throughout the application process",
+    } as Record<PackageTier, string>,
+    details: {
+      view: "View details",
+      oneTimePayment: "one-time payment",
+      freeDuringTesting: "FREE during the testing period",
+      whatsIncluded: "What's included:",
+      noteLabel: "Note:",
+      noteText: "All packages are free during our testing period. A real payment gateway will be added soon.",
+    },
+    info: {
+      title: "Your package",
+      availableFeatures: "Available features",
+      loadError: "We couldn't load your package details.",
+      purchased: (date: string) => `Purchased: ${date}`,
+    },
+    claim: {
+      currentPackage: "Current package",
+      upgrade: "Upgrade",
+      downgrade: "Downgrade",
+      getPackage: "Get this package",
+      alreadyOwnedTitle: "Already purchased",
+      alreadyOwnedText: "You already have this package!",
+    },
   },
 
   checkout: {
@@ -451,6 +556,7 @@ export const en = {
     programs: (n: number) => `${n} ${n === 1 ? "program" : "programs"}`,
     tuition: "Tuition:",
     perYear: "/year",
+    amount: (amount: string, currency: string) => `${amount} ${currency}`,
     viewDetails: "View details",
     aiCompatibility: "View AI compatibility",
     aiComingSoon: (name: string) => `The AI compatibility feature for ${name} is coming soon!`,
@@ -541,7 +647,7 @@ export const en = {
     verified: "Verified",
     unverified: "Not verified",
     memberSince: "Member since",
-    quizTypeLabel: (quizType: string) => (quizType === "initial" ? "Quick quiz" : "Full quiz"),
+    quizTypeLabel: (quizType: string): string => (quizType === "initial" ? "Quick quiz" : "Full quiz"),
     generatedOn: (date: string) => `Generated on ${date}`,
     mainMatch: "Top match",
     recommendedUniversities: "Recommended universities:",
@@ -595,8 +701,111 @@ export const en = {
   quiz: {
     saveQuick: "💾 Save to profile (quick quiz)",
     saveFull: "💾 Save to profile (full quiz)",
+    saving: "💾 Saving...",
     savedToProfile: (quizType: string) =>
       `Your ${quizType === "initial" ? "quick" : "full"} quiz has been saved to your profile!`,
+    savedAlert: "Quiz saved to your profile!",
+    saveFailed: (reason: string) => `We couldn't save the quiz: ${reason}`,
+    noPendingQuiz: "No unsaved quiz was found.",
+    noMatch: "No match",
+    title: { initial: "🎓 UniHub - Quick quiz", extended: "🎓 UniHub - Full quiz" },
+    progress: (current: number, total: number) => `Question ${current} of ${total}`,
+    previous: "← Previous",
+    next: "Next →",
+    submit: "Submit",
+    answerPlaceholder: "Type your answer...",
+    noMatches: "No matches found.",
+    matchScore: "Match score",
+    badge: { safety: "SAFETY", target: "TARGET", reach: "REACH" } as Record<string, string>,
+    fields: {
+      university: "🏫 University:",
+      location: "📍 Location:",
+      degree: "🎓 Degree:",
+      language: "🗣️ Language:",
+      tuition: "💰 Tuition:",
+      rating: "⭐ Rating:",
+      acceptanceRate: "📊 Acceptance rate:",
+      size: "📏 Size:",
+      strongPrograms: "💪 Strong programs:",
+    },
+    years: (n: number) => `(${n} ${n === 1 ? "year" : "years"})`,
+    perYear: (amount: string) => `€${amount}/year`,
+    whyThisMatch: "Why this match:",
+    groups: {
+      safety: (programs: boolean) => `🟢 Safety ${programs ? "programs" : "universities"}`,
+      target: (programs: boolean) => `🟡 Target ${programs ? "programs" : "universities"}`,
+      reach: (programs: boolean) => `🔴 Reach ${programs ? "programs" : "universities"}`,
+    },
+    strategyTitle: "💡 Application strategy",
+    strategy: {
+      safety: (n: number, programs: boolean) =>
+        `Apply to ${n} safety ${programs ? (n === 1 ? "program" : "programs") : (n === 1 ? "university" : "universities")}`,
+      target: (n: number, programs: boolean) =>
+        `Apply to ${n} target ${programs ? (n === 1 ? "program" : "programs") : (n === 1 ? "university" : "universities")}`,
+      reach: (n: number, programs: boolean) =>
+        `Apply to ${n} reach ${programs ? (n === 1 ? "program" : "programs") : (n === 1 ? "university" : "universities")}`,
+    },
+    universityResultsTitle: "🎯 Your university matches",
+    universityResultsIntro: "Based on your profile, here are your personalised recommendations:",
+    programResultsTitle: "🎯 Your program matches",
+    programResultsIntro: "Based on your detailed profile, here are specific program recommendations:",
+    takeExtended: "📚 Take the full quiz for program recommendations",
+    giveFeedback: "✍️ Give feedback",
+    feedback: {
+      title: "📝 Your feedback",
+      intro: "Help us improve your experience",
+      ratingQuestion: "How would you rate our recommendations?",
+      star: (n: number) => `${n} out of 5 stars`,
+      helpfulQuestion: "Were these recommendations helpful?",
+      yes: "👍 Yes",
+      no: "👎 No",
+      comments: "Additional comments (optional)",
+      commentsPlaceholder: "Tell us more about your experience...",
+      submit: "Send feedback",
+      incomplete: "Please answer all the feedback questions",
+      thanks: "Thank you for your feedback!",
+    },
+  },
+
+  auth: {
+    login: {
+      title: "Welcome back",
+      subtitle: "Sign in to your UniHub account",
+      identifier: "Email or username",
+      identifierPlaceholder: "your@email.com",
+      password: "Password",
+      submitting: "Signing in...",
+      submit: "Sign in",
+      noAccount: "Don't have an account?",
+      signUp: "Sign up",
+      failed: "Sign-in failed. Please check your details.",
+    },
+    signup: {
+      title: "Create an account",
+      subtitle: "Join UniHub to discover the university path that suits you",
+      fullName: "Full name",
+      namePlaceholder: "Alex Smith",
+      username: "Username",
+      usernamePlaceholder: "alexsmith",
+      email: "Email",
+      emailPlaceholder: "your@email.com",
+      password: "Password",
+      confirmPassword: "Confirm password",
+      submitting: "Creating account...",
+      submit: "Create account",
+      haveAccount: "Already have an account?",
+      signIn: "Sign in",
+      passwordsMismatch: "The passwords don't match",
+      passwordTooShort: "Your password must be at least 8 characters long",
+      passwordNeedsNumber: "Your password must contain at least one number",
+      failed: "We couldn't create your account. Please try again.",
+    },
+    quizSavedTitle: "Quiz saved!",
+  },
+
+  notFound: {
+    message: "Sorry, we couldn't find that page",
+    home: "Back to the home page",
   },
 
   pdf: {
@@ -613,6 +822,7 @@ export const en = {
   },
 
   meta: {
+    locale: "en-GB",
     title: "UniHub - Choose the right university with AI",
   },
 };

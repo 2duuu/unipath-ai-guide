@@ -24,22 +24,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 
-const t = en.account;
-
-const sidebarItems = [
-  { id: "profile", label: t.sidebar.profile, icon: User },
-  { id: "package", label: t.sidebar.package, icon: Package },
-  { id: "results", label: t.sidebar.results, icon: FileText },
-  { id: "appointments", label: t.sidebar.appointments, icon: Calendar },
-  { id: "payments", label: t.sidebar.payments, icon: CreditCard },
-];
-
-const mockAppointments = t.mockAppointments;
-
 const Account = () => {
+  const en = useCopy();
+  const t = en.account;
+  const sidebarItems = [
+    { id: "profile", label: t.sidebar.profile, icon: User },
+    { id: "package", label: t.sidebar.package, icon: Package },
+    { id: "results", label: t.sidebar.results, icon: FileText },
+    { id: "appointments", label: t.sidebar.appointments, icon: Calendar },
+    { id: "payments", label: t.sidebar.payments, icon: CreditCard },
+  ];
+  const mockAppointments = t.mockAppointments;
+
   const [activeSection, setActiveSection] = useState("profile");
   const { user, loading, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();

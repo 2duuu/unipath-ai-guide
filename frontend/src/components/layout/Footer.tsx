@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
 import { GraduationCap, Mail, Phone, MapPin, Facebook, Instagram, Linkedin } from "lucide-react";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 
-const socialLinks = [
-  { Icon: Facebook, label: en.footer.social.facebook },
-  { Icon: Instagram, label: en.footer.social.instagram },
-  { Icon: Linkedin, label: en.footer.social.linkedin },
-];
-
 const Footer = () => {
+  const en = useCopy();
+  const socialLinks = [
+    { Icon: Facebook, label: en.footer.social.facebook },
+    { Icon: Instagram, label: en.footer.social.instagram },
+    { Icon: Linkedin, label: en.footer.social.linkedin },
+  ];
+
   return (
     <footer className="bg-foreground text-primary-foreground py-16">
       <div className="container mx-auto px-4">

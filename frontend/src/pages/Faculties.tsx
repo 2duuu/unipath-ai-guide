@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { getPackageInfo } from "@/services/packages";
 import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 import {
   Dialog,
@@ -37,20 +37,21 @@ interface University {
   national_rank: number | null;
 }
 
-const fieldTranslations = en.universities.fields;
-const t = en.universities;
-
 /** Filter value meaning "no filter". Kept separate from the visible label. */
 const ALL = "__all__";
 
 const Faculties = () => {
+  const en = useCopy();
+  const fieldTranslations = en.universities.fields;
+  const t = en.universities;
+
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCity, setSelectedCity] = useState(ALL);
   const [selectedDomain, setSelectedDomain] = useState(ALL);
   const [universities, setUniversities] = useState<University[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedUniversity, setSelectedUniversity] = useState<University | null>(null);
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
   const [packageLoading, setPackageLoading] = useState(true);
@@ -67,10 +68,10 @@ const Faculties = () => {
         }
         const data = await response.json();
         setUniversities(data.universities || []);
-        setError(null);
+        setLoadFailed(false);
       } catch (err) {
         console.error('Error fetching universities:', err);
-        setError(t.loadError);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -219,9 +220,9 @@ const Faculties = () => {
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
               <span className="ml-3 text-muted-foreground">{t.loading}</span>
             </div>
-          ) : error ? (
+          ) : loadFailed ? (
             <div className="text-center py-20">
-              <p className="text-destructive mb-4">{error}</p>
+              <p className="text-destructive mb-4">{t.loadError}</p>
               <Button onClick={() => window.location.reload()}>
                 {en.common.tryAgain}
               </Button>
@@ -284,8 +285,8 @@ const Faculties = () => {
                     {(university.tuition_annual_ron || university.tuition_annual_eur) && (
                       <p className="text-sm text-muted-foreground mb-4">
                         {t.tuition} {university.tuition_annual_ron 
-                          ? `${en.format.number(university.tuition_annual_ron)} RON${t.perYear}` 
-                          : `${en.format.number(university.tuition_annual_eur ?? 0)} EUR${t.perYear}`}
+                          ? t.amount(en.format.number(university.tuition_annual_ron), "RON") + t.perYear
+                          : t.amount(en.format.number(university.tuition_annual_eur ?? 0), "EUR") + t.perYear}
                       </p>
                     )}
 
@@ -422,8 +423,8 @@ const Faculties = () => {
                     </div>
                     <p className="text-muted-foreground">
                       {selectedUniversity.tuition_annual_ron 
-                        ? `${en.format.number(selectedUniversity.tuition_annual_ron)} RON` 
-                        : `${en.format.number(selectedUniversity.tuition_annual_eur ?? 0)} EUR`}
+                        ? t.amount(en.format.number(selectedUniversity.tuition_annual_ron), "RON")
+                        : t.amount(en.format.number(selectedUniversity.tuition_annual_eur ?? 0), "EUR")}
                     </p>
                   </div>
                 )}

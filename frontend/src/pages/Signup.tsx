@@ -11,11 +11,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useCopy } from '@/i18n';
 
 export default function Signup() {
   const navigate = useNavigate();
   const { register } = useAuth();
   const { toast } = useToast();
+  const en = useCopy();
+  const t = en.auth.signup;
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -41,20 +44,20 @@ export default function Signup() {
 
     // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
+      setError(t.passwordsMismatch);
       setLoading(false);
       return;
     }
 
     // Validate password strength (must match backend rules)
     if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long');
+      setError(t.passwordTooShort);
       setLoading(false);
       return;
     }
 
     if (!/\d/.test(formData.password)) {
-      setError('Password must contain at least one number');
+      setError(t.passwordNeedsNumber);
       setLoading(false);
       return;
     }
@@ -69,13 +72,13 @@ export default function Signup() {
         
         if (result.success) {
           toast({
-            title: 'Quiz Saved!',
+            title: en.auth.quizSavedTitle,
             description: result.message,
           });
           navigate(ROUTES.account); // Redirect to account page
         } else if (result.error) {
           toast({
-            title: 'Warning',
+            title: en.common.warning,
             description: result.error,
             variant: 'destructive',
           });
@@ -87,7 +90,7 @@ export default function Signup() {
         navigate('/'); // No pending quiz, go to home
       }
     } catch (err: any) {
-      setError(err.message || 'Registration failed. Please try again.');
+      setError(err.message || t.failed);
     } finally {
       setLoading(false);
     }
@@ -97,9 +100,9 @@ export default function Signup() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center">Create an account</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">{t.title}</CardTitle>
           <CardDescription className="text-center">
-            Join UniHub to discover your ideal university path
+            {t.subtitle}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
@@ -110,24 +113,24 @@ export default function Signup() {
               </Alert>
             )}
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name">{t.fullName}</Label>
               <Input
                 id="name"
                 name="name"
                 type="text"
-                placeholder="John Doe"
+                placeholder={t.namePlaceholder}
                 value={formData.name}
                 onChange={handleChange}
                 disabled={loading}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t.username}</Label>
               <Input
                 id="username"
                 name="username"
                 type="text"
-                placeholder="johndoe"
+                placeholder={t.usernamePlaceholder}
                 value={formData.username}
                 onChange={handleChange}
                 required
@@ -135,12 +138,12 @@ export default function Signup() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t.email}</Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="your@email.com"
+                placeholder={t.emailPlaceholder}
                 value={formData.email}
                 onChange={handleChange}
                 required
@@ -148,7 +151,7 @@ export default function Signup() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t.password}</Label>
               <Input
                 id="password"
                 name="password"
@@ -161,7 +164,7 @@ export default function Signup() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
+              <Label htmlFor="confirmPassword">{t.confirmPassword}</Label>
               <Input
                 id="confirmPassword"
                 name="confirmPassword"
@@ -179,16 +182,16 @@ export default function Signup() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating account...
+                  {t.submitting}
                 </>
               ) : (
-                'Create account'
+                t.submit
               )}
             </Button>
             <p className="text-sm text-center text-muted-foreground">
-              Already have an account?{' '}
+              {t.haveAccount}{' '}
               <Link to="/login" className="text-primary hover:underline font-medium">
-                Sign in
+                {t.signIn}
               </Link>
             </p>
           </CardFooter>

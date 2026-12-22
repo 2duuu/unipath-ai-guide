@@ -14,22 +14,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ROUTES } from "@/lib/routes";
-
-const navLinks = [
-  { href: ROUTES.home, label: en.nav.home },
-  { href: ROUTES.howItWorks, label: en.nav.howItWorks },
-  { href: ROUTES.packages, label: en.nav.packages },
-  { href: ROUTES.universities, label: en.nav.universities },
-  { href: ROUTES.contact, label: en.nav.contact },
-];
-
-const FEATURE_LABELS = en.packageFeatures;
 
 const ALL_FEATURES = Object.values(PackageFeature);
 
 const Navbar = () => {
+  const en = useCopy();
+  const navLinks = [
+    { href: ROUTES.home, label: en.nav.home },
+    { href: ROUTES.howItWorks, label: en.nav.howItWorks },
+    { href: ROUTES.packages, label: en.nav.packages },
+    { href: ROUTES.universities, label: en.nav.universities },
+    { href: ROUTES.contact, label: en.nav.contact },
+  ];
+  const FEATURE_LABELS = en.packageFeatures;
+
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -154,6 +155,7 @@ const Navbar = () => {
 
           {/* CTA Buttons */}
           <div className="hidden md:flex items-center gap-3">
+            <LanguageSwitcher />
             {isAuthenticated ? (
               <>
                 {packageInfo && (
@@ -165,7 +167,7 @@ const Navbar = () => {
                         className={`gap-2 ${getPackageColor(packageInfo.package_tier)}`}
                       >
                         {getPackageIcon(packageInfo.package_tier)}
-                        {PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
+                        {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
                         <ChevronDown className="w-4 h-4 ml-1" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -260,6 +262,9 @@ const Navbar = () => {
             className="md:hidden glass border-t border-border/50"
           >
             <div className="container mx-auto px-4 py-4 space-y-2">
+              <div className="px-4 py-2">
+                <LanguageSwitcher />
+              </div>
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -283,7 +288,7 @@ const Navbar = () => {
                           className={`w-full gap-2 ${getPackageColor(packageInfo.package_tier)}`}
                         >
                           {getPackageIcon(packageInfo.package_tier)}
-                          {PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
+                          {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
                         </Button>
                       </Link>
                     )}

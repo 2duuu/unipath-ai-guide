@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
 import { ArrowRight, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 
 const CTASection = () => {
+  const en = useCopy();
+
   return (
     <section className="py-20 md:py-28 relative overflow-hidden">
       {/* Background */}

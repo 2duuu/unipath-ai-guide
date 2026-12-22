@@ -1,11 +1,12 @@
 import { motion } from "framer-motion";
 import { Target, BarChart3, Brain, Lightbulb, Users, Award } from "lucide-react";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 
 const featureIcons = [Target, BarChart3, Brain, Lightbulb, Users, Award];
-const features = en.features.items.map((item, i) => ({ ...item, icon: featureIcons[i] }));
-
 const FeaturesSection = () => {
+  const en = useCopy();
+  const features = en.features.items.map((item, i) => ({ ...item, icon: featureIcons[i] }));
+
   return (
     <section className="py-20 md:py-28 bg-background">
       <div className="container mx-auto px-4">

@@ -42,7 +42,6 @@ export interface PackageDetails {
   name: string;
   displayName: string;
   price: string;
-  description: string;
   tier: PackageTier;
 }
 
@@ -51,28 +50,24 @@ export const PACKAGE_DETAILS: Record<PackageTier, PackageDetails> = {
     name: 'Free',
     displayName: 'Academic Orientation',
     price: '0',
-    description: 'Basic quiz and university recommendations',
     tier: PackageTier.FREE,
   },
   [PackageTier.DECISION_CLARITY]: {
     name: 'Choose Confidently',
     displayName: 'Decision & Clarity',
     price: '36.30',
-    description: 'Advanced AI comparisons and PDF summaries',
     tier: PackageTier.DECISION_CLARITY,
   },
   [PackageTier.APPLICATION_PREP]: {
     name: 'Prepare to Apply',
     displayName: 'Application Preparation',
     price: '121',
-    description: 'Complete application guidance and training',
     tier: PackageTier.APPLICATION_PREP,
   },
   [PackageTier.GUIDED_SUPPORT]: {
     name: 'Apply with Support',
     displayName: 'Guided Application Support',
     price: '484',
-    description: 'Full 1-on-1 support throughout application process',
     tier: PackageTier.GUIDED_SUPPORT,
   },
 };

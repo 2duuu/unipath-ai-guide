@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import heroIllustration from "@/assets/hero-student.png";
-import { en } from "@/i18n/en";
+import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 
 const HeroSection = () => {
+  const en = useCopy();
+
   const navigate = useNavigate();
   const location = useLocation();
   const [hasStartedQuiz, setHasStartedQuiz] = useState(false);
