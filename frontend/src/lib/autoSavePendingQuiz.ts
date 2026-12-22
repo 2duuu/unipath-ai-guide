@@ -4,7 +4,7 @@
 
 import { loadPendingQuiz, clearPendingQuiz } from './pendingQuiz';
 import { saveQuizAttempt } from '@/services/api';
-import type { UniversityMatch, ProgramMatch } from '@/types/quiz';
+import { matchListName, type UniversityMatch, type ProgramMatch } from '@/types/quiz';
 
 export interface AutoSaveResult {
   success: boolean;
@@ -44,7 +44,7 @@ export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResul
           : (matches[0] as ProgramMatch).match_score) 
       : 0;
     
-    const matchedList = matches.map((m: any) => m.university_name || m.program_name);
+    const matchedList = matches.map(matchListName);
 
     // Save to backend
     await saveQuizAttempt({
