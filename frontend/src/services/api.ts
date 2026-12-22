@@ -13,6 +13,7 @@ import type {
   FeedbackResponse,
   StatsResponse,
 } from '@/types/quiz';
+import { getLanguage } from '@/i18n';
 
 // Get API base URL from env or rely on Vite proxy via relative paths
 // If VITE_API_BASE_URL is provided (e.g., http://localhost:8084), use it; otherwise use relative URLs and proxy.
@@ -26,6 +27,12 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+/**
+ * Ask for quiz content in the current interface language. Sent as a header
+ * so the language never appears in URLs or server access logs.
+ */
+const languageHeaders = () => ({ 'Accept-Language': getLanguage() });
 
 // Error handling helper
 const handleApiError = (error: unknown): never => {
@@ -54,7 +61,9 @@ export const checkHealth = async () => {
  */
 export const getInitialQuestions = async (): Promise<InitialQuizResponse> => {
   try {
-    const response = await api.get<InitialQuizResponse>('/api/questions/initial');
+    const response = await api.get<InitialQuizResponse>('/api/questions/initial', {
+      headers: languageHeaders(),
+    });
     return response.data;
   } catch (error) {
     handleApiError(error);
@@ -82,6 +91,7 @@ export const getExtendedQuestions = async (profileId: number): Promise<ExtendedQ
   try {
     const response = await api.get<ExtendedQuizResponse>('/api/questions/extended', {
       params: { profile_id: profileId },
+      headers: languageHeaders(),
     });
     return response.data;
   } catch (error) {

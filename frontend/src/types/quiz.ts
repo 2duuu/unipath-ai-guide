@@ -8,6 +8,8 @@ export interface Question {
   type: 'choice' | 'multiple_choice' | 'text' | 'number' | 'range';
   field: string;
   options?: string[];
+  /** Option labels in the requested language, keyed by option id. */
+  labels?: Record<string, string>;
   descriptions?: Record<string, string>;
   min?: number;
   max?: number;

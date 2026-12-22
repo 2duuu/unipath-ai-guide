@@ -35,11 +35,9 @@ CLAUDE.md was updated in the same change.
 
 ## Consequences and limitations
 
-- Text produced by the backend is not translated yet: quiz questions and answer
-  options (`backend/app/quiz/initial.py`, `extended.py`), match explanations, the
-  university catalog descriptions, and API error messages. In Romanian mode these
-  still appear in English. Translating them needs a backend change (for example a
-  `lang` parameter or translated question records) owned by the backend agent.
+- Quiz questions and options are translated since 0002-translated-quiz-questions.md.
+  Still English in Romanian mode: match explanations, university catalog
+  descriptions, catalog course/program names and API error messages.
 - jsPDF's built-in font cannot draw ă, ș and ț, so the PDF report is written without
   diacritics. Embedding a Unicode font would fix this.
 - Adding a language means adding a dictionary that satisfies `Copy` and listing it in

@@ -103,7 +103,7 @@ def test_english_text_is_unchanged():
     localized = _translations().localize_questions(questions, "en")
     for original, result in zip(questions, localized):
         assert result["question"] == original["question"]
-        assert result["descriptions"] == original["descriptions"]
+        assert result["descriptions"] == original.get("descriptions", {})
 
 
 @pytest.mark.parametrize("language", ["en", "ro"])

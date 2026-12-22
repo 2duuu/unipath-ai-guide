@@ -1,7 +1,9 @@
 """Quiz endpoints: questions, submissions, saved attempts and feedback."""
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
 from app.api.schemas import (
     ExtendedQuizSubmission,
@@ -25,6 +27,7 @@ from app.matching.engine import MatchingEngine
 from app.matching.refined_engine import RefinedMatchingEngine
 from app.quiz.extended import ExtendedInterviewSystem
 from app.quiz.initial import InterviewSystem
+from app.quiz.translations import localize_questions, resolve_language
 
 router = APIRouter()
 
@@ -127,12 +130,19 @@ async def save_quiz_attempt(request: SaveQuizAttemptRequest):
         db.close()
 
 
+def _set_language_headers(response: Response, language: str) -> None:
+    response.headers["Content-Language"] = language
+    response.headers["Vary"] = "Accept-Language"
+
+
 @router.get("/api/questions/initial", response_model=QuestionResponse)
-async def get_initial_questions():
-    """Get initial quiz questions (13 questions)."""
+async def get_initial_questions(response: Response, accept_language: Optional[str] = Header(None)):
+    """Get initial quiz questions in the language from the Accept-Language header."""
     try:
+        language = resolve_language(accept_language)
         interview = InterviewSystem()
-        questions = interview.get_interview_questions()
+        questions = localize_questions(interview.get_interview_questions(), language)
+        _set_language_headers(response, language)
         return {"questions": questions}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -207,7 +217,9 @@ async def submit_initial_quiz(submission: InitialQuizSubmission):
 
 
 @router.get("/api/questions/extended")
-async def get_extended_questions(profile_id: int):
+async def get_extended_questions(
+    profile_id: int, response: Response, accept_language: Optional[str] = Header(None)
+):
     """
     Get extended quiz questions (12-13 questions).
     Note: The extended questions adapt based on the user's initial profile.
@@ -251,8 +263,10 @@ async def get_extended_questions(profile_id: int):
         extended_questions = extended.get_extended_questions()
         course_questions = extended.get_course_interest_questions(max_courses=10)
         all_questions = extended_questions + course_questions
-        
-        return {"questions": all_questions}
+
+        language = resolve_language(accept_language)
+        _set_language_headers(response, language)
+        return {"questions": localize_questions(all_questions, language)}
     except HTTPException:
         raise
     except Exception as e:

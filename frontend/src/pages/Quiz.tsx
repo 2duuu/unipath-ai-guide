@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   getInitialQuestions,
@@ -20,7 +20,7 @@ import type {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './Quiz.css';
-import { getCopy, useCopy } from '@/i18n';
+import { getCopy, useCopy, useLanguage } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 
 export default function Quiz() {
@@ -50,6 +50,37 @@ export default function Quiz() {
   useEffect(() => {
     fetchInitialQuestions();
   }, []);
+
+  // Switching language mid-quiz: fetch the same questions in the new
+  // language. Answers are keyed by question/option id, so they and the
+  // current position are kept. If the request fails, keep what is shown.
+  const language = useLanguage();
+  const questionsLanguage = useRef(language);
+  useEffect(() => {
+    if (questionsLanguage.current === language) return;
+    questionsLanguage.current = language;
+    const request =
+      step === 'initial' ? getInitialQuestions()
+      : step === 'extended' && profileId ? getExtendedQuestions(profileId)
+      : null;
+    if (!request) return;
+    let cancelled = false;
+    request
+      .then((data) => {
+        if (cancelled || data.questions.length === 0) return;
+        setQuestions(data.questions);
+        setCurrentQuestionIndex((index) => Math.min(index, data.questions.length - 1));
+      })
+      .catch(() => {
+        // Keep the questions already on screen.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [language, step, profileId]);
+
+  const optionLabel = (question: Question, option: string) =>
+    (question.labels?.[option] ?? option.replace(/_/g, ' ')).toLocaleUpperCase(en.meta.locale);
 
   const fetchInitialQuestions = async () => {
     setLoading(true);
@@ -232,7 +263,7 @@ export default function Quiz() {
                 className={`option-button ${currentAnswer === option ? 'selected' : ''}`}
                 onClick={() => handleAnswer(question.id, option)}
               >
-                <div className="option-label">{option.replace(/_/g, ' ').toUpperCase()}</div>
+                <div className="option-label">{optionLabel(question, option)}</div>
                 {question.descriptions && (
                   <div className="option-description">{question.descriptions[option]}</div>
                 )}
@@ -258,7 +289,7 @@ export default function Quiz() {
                     handleAnswer(question.id, updated);
                   }}
                 >
-                  <div className="option-label">{option.replace(/_/g, ' ').toUpperCase()}</div>
+                  <div className="option-label">{optionLabel(question, option)}</div>
                   {question.descriptions && (
                     <div className="option-description">{question.descriptions[option]}</div>
                   )}
