@@ -124,14 +124,6 @@ describe("ExplanationPanel", () => {
     expect(container.textContent).toMatch(/Synthetic University Z.*Synthetic University A/s);
   });
 
-  it("shows the evidence as not verified, and a missing value as unknown", async () => {
-    const container = await showExplanation();
-
-    expect(container).toHaveTextContent("95 / 100");
-    expect(container).toHaveTextContent(/Synthetic annual tuition.*unknown/i);
-    expect(screen.getAllByText(/not verified/i)).toHaveLength(2);
-  });
-
   it.each([
     ["llm", null, "Written by AI from your quiz results", null],
     ["deterministic", "disabled", "Generated from your match scores, without AI", null],
@@ -184,5 +176,129 @@ describe("ExplanationPanel", () => {
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(explainResults).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ExplanationPanel evidence", () => {
+  const item = (id: string, label: string, value: string): Explanation["evidence"][number] => ({
+    id,
+    label,
+    value,
+    source: null,
+    retrieved_at: null,
+    verified: false,
+  });
+
+  const university = (rank: number, university_id: number | null, university_name: string) => ({
+    rank,
+    university_id,
+    university_name,
+    reasons: [],
+    tradeoffs: [],
+    missing_data: [],
+  });
+
+  // Not in display order, and with IDs that share a prefix (3 and 30).
+  const evidence = [
+    item("uni.30.fact.city", "City", "Synthetic City B"),
+    item("uni.30.score.budget", "Budget score", "8 / 20"),
+    item("uni.3.score.budget", "Budget score", "20 / 20"),
+    item("uni.3.fact.city", "City", "Synthetic City A"),
+    item("uni.3.fact.tuition_annual_eur", "Annual tuition (EUR)", "unknown"),
+    item("profile.language_preference", "Preferred teaching language", "english_only"),
+    item("profile.fields_of_interest", "Fields of interest", "arts_humanities, social_sciences"),
+    item("profile.budget_level", "Budget level", "unknown"),
+  ];
+  const labels = [...new Set(evidence.map(({ label }) => label))];
+
+  /**
+   * The evidence as displayed: each heading after "What this is based on", with the rows
+   * up to the next heading. It reads document order, so it does not depend on the markup.
+   */
+  const showEvidenceGroups = async (overrides: Partial<Explanation> = {}) => {
+    const container = await showExplanation({
+      universities: [
+        university(1, 30, "Synthetic University Z"),
+        university(2, null, "Synthetic Removed University"),
+        university(3, 3, "Synthetic University A"),
+      ],
+      evidence,
+      ...overrides,
+    });
+    const headings = screen.getAllByRole("heading");
+    const start = headings.indexOf(screen.getByRole("heading", { name: "What this is based on" }));
+    const groupHeadings = headings.slice(start + 1);
+    expect(groupHeadings.length, "headings of evidence groups").toBeGreaterThan(0);
+
+    return groupHeadings.map((heading, index, groups) => {
+      const range = document.createRange();
+      range.setStartAfter(heading);
+      if (groups[index + 1]) range.setEndBefore(groups[index + 1]);
+      else range.setEndAfter(container);
+      const text = range.toString();
+      const starts = labels
+        .map((label) => text.indexOf(label))
+        .filter((position) => position >= 0)
+        .sort((a, b) => a - b);
+      return {
+        heading: heading.textContent,
+        rows: starts.map((position, row) => text.slice(position, starts[row + 1])),
+      };
+    });
+  };
+
+  it("groups the evidence under the student's answers, then each catalog university by rank", async () => {
+    const groups = await showEvidenceGroups();
+
+    expect(groups.map(({ heading }) => heading)).toEqual([
+      "Your answers",
+      "Synthetic University Z",
+      "Synthetic University A",
+    ]);
+  });
+
+  it("lists every row under its own source", async () => {
+    const [answers, first, second] = await showEvidenceGroups();
+
+    expect(answers.rows).toHaveLength(3);
+    expect(first.rows).toEqual([
+      expect.stringMatching(/City.*Synthetic City B/),
+      expect.stringMatching(/Budget score.*8 \/ 20/),
+    ]);
+    expect(second.rows).toEqual([
+      expect.stringMatching(/Budget score.*20 \/ 20/),
+      expect.stringMatching(/City.*Synthetic City A/),
+      expect.stringMatching(/Annual tuition \(EUR\).*unknown/),
+    ]);
+  });
+
+  it("labels only catalog facts as not verified", async () => {
+    const rows = (await showEvidenceGroups()).flatMap((group) => group.rows);
+
+    const labelled = rows.filter((row) => row.includes("Not verified"));
+    expect(labelled).toHaveLength(3);
+    for (const row of labelled) expect(row).toMatch(/^(City|Annual tuition)/);
+    expect(screen.getAllByText("Not verified")).toHaveLength(3);
+  });
+
+  it("shows answers with spaces instead of option IDs", async () => {
+    const [answers] = await showEvidenceGroups();
+    const text = answers.rows.join(" ");
+
+    expect(text).toMatch(/Preferred teaching language.*english only/);
+    expect(text).toMatch(/Fields of interest.*arts humanities, social sciences/);
+    expect(text).toMatch(/Budget level.*unknown/);
+    expect(text).not.toContain("_");
+  });
+
+  it("shows only the answers when no university is still in the catalog", async () => {
+    const groups = await showEvidenceGroups({
+      method: "deterministic",
+      fallback_reason: "insufficient_evidence",
+      universities: [university(1, null, "Synthetic Removed University")],
+      evidence: evidence.filter(({ id }) => id.startsWith("profile.")),
+    });
+
+    expect(groups.map(({ heading }) => heading)).toEqual(["Your answers"]);
   });
 });
