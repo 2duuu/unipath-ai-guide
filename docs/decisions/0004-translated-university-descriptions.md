@@ -39,5 +39,3 @@ schema change or new column was avoided.
 - Catalog entry 89, "Test Monolingual University", is a test fixture in the catalog
   database the app serves, so it appears on the universities page. CLAUDE.md says
   fixtures must never appear as real data.
-- University names are stored without diacritics (for example "Universitatea Tehnica
-  din Cluj-Napoca") and are shown as stored in both languages.
