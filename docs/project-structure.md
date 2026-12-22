@@ -17,7 +17,8 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── contexts/             # React context providers (AuthContext)
 │   │   ├── hooks/                # Reusable React hooks
 │   │   ├── services/             # HTTP clients for the backend API
-│   │   ├── lib/                  # Framework-free helpers (packages, pending quiz, PDF, cn)
+│   │   ├── i18n/                 # Centralized English interface copy (en.ts) and language checks
+│   │   ├── lib/                  # Framework-free helpers (routes, packages, pending quiz, PDF, cn)
 │   │   ├── types/                # Shared TypeScript types
 │   │   ├── assets/               # Images imported by components
 │   │   └── test/                 # Vitest setup and tests
@@ -56,7 +57,8 @@ UniHub is split into two applications plus shared documentation. Each folder has
 
 | You are adding… | Put it in |
 | --- | --- |
-| A new page/route | `frontend/src/pages/` and register it in `App.tsx` |
+| A new page/route | `frontend/src/pages/`, add its English path to `frontend/src/lib/routes.ts` and register it in `App.tsx` |
+| User-visible text | `frontend/src/i18n/en.ts` (English only; `src/i18n/english.test.ts` fails on Romanian interface copy) |
 | A component used by one area | the matching `frontend/src/components/<area>/` folder (create a new area folder if none fits) |
 | A call to the backend | `frontend/src/services/` |
 | A new API endpoint | a router in `backend/app/api/routes/`, with its models in `api/schemas.py` |

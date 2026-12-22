@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ROUTES } from '@/lib/routes';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { autoSavePendingQuiz } from '@/lib/autoSavePendingQuiz';
@@ -71,14 +72,14 @@ export default function Signup() {
             title: 'Quiz Saved!',
             description: result.message,
           });
-          navigate('/cont'); // Redirect to account page
+          navigate(ROUTES.account); // Redirect to account page
         } else if (result.error) {
           toast({
             title: 'Warning',
             description: result.error,
             variant: 'destructive',
           });
-          navigate('/cont'); // Still redirect to account page
+          navigate(ROUTES.account); // Still redirect to account page
         } else {
           navigate('/'); // No pending quiz, go to home
         }

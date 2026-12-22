@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { checkoutPath } from '@/lib/routes';
 import { useNavigate } from 'react-router-dom';
 import { CreditCard, CheckCircle2, Loader2, TrendingUp, TrendingDown, AlertTriangle, BadgeCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -65,18 +66,18 @@ export function ClaimPackageButton({
     // Check if user already has a package
     if (!currentPackageTier || currentPackageTier === PackageTier.FREE) {
       // User has FREE tier - navigate to checkout page to show upgrade
-      navigate(`/pachete/checkout?package=${packageTier}&from=${currentPackageTier || PackageTier.FREE}`);
+      navigate(checkoutPath(packageTier, currentPackageTier || PackageTier.FREE));
       return;
     }
 
     // User already has a package - check if upgrade or downgrade
     if (isDowngrade(currentPackageTier, packageTier)) {
       // Navigate to checkout page for downgrades
-      navigate(`/pachete/checkout?package=${packageTier}&from=${currentPackageTier}`);
+      navigate(checkoutPath(packageTier, currentPackageTier));
       return;
     } else if (isUpgrade(currentPackageTier, packageTier)) {
       // Navigate to checkout page for upgrades
-      navigate(`/pachete/checkout?package=${packageTier}&from=${currentPackageTier}`);
+      navigate(checkoutPath(packageTier, currentPackageTier));
       return;
     } else {
       // Same package

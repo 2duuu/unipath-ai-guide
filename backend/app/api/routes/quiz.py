@@ -29,6 +29,11 @@ from app.quiz.initial import InterviewSystem
 router = APIRouter()
 
 
+def quiz_attempt_label(quiz_type: str) -> str:
+    """User-visible English label for a saved quiz attempt."""
+    return "Quick quiz" if quiz_type == "initial" else "Full quiz"
+
+
 @router.get("/api/quiz/results")
 async def get_user_quiz_results(user_id: int = Depends(get_current_user_id)):
     """Get all quiz results for the current user."""
@@ -91,7 +96,7 @@ async def save_quiz_attempt(request: SaveQuizAttemptRequest):
     db = SessionLocal()
     try:
         # Determine label based on quiz type
-        label = "Quiz rapid" if request.quiz_type == "initial" else "Quiz complet"
+        label = quiz_attempt_label(request.quiz_type)
         
         # Create saved quiz attempt
         saved_attempt = SavedQuizAttemptDB(

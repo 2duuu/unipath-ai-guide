@@ -20,6 +20,8 @@ import type {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './Quiz.css';
+import { en } from '@/i18n/en';
+import { ROUTES } from '@/lib/routes';
 
 export default function Quiz() {
   const { user } = useAuth();
@@ -149,7 +151,7 @@ export default function Quiz() {
         matches,
         profileId,
       });
-      navigate('/login?redirect=quiz-save');
+      navigate(`${ROUTES.login}?redirect=quiz-save`);
       return;
     }
 
@@ -491,7 +493,7 @@ export default function Quiz() {
               onClick={() => handleSaveQuizAttempt('initial')}
               disabled={savingQuiz}
             >
-              {savingQuiz ? '💾 Saving...' : '💾 Save to Profile (Quiz rapid)'}
+              {savingQuiz ? '💾 Saving...' : en.quiz.saveQuick}
             </button>
             <button
               className="action-button primary"
@@ -531,7 +533,7 @@ export default function Quiz() {
               onClick={() => handleSaveQuizAttempt('extended')}
               disabled={savingQuiz}
             >
-              {savingQuiz ? '💾 Saving...' : '💾 Save to Profile (Quiz complet)'}
+              {savingQuiz ? '💾 Saving...' : en.quiz.saveFull}
             </button>
             <button
               className="action-button secondary"

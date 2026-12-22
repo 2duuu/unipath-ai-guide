@@ -3,44 +3,23 @@ import { FileText, Brain, Database, Target, Gift, ArrowRight } from "lucide-reac
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { en } from "@/i18n/en";
+import { ROUTES } from "@/lib/routes";
 
-const steps = [
-  {
-    number: "01",
-    icon: FileText,
-    title: "Completezi testul",
-    description: "Răspunzi la întrebări despre interesele tale, notele obținute și abilitățile pe care le ai.",
-    color: "primary",
-  },
-  {
-    number: "02",
-    icon: Brain,
-    title: "AI analizează datele",
-    description: "Algoritmii noștri procesează răspunsurile și creează un profil psihometric complet.",
-    color: "accent",
-  },
-  {
-    number: "03",
-    icon: Database,
-    title: "Comparăm cu baza de date",
-    description: "Verificăm compatibilitatea ta cu peste 150 de facultăți din România.",
-    color: "primary",
-  },
-  {
-    number: "04",
-    icon: Target,
-    title: "Calculăm scorul",
-    description: "Primești un scor de compatibilitate pentru fiecare facultate recomandată.",
-    color: "accent",
-  },
-  {
-    number: "05",
-    icon: Gift,
-    title: "Recomandări personalizate",
-    description: "Primești un raport detaliat cu facultățile potrivite și sfaturi personalizate.",
-    color: "primary",
-  },
+const stepVisuals = [
+  { icon: FileText, color: "primary" },
+  { icon: Brain, color: "accent" },
+  { icon: Database, color: "primary" },
+  { icon: Target, color: "accent" },
+  { icon: Gift, color: "primary" },
 ];
+
+const steps = en.howItWorks.steps.map((step, i) => ({
+  ...step,
+  ...stepVisuals[i],
+  number: String(i + 1).padStart(2, "0"),
+}));
 
 const HowItWorks = () => {
   return (
@@ -57,11 +36,10 @@ const HowItWorks = () => {
             className="text-center max-w-3xl mx-auto"
           >
             <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Cum funcționează <span className="text-primary">AI-ul</span> nostru?
+              {en.howItWorks.titleBefore} <span className="text-primary">{en.howItWorks.titleHighlight}</span> {en.howItWorks.titleAfter}
             </h1>
             <p className="text-lg text-muted-foreground">
-              Un proces simplu în 5 pași care te ajută să găsești facultatea perfectă 
-              pentru tine, bazat pe știință și tehnologie.
+              {en.howItWorks.subtitle}
             </p>
           </motion.div>
         </div>
@@ -103,7 +81,7 @@ const HowItWorks = () => {
                 {/* Content */}
                 <div className="flex-1 pt-1">
                   <div className="text-sm font-bold text-muted-foreground mb-1">
-                    Pasul {step.number}
+                    {en.howItWorks.step(step.number)}
                   </div>
                   <h3 className="font-display text-xl md:text-2xl font-bold text-foreground mb-3">
                     {step.title}
@@ -123,9 +101,11 @@ const HowItWorks = () => {
             viewport={{ once: true }}
             className="text-center mt-16"
           >
-            <Button variant="accent" size="xl" className="group">
-              Începe testul gratuit
+            <Button variant="accent" size="xl" className="group" asChild>
+              <Link to={ROUTES.quiz}>
+              {en.howItWorks.cta}
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </Link>
             </Button>
           </motion.div>
         </div>

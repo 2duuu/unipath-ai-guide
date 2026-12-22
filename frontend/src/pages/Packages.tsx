@@ -11,6 +11,7 @@ import { CheckCircle2, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { en } from "@/i18n/en";
 
 const PACKAGE_FEATURES = {
   [PackageTier.DECISION_CLARITY]: [
@@ -67,11 +68,10 @@ const Packages = () => {
             className="text-center max-w-3xl mx-auto"
           >
             <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Alege pachetul <span className="text-primary">potrivit</span> pentru tine
+              {en.packagesPage.titleBefore} <span className="text-primary">{en.packagesPage.titleHighlight}</span> {en.packagesPage.titleAfter}
             </h1>
             <p className="text-lg text-muted-foreground">
-              Fiecare pachet include acces la AI-ul nostru. Diferența constă în 
-              nivelul de suport și personalizare pe care îl primești.
+              {en.packagesPage.subtitle}
             </p>
           </motion.div>
         </div>
@@ -101,7 +101,7 @@ const Packages = () => {
                     {isPopular && (
                       <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 z-10">
                         <Badge className="bg-[#F59E0B] hover:bg-[#F59E0B] text-white px-4 py-1 text-sm font-semibold">
-                          ⭐ Popular
+                          {en.common.popular}
                         </Badge>
                       </div>
                     )}
@@ -120,7 +120,7 @@ const Packages = () => {
                               {details.price}
                             </span>
                           </div>
-                          <div className="text-sm text-muted-foreground">VAT included</div>
+                          <div className="text-sm text-muted-foreground">{en.common.vatIncluded}</div>
                         </div>
                       </CardHeader>
                       

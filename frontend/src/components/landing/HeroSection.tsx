@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import heroIllustration from "@/assets/hero-student.png";
+import { en } from "@/i18n/en";
+import { ROUTES } from "@/lib/routes";
 
 const HeroSection = () => {
   const navigate = useNavigate();
@@ -23,10 +25,10 @@ const HeroSection = () => {
       localStorage.removeItem('quizProgress');
       setHasStartedQuiz(false);
     }
-    if (location.pathname === "/quiz") {
+    if (location.pathname === ROUTES.quiz) {
       window.location.reload();
     } else {
-      navigate("/quiz");
+      navigate(ROUTES.quiz);
     }
   };
 
@@ -55,37 +57,35 @@ const HeroSection = () => {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/20 text-accent-foreground mb-6"
             >
               <Sparkles className="w-4 h-4 text-accent" />
-              <span className="text-sm font-medium">Ghidare bazată pe AI</span>
+              <span className="text-sm font-medium">{en.hero.badge}</span>
             </motion.div>
 
             <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-6">
-              Alege{" "}
+              {en.hero.titleBefore}{" "}
               <span className="text-primary relative">
-                facultatea
+                {en.hero.titleHighlight}
                 <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 200 12" fill="none">
                   <path d="M2 8C50 2 150 2 198 8" stroke="hsl(var(--accent))" strokeWidth="4" strokeLinecap="round" />
                 </svg>
               </span>{" "}
-              potrivită pentru tine
+              {en.hero.titleAfter}
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl mx-auto lg:mx-0">
-              Ghidare personalizată pentru viitorul tău academic. AI-ul nostru analizează 
-              interesele, abilitățile și aspirațiile tale pentru a-ți recomanda cele mai 
-              bune opțiuni.
+              {en.hero.subtitle}
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <Button variant="accent" size="xl" className="group" onClick={handleQuizClick}>
-                {hasStartedQuiz ? 'Reîncepe Quizul' : 'Începe Quizul Carierei'}
+                {hasStartedQuiz ? en.hero.restartQuiz : en.hero.startQuiz}
                 {hasStartedQuiz ? (
                   <RefreshCw className="w-5 h-5 group-hover:rotate-180 transition-transform" />
                 ) : (
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 )}
               </Button>
-              <Button variant="outline" size="xl" onClick={() => navigate('/pachete')}>
-                Vezi pachetele
+              <Button variant="outline" size="xl" onClick={() => navigate(ROUTES.packages)}>
+                {en.hero.seePackages}
               </Button>
             </div>
 
@@ -96,11 +96,7 @@ const HeroSection = () => {
               transition={{ delay: 0.5 }}
               className="grid grid-cols-3 gap-6 mt-12 pt-8 border-t border-border/50"
             >
-              {[
-                { value: "5000+", label: "Studenți ghidați" },
-                { value: "150+", label: "Facultăți analizate" },
-                { value: "95%", label: "Satisfacție" },
-              ].map((stat, i) => (
+              {en.hero.stats.map((stat, i) => (
                 <div key={i} className="text-center lg:text-left">
                   <div className="font-display text-2xl md:text-3xl font-bold text-primary">
                     {stat.value}
@@ -121,7 +117,7 @@ const HeroSection = () => {
             <div className="relative z-10">
               <img
                 src={heroIllustration}
-                alt="UniHub AI Education Platform"
+                alt={en.hero.imageAlt}
                 className="w-full max-w-lg mx-auto lg:max-w-none drop-shadow-2xl rounded-3xl"
               />
             </div>

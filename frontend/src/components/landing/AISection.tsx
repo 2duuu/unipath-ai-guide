@@ -1,24 +1,10 @@
 import { motion } from "framer-motion";
 import { Check, Cpu, TrendingUp, UserCheck } from "lucide-react";
 import aiRobot from "@/assets/ai-assistant.png";
+import { en } from "@/i18n/en";
 
-const aiFeatures = [
-  {
-    icon: Cpu,
-    title: "Teste inteligente",
-    description: "Întrebări adaptive care se ajustează în funcție de răspunsurile tale.",
-  },
-  {
-    icon: UserCheck,
-    title: "Analiză profil elev",
-    description: "Profilare completă bazată pe interese, abilități și aspirații.",
-  },
-  {
-    icon: TrendingUp,
-    title: "Predicție compatibilitate",
-    description: "Scor de potrivire pentru fiecare facultate din baza noastră de date.",
-  },
-];
+const aiIcons = [Cpu, UserCheck, TrendingUp];
+const aiFeatures = en.ai.items.map((item, i) => ({ ...item, icon: aiIcons[i] }));
 
 const AISection = () => {
   return (
@@ -36,7 +22,7 @@ const AISection = () => {
             <div className="relative z-10 max-w-md mx-auto lg:max-w-none">
               <img
                 src={aiRobot}
-                alt="UniHub AI Assistant"
+                alt={en.ai.imageAlt}
                 className="w-full rounded-2xl shadow-2xl"
               />
             </div>
@@ -55,16 +41,15 @@ const AISection = () => {
           >
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-6">
               <Cpu className="w-4 h-4" />
-              <span className="text-sm font-medium">Tehnologie AI</span>
+              <span className="text-sm font-medium">{en.ai.badge}</span>
             </div>
 
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-6">
-              AI-ul nostru te cunoaște mai bine decât crezi
+              {en.ai.title}
             </h2>
 
             <p className="text-lg text-muted-foreground mb-8">
-              Folosim algoritmi de machine learning antrenați pe date de la mii de 
-              studenți pentru a-ți oferi cele mai precise recomandări.
+              {en.ai.subtitle}
             </p>
 
             <div className="space-y-6">
@@ -94,7 +79,7 @@ const AISection = () => {
 
             {/* Trust badges */}
             <div className="flex items-center gap-6 mt-10 pt-8 border-t border-border/50">
-              {["Securitate datelor", "GDPR Compliant", "Fără date vândute"].map((badge) => (
+              {en.ai.badges.map((badge) => (
                 <div key={badge} className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Check className="w-4 h-4 text-primary" />
                   {badge}

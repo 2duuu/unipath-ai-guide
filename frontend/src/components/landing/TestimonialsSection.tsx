@@ -1,32 +1,8 @@
 import { motion } from "framer-motion";
 import { Star, Quote } from "lucide-react";
+import { en } from "@/i18n/en";
 
-const testimonials = [
-  {
-    name: "Maria Popescu",
-    role: "Studentă la Informatică, UB",
-    content:
-      "M-a ajutat să aleg facultatea potrivită! Eram indecisă între mai multe domenii, dar testul AI și consilierul m-au ghidat perfect.",
-    rating: 5,
-    avatar: "MP",
-  },
-  {
-    name: "Andrei Ionescu",
-    role: "Student la Automatică, UPB",
-    content:
-      "Scorul de compatibilitate de 92% s-a confirmat! Sunt foarte mulțumit de alegerea mea și mă descurc excelent la facultate.",
-    rating: 5,
-    avatar: "AI",
-  },
-  {
-    name: "Elena Dumitrescu",
-    role: "Studentă la Economie, ASE",
-    content:
-      "Raportul personalizat m-a ajutat să înțeleg ce facultate mi se potrivește. Recomand tuturor elevilor de liceu!",
-    rating: 5,
-    avatar: "ED",
-  },
-];
+const testimonials = en.testimonials.items.map((item) => ({ ...item, rating: 5 }));
 
 const TestimonialsSection = () => {
   return (
@@ -41,10 +17,10 @@ const TestimonialsSection = () => {
           className="text-center max-w-2xl mx-auto mb-16"
         >
           <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Ce spun studenții noștri
+            {en.testimonials.title}
           </h2>
           <p className="text-lg text-muted-foreground">
-            Peste 5000 de elevi și-au găsit drumul corect cu ajutorul nostru.
+            {en.testimonials.subtitle}
           </p>
         </motion.div>
 

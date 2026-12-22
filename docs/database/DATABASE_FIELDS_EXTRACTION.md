@@ -205,7 +205,7 @@
 |----|-----------|------|----------|---------|-------------|
 | 1 | id | Integer | No | Yes | Primary key |
 | 2 | student_profile_id | Integer | No | Yes | Foreign key to StudentProfileDB |
-| 3 | quiz_label | String | No | No | "Quiz rapid" or "Quiz complet" |
+| 3 | quiz_label | String | No | No | "Quick quiz" or "Full quiz" (older rows may hold the earlier Romanian labels; the frontend derives the label from quiz_type) |
 | 4 | quiz_type | String | No | No | initial, extended |
 | 5 | num_questions | Integer | Yes | No | Number of questions answered |
 | 6 | main_match | String | Yes | No | Best matching university/field |

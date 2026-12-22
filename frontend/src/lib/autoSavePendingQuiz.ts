@@ -5,6 +5,7 @@
 import { loadPendingQuiz, clearPendingQuiz } from './pendingQuiz';
 import { saveQuizAttempt } from '@/services/api';
 import type { UniversityMatch, ProgramMatch } from '@/types/quiz';
+import { en } from '@/i18n/en';
 
 export interface AutoSaveResult {
   success: boolean;
@@ -65,7 +66,7 @@ export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResul
 
     return {
       success: true,
-      message: `Your ${quizType === 'initial' ? 'rapid' : 'complete'} quiz has been saved to your profile!`,
+      message: en.quiz.savedToProfile(quizType),
     };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to save quiz';
