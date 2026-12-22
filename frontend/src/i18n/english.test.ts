@@ -1,10 +1,12 @@
 /**
  * English-language acceptance checks.
  *
- * CLAUDE.md requires the whole website to be in English, with translation
- * strings centralized, the document language set to English and English
- * locale formatting. These tests scan the shipped source for leftover
- * Romanian interface copy.
+ * English is the default website language, with translation strings
+ * centralized, the document language set to English and English locale
+ * formatting. Romanian is an optional interface language whose copy lives
+ * only in src/i18n/ro.ts (decision: docs/decisions/0001-configurable-language.md).
+ * These tests scan every other source file for Romanian interface copy, so
+ * a string added outside the dictionaries is caught.
  *
  * Official institution names are proper nouns and come from the API, not
  * from source files, so no allowlist for them is needed here.
@@ -32,6 +34,8 @@ const ROMANIAN_WORD_RE = new RegExp(`\\b(${ROMANIAN_WORDS.join("|")})\\b`, "i");
 // Romanian route slugs may only appear in the legacy-redirect table.
 const ROMANIAN_SLUG_RE = /['"`]\/(pachete|facultati|cum-functioneaza|cont)(\/|['"`?])/;
 const LEGACY_ROUTES_FILE = path.join("lib", "routes.ts");
+// The Romanian dictionary is the one file meant to contain Romanian copy.
+const ROMANIAN_DICTIONARY = path.join(SRC, "i18n", "ro.ts");
 
 function listSourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -41,7 +45,7 @@ function listSourceFiles(dir: string): string[] {
       // shadcn primitives are third-party English code.
       if (full === path.join(SRC, "components", "ui")) continue;
       out.push(...listSourceFiles(full));
-    } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && full !== ROMANIAN_DICTIONARY) {
       out.push(full);
     }
   }
@@ -94,7 +98,7 @@ describe("English-only website copy", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("formats dates with an English locale", () => {
+  it("formats dates with an English locale outside the Romanian dictionary", () => {
     const offenders = files
       .filter((file) => /['"]ro-RO['"]/.test(fs.readFileSync(file, "utf8")))
       .map((file) => path.relative(SRC, file));
