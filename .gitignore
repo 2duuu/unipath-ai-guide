@@ -41,3 +41,7 @@ coverage.xml
 # Generated databases (unihub.db is the seeded app database and stays tracked)
 *.db.backup
 backend/data/test_*.db
+
+# Playwright output
+frontend/test-results/
+frontend/playwright-report/

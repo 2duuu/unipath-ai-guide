@@ -164,10 +164,27 @@ layout and where new code should go. Other documentation:
 
 ## Testing and quality checks
 
+GitHub Actions runs all of these on every pull request: lint, type checks, unit
+tests, the build, backend tests, end-to-end journeys and a secret scan. See
+[`docs/ci.md`](docs/ci.md).
+
 Run the frontend checks from `frontend/`:
 
 ```bash
 npm test
+```
+
+Run the type checks:
+
+```bash
+npm run typecheck
+```
+
+Run the end-to-end journeys (this starts the API and the built site by itself, and
+needs the backend's Python dependencies installed):
+
+```bash
+npm run test:e2e
 ```
 
 Run the frontend linter:
