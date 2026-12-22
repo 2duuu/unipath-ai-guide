@@ -5,6 +5,7 @@ Provides field-specific questions based on primary interest.
 from typing import Dict, List, Any, Optional
 from app.domain.models import UserProfile, ExtendedUserProfile, FieldOfInterest
 from app.db.queries import UniversityDatabaseQuery
+from app.quiz.translations import course_interest_question
 
 
 class ExtendedInterviewSystem:
@@ -561,23 +562,13 @@ class ExtendedInterviewSystem:
             
             # Create questions for these courses
             for course in courses:
-                question_id = f"course_interest_{course.id}"
-                questions.append({
-                    "id": question_id,
-                    "question": f"Rate your interest in this course:\n\n" +
-                               f'"{course.name}" - Part of "{program.name}" program\n' +
-                               f"{program_match.university_name} - {program_match.university_location}\n",
-                    "type": "choice",
-                    "field": "course_preferences",
-                    "course_id": course.id,
-                    "options": ["high", "medium", "low", "none"],
-                    "descriptions": {
-                        "high": "High - Very interested, would definitely apply",
-                        "medium": "Medium - Somewhat interested",
-                        "low": "Low - Slight interest",
-                        "none": "None - Not interested"
-                    }
-                })
+                questions.append(course_interest_question(
+                    course_id=course.id,
+                    course_name=course.name,
+                    program_name=program.name,
+                    university_name=program_match.university_name,
+                    university_location=program_match.university_location,
+                ))
         
         engine.close()
         return questions

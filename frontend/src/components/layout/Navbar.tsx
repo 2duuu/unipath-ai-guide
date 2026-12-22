@@ -14,40 +14,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const navLinks = [
-  { href: "/", label: "Acasă" },
-  { href: "/cum-functioneaza", label: "Cum funcționează AI" },
-  { href: "/pachete", label: "Pachete" },
-  { href: "/facultati", label: "Facultăți" },
-  { href: "/contact", label: "Contact" },
-];
-
-const FEATURE_LABELS: Record<PackageFeature, string> = {
-  [PackageFeature.BASIC_QUIZ]: 'Chestionar Academic de Bază',
-  [PackageFeature.UNIVERSITY_RECOMMENDATIONS]: 'Recomandări Universități',
-  [PackageFeature.ADVANCED_AI_COMPARISONS]: 'Comparații AI Avansate',
-  [PackageFeature.RANKED_RECOMMENDATIONS]: 'Recomandări Clasificate',
-  [PackageFeature.TRADEOFF_ANALYSIS]: 'Analiză Compromisuri',
-  [PackageFeature.REQUIREMENTS_FIT_CHECK]: 'Requirements & Fit Check',
-  [PackageFeature.PDF_SUMMARY]: 'Descărcare Raport PDF',
-  [PackageFeature.UNLIMITED_AI_CHAT]: 'Chat AI Nelimitat',
-  [PackageFeature.APPLICATION_STRATEGY]: 'Ghid Strategie Aplicare',
-  [PackageFeature.DEADLINE_TIMELINE]: 'Calendar Termene Limită',
-  [PackageFeature.MOTIVATION_LETTER_TRAINING]: 'Training Scrisoare Motivație',
-  [PackageFeature.CV_TRAINING]: 'Training CV',
-  [PackageFeature.AI_FEEDBACK]: 'Feedback AI Documente',
-  [PackageFeature.VIDEO_COUNSELING]: 'Sesiuni Consiliere Video',
-  [PackageFeature.HUMAN_GUIDANCE]: 'Îndrumare Expert Uman',
-  [PackageFeature.DOCUMENT_CHECKS]: 'Verificare Documente',
-  [PackageFeature.SUBMISSION_PREP]: 'Pregătire Trimitere',
-  [PackageFeature.DEADLINE_TRACKING]: 'Urmărire Termene',
-  [PackageFeature.PEER_INSIGHTS]: 'Perspective Colegi',
-};
+import { useCopy } from "@/i18n";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { ROUTES } from "@/lib/routes";
 
 const ALL_FEATURES = Object.values(PackageFeature);
 
 const Navbar = () => {
+  const en = useCopy();
+  const navLinks = [
+    { href: ROUTES.home, label: en.nav.home },
+    { href: ROUTES.howItWorks, label: en.nav.howItWorks },
+    { href: ROUTES.packages, label: en.nav.packages },
+    { href: ROUTES.universities, label: en.nav.universities },
+    { href: ROUTES.contact, label: en.nav.contact },
+  ];
+  const FEATURE_LABELS = en.packageFeatures;
+
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -117,18 +100,18 @@ const Navbar = () => {
 
   const handleFeatureClick = (feature: PackageFeature, isLocked: boolean) => {
     if (isLocked) {
-      navigate('/pachete');
+      navigate(ROUTES.packages);
     } else {
       // Navigate to specific feature pages when unlocked
       switch (feature) {
         case PackageFeature.BASIC_QUIZ:
-          navigate('/quiz');
+          navigate(ROUTES.quiz);
           break;
         case PackageFeature.UNIVERSITY_RECOMMENDATIONS:
-          navigate('/facultati');
+          navigate(ROUTES.universities);
           break;
         default:
-          navigate('/pachete');
+          navigate(ROUTES.packages);
       }
     }
   };
@@ -143,7 +126,7 @@ const Navbar = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
+          <Link to={ROUTES.home} className="flex items-center gap-2 group">
             <motion.div 
               className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center shadow-md group-hover:shadow-glow transition-shadow duration-300"
               whileHover={{ rotate: [0, -5, 5, -5, 5, 0] }}
@@ -172,6 +155,7 @@ const Navbar = () => {
 
           {/* CTA Buttons */}
           <div className="hidden md:flex items-center gap-3">
+            <LanguageSwitcher />
             {isAuthenticated ? (
               <>
                 {packageInfo && (
@@ -183,15 +167,15 @@ const Navbar = () => {
                         className={`gap-2 ${getPackageColor(packageInfo.package_tier)}`}
                       >
                         {getPackageIcon(packageInfo.package_tier)}
-                        {PACKAGE_DETAILS[packageInfo.package_tier]?.name || 'Free'}
+                        {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
                         <ChevronDown className="w-4 h-4 ml-1" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-80">
                       <DropdownMenuLabel className="flex items-center justify-between">
-                        <span>Beneficiile Pachetului Tău</span>
+                        <span>{en.nav.packageBenefits}</span>
                         {packageInfo.package_tier === PackageTier.FREE && (
-                          <span className="text-xs font-normal text-muted-foreground">Free Plan</span>
+                          <span className="text-xs font-normal text-muted-foreground">{en.nav.freePlan}</span>
                         )}
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator />
@@ -220,35 +204,35 @@ const Navbar = () => {
                       </div>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem asChild>
-                        <Link to="/pachete" className="w-full cursor-pointer text-primary font-medium">
-                          {packageInfo.package_tier === PackageTier.FREE ? 'Upgrade la Premium' : 'Vezi Toate Pachetele'}
+                        <Link to={ROUTES.packages} className="w-full cursor-pointer text-primary font-medium">
+                          {packageInfo.package_tier === PackageTier.FREE ? en.common.upgradeToPremium : en.common.seeAllPackages}
                         </Link>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
-                <Link to="/cont">
+                <Link to={ROUTES.account}>
                   <Button variant="ghost" size="sm" className="gap-2">
                     <User className="w-4 h-4" />
-                    {user?.username || 'Contul meu'}
+                    {user?.username || en.nav.myAccount}
                   </Button>
                 </Link>
-                <Link to="/quiz">
+                <Link to={ROUTES.quiz}>
                   <Button variant="default" size="sm">
-                    Începe Quiz
+                    {en.nav.startQuiz}
                   </Button>
                 </Link>
               </>
             ) : (
               <>
-                <Link to="/login">
+                <Link to={ROUTES.login}>
                   <Button variant="outline" size="sm">
-                    Autentificare
+                    {en.nav.logIn}
                   </Button>
                 </Link>
-                <Link to="/quiz">
+                <Link to={ROUTES.quiz}>
                   <Button variant="default" size="sm">
-                    Începe Quiz
+                    {en.nav.startQuiz}
                   </Button>
                 </Link>
               </>
@@ -258,6 +242,8 @@ const Navbar = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
+            aria-label={en.nav.toggleMenu}
+            aria-expanded={isOpen}
             className="md:hidden p-2 text-foreground hover:bg-primary/5 rounded-lg transition-colors"
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -276,6 +262,9 @@ const Navbar = () => {
             className="md:hidden glass border-t border-border/50"
           >
             <div className="container mx-auto px-4 py-4 space-y-2">
+              <div className="px-4 py-2">
+                <LanguageSwitcher />
+              </div>
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -293,38 +282,38 @@ const Navbar = () => {
                 {isAuthenticated ? (
                   <>
                     {packageInfo && (
-                      <Link to="/pachete" onClick={() => setIsOpen(false)}>
+                      <Link to={ROUTES.packages} onClick={() => setIsOpen(false)}>
                         <Button 
                           variant="ghost" 
                           className={`w-full gap-2 ${getPackageColor(packageInfo.package_tier)}`}
                         >
                           {getPackageIcon(packageInfo.package_tier)}
-                          {PACKAGE_DETAILS[packageInfo.package_tier]?.name || 'Free'}
+                          {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
                         </Button>
                       </Link>
                     )}
-                    <Link to="/cont" onClick={() => setIsOpen(false)}>
+                    <Link to={ROUTES.account} onClick={() => setIsOpen(false)}>
                       <Button variant="outline" className="w-full gap-2">
                         <User className="w-4 h-4" />
-                        Contul meu
+                        {en.nav.myAccount}
                       </Button>
                     </Link>
-                    <Link to="/quiz" onClick={() => setIsOpen(false)}>
+                    <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>
                       <Button variant="default" className="w-full">
-                        Începe Quiz
+                        {en.nav.startQuiz}
                       </Button>
                     </Link>
                   </>
                 ) : (
                   <>
-                    <Link to="/login" onClick={() => setIsOpen(false)}>
+                    <Link to={ROUTES.login} onClick={() => setIsOpen(false)}>
                       <Button variant="outline" className="w-full">
-                        Autentificare
+                        {en.nav.logIn}
                       </Button>
                     </Link>
-                    <Link to="/quiz" onClick={() => setIsOpen(false)}>
+                    <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>
                       <Button variant="default" className="w-full">
-                        Începe Quiz
+                        {en.nav.startQuiz}
                       </Button>
                     </Link>
                   </>

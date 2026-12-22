@@ -5,6 +5,7 @@
 import { loadPendingQuiz, clearPendingQuiz } from './pendingQuiz';
 import { saveQuizAttempt } from '@/services/api';
 import { matchListName, type UniversityMatch, type ProgramMatch } from '@/types/quiz';
+import { getCopy } from '@/i18n';
 
 export interface AutoSaveResult {
   success: boolean;
@@ -18,6 +19,7 @@ export interface AutoSaveResult {
  * @returns Result object with success status and message
  */
 export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResult> {
+  const en = getCopy();
   try {
     // Load pending quiz data
     const pendingData = loadPendingQuiz();
@@ -25,7 +27,7 @@ export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResul
     if (!pendingData) {
       return {
         success: false,
-        message: 'No pending quiz data found',
+        message: en.quiz.noPendingQuiz,
       };
     }
 
@@ -36,7 +38,7 @@ export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResul
       ? (quizType === 'initial' 
           ? (matches[0] as UniversityMatch).university_name 
           : (matches[0] as ProgramMatch).program_name) 
-      : 'No match';
+      : en.quiz.noMatch;
     
     const score = matches[0] 
       ? (quizType === 'initial' 
@@ -65,16 +67,16 @@ export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResul
 
     return {
       success: true,
-      message: `Your ${quizType === 'initial' ? 'rapid' : 'complete'} quiz has been saved to your profile!`,
+      message: en.quiz.savedToProfile(quizType),
     };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to save quiz';
+    const errorMessage = error instanceof Error ? error.message : en.common.unknownError;
     console.error('Auto-save pending quiz error:', error);
     
     // Keep the pending data in localStorage for potential retry
     return {
       success: false,
-      message: 'Failed to save quiz',
+      message: en.quiz.saveFailed(errorMessage),
       error: errorMessage,
     };
   }

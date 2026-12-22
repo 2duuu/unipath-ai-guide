@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ROUTES } from '@/lib/routes';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { autoSavePendingQuiz } from '@/lib/autoSavePendingQuiz';
@@ -10,11 +11,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useCopy } from '@/i18n';
 
 export default function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const { toast } = useToast();
+  const en = useCopy();
+  const t = en.auth.login;
   const [formData, setFormData] = useState({
     username: '', // Can be username or email
     password: '',
@@ -44,17 +48,17 @@ export default function Login() {
         
         if (result.success) {
           toast({
-            title: 'Quiz Saved!',
+            title: en.auth.quizSavedTitle,
             description: result.message,
           });
-          navigate('/cont'); // Redirect to account page
+          navigate(ROUTES.account); // Redirect to account page
         } else if (result.error) {
           toast({
-            title: 'Warning',
+            title: en.common.warning,
             description: result.error,
             variant: 'destructive',
           });
-          navigate('/cont'); // Still redirect to account page
+          navigate(ROUTES.account); // Still redirect to account page
         } else {
           navigate('/'); // No pending quiz, go to home
         }
@@ -62,7 +66,7 @@ export default function Login() {
         navigate('/'); // No pending quiz, go to home
       }
     } catch (err) {
-      setError((err instanceof Error && err.message) || 'Login failed. Please check your credentials.');
+      setError((err instanceof Error && err.message) || t.failed);
     } finally {
       setLoading(false);
     }
@@ -72,9 +76,9 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center">Welcome back</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">{t.title}</CardTitle>
           <CardDescription className="text-center">
-            Sign in to your UniHub account
+            {t.subtitle}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
@@ -85,12 +89,12 @@ export default function Login() {
               </Alert>
             )}
             <div className="space-y-2">
-              <Label htmlFor="username">Email or Username</Label>
+              <Label htmlFor="username">{t.identifier}</Label>
               <Input
                 id="username"
                 name="username"
                 type="text"
-                placeholder="your@email.com"
+                placeholder={t.identifierPlaceholder}
                 value={formData.username}
                 onChange={handleChange}
                 required
@@ -98,7 +102,7 @@ export default function Login() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t.password}</Label>
               <Input
                 id="password"
                 name="password"
@@ -116,16 +120,16 @@ export default function Login() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
+                  {t.submitting}
                 </>
               ) : (
-                'Sign in'
+                t.submit
               )}
             </Button>
             <p className="text-sm text-center text-muted-foreground">
-              Don't have an account?{' '}
+              {t.noAccount}{' '}
               <Link to="/signup" className="text-primary hover:underline font-medium">
-                Sign up
+                {t.signUp}
               </Link>
             </p>
           </CardFooter>

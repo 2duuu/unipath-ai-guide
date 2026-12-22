@@ -4,36 +4,18 @@
 
 import { useState, useEffect } from 'react';
 import { getPackageInfo } from '@/services/packages';
-import { PackageInfo, PACKAGE_DETAILS, PackageFeature } from '@/lib/packages';
+import { PackageInfo, PACKAGE_DETAILS } from '@/lib/packages';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2 } from 'lucide-react';
-
-const FEATURE_LABELS: Record<PackageFeature, string> = {
-  [PackageFeature.BASIC_QUIZ]: 'Basic Academic Quiz',
-  [PackageFeature.UNIVERSITY_RECOMMENDATIONS]: 'University Recommendations',
-  [PackageFeature.ADVANCED_AI_COMPARISONS]: 'Advanced AI Comparisons',
-  [PackageFeature.RANKED_RECOMMENDATIONS]: 'Ranked Recommendations',
-  [PackageFeature.TRADEOFF_ANALYSIS]: 'Trade-off Analysis',
-  [PackageFeature.REQUIREMENTS_FIT_CHECK]: 'Requirements & Fit Check',
-  [PackageFeature.PDF_SUMMARY]: 'PDF Summary Download',
-  [PackageFeature.UNLIMITED_AI_CHAT]: 'Unlimited AI Chat',
-  [PackageFeature.APPLICATION_STRATEGY]: 'Application Strategy Guide',
-  [PackageFeature.DEADLINE_TIMELINE]: 'Deadline Timeline',
-  [PackageFeature.MOTIVATION_LETTER_TRAINING]: 'Motivation Letter Training',
-  [PackageFeature.CV_TRAINING]: 'CV Training',
-  [PackageFeature.AI_FEEDBACK]: 'AI Document Feedback',
-  [PackageFeature.VIDEO_COUNSELING]: 'Video Counseling Sessions',
-  [PackageFeature.HUMAN_GUIDANCE]: 'Human Expert Guidance',
-  [PackageFeature.DOCUMENT_CHECKS]: 'Document Checks',
-  [PackageFeature.SUBMISSION_PREP]: 'Submission Preparation',
-  [PackageFeature.DEADLINE_TRACKING]: 'Deadline Tracking',
-  [PackageFeature.PEER_INSIGHTS]: 'Peer Insights',
-};
+import { useCopy } from '@/i18n';
 
 export function PackageInfoCard() {
+  const en = useCopy();
+  const t = en.packages.info;
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  // Server message, or '' for "failed without a message"; null when no error.
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,7 +29,7 @@ export function PackageInfoCard() {
       const info = await getPackageInfo();
       setPackageInfo(info);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load package info');
+      setError(err instanceof Error ? err.message : '');
     } finally {
       setLoading(false);
     }
@@ -57,19 +39,19 @@ export function PackageInfoCard() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Your Package</CardTitle>
-          <CardDescription>Loading...</CardDescription>
+          <CardTitle>{t.title}</CardTitle>
+          <CardDescription>{en.common.loading}</CardDescription>
         </CardHeader>
       </Card>
     );
   }
 
-  if (error) {
+  if (error !== null) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Your Package</CardTitle>
-          <CardDescription className="text-destructive">{error}</CardDescription>
+          <CardTitle>{t.title}</CardTitle>
+          <CardDescription className="text-destructive">{error || t.loadError}</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -87,10 +69,10 @@ export function PackageInfoCard() {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle>{packageDetails.displayName}</CardTitle>
-            <CardDescription>{packageDetails.description}</CardDescription>
+            <CardDescription>{en.packages.descriptions[packageInfo.package_tier]}</CardDescription>
           </div>
           <Badge variant="default" className="text-lg">
-            {packageDetails.price === '0' ? 'Free' : `€${packageDetails.price}`}
+            {packageDetails.price === '0' ? en.common.free : `€${packageDetails.price}`}
           </Badge>
         </div>
       </CardHeader>
@@ -98,17 +80,17 @@ export function PackageInfoCard() {
         <div className="space-y-4">
           {packageInfo.purchased_at && (
             <div className="text-sm text-muted-foreground">
-              Purchased: {new Date(packageInfo.purchased_at).toLocaleDateString()}
+              {t.purchased(en.format.date(packageInfo.purchased_at))}
             </div>
           )}
           
           <div>
-            <h4 className="font-semibold mb-2">Available Features</h4>
+            <h4 className="font-semibold mb-2">{t.availableFeatures}</h4>
             <ul className="space-y-2">
               {packageInfo.features.map((feature) => (
                 <li key={feature} className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  <span className="text-sm">{FEATURE_LABELS[feature]}</span>
+                  <span className="text-sm">{en.packageFeatures[feature]}</span>
                 </li>
               ))}
             </ul>
