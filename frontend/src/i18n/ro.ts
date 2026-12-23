@@ -820,6 +820,10 @@ export const ro: Copy = {
       noAccount: "Nu ai cont?",
       signUp: "Creează un cont",
       failed: "Autentificarea a eșuat. Te rugăm să verifici datele introduse.",
+      tooManyAttempts: (minutes: number | null) =>
+        minutes === null
+          ? "Prea multe încercări de autentificare. Te rugăm să încerci din nou mai târziu."
+          : `Prea multe încercări de autentificare. Te rugăm să încerci din nou peste ${count(minutes, "minut", "minute")}.`,
     },
     signup: {
       title: "Creează un cont",

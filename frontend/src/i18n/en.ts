@@ -812,6 +812,10 @@ export const en = {
       noAccount: "Don't have an account?",
       signUp: "Sign up",
       failed: "Sign-in failed. Please check your details.",
+      tooManyAttempts: (minutes: number | null) =>
+        minutes === null
+          ? "Too many sign-in attempts. Please try again later."
+          : `Too many sign-in attempts. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
     },
     signup: {
       title: "Create an account",

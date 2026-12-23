@@ -45,3 +45,15 @@ Unexpected errors return their internal text today, which can include SQL and qu
   or without a time if the header is missing. The backend exposes `Retry-After` through CORS.
 - For any 5xx response, the API clients report the translated generic error instead of the
   server's text. 4xx messages are unchanged.
+
+## Accepted limits
+
+- Failures count for the submitted text and for the account it belongs to, so other
+  spellings of a known name look the same as for an unknown one. Accounts whose names differ
+  only by letter case share a wait.
+- Someone who tries both a username and an email can learn that they belong together, and an
+  unknown name is answered slightly faster. Registration already shows whether a name exists.
+- Guesses sent at the same moment to several workers can pass the check together.
+- Behind a proxy, configure uvicorn's `--forwarded-allow-ips` for that proxy only. Otherwise
+  every visitor shares one address.
+- Uvicorn's access log still contains URLs, including the university search text.

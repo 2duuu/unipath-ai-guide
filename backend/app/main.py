@@ -6,10 +6,14 @@ Run with:  uvicorn app.main:app --port 8084   (from the backend/ directory)
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.errors import HideUnexpectedErrors
 from app.api.routes import auth, llm, packages, quiz, system, universities
 from app.db.database import init_db
 
 app = FastAPI(title="UniHub API", version="1.0.0")
+
+# Added before CORS, so CORS is outside it and its headers are on error responses too
+app.add_middleware(HideUnexpectedErrors)
 
 # Enable CORS for frontend
 app.add_middleware(
@@ -18,6 +22,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],  # lets the sign-in page show the wait
 )
 
 # Initialize database on startup

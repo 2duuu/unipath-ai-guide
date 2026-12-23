@@ -1,9 +1,15 @@
 """Authentication endpoints: register, login, current user."""
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.api.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
+from app.core.login_limits import (
+    clear_account_failures,
+    limit_keys,
+    record_failure,
+    seconds_until_allowed,
+)
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -72,8 +78,8 @@ async def register(request: RegisterRequest):
 
 
 @router.post("/api/auth/login", response_model=TokenResponse)
-async def login(request: LoginRequest):
-    """Login with username or email and password."""
+async def login(request: LoginRequest, http_request: Request):
+    """Login with username or email and password. Failed attempts are limited."""
     db = SessionLocal()
     try:
         # Find user by username or email
@@ -82,18 +88,31 @@ async def login(request: LoginRequest):
             (StudentProfileDB.email == request.username)
         ).first()
         
-        if not user or not user.password_hash:
+        address = http_request.client.host if http_request.client else None
+        keys = limit_keys(request.username, user, address)
+        wait = seconds_until_allowed(db, keys)
+        if wait:
+            db.commit()
+            raise HTTPException(
+                status_code=429,
+                detail="Too many sign-in attempts. Please try again later.",
+                headers={"Retry-After": str(wait)},
+            )
+        
+        # Verify password
+        if (
+            not user
+            or not user.password_hash
+            or not verify_password(request.password, user.password_hash)
+        ):
+            record_failure(db, keys)
+            db.commit()
             raise HTTPException(
                 status_code=401, 
                 detail="Incorrect username/email or password"
             )
         
-        # Verify password
-        if not verify_password(request.password, user.password_hash):
-            raise HTTPException(
-                status_code=401, 
-                detail="Incorrect username/email or password"
-            )
+        clear_account_failures(db, user)
         
         # Update last login
         user.last_login = datetime.utcnow().isoformat()

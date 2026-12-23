@@ -584,7 +584,11 @@ class ExtendedInterviewSystem:
         """
         # Handle course interest questions separately
         if question_id.startswith("course_interest_"):
-            course_id = int(question_id.split("_")[-1])
+            course_id = question_id.removeprefix("course_interest_")
+            # Database IDs have at most 19 digits.
+            if not course_id.isdecimal() or len(course_id) > 19:
+                return False
+            course_id = int(course_id)
             if response.lower() in ["high", "medium", "low", "none"]:
                 self.extended_profile.course_preferences[course_id] = response.lower()
                 return True

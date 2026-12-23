@@ -1,3 +1,6 @@
+import { getCopy } from '@/i18n';
+import { isServerError } from '@/services/errors';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8084';
 
 export interface Invoice {
@@ -34,7 +37,9 @@ export async function getUserInvoices(): Promise<InvoicesResponse> {
   });
 
   if (!response.ok) {
-    throw new Error('Failed to fetch invoices');
+    throw new Error(
+      isServerError(response.status) ? getCopy().common.genericError : 'Failed to fetch invoices'
+    );
   }
 
   return response.json();
