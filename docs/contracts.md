@@ -598,5 +598,7 @@ export buttons, their messages, and what is never stored.
 
 - In the page header's package menu, "Compare programs" / "Compară programe" is the first entry for every
   signed-in student and opens `/compare`. The mobile menu has the same link.
+- The mobile menu fits below the page header on any screen height. When its links need more room,
+  the menu itself scrolls, so every link can be reached by touch and keyboard.
 - "Program comparison as PDF and Excel" opens `/compare` if the package includes it. If not, it
   is locked and opens the packages page, as before.
