@@ -61,7 +61,6 @@ export type Match = UniversityMatch | ProgramMatch;
 
 /** Body of POST /api/quiz/save-attempt. */
 export interface SaveQuizAttemptRequest {
-  user_id: number;
   quiz_type: 'initial' | 'extended';
   num_questions: number;
   main_match: string;

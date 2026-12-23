@@ -14,11 +14,11 @@ export interface AutoSaveResult {
 }
 
 /**
- * Automatically save pending quiz data after user authenticates
- * @param userId - The authenticated user's ID
+ * Automatically save pending quiz data after the user signs in. The backend
+ * takes the owner from the access token.
  * @returns Result object with success status and message
  */
-export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResult> {
+export async function autoSavePendingQuiz(): Promise<AutoSaveResult> {
   const en = getCopy();
   try {
     // Load pending quiz data
@@ -50,7 +50,6 @@ export async function autoSavePendingQuiz(userId: number): Promise<AutoSaveResul
 
     // Save to backend
     await saveQuizAttempt({
-      user_id: userId,
       quiz_type: quizType,
       num_questions: Object.keys(answers).length,
       main_match: mainMatch,

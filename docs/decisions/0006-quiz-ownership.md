@@ -19,7 +19,9 @@ The owner always comes from the access token, never from the request body.
 - 401 responses use `{"detail": "Could not validate credentials"}` or FastAPI's standard
   `{"detail": "Not authenticated"}` when the header is missing, with
   `WWW-Authenticate: Bearer`.
-- A token for an account that no longer exists counts as invalid.
+- A token for an account that no longer exists counts as invalid. Anonymous quiz profiles
+  share the accounts table and can reuse a deleted ID, so only rows with a username count.
+- An `Authorization` header that is not `Bearer` counts as no token.
 - A `user_id` in the body has no effect. It is ignored, not rejected, so an older frontend
   still works for anonymous quizzes.
 - Anonymous quizzes keep working and need no account.

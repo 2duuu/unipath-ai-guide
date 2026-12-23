@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  ApiError,
   getInitialQuestions,
   submitInitialQuiz,
   getExtendedQuestions,
@@ -153,10 +154,7 @@ export default function Quiz() {
       }));
 
       if (step === 'initial') {
-        const data = await submitInitialQuiz({ 
-          answers: answerArray,
-          user_id: user?.id // Pass user ID if logged in
-        });
+        const data = await submitInitialQuiz({ answers: answerArray });
         setProfileId(data.profile_id);
         setMatches(data.matches);
         setMatchType(data.match_type);
@@ -177,16 +175,20 @@ export default function Quiz() {
     }
   };
 
+  /** Keep the quiz in localStorage and sign in first; it is saved after that. */
+  const saveAfterLogin = (quizType: 'initial' | 'extended') => {
+    savePendingQuiz({
+      quizType,
+      answers,
+      matches,
+      profileId,
+    });
+    navigate(`${ROUTES.login}?redirect=quiz-save`);
+  };
+
   const handleSaveQuizAttempt = async (quizType: 'initial' | 'extended') => {
     if (!user?.id) {
-      // Save quiz data to localStorage and redirect to login
-      savePendingQuiz({
-        quizType,
-        answers,
-        matches,
-        profileId,
-      });
-      navigate(`${ROUTES.login}?redirect=quiz-save`);
+      saveAfterLogin(quizType);
       return;
     }
 
@@ -197,7 +199,6 @@ export default function Quiz() {
       const matchedList = matches.map(matchListName);
 
       await saveQuizAttempt({
-        user_id: user.id,
         quiz_type: quizType,
         num_questions: Object.keys(answers).length,
         main_match: mainMatch,
@@ -211,6 +212,10 @@ export default function Quiz() {
 
       alert(q.savedAlert);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        saveAfterLogin(quizType);
+        return;
+      }
       alert(q.saveFailed(err instanceof Error ? err.message : en.common.unknownError));
     } finally {
       setSavingQuiz(false);

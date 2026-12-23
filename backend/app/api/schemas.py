@@ -11,7 +11,6 @@ class AnswerRequest(BaseModel):
 
 class InitialQuizSubmission(BaseModel):
     answers: List[AnswerRequest]
-    user_id: Optional[int] = None  # User ID if authenticated
 
 
 class ExtendedQuizSubmission(BaseModel):
@@ -27,7 +26,6 @@ class FeedbackRequest(BaseModel):
 
 
 class SaveQuizAttemptRequest(BaseModel):
-    user_id: int
     quiz_type: str  # "initial" or "extended"
     num_questions: int
     main_match: str
