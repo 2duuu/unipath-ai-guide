@@ -319,7 +319,8 @@ for field, duration in (("stem", "bachelor"), ("business", "master"), ("arts_hum
 # Digests of the API's responses, computed from a temporary copy of the catalog with the
 # program links in docs/decisions/0012. Compared with the old links, only these differ: the
 # programs listed for a university, quick quiz results derived from them, and the university
-# named in course questions and full quiz matches.
+# named in course questions and full quiz matches. In the full quiz matches `tuition_annual`
+# was then set to null (docs/decisions/0013); nothing else in them changes.
 API_DIGESTS = {
     "universities: all": "69b24e8fc693ddf3ed541ca5fc9f5406ab4f701cfa30fe88e78a9b027ca49f78",
     "universities: city": "aaa09d4db08e0347bd57c2ef8662bf94ed8e8be73197faf46bc8707c87fe91db",
@@ -327,13 +328,13 @@ API_DIGESTS = {
     "universities: search": "562d7a60b2475fcfda7a24ae37d90344adf9e2100a7f99084611d3f6360d7bbe",
     "stem: quick quiz": "8aa9e2fd9dc91477d84f31191ad686dfc2075f6ebe7eb1d7ad328ffb694f8aa1",
     "stem: full quiz questions": "0dc1b44fc2e72612f2213274a9a0ec5c0c8e99baa75778c711a1e0d2c46f45c9",
-    "stem: full quiz": "1ef66a7c6c565146d903422abc036d09a8dc7b455a791a8f631d655ff0eb4272",
+    "stem: full quiz": "000a7da07ecb0771eccbc5a558bbf437e005b2cd798790ec5bdcdcdf4df21f36",
     "business: quick quiz": "5bca7b6d0ab3dd7dfa1f38a3f96c277deb671f86d95bc2fc5d7601340c38f7ed",
     "business: full quiz questions": "d8a14c778187dc59cdfde4999561149a5364d17177a2669a1b1b593e2c4c63bd",
-    "business: full quiz": "367f9145eb91134f2ebb86f182df368e9abe2252b93e70bd56e54d771e2d6d24",
+    "business: full quiz": "f2cf9ff508b729563518886008f68ff1ed783cd3cb5dc8fc06cc47ac5f968e67",
     "arts_humanities: quick quiz": "23558fda721da6375c2d6ca39d7437c0ad488464e6fb676c0f7cb1927ede4701",
     "arts_humanities: full quiz questions": "50fea15634352368647a64cd484c4a03d485d5adc3cfa773f85ee184e0d400de",
-    "arts_humanities: full quiz": "902814b631745ebfa3dfe99f16c41cff62cf8c5fb55eb3904eb9ac1da70d635c",
+    "arts_humanities: full quiz": "8b363f3d818df84e6ccd73b0d3e88460e54cf51fad57cf7b605134f5e2251dcb",
 }
 
 

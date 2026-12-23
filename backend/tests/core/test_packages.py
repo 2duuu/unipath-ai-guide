@@ -34,3 +34,8 @@ def test_get_package_features_is_deterministic_and_sorted(tier):
     features = [f.value for f in get_package_features(tier)]
     assert features == sorted(features)
     assert set(features) == {f.value for f in PACKAGE_FEATURES[tier]}
+
+
+def test_comparison_export_is_in_every_paid_tier_and_not_in_free():
+    export = PackageFeature("comparison_export")
+    assert [tier for tier in PackageTier if has_feature_access(tier, export)] == PAID_TIERS
