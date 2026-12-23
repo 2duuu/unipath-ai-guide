@@ -83,7 +83,7 @@ async def login(request: LoginRequest, http_request: Request):
     db = SessionLocal()
     try:
         # JSON can hold text that is not valid Unicode, which neither the database nor a hash
-        # accepts. Such a name matches no account.
+        # accepts. Replace what is invalid, so the attempt is limited like any other.
         name = request.username.encode("utf-8", "replace").decode("utf-8")
         
         # Find user by username or email
