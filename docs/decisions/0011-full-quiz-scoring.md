@@ -14,6 +14,8 @@ first.
 - The specialization questions still follow the first chosen field. Their answers raise the
   score of programs they fit, in any chosen field.
 - A "strong fit for ..." reason names the program's field, which is always a chosen one.
+- Results are the 10 best programs, whatever their field, so a chosen field with weaker
+  matches can be missing from them.
 - A chosen field without programs in the catalog adds nothing and does not hide the others.
 - Results for one chosen field, and for a skipped field, do not change.
 - The course questions use the same matching, so they can come from any chosen field.
