@@ -190,6 +190,36 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   expect(excel.name).toMatch(/\.xlsx$/);
 });
 
+// WCAG 2.2, 2.4.11: the fixed page header and the "Go to comparison" button must not cover the focus.
+test("tabbing backwards never hides the focused control", async ({ page }) => {
+  await openProgramResults(page);
+  for (const index of [0, 1, 2]) await addButton(page, index).click();
+  await page.getByRole("button", { name: "Start over" }).focus();
+
+  const first = addButton(page, 0).or(card(page, 0).getByRole("button", { name: /^Remove from comparison: / }));
+  const hidden: string[] = [];
+  for (let presses = 0; presses < 60; presses++) {
+    await page.keyboard.press("Shift+Tab");
+    const isVisible = () => page.evaluate(() => {
+      const focused = document.activeElement!;
+      const box = focused.getBoundingClientRect();
+      const parts = [0.05, 0.25, 0.5, 0.75, 0.95];
+      return parts.some((x) => parts.some((y) =>
+        focused.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
+    });
+    // Scrolling to the control can take a moment.
+    await expect.poll(isVisible, { timeout: 1000 }).toBe(true).catch(async () => {
+      hidden.push(await page.evaluate(() => {
+        const focused = document.activeElement!;
+        return (focused.closest("label") ?? focused).textContent ?? "";
+      }));
+    });
+    if (await first.evaluate((element) => element === document.activeElement)) break;
+  }
+  await expect(first).toBeFocused();
+  expect(hidden).toEqual([]);
+});
+
 test("starting over leaves an empty quiz, also after a reload", async ({ page }) => {
   await openProgramResults(page);
   await addButton(page, 0).click();
