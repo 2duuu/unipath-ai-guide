@@ -476,17 +476,18 @@ describe("saving a quiz once and for the right person", () => {
     await followSignIn();
     server.failures[SAVE] = { status: 500 };
     await authenticate(copy, "login");
-    await expectPath("/quiz");
+    await expectPath("/compare");
     expect(pending()).not.toBeNull();
 
     server.failures = {};
-    fireEvent.click(await screen.findByRole("button", { name: copy.quiz.saveFull }));
+    await backToResults();
+    click(copy.quiz.saveFull);
     await waitFor(() => expect(alert).toHaveBeenCalledWith(copy.quiz.savedAlert));
     expect(localStorage.getItem(PENDING)).toBeNull();
     expect(saved()).toHaveLength(2); // the failed one and the retry
     await visit("/login");
     await authenticate(copy, "login");
-    await expectPath("/");
+    await expectPath("/quiz"); // the results are still there
     expect(saved()).toHaveLength(2);
   });
 
@@ -494,7 +495,9 @@ describe("saving a quiz once and for the right person", () => {
     const copy = await openResults();
     await followSignIn();
     await visit(-1);
-    fireEvent.click(await screen.findByRole("button", { name: UI.en.edit }));
+    await expectPath("/compare");
+    await backToResults();
+    click(UI.en.edit);
     await screen.findByText("Synthetic full?");
     fireEvent.click(option("SECOND"));
     click(copy.quiz.submit);
@@ -537,7 +540,7 @@ describe("saving a quiz once and for the right person", () => {
 });
 
 describe("coming back without the downloads link", () => {
-  it("shows the results after \"Save\" and going back, but not after \"Save\" and signing in", async () => {
+  it("shows the results after \"Save\" and going back, and also after \"Save\" and signing in", async () => {
     const copy = await openResults();
     add(C, A);
     const before = cards();
@@ -546,7 +549,7 @@ describe("coming back without the downloads link", () => {
     await visit(-1);
     await expectPath("/quiz");
     await waitFor(() => expect(cards()).toEqual(before));
-    expectSelected(C, A);
+    expectAdded(SHOWN, C, A);
 
     click(copy.quiz.saveFull);
     await expectPath("/login");
@@ -554,7 +557,8 @@ describe("coming back without the downloads link", () => {
     await expectPath("/account");
     expect(saved()).toEqual([ATTEMPT]);
     await visit("/quiz");
-    await expectNewQuiz();
+    await waitFor(() => expect(cards()).toEqual(before));
+    expectAdded(SHOWN, C, A);
   });
 
   it.each([
