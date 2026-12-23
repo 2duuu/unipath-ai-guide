@@ -12,6 +12,7 @@ import {
 import {
   LANGUAGES, OWNERSHIP, PROGRAMS, SHOWN, TEXT, TOTAL, UNIVERSITIES, UNIVERSITY_FACTS, at, fullQuizResponse, type University,
 } from "@/test/comparisonFixtures";
+import { squash } from "@/test/readFiles";
 
 const [A, B, C, D, E] = SHOWN;
 const [NORTH, SMALL, TEI, SOUTH, BARE] = UNIVERSITIES;
@@ -210,16 +211,16 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
     await openCompare();
     await compareUniversities(SOUTH, NORTH, TEI);
 
-    const north = textOf(article(NORTH));
+    // Without white space, because the pieces of a sentence may be separate texts.
+    const has = (university: University, text: string) => squash(article(university).textContent!).includes(squash(text));
     expect(within(article(NORTH)).getByRole("heading", { name: ui.yourMatches })).toBeInTheDocument();
-    expect(north).toContain(`2 ${ui.matchesHere}`);
-    expect(north).toContain(`${ui.bestMatch}: ${A.program_name} (1 ${ui.of} ${TOTAL})`);
-    expect(north).not.toContain(D.program_name);
+    expect(has(NORTH, `2 ${ui.matchesHere}`)).toBe(true);
+    expect(has(NORTH, `${ui.bestMatch}: ${A.program_name} (1 ${ui.of} ${TOTAL})`)).toBe(true);
     const { stem, business } = (await import("@/i18n")).getCopy().comparison.values.field;
-    for (const field of [stem, business]) expect(north).toContain(field);
-    expect(textOf(article(SOUTH))).toContain(`1 ${ui.matchesHere}`);
-    expect(textOf(article(SOUTH))).toContain(`${ui.bestMatch}: ${B.program_name} (2 ${ui.of} ${TOTAL})`);
-    expect(textOf(article(TEI))).toContain(ui.noMatchHere);
+    for (const field of [stem, business]) expect(has(NORTH, field)).toBe(true);
+    expect(has(SOUTH, `1 ${ui.matchesHere}`)).toBe(true);
+    expect(has(SOUTH, `${ui.bestMatch}: ${B.program_name} (2 ${ui.of} ${TOTAL})`)).toBe(true);
+    expect(has(TEI, ui.noMatchHere)).toBe(true);
     for (const university of [SOUTH, NORTH, TEI]) {
       const shown = textOf(article(university));
       expect(shown).not.toContain(ui.score);

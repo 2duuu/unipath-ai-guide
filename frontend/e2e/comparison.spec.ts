@@ -1,6 +1,7 @@
 /**
- * Student journeys: results -> compare -> export, against the real API and catalog.
- * Names and texts come from docs/contracts.md, "Program comparison and exports".
+ * Student journeys: results or universities list -> comparison page -> export, against the real
+ * API and catalog. Names and texts come from docs/contracts.md, "Program comparison and exports"
+ * and "Comparison page".
  */
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -21,6 +22,15 @@ async function tabTo(target: Locator) {
     await target.page().keyboard.press("Tab");
   }
   throw new Error(`Tab does not reach ${target}`);
+}
+
+/** Chooses an entry of the open picker, whether the entries are buttons or options of the search field. */
+async function pickByKeyboard(page: Page, picker: Locator, name: string | RegExp) {
+  const button = picker.getByRole("button", { name }).first();
+  await expect(button.or(picker.getByRole("option", { name }).first())).toBeVisible();
+  if (await button.isVisible()) return byKeyboard(button);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
 }
 
 /** Answers every question with its first option and waits for the results. */
@@ -59,6 +69,33 @@ const card = (page: Page, index: number) => page.locator(".match-card").nth(inde
 const programName = (page: Page, index: number) => card(page, index).locator("h3").innerText();
 const addButton = (page: Page, index: number) => card(page, index).getByRole("button", { name: /^(Add to comparison|Adaugă la comparație): / });
 
+const slots = (page: Page) => page.getByRole("list", { name: /^(Your selection|Selecția ta)$/ }).getByRole("listitem");
+const articles = (page: Page) => page.getByRole("tabpanel").getByRole("article");
+
+/** From the results to the comparison page. */
+async function openCompare(page: Page, press = byPointer) {
+  await press(page.getByRole("link", { name: /^(Compare programs|Compară programe) \(\d (of|din) 3\)$/ }));
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Compare|Compară)$/);
+}
+async function backToResults(page: Page, press = byPointer) {
+  await press(page.getByRole("link", { name: "Back to your results" }));
+  await expect(page).toHaveURL(/\/quiz$/);
+  await expect(card(page, 0)).toBeVisible();
+}
+
+/** On a narrow screen the articles scroll with the keyboard inside their group, and the page does not. */
+async function expectScrollableArticles(page: Page) {
+  const scroller = articles(page).first().locator("xpath=ancestor::*[@tabindex='0'][1]");
+  await scroller.focus();
+  await expect(scroller).toBeFocused();
+  expect(await scroller.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await articles(page).last().scrollIntoViewIfNeeded();
+  await expect(articles(page).last()).toBeInViewport();
+}
+
 /** Creates an account through the API and signs the open page in, as a sign-in in another tab does. */
 async function signIn(page: Page) {
   const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
@@ -95,40 +132,29 @@ test.beforeEach(async ({ page }) => {
 test("a student compares programs and exports them once the package allows it", async ({ page, isMobile }) => {
   test.slow();
   await openProgramResults(page);
-  const section = page.getByRole("region", { name: "Compare programs" });
-  await expect(section.getByText("You have not added any programs yet.")).toBeVisible();
-
-  const names = [];
-  for (const index of [0, 1, 2]) {
+  const names: string[] = [];
+  const scores: string[] = [];
+  for (const index of [0, 1, 2, 3]) {
     names.push(await programName(page, index));
+    scores.push(await card(page, index).locator(".score-circle").innerText());
     await addButton(page, index).click();
   }
-  const articles = section.getByRole("article");
-  await expect(articles).toHaveCount(3);
-  for (const index of [0, 1, 2]) {
-    await expect(articles.nth(index)).toContainText(names[index]);
-    await expect(articles.nth(index)).toContainText(await card(page, index).locator(".score-circle").innerText());
-    await expect(articles.nth(index).getByText("Unknown", { exact: true }).first()).toBeVisible(); // tuition, at least
-  }
-  const total = Number(/\b\d+ of (\d+)\b/.exec(await articles.first().innerText())?.[1]);
-  expect(total).toBeGreaterThanOrEqual(4);
-
-  await addButton(page, 3).click();
   await expect(page.getByRole("alert")).toContainText("You can compare up to 3 programs.");
   await page.getByRole("button", { name: "Keep my selection" }).click();
-  await expect(articles).toHaveCount(3);
-
+  await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
   await expectNoPageOverflow(page);
-  if (isMobile) {
-    const scroller = articles.first().locator("xpath=ancestor::*[@tabindex='0'][1]");
-    await scroller.focus();
-    await expect(scroller).toBeFocused();
-    expect(await scroller.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-    await articles.last().scrollIntoViewIfNeeded();
-    await expect(articles.last()).toBeInViewport();
+
+  await openCompare(page);
+  await expect(articles(page)).toHaveCount(3);
+  for (const index of [0, 1, 2]) {
+    await expect(articles(page).nth(index)).toContainText(names[index]);
+    await expect(articles(page).nth(index)).toContainText(scores[index]);
+    await expect(articles(page).nth(index).getByText("Unknown", { exact: true }).first()).toBeVisible(); // tuition, at least
   }
+  const total = Number(/\b\d+ of (\d+)\b/.exec(await articles(page).first().innerText())?.[1]);
+  expect(total).toBeGreaterThanOrEqual(4);
+  await expectNoPageOverflow(page);
+  if (isMobile) await expectScrollableArticles(page);
 
   const pdf = page.getByRole("button", { name: "Download PDF" });
   const excel = page.getByRole("button", { name: "Download Excel" });
@@ -142,11 +168,10 @@ test("a student compares programs and exports them once the package allows it", 
     expect(refusal.status()).toBe(403);
     await expect(page.getByRole("alert").getByRole("link", { name: "See packages" })).toHaveAttribute("target", "_blank");
   }
-  await expect(articles).toHaveCount(3);
+  await expect(articles(page)).toHaveCount(3);
 
   await claimPackage();
   // A fourth program goes only into the PDF.
-  names.push(await programName(page, 3));
   await page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox", { checked: false }).first().check();
   const document = await download(page, pdf);
   expect(document.name).toMatch(/^UniHub_comparison_\d{4}-\d{2}-\d{2}\.pdf$/);
@@ -158,9 +183,18 @@ test("a student compares programs and exports them once the package allows it", 
   const workbook = await download(page, excel);
   expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
   const [programs] = readXlsx(workbook.bytes);
-  expect(programs.rows.slice(1).map(([rank]) => rank)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
+  const rows = programs.rows.slice(1).map(([rank, , university]) => ({ rank: Number(rank), university: String(university) }));
+  // Every matched program with its overall rank, by university: the one with the best match first.
+  expect(rows.map(({ rank }) => rank).sort((a, b) => a - b)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
+  const best = (university: string) => Math.min(...rows.filter((row) => row.university === university).map(({ rank }) => rank));
+  expect(rows).toEqual([...rows].sort((a, b) => best(a.university) - best(b.university) || a.rank - b.rank));
+  expect(new Set(rows.map(({ university }) => university)).size).toBeLessThan(rows.length); // some share a university
   for (const name of names) expect(programs.rows.map((row) => row[1])).toContain(name);
-  expect(page.url()).toMatch(/\/quiz$/);
+  expect(page.url()).toMatch(/\/compare$/);
+
+  // Everything is still there on the results.
+  await backToResults(page);
+  await expect(page.getByRole("link", { name: "Compare programs (3 of 3)" })).toBeVisible();
 });
 
 test("a student who creates an account from the downloads keeps the quiz and the comparison", async ({ page }) => {
@@ -170,6 +204,7 @@ test("a student who creates an account from the downloads keeps the quiz and the
   const shown = await page.locator(".match-card").count();
   await addButton(page, 2).click();
   await addButton(page, 0).click();
+  await openCompare(page);
   await page.getByRole("button", { name: "Download PDF" }).click();
   await page.getByRole("alert").getByRole("link", { name: "Sign in" }).click();
 
@@ -185,13 +220,10 @@ test("a student who creates an account from the downloads keeps the quiz and the
   await page.locator("#confirmPassword").fill("synthetic-password-1");
   await page.getByRole("button", { name: "Create account" }).click();
 
-  await expect(page).toHaveURL(/\/quiz$/);
-  const section = page.getByRole("region", { name: "Compare programs" });
-  const articles = section.getByRole("article");
-  await expect(articles).toHaveCount(2);
-  for (const [position, name] of names.entries()) await expect(articles.nth(position)).toContainText(name);
-  await expect(page.locator(".match-card")).toHaveCount(shown);
-  const heading = section.getByRole("heading", { name: "Compare programs" });
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(articles(page)).toHaveCount(2);
+  for (const [position, name] of names.entries()) await expect(articles(page).nth(position)).toContainText(name);
+  const heading = page.getByRole("heading", { level: 1, name: "Compare" });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
 
@@ -200,7 +232,7 @@ test("a student who creates an account from the downloads keeps the quiz and the
   expect(saved.ok(), await saved.text()).toBe(true);
   const { quiz_attempts: attempts } = await saved.json();
   expect(attempts).toHaveLength(1);
-  expect(attempts[0]).toMatchObject({ quiz_type: "extended", main_match: await programName(page, 0) });
+  expect(attempts[0]).toMatchObject({ quiz_type: "extended", main_match: names[1] });
   expect(attempts[0].matched_universities).toHaveLength(shown);
   expect(await page.evaluate(() => localStorage.getItem("pendingQuizSave"))).toBeNull();
 
@@ -208,6 +240,8 @@ test("a student who creates an account from the downloads keeps the quiz and the
   const pdf = await download(page, page.getByRole("button", { name: "Download PDF" }));
   const text = pdfText(await readPdf(pdf.bytes));
   for (const name of names) expect(text).toContain(squash(name));
+  await backToResults(page);
+  await expect(page.locator(".match-card")).toHaveCount(shown);
 });
 
 test("the whole journey works with the keyboard alone", async ({ page }) => {
@@ -219,13 +253,43 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   const alert = page.getByRole("alert");
   await expect(alert).toBeFocused();
   await byKeyboard(alert.getByRole("button", { name: /^Replace / }).nth(1));
-  const section = page.getByRole("region", { name: "Compare programs" });
-  const articles = section.getByRole("article");
-  for (const [position, index] of [0, 3, 2].entries()) await expect(articles.nth(position)).toContainText(names[index]);
+  await openCompare(page, byKeyboard);
+  for (const [position, index] of [0, 3, 2].entries()) await expect(articles(page).nth(position)).toContainText(names[index]);
 
-  await byKeyboard(articles.first().getByRole("button", { name: /^Remove from comparison: / }));
-  await expect(articles).toHaveCount(2);
-  await expect(section.getByRole("heading", { name: "Compare programs" })).toBeFocused();
+  await byKeyboard(slots(page).first().getByRole("button", { name: /^Remove from comparison: / }));
+  await expect(articles(page)).toHaveCount(2);
+  const empty = slots(page).nth(2).getByRole("button", { name: "Add a program" });
+  await expect(empty).toBeFocused();
+  await page.keyboard.press("Enter");
+  const picker = page.getByRole("dialog", { name: "Choose a program" });
+  await tabTo(picker.getByLabel("Search by name"));
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(empty).toBeFocused();
+  await page.keyboard.press("Enter");
+  await tabTo(picker.getByLabel("Search by name"));
+  await page.keyboard.type(names[1]);
+  await pickByKeyboard(page, picker, names[1]);
+  await expect(slots(page).nth(2).getByRole("button", { name: `Change: ${names[1]}` })).toBeFocused();
+  await expect(articles(page).nth(2)).toContainText(names[1]);
+
+  const tab = page.getByRole("tab", { name: "Programs" });
+  await page.keyboard.press("Shift+Tab");
+  await tabTo(tab);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter"); // for tabs that open only on request
+  await expect(page).toHaveURL(/\/compare\?tab=universities$/);
+  await byKeyboard(slots(page).first().getByRole("button", { name: "Add a university" }));
+  const universities = page.getByRole("dialog", { name: "Choose a university" });
+  await tabTo(universities.getByLabel("Search by name"));
+  await page.keyboard.type("babes");
+  await pickByKeyboard(page, universities, /Babe[sș]/);
+  await expect(slots(page).first().getByRole("button", { name: /^Change: .*Babe[sș]/ })).toBeFocused();
+  await expect(articles(page)).toContainText(/Babe[sș]/);
+  await tabTo(page.getByRole("tab", { name: "Universities" }));
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/compare$/);
 
   const claimPackage = await signIn(page);
   await claimPackage();
@@ -240,34 +304,42 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   expect(excel.name).toMatch(/\.xlsx$/);
 });
 
-// WCAG 2.2, 2.4.11: the fixed page header and the "Go to comparison" button must not cover the focus.
+// WCAG 2.2, 2.4.11: the fixed page header must not cover the focus.
 test("tabbing backwards never hides the focused control", async ({ page }) => {
+  test.slow();
+  /** Tabs backwards from one control to another and names every control that was hidden. */
+  const hiddenBetween = async (last: Locator, first: Locator) => {
+    await last.focus();
+    const hidden: string[] = [];
+    for (let presses = 0; presses < 60; presses++) {
+      await page.keyboard.press("Shift+Tab");
+      const isVisible = () => page.evaluate(() => {
+        const focused = document.activeElement!;
+        const box = focused.getBoundingClientRect();
+        const parts = [0.05, 0.25, 0.5, 0.75, 0.95];
+        return parts.some((x) => parts.some((y) =>
+          focused.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
+      });
+      // Scrolling to the control can take a moment.
+      await expect.poll(isVisible, { timeout: 1000 }).toBe(true).catch(async () => {
+        hidden.push(await page.evaluate(() => {
+          const focused = document.activeElement!;
+          return (focused.closest("label") ?? focused).textContent ?? "";
+        }));
+      });
+      if (await first.evaluate((element) => element === document.activeElement)) break;
+    }
+    await expect(first).toBeFocused();
+    return hidden;
+  };
+
   await openProgramResults(page);
   for (const index of [0, 1, 2]) await addButton(page, index).click();
-  await page.getByRole("button", { name: "Start over" }).focus();
-
-  const first = addButton(page, 0).or(card(page, 0).getByRole("button", { name: /^Remove from comparison: / }));
-  const hidden: string[] = [];
-  for (let presses = 0; presses < 60; presses++) {
-    await page.keyboard.press("Shift+Tab");
-    const isVisible = () => page.evaluate(() => {
-      const focused = document.activeElement!;
-      const box = focused.getBoundingClientRect();
-      const parts = [0.05, 0.25, 0.5, 0.75, 0.95];
-      return parts.some((x) => parts.some((y) =>
-        focused.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
-    });
-    // Scrolling to the control can take a moment.
-    await expect.poll(isVisible, { timeout: 1000 }).toBe(true).catch(async () => {
-      hidden.push(await page.evaluate(() => {
-        const focused = document.activeElement!;
-        return (focused.closest("label") ?? focused).textContent ?? "";
-      }));
-    });
-    if (await first.evaluate((element) => element === document.activeElement)) break;
-  }
-  await expect(first).toBeFocused();
-  expect(hidden).toEqual([]);
+  const firstOnCard = card(page, 0).getByRole("button", { name: /^Remove from comparison: / });
+  expect(await hiddenBetween(page.getByRole("button", { name: "Start over" }), firstOnCard)).toEqual([]);
+  await openCompare(page);
+  const firstInSlot = slots(page).first().getByRole("button").first();
+  expect(await hiddenBetween(page.getByRole("button", { name: "Download Excel" }), firstInSlot)).toEqual([]);
 });
 
 test("starting over leaves an empty quiz, also after a reload", async ({ page }) => {
@@ -280,25 +352,28 @@ test("starting over leaves an empty quiz, also after a reload", async ({ page })
     await expect(page.locator(".progress-text")).toContainText(/\b1\b/);
     await expect(page.locator(".option-button.selected")).toHaveCount(0);
     await expect(page.locator(".nav-button.primary")).toBeDisabled();
-    await expect(page.getByRole("region", { name: "Compare programs" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Compare programs/ })).toHaveCount(0);
   };
   await expectEmptyQuiz();
   const keys = ["pendingQuizSave", "quizStarted", "quizProgress"];
   expect(await page.evaluate((names) => names.map((name) => localStorage.getItem(name)), keys)).toEqual([null, null, null]);
   await page.reload();
   await expectEmptyQuiz();
+  await page.goto("/compare");
+  await expect(page.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
 });
 
 test("comparing and exporting work in Romanian", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("unihub.language", "ro"));
   await openProgramResults(page);
-  const section = page.getByRole("region", { name: "Compară programe" });
-  await expect(section.getByText("Nu ai adăugat încă niciun program.")).toBeVisible();
   const name = await programName(page, 0);
   await addButton(page, 0).click();
-  await expect(section.getByRole("article")).toContainText(name);
-  await expect(section).toContainText("Nu este o șansă de admitere.");
-  await expect(section).not.toContainText(/Unknown|Not verified|Not scored|admission chance/);
+  await openCompare(page);
+  await expect(articles(page)).toContainText(name);
+  const main = page.locator("body");
+  await expect(main).toContainText("Nu este o șansă de admitere.");
+  await expect(main).not.toContainText(/Unknown|Not verified|Not scored|admission chance/);
+  await expect(slots(page).nth(1).getByRole("button", { name: "Adaugă un program" })).toBeVisible();
   await expectNoPageOverflow(page);
 
   const claimPackage = await signIn(page);
@@ -312,4 +387,46 @@ test("comparing and exporting work in Romanian", async ({ page }) => {
   const excel = await download(page, page.getByRole("button", { name: "Descarcă Excel" }));
   expect(excel.name).toMatch(/^UniHub_programe_\d{4}-\d{2}-\d{2}\.xlsx$/);
   expect(readXlsx(excel.bytes).map((sheet) => sheet.name)).toEqual(["Programe", "Date și surse", "Despre acest fișier"]);
+});
+
+test("a student compares universities from the list without taking the quiz", async ({ page, isMobile }) => {
+  await page.goto("/universities");
+  const names = page.locator("h3.font-display");
+  await expect(names.first()).toBeVisible();
+  const add = page.getByRole("button", { name: /^Add to comparison: / });
+  const added: string[] = [];
+  for (let index = 0; index < 4; index++) {
+    // The first one not added yet, because an added one has another button.
+    added.push((await add.first().getAttribute("aria-label") ?? await add.first().innerText()).replace("Add to comparison: ", ""));
+    await add.first().click();
+  }
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("You can compare up to 3 universities.");
+  await alert.getByRole("button", { name: `Replace ${added[1]}` }).click();
+  await expectNoPageOverflow(page);
+  await page.getByRole("link", { name: "Compare universities (3 of 3)" }).click();
+
+  await expect(page).toHaveURL(/\/compare\?tab=universities$/);
+  await expect(articles(page)).toHaveCount(3);
+  for (const [position, name] of [added[0], added[3], added[2]].entries()) {
+    const article = articles(page).nth(position);
+    await expect(article).toContainText(name);
+    await expect(article).toContainText("Take the full quiz to see your matches here.");
+    await expect(article).toContainText("Tuition per year (EUR)");
+    await expect(article.getByText("Unknown", { exact: true }).first()).toBeVisible();
+    await expect(article).not.toContainText(/acceptance|rank|Preference match index/i);
+  }
+  await expectNoPageOverflow(page);
+  if (isMobile) await expectScrollableArticles(page);
+
+  await slots(page).first().getByRole("button", { name: `Change: ${added[0]}` }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a university" });
+  await expectNoPageOverflow(page);
+  await picker.getByLabel("Search by name").fill("babes");
+  await picker.getByRole("button", { name: /Babe[sș]/ }).or(picker.getByRole("option", { name: /Babe[sș]/ })).first().click();
+  await expect(picker).toHaveCount(0);
+  await expect(articles(page).first()).toContainText(/Babe[sș]/);
+
+  await page.reload();
+  await expect(slots(page).getByRole("button", { name: "Add a university" })).toHaveCount(3);
 });

@@ -277,7 +277,7 @@ export function comparison(language: Language = "en") {
       expect(address()).toBe("/compare");
     },
     backToResults: async () => {
-      fireEvent.click(screen.getByRole("link", { name: ui.backToResults }));
+      fireEvent.click(await screen.findByRole("link", { name: ui.backToResults }));
       await expectPath("/quiz");
       await waitFor(() => expect(document.querySelector(".match-card")).not.toBeNull());
     },
