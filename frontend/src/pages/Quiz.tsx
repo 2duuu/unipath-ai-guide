@@ -10,7 +10,9 @@ import {
   saveQuizAttempt,
 } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { savePendingQuiz } from '@/lib/pendingQuiz';
+import { clearPendingQuiz, savePendingQuiz } from '@/lib/pendingQuiz';
+import { MAX_COMPARED, useProgramComparison } from '@/hooks/useProgramComparison';
+import { CompareButton, focusComparison, ProgramComparison } from '@/components/comparison/ProgramComparison';
 import { matchListName } from '@/types/quiz';
 import type {
   Question,
@@ -62,6 +64,8 @@ export default function Quiz() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingQuiz, setSavingQuiz] = useState(false);
+  const comparison = useProgramComparison();
+  const [snapshot, setSnapshot] = useState<string | null>(null);
   
   // Feedback state
   const [rating, setRating] = useState(0);
@@ -118,7 +122,7 @@ export default function Quiz() {
     }
   };
 
-  const fetchExtendedQuestions = async (profileToken: string) => {
+  const fetchExtendedQuestions = async (profileToken: string, keepAnswers = false) => {
     setLoading(true);
     setError(null);
     setSessionExpired(false);
@@ -126,8 +130,9 @@ export default function Quiz() {
       const data = await getExtendedQuestions(profileToken);
       setQuestions(data.questions);
       setCurrentQuestionIndex(0);
-      setAnswers({});
+      if (!keepAnswers) setAnswers({});
       setStep('extended');
+      window.scrollTo({ top: 0 });
     } catch (err) {
       if (isSessionExpired(err)) setSessionExpired(true);
       else setError(err instanceof Error ? err.message : en.common.genericError);
@@ -187,6 +192,8 @@ export default function Quiz() {
         const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
         setMatches(data.matches);
         setMatchType(data.match_type);
+        setSnapshot(data.snapshot);
+        if (data.comparison) comparison.update(data.comparison);
         setStep('program-results');
       }
     } catch (err) {
@@ -244,7 +251,13 @@ export default function Quiz() {
     }
   };
 
+  /** Clear everything the quiz knows about the student, on the page and in the browser. */
   const restartQuiz = () => {
+    clearPendingQuiz();
+    localStorage.removeItem('quizStarted');
+    localStorage.removeItem('quizProgress');
+    comparison.clear();
+    setSnapshot(null);
     setStep('initial');
     setCurrentQuestionIndex(0);
     setAnswers({});
@@ -403,9 +416,9 @@ export default function Quiz() {
             <>
               <p><strong>{q.fields.university}</strong> {(match as ProgramMatch).university_name}</p>
               <p><strong>{q.fields.location}</strong> {(match as ProgramMatch).university_location}</p>
-              <p><strong>{q.fields.degree}</strong> {(match as ProgramMatch).degree_level.toUpperCase()} {q.years((match as ProgramMatch).duration_years)}</p>
-              <p><strong>{q.fields.language}</strong> {(match as ProgramMatch).language}</p>
-              <p><strong>{q.fields.tuition}</strong> {q.perYear(en.format.number(match.tuition_annual))}</p>
+              <p><strong>{q.fields.degree}</strong> {(match as ProgramMatch).degree_level.toUpperCase()} {(match as ProgramMatch).duration_years ? q.years((match as ProgramMatch).duration_years) : `(${en.comparison.unknown})`}</p>
+              <p><strong>{q.fields.language}</strong> {(match as ProgramMatch).language || en.comparison.unknown}</p>
+              <p><strong>{q.fields.tuition}</strong> {match.tuition_annual === null ? en.comparison.tuitionUnknown : q.perYear(en.format.number(match.tuition_annual))}</p>
               {(match as ProgramMatch).strength_rating && (
                 <p><strong>{q.fields.rating}</strong> {(match as ProgramMatch).strength_rating}/10</p>
               )}
@@ -424,6 +437,8 @@ export default function Quiz() {
             <strong>{q.whyThisMatch}</strong>
             <p>{match.reasoning_translations?.[language] ?? match.reasoning}</p>
           </div>
+
+          {isProgram && <CompareButton comparison={comparison} programId={(match as ProgramMatch).program_id} />}
         </div>
       );
     };
@@ -577,6 +592,9 @@ export default function Quiz() {
             >
               {q.giveFeedback}
             </button>
+            <button className="action-button secondary" onClick={restartQuiz}>
+              {en.comparison.startOver}
+            </button>
           </div>
         </div>
         <Footer />
@@ -597,6 +615,15 @@ export default function Quiz() {
 
           {renderMatches()}
 
+          {comparison.selected.length > 0 && (
+            <div className="comparison-jump">
+              <button type="button" className="compare-button" onClick={focusComparison}>
+                {en.comparison.goTo(comparison.selected.length, MAX_COMPARED)}
+              </button>
+            </div>
+          )}
+          {snapshot && <ProgramComparison comparison={comparison} snapshot={snapshot} />}
+
           {expiredNotice}
 
           <div className="results-actions">
@@ -612,6 +639,15 @@ export default function Quiz() {
               onClick={() => setStep('feedback')}
             >
               {q.giveFeedback}
+            </button>
+            <button
+              className="action-button secondary"
+              onClick={() => profileToken && fetchExtendedQuestions(profileToken, true)}
+            >
+              {en.comparison.editAnswers}
+            </button>
+            <button className="action-button secondary" onClick={restartQuiz}>
+              {en.comparison.startOver}
             </button>
           </div>
         </div>

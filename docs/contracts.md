@@ -380,7 +380,9 @@ snapshot, is never logged.
 - **Facts:** all ten, unknown ones shown as "Unknown", with the university website link when there
   is one.
 - **Closeness:** the whole-number distance to the best match in words: "The best match",
-  "Less than 1 point below the best match", "About {n} points below the best match".
+  "Less than 1 point below the best match", "About {n} points below the best match"
+  ("About 1 point"). {n} is the difference rounded to the nearest whole number. A lower-ranked
+  program with the same index counts as less than 1 point below.
 - On narrow screens the articles are in a horizontally scrollable, keyboard-focusable group; the
   page itself does not scroll sideways.
 - **Edit answers** opens the full quiz again with its answers kept. After submitting, selected
@@ -402,6 +404,7 @@ snapshot, is never logged.
 - While a file is prepared both buttons are disabled and a `status` says so.
 - File names hold no personal data: `UniHub_comparison_{date}.pdf` and `UniHub_programs_{date}.xlsx`
   in English, `UniHub_comparatie_{date}.pdf` and `UniHub_programe_{date}.xlsx` in Romanian.
+  The date is `YYYY-MM-DD`.
 
 ### Excel file
 
@@ -425,7 +428,7 @@ Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank
 | the nine component names with "(max {n})" | the same | number with one decimal, or "Not scored" / "Nepunctat" |
 | Strong points | Puncte tari | joined with "; ", "None" / "Niciunul" if empty |
 | Weak points | Puncte slabe | the same |
-| Score parts to read with care | Părți ale scorului de citit cu atenție | component and note text, for every component with a note |
+| Score parts to read with care | Părți ale scorului de citit cu atenție | component and note text, for every component with a note; "None" / "Niciunul" if there is none |
 | University website | Site-ul universității | link, or Unknown |
 
 Component names: Fields of interest, Grades, Course interest, Study preferences, Budget, Learning

@@ -1,0 +1,296 @@
+.compare-button {
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  border: 2px solid #4f46a5;
+  border-radius: 10px;
+  background: white;
+  color: #4338a0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.compare-button:hover,
+.compare-button.selected {
+  background: #ecebfa;
+}
+
+.match-card .compare-button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.compare-button:focus-visible,
+.comparison :is(a, button, input, h2, [tabindex]):focus-visible,
+.results-actions .action-button:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.comparison-jump {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.comparison-jump .compare-button {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.comparison {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: white;
+  color: #333;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.comparison h2 {
+  font-size: 1.8rem;
+  color: #1a1a1a;
+  scroll-margin-top: 6rem;
+}
+
+.comparison p {
+  margin: 0.5rem 0;
+}
+
+.comparison a {
+  color: #4338a0;
+  text-decoration: underline;
+}
+
+.comparison-status:empty {
+  margin: 0;
+}
+
+.comparison-status {
+  font-weight: 600;
+  color: #166534;
+}
+
+.comparison-empty {
+  padding: 2rem 1rem;
+  border: 2px dashed #8b8ba0;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.comparison-limit {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #451a03;
+}
+
+.comparison-limit-actions,
+.comparison-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* Side by side on wide screens; the rows of the articles line up through subgrid. */
+.compared-programs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(5, auto);
+  column-gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.compared-program {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 1.25rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #c9c9d8;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.compared-program h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.compared-program h4 {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  color: #4338a0;
+}
+
+.compared-university {
+  color: #555;
+}
+
+.compared-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.compared-score dt,
+.compared-facts dt {
+  font-size: 0.875rem;
+  color: #555;
+}
+
+.compared-score dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.compared-score .compared-index {
+  font-size: 2rem;
+  line-height: 1.1;
+  color: #4338a0;
+}
+
+.breakdown > li {
+  margin-bottom: 0.75rem;
+}
+
+.breakdown-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.breakdown-label strong {
+  white-space: nowrap;
+}
+
+.breakdown-track {
+  height: 10px;
+  margin-top: 0.25rem;
+  border-radius: 5px;
+  background: #e3e3ee;
+  overflow: hidden;
+}
+
+.breakdown-bar {
+  height: 100%;
+  border-radius: 5px;
+  background: #4f46a5;
+}
+
+/* A middle value, not a real comparison. */
+.breakdown-bar.neutral {
+  background: repeating-linear-gradient(45deg, #8580bd 0 4px, #c4c1e4 4px 8px);
+}
+
+.comparison .breakdown-note,
+.comparison-small {
+  font-size: 0.875rem;
+  color: #555;
+}
+
+.comparison .breakdown-note {
+  margin: 0.25rem 0 0;
+}
+
+.comparison-points {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.compared-facts > div {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #e3e3ee;
+}
+
+.compared-facts dd {
+  font-weight: 600;
+}
+
+.fact-status {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid #b45309;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #7c2d12;
+  white-space: nowrap;
+}
+
+.comparison-exports {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #c9c9d8;
+}
+
+.comparison-exports h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.comparison-exports fieldset {
+  min-width: 0;
+  margin: 1rem 0;
+}
+
+.comparison-exports legend {
+  font-weight: 600;
+}
+
+.comparison-exports label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  min-height: 32px;
+}
+
+.comparison-exports input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+}
+
+.comparison-exports .action-button.primary {
+  background: #4338a0;
+}
+
+.comparison-exports .action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .comparison {
+    padding: 1rem;
+  }
+
+  /* Cards to swipe or scroll; the page itself never scrolls sideways. */
+  .compared-programs {
+    grid-auto-columns: 86%;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .compared-program {
+    scroll-snap-align: start;
+  }
+
+  .compared-programs > .compared-program:only-child {
+    grid-column: 1;
+  }
+}

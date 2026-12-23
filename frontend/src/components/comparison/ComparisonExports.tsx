@@ -1,0 +1,105 @@
+/** PDF and Excel downloads. The server decides whether the student's package includes them. */
+import { useState } from 'react';
+import { useCopy } from '@/i18n';
+import { ROUTES } from '@/lib/routes';
+import { ApiError } from '@/services/api';
+import { requestComparisonExport } from '@/services/exports';
+import type { ComparisonData } from '@/types/quiz';
+
+type Failure = 'signIn' | 'notIncluded' | 'expired' | 'generic';
+const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn', 403: 'notIncluded' };
+
+function download(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Some browsers start the download only after this task.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function ComparisonExports({ data, selected, snapshot }: {
+  data: ComparisonData;
+  selected: number[];
+  snapshot: string;
+}) {
+  const c = useCopy().comparison;
+  const e = c.exports;
+  /** Boxes the student changed; the others follow the comparison. */
+  const [changed, setChanged] = useState<Record<number, boolean>>({});
+  const [progress, setProgress] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [failure, setFailure] = useState<Failure | null>(null);
+
+  const isChecked = (id: number) => changed[id] ?? selected.includes(id);
+  const chosen = data.programs.map((program) => program.program_id).filter(isChecked);
+  const busy = progress === 'busy';
+
+  const exportFile = async (format: 'pdf' | 'xlsx') => {
+    setFailure(null);
+    setProgress('busy');
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      if (format === 'pdf') {
+        const result = await requestComparisonExport({ format, snapshot, program_ids: chosen });
+        const { createPdfBlob } = await import('@/lib/comparison/pdf');
+        download(await createPdfBlob(result), e.pdfFile(date));
+      } else {
+        const result = await requestComparisonExport({ format, snapshot });
+        const { createExcelBlob } = await import('@/lib/comparison/excel');
+        download(await createExcelBlob(result), e.excelFile(date));
+      }
+      setProgress('done');
+    } catch (error) {
+      setProgress('idle');
+      setFailure((error instanceof ApiError && FAILURES[error.status]) || 'generic');
+    }
+  };
+
+  const link = failure === 'signIn' ? { to: ROUTES.login, text: e.signIn }
+    : failure === 'notIncluded' ? { to: ROUTES.packages, text: e.seePackages }
+    : null;
+
+  return (
+    <div className="comparison-exports">
+      <h3>{e.title}</h3>
+      <p>{e.included}</p>
+      <fieldset>
+        <legend>{e.pdfPrograms}</legend>
+        {data.programs.map(({ program_id: id, program_name: name, university_name: university }) => (
+          <label key={id}>
+            <input
+              type="checkbox"
+              checked={isChecked(id)}
+              onChange={(event) => setChanged({ ...changed, [id]: event.target.checked })}
+            />
+            <span>{c.program(name, university)}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p>{e.excelHint(data.total)}</p>
+      <div className="comparison-export-actions">
+        <button type="button" className="action-button primary" disabled={busy || !chosen.length} onClick={() => exportFile('pdf')}>
+          {e.pdf}
+        </button>
+        <button type="button" className="action-button primary" disabled={busy} onClick={() => exportFile('xlsx')}>
+          {e.excel}
+        </button>
+      </div>
+      <p role="status">{busy ? e.preparing : progress === 'done' ? e.ready : ''}</p>
+      {failure && (
+        <div role="alert" className="comparison-limit">
+          <p>{e.errors[failure]}</p>
+          {link && (
+            <p>
+              <a href={link.to} target="_blank" rel="noopener noreferrer">{link.text}</a>{' '}
+              <span>{e.newTab}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

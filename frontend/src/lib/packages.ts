@@ -17,6 +17,7 @@ export enum PackageFeature {
   TRADEOFF_ANALYSIS = 'tradeoff_analysis',
   REQUIREMENTS_FIT_CHECK = 'requirements_fit_check',
   PDF_SUMMARY = 'pdf_summary',
+  COMPARISON_EXPORT = 'comparison_export',
   UNLIMITED_AI_CHAT = 'unlimited_ai_chat',
   APPLICATION_STRATEGY = 'application_strategy',
   DEADLINE_TIMELINE = 'deadline_timeline',

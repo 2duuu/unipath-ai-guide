@@ -39,7 +39,7 @@ const api = axios.create({
 const languageHeaders = () => ({ 'Accept-Language': getLanguage() });
 
 /** Bearer header for the saved access token, or no header when signed out. */
-const authHeaders = (): Record<string, string> => {
+export const authHeaders = (): Record<string, string> => {
   const token = localStorage.getItem('access_token');
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
@@ -59,7 +59,7 @@ export class ApiError extends Error {
 }
 
 // Error handling helper
-const handleApiError = (error: unknown): never => {
+export const handleApiError = (error: unknown): never => {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<{ detail: string }>;
     const status = axiosError.response?.status;

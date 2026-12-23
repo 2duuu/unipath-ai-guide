@@ -12,6 +12,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── components/
 │   │   │   ├── layout/           # Navbar, Footer, ScrollToTop: used on every page
 │   │   │   ├── landing/          # Homepage sections (Hero, Features, AI, Pricing, ...)
+│   │   │   ├── comparison/       # Program comparison and its PDF and Excel downloads
 │   │   │   ├── llm/              # "Explain these results" panel
 │   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
@@ -19,9 +20,9 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── hooks/                # Reusable React hooks
 │   │   ├── services/             # HTTP clients for the backend API
 │   │   ├── i18n/                 # Interface copy (en.ts default, ro.ts), language store (index.ts) and checks
-│   │   ├── lib/                  # Framework-free helpers (routes, packages, pending quiz, PDF, cn)
+│   │   ├── lib/                  # Framework-free helpers (routes, packages, pending quiz, PDF, comparison files, cn)
 │   │   ├── types/                # Shared TypeScript types
-│   │   ├── assets/               # Images imported by components
+│   │   ├── assets/               # Images and the PDF font (with its licence)
 │   │   └── test/                 # Vitest setup and tests
 │   ├── index.html
 │   ├── package.json              # npm scripts: dev, build, lint, test

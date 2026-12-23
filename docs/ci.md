@@ -105,14 +105,13 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   and results are ranked (scores 0–100, highest first) with an explanation for each.
 - Keyboard: answering and moving on work with the keyboard (desktop).
 - Full quiz: program recommendations after the quick quiz.
+- Comparison and exports: add, limit, replace and remove programs, the package check, and
+  the downloaded PDF and Excel files, in English and Romanian and with the keyboard alone.
+- Reset: "Start over" clears answers, results and saved state, also after a reload.
 - Universities page: the catalog list, search, and the empty search result.
 
 The selectors use page structure (classes, roles), not visible text, so the same
 tests run in any interface language.
-
-Not covered yet, because the features do not exist: **reset** (clearing answers,
-results and saved state) and **side-by-side comparison**. CLAUDE.md requires both;
-add their journeys together with the features.
 
 ## Known gaps to close
 
