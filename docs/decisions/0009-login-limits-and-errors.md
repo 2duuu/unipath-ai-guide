@@ -21,6 +21,11 @@ Status: accepted.
 - Failures are stored in the database, so the limits hold across restarts and workers. A
   record holds only a keyed hash of the account, text or address, and a time. Records older
   than 15 minutes are deleted at the next sign-in attempt.
+- No database lock is held while a password is checked, so parallel sign-ins on several
+  workers do not make each other fail.
+- A name or password that cannot be a real one, such as an unpaired surrogate or a password
+  too long to hash, is an ordinary failed attempt: 401, counted, the same for known and
+  unknown accounts.
 - With a random development key (0008), the hashes change at restart, so the limits reset.
 
 Known cost: someone can lock another person out for up to 15 minutes by guessing. People who
@@ -55,5 +60,7 @@ Unexpected errors return their internal text today, which can include SQL and qu
   unknown name is answered slightly faster. Registration already shows whether a name exists.
 - Guesses sent at the same moment to several workers can pass the check together.
 - Behind a proxy, configure uvicorn's `--forwarded-allow-ips` for that proxy only. Otherwise
-  every visitor shares one address.
+  every visitor shares one address. Uvicorn trusts `X-Forwarded-For` from 127.0.0.1 by
+  default, so a proxy on the same machine must replace that header, not pass it through.
+- Someone with an IPv6 range can change address freely. The account limit still applies.
 - Uvicorn's access log still contains URLs, including the university search text.

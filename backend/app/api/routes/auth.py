@@ -82,17 +82,23 @@ async def login(request: LoginRequest, http_request: Request):
     """Login with username or email and password. Failed attempts are limited."""
     db = SessionLocal()
     try:
+        # JSON can hold text that is not valid Unicode, which neither the database nor a hash
+        # accepts. Such a name matches no account.
+        name = request.username.encode("utf-8", "replace").decode("utf-8")
+        
         # Find user by username or email
         user = db.query(StudentProfileDB).filter(
-            (StudentProfileDB.username == request.username) | 
-            (StudentProfileDB.email == request.username)
+            (StudentProfileDB.username == name) | 
+            (StudentProfileDB.email == name)
         ).first()
+        password_hash = user.password_hash if user else None
         
         address = http_request.client.host if http_request.client else None
-        keys = limit_keys(request.username, user, address)
+        keys = limit_keys(name, user, address)
         wait = seconds_until_allowed(db, keys)
+        # Hashing is slow on purpose, so do not hold the database's write lock meanwhile.
+        db.commit()
         if wait:
-            db.commit()
             raise HTTPException(
                 status_code=429,
                 detail="Too many sign-in attempts. Please try again later.",
@@ -100,11 +106,7 @@ async def login(request: LoginRequest, http_request: Request):
             )
         
         # Verify password
-        if (
-            not user
-            or not user.password_hash
-            or not verify_password(request.password, user.password_hash)
-        ):
+        if not password_hash or not verify_password(request.password, password_hash):
             record_failure(db, keys)
             db.commit()
             raise HTTPException(
