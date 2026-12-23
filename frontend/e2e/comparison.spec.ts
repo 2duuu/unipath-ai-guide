@@ -452,3 +452,54 @@ test("the bar in the universities list does not block the cards beside its link"
   await page.mouse.click(x + 12, y + height / 2);
   await expect(page.getByRole("link", { name: "Compare universities (2 of 3)" })).toBeVisible();
 });
+
+/** Scrolls down, follows a header link to the page that is already open, and expects only a scroll to the top. */
+async function expectOnlyScrollsUp(page: Page, isMobile: boolean, link: string, inMenu = true) {
+  const header = page.getByRole("navigation").first();
+  const menu = header.getByRole("button", { name: "Toggle navigation menu" });
+  const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+  const url = page.url();
+  await expect(async () => {
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(100);
+    expect(await scrolled()).toBeGreaterThan(100);
+  }).toPass({ timeout: 10_000 });
+  if (isMobile && inMenu) {
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+  }
+
+  let pageLoads = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) pageLoads++;
+  });
+  await header.getByRole("link", { name: link, exact: true }).click();
+  await page.waitForTimeout(500); // a reload would have started by now
+  expect(pageLoads, "times the site was loaded again").toBe(0);
+  await expect.poll(scrolled).toBe(0);
+  expect(page.url()).toBe(url);
+  if (isMobile) await expect(menu).toHaveAttribute("aria-expanded", "false");
+}
+
+test("the header link to the open universities list scrolls up and keeps the comparison", async ({ page, isMobile }) => {
+  await page.goto("/universities");
+  await page.getByRole("button", { name: /^Add to comparison: / }).first().click();
+  const compare = page.getByRole("link", { name: "Compare universities (1 of 3)" });
+  await expect(compare).toBeVisible();
+  await expectOnlyScrollsUp(page, isMobile, "Universities");
+  await expect(compare).toBeVisible();
+});
+
+test("the header link to the open quiz scrolls up and keeps the results", async ({ page, isMobile }) => {
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, byPointer);
+  const first = await programName(page, 0);
+  await expectOnlyScrollsUp(page, isMobile, "Start quiz");
+  expect(await programName(page, 0)).toBe(first);
+});
+
+test("the logo on the open home page scrolls up", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await expectOnlyScrollsUp(page, isMobile, "UniHub", false);
+});
