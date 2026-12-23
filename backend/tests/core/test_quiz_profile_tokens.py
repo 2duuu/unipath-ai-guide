@@ -171,6 +171,7 @@ def _rejected_headers(kind, profile_id):
     claims = {"type": "quiz_profile", "profile_id": profile_id}
     both_ids = {"profile_id": profile_id, "user_id": profile_id}
     valid = signed_token(claims)
+    tomorrow = datetime.now(timezone.utc) + timedelta(hours=24)
     if kind == "missing":
         return {}
     if kind == "sent as a Bearer token":
@@ -181,6 +182,8 @@ def _rejected_headers(kind, profile_id):
         "plain profile ID": lambda: str(profile_id),
         "expired": lambda: signed_token(claims, expires_in=timedelta(minutes=-5)),
         "wrong signature": lambda: signed_token(claims, key="a-different-key"),
+        "unsigned (alg none)": lambda: jwt.encode({**claims, "exp": tomorrow}, None, algorithm="none"),
+        "no expiry": lambda: jwt.encode(claims, security.SECRET_KEY, algorithm=security.ALGORITHM),
         "signature removed": lambda: valid.rsplit(".", 1)[0] + ".",
         "no type": lambda: signed_token({"profile_id": profile_id}),
         "unknown type": lambda: signed_token({**claims, "type": "synthetic"}),
@@ -194,7 +197,7 @@ def _rejected_headers(kind, profile_id):
 @each_request
 @pytest.mark.parametrize("kind", [
     "missing", "sent as a Bearer token", "empty", "malformed", "plain profile ID", "expired", "wrong signature",
-    "signature removed", "no type", "unknown type", "no profile_id", "access token", "refresh token",
+    "unsigned (alg none)", "no expiry", "signature removed", "no type", "unknown type", "no profile_id", "access token", "refresh token",
     "password reset token",
 ])
 def test_unusable_token_is_rejected_and_stores_nothing(client, profile, path, kind):
@@ -253,6 +256,21 @@ def test_token_of_a_deleted_profile_is_not_found(client, profile, path):
     _delete_profile(profile)
     before = _row_counts()
     response = _send(client, path, headers)
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert _row_counts() == before
+
+
+@pytest.mark.parametrize("path, body", [
+    (SUBMIT, {}),
+    (SUBMIT, {"answers": "not a list"}),
+    (FEEDBACK, {}),
+    (FEEDBACK, {"rating": 6, "helpful": True}),
+])
+def test_deleted_profile_is_reported_before_an_invalid_body(client, profile, path, body):
+    headers = profile_headers(profile)
+    _delete_profile(profile)
+    before = _row_counts()
+    response = _send(client, path, headers, body=body)
     assert (response.status_code, response.json()) == (404, NOT_FOUND)
     assert _row_counts() == before
 
