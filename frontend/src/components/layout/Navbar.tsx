@@ -269,7 +269,8 @@ const Navbar = () => {
             transition={{ duration: 0.2 }}
             className="md:hidden glass border-t border-border/50"
           >
-            <div className="container mx-auto px-4 py-4 space-y-2">
+            {/* As tall as the screen allows below the header (4rem and borders), then it scrolls. */}
+            <div className="container mx-auto px-4 py-4 space-y-2 max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain">
               <div className="px-4 py-2">
                 <LanguageSwitcher />
               </div>
