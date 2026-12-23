@@ -133,9 +133,6 @@ async def save_quiz_attempt(
             "message": f"{label} saved successfully",
             "attempt_id": saved_attempt.id
         }
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
     finally:
         db.close()
 
@@ -148,14 +145,11 @@ def _set_language_headers(response: Response, language: str) -> None:
 @router.get("/api/questions/initial", response_model=QuestionResponse)
 async def get_initial_questions(response: Response, accept_language: Optional[str] = Header(None)):
     """Get initial quiz questions in the language from the Accept-Language header."""
-    try:
-        language = resolve_language(accept_language)
-        interview = InterviewSystem()
-        questions = localize_questions(interview.get_interview_questions(), language)
-        _set_language_headers(response, language)
-        return {"questions": questions}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    language = resolve_language(accept_language)
+    interview = InterviewSystem()
+    questions = localize_questions(interview.get_interview_questions(), language)
+    _set_language_headers(response, language)
+    return {"questions": questions}
 
 
 @router.post("/api/submit/initial", response_model=InitialMatchResponse)
@@ -193,7 +187,7 @@ async def submit_initial_quiz(
         university_names = [match.university.name for match in matches]
         
         # Save profile to database
-        profile_id = save_profile_to_db(profile, university_names)
+        profile_id = save_profile_to_db(db, profile, university_names)
         
         # Anonymous quizzes are not added to any account's history
         if account_id is not None:
@@ -210,7 +204,7 @@ async def submit_initial_quiz(
                 updated_at=datetime.utcnow().isoformat()
             )
             db.add(quiz_result)
-            db.commit()
+        db.commit()
         
         # Serialize matches
         serialized_matches = [serialize_university_match(m) for m in matches]
@@ -222,8 +216,6 @@ async def submit_initial_quiz(
             "match_type": "university",
             "matches": serialized_matches
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
     finally:
         db.close()
 
@@ -238,52 +230,47 @@ async def get_extended_questions(
     Get extended quiz questions (12-13 questions).
     Note: The extended questions adapt based on the user's initial profile.
     """
+    # Load profile from database
+    db = SessionLocal()
     try:
-        # Load profile from database
-        db = SessionLocal()
-        try:
-            student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
-            if not student:
-                raise HTTPException(status_code=404, detail="Profile not found")
-            
-            # Reconstruct UserProfile
-            profile = UserProfile()
-            profile.name = student.name
-            profile.age = student.age
-            profile.gpa = student.gpa
-            
-            # Restore preferences dictionary
-            profile.preferences = {}
-            if student.program_duration:
-                profile.preferences['program_duration'] = student.program_duration
-            if student.language_preference:
-                profile.preferences['language_preference'] = student.language_preference
-            
-            # Parse fields_of_interest
-            if student.fields_of_interest:
-                from app.domain.models import FieldOfInterest
-
-                # fields_of_interest is stored as JSON list, not string
-                fields = student.fields_of_interest if isinstance(student.fields_of_interest, list) else []
-                profile.fields_of_interest = [FieldOfInterest(f) for f in fields if f]
-            
-        finally:
-            db.close()
+        student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
+        if not student:
+            raise HTTPException(status_code=404, detail="Profile not found")
         
-        # Initialize extended interview
-        with closing(ExtendedInterviewSystem(profile)) as extended:
-            # Get extended questions and course interest questions
-            extended_questions = extended.get_extended_questions()
-            course_questions = extended.get_course_interest_questions(max_courses=10)
-        all_questions = extended_questions + course_questions
+        # Reconstruct UserProfile
+        profile = UserProfile()
+        profile.name = student.name
+        profile.age = student.age
+        profile.gpa = student.gpa
+        
+        # Restore preferences dictionary
+        profile.preferences = {}
+        if student.program_duration:
+            profile.preferences['program_duration'] = student.program_duration
+        if student.language_preference:
+            profile.preferences['language_preference'] = student.language_preference
+        
+        # Parse fields_of_interest
+        if student.fields_of_interest:
+            from app.domain.models import FieldOfInterest
 
-        language = resolve_language(accept_language)
-        _set_language_headers(response, language)
-        return {"questions": localize_questions(all_questions, language)}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+            # fields_of_interest is stored as JSON list, not string
+            fields = student.fields_of_interest if isinstance(student.fields_of_interest, list) else []
+            profile.fields_of_interest = [FieldOfInterest(f) for f in fields if f]
+        
+    finally:
+        db.close()
+    
+    # Initialize extended interview
+    with closing(ExtendedInterviewSystem(profile)) as extended:
+        # Get extended questions and course interest questions
+        extended_questions = extended.get_extended_questions()
+        course_questions = extended.get_course_interest_questions(max_courses=10)
+    all_questions = extended_questions + course_questions
+
+    language = resolve_language(accept_language)
+    _set_language_headers(response, language)
+    return {"questions": localize_questions(all_questions, language)}
 
 
 @router.post("/api/submit/extended", response_model=MatchResponse)
@@ -294,81 +281,76 @@ async def submit_extended_quiz(
     Submit extended quiz answers and get refined program matches.
     Returns profile_id and list of program matches.
     """
+    # Load profile from database
+    db = SessionLocal()
     try:
-        # Load profile from database
-        db = SessionLocal()
-        try:
-            student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
-            if not student:
-                raise HTTPException(status_code=404, detail="Profile not found")
-            
-            # Reconstruct UserProfile
-            profile = UserProfile()
-            profile.name = student.name
-            profile.age = student.age
-            profile.gpa = student.gpa
-            profile.budget_max = student.budget_max_eur  # Restore budget from database
-            
-            # Restore preferences dictionary
-            profile.preferences = {}
-            if student.program_duration:
-                profile.preferences['program_duration'] = student.program_duration
-            if student.language_preference:
-                profile.preferences['language_preference'] = student.language_preference
-            
-            # Parse enums
-            if student.fields_of_interest:
-                from app.domain.models import (
-                    CareerFocus,
-                    FieldOfInterest,
-                    LearningStyle,
-                )
+        student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
+        if not student:
+            raise HTTPException(status_code=404, detail="Profile not found")
+        
+        # Reconstruct UserProfile
+        profile = UserProfile()
+        profile.name = student.name
+        profile.age = student.age
+        profile.gpa = student.gpa
+        profile.budget_max = student.budget_max_eur  # Restore budget from database
+        
+        # Restore preferences dictionary
+        profile.preferences = {}
+        if student.program_duration:
+            profile.preferences['program_duration'] = student.program_duration
+        if student.language_preference:
+            profile.preferences['language_preference'] = student.language_preference
+        
+        # Parse enums
+        if student.fields_of_interest:
+            from app.domain.models import (
+                CareerFocus,
+                FieldOfInterest,
+                LearningStyle,
+            )
 
-                # fields_of_interest is stored as JSON list, not string
-                fields = student.fields_of_interest if isinstance(student.fields_of_interest, list) else []
-                profile.fields_of_interest = [FieldOfInterest(f) for f in fields if f]
-            
-            if student.career_focus:
-                profile.career_focus = CareerFocus(student.career_focus)
-            if student.learning_style:
-                profile.learning_style = LearningStyle(student.learning_style)
-            if student.location_preference:
-                from app.domain.models import LocationPreference
-                profile.location_preference = LocationPreference(student.location_preference)
-        finally:
-            db.close()
+            # fields_of_interest is stored as JSON list, not string
+            fields = student.fields_of_interest if isinstance(student.fields_of_interest, list) else []
+            profile.fields_of_interest = [FieldOfInterest(f) for f in fields if f]
         
-        # Initialize extended interview with existing profile
-        with closing(ExtendedInterviewSystem(profile)) as extended:
-            # Process extended answers
-            for answer in submission.answers:
-                # Format answer based on type - convert arrays to comma-separated strings
-                if isinstance(answer.answer, list):
-                    formatted_answer = ','.join(str(a) for a in answer.answer)
-                else:
-                    formatted_answer = str(answer.answer)
-            
-                extended.process_response(answer.question_id, formatted_answer)
+        if student.career_focus:
+            profile.career_focus = CareerFocus(student.career_focus)
+        if student.learning_style:
+            profile.learning_style = LearningStyle(student.learning_style)
+        if student.location_preference:
+            from app.domain.models import LocationPreference
+            profile.location_preference = LocationPreference(student.location_preference)
+    finally:
+        db.close()
+    
+    # Initialize extended interview with existing profile
+    with closing(ExtendedInterviewSystem(profile)) as extended:
+        # Process extended answers
+        for answer in submission.answers:
+            # Format answer based on type - convert arrays to comma-separated strings
+            if isinstance(answer.answer, list):
+                formatted_answer = ','.join(str(a) for a in answer.answer)
+            else:
+                formatted_answer = str(answer.answer)
         
-        # Get refined profile (access attribute directly, not a method)
-        refined_profile = extended.extended_profile
-        
-        # Get program-level matches
-        with closing(RefinedMatchingEngine()) as matcher:
-            matches = matcher.find_program_matches(profile, refined_profile, limit=10)
-        
-        # Serialize matches
-        serialized_matches = [serialize_program_match(m) for m in matches]
-        
-        return {
-            "profile_id": profile_id,
-            "match_type": "program",
-            "matches": serialized_matches
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+            extended.process_response(answer.question_id, formatted_answer)
+    
+    # Get refined profile (access attribute directly, not a method)
+    refined_profile = extended.extended_profile
+    
+    # Get program-level matches
+    with closing(RefinedMatchingEngine()) as matcher:
+        matches = matcher.find_program_matches(profile, refined_profile, limit=10)
+    
+    # Serialize matches
+    serialized_matches = [serialize_program_match(m) for m in matches]
+    
+    return {
+        "profile_id": profile_id,
+        "match_type": "program",
+        "matches": serialized_matches
+    }
 
 
 @router.post("/api/feedback")
@@ -376,21 +358,16 @@ async def submit_feedback(
     feedback: FeedbackRequest, profile_id: int = Depends(get_quiz_profile_id)
 ):
     """Submit user feedback for recommendations."""
-    try:
-        # Validate rating
-        if feedback.rating < 1 or feedback.rating > 5:
-            raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
-        
-        # Save feedback
-        save_feedback(
-            profile_id,
-            feedback.rating,
-            feedback.helpful,
-            feedback.comments
-        )
-        
-        return {"status": "success", "message": "Feedback submitted successfully"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    # Validate rating
+    if feedback.rating < 1 or feedback.rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
+    
+    # Save feedback
+    save_feedback(
+        profile_id,
+        feedback.rating,
+        feedback.helpful,
+        feedback.comments
+    )
+    
+    return {"status": "success", "message": "Feedback submitted successfully"}

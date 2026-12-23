@@ -3,3 +3,7 @@
 377d1aa187fa1e72a674aa55d8df70f0fda0e451:PACKAGE_IMPLEMENTATION_SUMMARY.md:curl-auth-header:222
 377d1aa187fa1e72a674aa55d8df70f0fda0e451:PACKAGE_IMPLEMENTATION_SUMMARY.md:curl-auth-header:230
 377d1aa187fa1e72a674aa55d8df70f0fda0e451:PACKAGE_IMPLEMENTATION_SUMMARY.md:curl-auth-header:238
+
+# Reviewed false positive: the synthetic marker "synthetic_secret_7c41", which the test
+# uses to prove that private text never reaches a response or a log.
+22cd07b9ad965aa56d1141e4b21caeaa765e97ec:backend/tests/core/test_internal_errors.py:generic-api-key:36

@@ -3,6 +3,7 @@
  */
 
 import { PackageInfo, PackageTier } from '@/lib/packages';
+import { responseError } from '@/services/errors';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8084';
 
@@ -36,8 +37,7 @@ export async function getPackageInfo(): Promise<PackageInfo> {
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Failed to fetch package info' }));
-    throw new Error(error.detail || 'Failed to fetch package info');
+    throw await responseError(response, 'Failed to fetch package info');
   }
 
   return response.json();
@@ -62,8 +62,7 @@ export async function claimPackage(packageTier: PackageTier): Promise<ClaimPacka
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Failed to claim package' }));
-    throw new Error(error.detail || 'Failed to claim package');
+    throw await responseError(response, 'Failed to claim package');
   }
 
   return response.json();
@@ -88,8 +87,7 @@ export async function upgradePackage(packageTier: PackageTier): Promise<void> {
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Failed to upgrade package' }));
-    throw new Error(error.detail || 'Failed to upgrade package');
+    throw await responseError(response, 'Failed to upgrade package');
   }
 }
 
@@ -110,8 +108,7 @@ export async function downloadRecommendationsPDF(): Promise<Blob> {
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Failed to download PDF' }));
-    throw new Error(error.detail || 'Failed to download PDF');
+    throw await responseError(response, 'Failed to download PDF');
   }
 
   return response.blob();

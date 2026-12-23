@@ -322,6 +322,15 @@ class LLMUsageDB(Base):
     created_at = Column(String, nullable=False)
 
 
+class LoginFailureDB(Base):
+    """A recent failed sign-in. Holds only a keyed hash, never a name or an address."""
+    __tablename__ = "login_failures"
+    
+    id = Column(Integer, primary_key=True)
+    key = Column(String, nullable=False, index=True)
+    failed_at = Column(Float, nullable=False, index=True)  # Unix time
+
+
 def get_db():
     """Get database session."""
     db = SessionLocal()

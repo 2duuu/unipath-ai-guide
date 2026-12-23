@@ -1,3 +1,6 @@
+import { getCopy } from '@/i18n';
+import { responseError } from '@/services/errors';
+
 // Prefer env-configured backend base; otherwise use Vite proxy via relative /api
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
   ? `${import.meta.env.VITE_API_BASE_URL}/api`
@@ -56,6 +59,12 @@ const getApiErrorMessage = (payload: unknown, fallback: string): string => {
   return fallback;
 };
 
+/** Whole minutes until another sign-in attempt is allowed, if the server says so. */
+const waitMinutes = (response: Response): number | null => {
+  const seconds = response.headers.get('Retry-After') ?? '';
+  return /^\d+$/.test(seconds) ? Math.max(1, Math.ceil(Number(seconds) / 60)) : null;
+};
+
 class AuthService {
   private accessToken: string | null = null;
   private refreshToken: string | null = null;
@@ -76,13 +85,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      let errorPayload: unknown = null;
-      try {
-        errorPayload = await response.json();
-      } catch {
-        // Ignore JSON parse issues and use fallback message.
-      }
-      throw new Error(getApiErrorMessage(errorPayload, 'Registration failed'));
+      throw await responseError(response, 'Registration failed', getApiErrorMessage);
     }
 
     const authData: AuthResponse = await response.json();
@@ -100,13 +103,10 @@ class AuthService {
     });
 
     if (!response.ok) {
-      let errorPayload: unknown = null;
-      try {
-        errorPayload = await response.json();
-      } catch {
-        // Ignore JSON parse issues and use fallback message.
+      if (response.status === 429) {
+        throw new Error(getCopy().auth.login.tooManyAttempts(waitMinutes(response)));
       }
-      throw new Error(getApiErrorMessage(errorPayload, 'Login failed'));
+      throw await responseError(response, 'Login failed', getApiErrorMessage);
     }
 
     const authData: AuthResponse = await response.json();

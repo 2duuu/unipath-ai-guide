@@ -1,9 +1,15 @@
 """Authentication endpoints: register, login, current user."""
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.api.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
+from app.core.login_limits import (
+    clear_account_failures,
+    limit_keys,
+    record_failure,
+    seconds_until_allowed,
+)
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -72,28 +78,43 @@ async def register(request: RegisterRequest):
 
 
 @router.post("/api/auth/login", response_model=TokenResponse)
-async def login(request: LoginRequest):
-    """Login with username or email and password."""
+async def login(request: LoginRequest, http_request: Request):
+    """Login with username or email and password. Failed attempts are limited."""
     db = SessionLocal()
     try:
+        # JSON can hold text that is not valid Unicode, which neither the database nor a hash
+        # accepts. Replace what is invalid, so the attempt is limited like any other.
+        name = request.username.encode("utf-8", "replace").decode("utf-8")
+        
         # Find user by username or email
         user = db.query(StudentProfileDB).filter(
-            (StudentProfileDB.username == request.username) | 
-            (StudentProfileDB.email == request.username)
+            (StudentProfileDB.username == name) | 
+            (StudentProfileDB.email == name)
         ).first()
+        password_hash = user.password_hash if user else None
         
-        if not user or not user.password_hash:
+        address = http_request.client.host if http_request.client else None
+        keys = limit_keys(name, user, address)
+        wait = seconds_until_allowed(db, keys)
+        # Hashing is slow on purpose, so do not hold the database's write lock meanwhile.
+        db.commit()
+        if wait:
             raise HTTPException(
-                status_code=401, 
-                detail="Incorrect username/email or password"
+                status_code=429,
+                detail="Too many sign-in attempts. Please try again later.",
+                headers={"Retry-After": str(wait)},
             )
         
         # Verify password
-        if not verify_password(request.password, user.password_hash):
+        if not password_hash or not verify_password(request.password, password_hash):
+            record_failure(db, keys)
+            db.commit()
             raise HTTPException(
                 status_code=401, 
                 detail="Incorrect username/email or password"
             )
+        
+        clear_account_failures(db, user)
         
         # Update last login
         user.last_login = datetime.utcnow().isoformat()

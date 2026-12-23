@@ -16,7 +16,8 @@ import type {
   FeedbackResponse,
   StatsResponse,
 } from '@/types/quiz';
-import { getLanguage } from '@/i18n';
+import { getCopy, getLanguage } from '@/i18n';
+import { isServerError } from '@/services/errors';
 
 // Get API base URL from env or rely on Vite proxy via relative paths
 // If VITE_API_BASE_URL is provided (e.g., http://localhost:8084), use it; otherwise use relative URLs and proxy.
@@ -61,8 +62,11 @@ export class ApiError extends Error {
 const handleApiError = (error: unknown): never => {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<{ detail: string }>;
-    const message = axiosError.response?.data?.detail || axiosError.message || 'An error occurred';
-    throw new ApiError(message, axiosError.response?.status);
+    const status = axiosError.response?.status;
+    const message = isServerError(status)
+      ? getCopy().common.genericError
+      : axiosError.response?.data?.detail || axiosError.message || 'An error occurred';
+    throw new ApiError(message, status);
   }
   throw new Error('An unexpected error occurred');
 };

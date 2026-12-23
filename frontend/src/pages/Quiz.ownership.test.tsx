@@ -165,7 +165,7 @@ describe("signed-in student", () => {
     override = ({ url }) => (url === SAVE ? { status: 500, data: { detail: "synthetic failure" } } : undefined);
     await finishQuickQuiz(app);
     click(app.copy.quiz.saveQuick);
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(app.copy.quiz.saveFailed("synthetic failure")));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(app.copy.quiz.saveFailed(app.copy.common.genericError)));
     expect(location()).toBe(app.ROUTES.quiz);
     expect(screen.getByText("Synthetic reasoning")).toBeInTheDocument();
     expect(pending()).toBeNull();
