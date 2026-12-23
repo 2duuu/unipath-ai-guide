@@ -177,7 +177,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # gitleaks-action does not support the merge_group event (it exits with an
+      # error). A merge-queue batch contains only commits already scanned by their
+      # pull request's own run, and the push to main scans again after merging.
       - name: Scan for committed secrets
+        if: github.event_name != 'merge_group'
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

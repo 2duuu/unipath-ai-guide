@@ -70,8 +70,11 @@ main** ruleset (Settings → Rules → Rulesets) and enables **Require merge que
   tests each pull request on top of `main` plus the pull requests ahead of it.
 - Pull requests then get fast, path-filtered feedback, and the queue runs the full
   suite once per batch before merging.
-- Check on the first queued pull request that the gitleaks action accepts the
-  `merge_group` event; this could not be verified before the queue was enabled.
+- In merge-queue runs the Security job skips only its gitleaks step, because
+  `gitleaks/gitleaks-action` does not support the `merge_group` event (it exits
+  with an error). A batch contains only commits already scanned by their pull
+  request's own run, and the push to `main` scans again after merging. `npm audit`
+  and `pip-audit` still run, so the Security check reports for every batch.
 
 ## Running the same checks locally
 
