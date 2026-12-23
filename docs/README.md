@@ -6,6 +6,8 @@ All project documentation lives in this folder. Start with
 ## Architecture and planning
 
 - [`project-structure.md`](project-structure.md): folder layout, where new code goes, commands
+- [`contracts.md`](contracts.md): API contracts
+- [`decisions/`](decisions/): design decisions
 - [`tasks/llm-foundation.md`](tasks/llm-foundation.md): agent task for the LLM integration foundation
 
 ## Backend
