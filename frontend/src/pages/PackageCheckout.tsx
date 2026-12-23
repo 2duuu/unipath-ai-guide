@@ -25,6 +25,12 @@ import { useToast } from '@/hooks/use-toast';
 import { useCopy } from "@/i18n";
 import { ROUTES, checkoutPath } from '@/lib/routes';
 
+const PACKAGE_TIERS: readonly string[] = Object.values(PackageTier);
+
+// Query parameters come from the address bar, so only exact tier IDs are accepted.
+const parseTier = (value: string | null): PackageTier | null =>
+  value !== null && PACKAGE_TIERS.includes(value) ? (value as PackageTier) : null;
+
 const PackageCheckout = () => {
   const en = useCopy();
   const t = en.checkout;
@@ -35,8 +41,8 @@ const PackageCheckout = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  const packageTierParam = searchParams.get('package') as PackageTier | null;
-  const fromTierParam = searchParams.get('from') as PackageTier | null;
+  const packageTierParam = parseTier(searchParams.get('package'));
+  const fromTierParam = parseTier(searchParams.get('from'));
   const [isProcessing, setIsProcessing] = useState(false);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
@@ -47,7 +53,7 @@ const PackageCheckout = () => {
   const isUpgradeFlow = fromTierParam && packageTierParam && isUpgrade(fromTierParam, packageTierParam) && !isOwnedPackage;
 
   useEffect(() => {
-    if (!packageTierParam || !Object.values(PackageTier).includes(packageTierParam)) {
+    if (!packageTierParam) {
       navigate(ROUTES.packages);
       return;
     }
