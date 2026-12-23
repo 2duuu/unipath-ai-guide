@@ -391,7 +391,8 @@ snapshot, is never logged.
 - **Start over**, on both results pages, clears answers, results, selection, snapshot, and the
   quiz's own `localStorage` entries (`pendingQuizSave`, `quizStarted`, `quizProgress`). Sign-in and
   language stay. A reload shows an empty quiz.
-- Selection, snapshot and answers are never written to storage by the comparison, nor to URLs.
+- Selection and snapshot are never written to storage, and answers only when the student chooses to
+  save or sign in for downloads. None of them goes into URLs.
 
 ### Exports on the results page
 
@@ -399,12 +400,35 @@ snapshot, is never logged.
   "{program}, {university}". Selected programs start checked and more than 3 can be. With none
   checked, "Download PDF" is disabled.
 - Signed out: pressing a button makes no request and shows an `alert` with a "Sign in" / "Autentifică-te"
-  link. 401 shows the same. 403 shows an `alert` with a "See packages" / "Vezi pachetele" link. Both
-  links open a new tab. 400 says that the results have expired. Other errors say to try again.
+  link and the text "Your quiz will be saved to your account, and you will come back to these
+  results." / "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate."
+  401 shows the same. The link opens in the same tab (see "Signing in from the results"). 403 shows
+  an `alert` with a "See packages" / "Vezi pachetele" link, which opens a new tab. 400 says that the results have expired. Other errors say to try again.
 - While a file is prepared both buttons are disabled and a `status` says so.
 - File names hold no personal data: `UniHub_comparison_{date}.pdf` and `UniHub_programs_{date}.xlsx`
   in English, `UniHub_comparatie_{date}.pdf` and `UniHub_programe_{date}.xlsx` in Romanian.
   The date is `YYYY-MM-DD`.
+
+### Signing in from the results
+
+Results must survive signing in or creating an account.
+
+- **"Sign in" under the downloads** stores the quiz like "Save" does (`pendingQuizSave`, up to 24
+  hours) and opens `/login` in the same tab. After login, or signup through the link on the login
+  page, the quiz is saved to the account once and `pendingQuizSave` is removed.
+- The student then returns to `/quiz`, not to the home page, and sees the same results without
+  taking the quiz again: matches, comparison selection and snapshot. Downloads and "Edit answers"
+  work. The comparison heading has focus.
+- If saving fails, the existing warning appears, `pendingQuizSave` stays for a retry, and the
+  student still returns to the results.
+- **Any other way out** of a results page while signed out, such as "Log in" in the page header,
+  also keeps the results: after login or signup the student returns to them. Nothing is saved to
+  the account, because the student was not told so; the "Save" button is there. Going back to
+  `/quiz` without signing in shows the results too.
+- "Save" itself is unchanged: after login or signup it opens the account page.
+- Without results to return to, login and signup go where they went before.
+- The kept results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
+  They are used once, and "Start over" and signing out clear them.
 
 ### Excel file
 

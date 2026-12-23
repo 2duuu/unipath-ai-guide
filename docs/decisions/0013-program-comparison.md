@@ -48,4 +48,6 @@ Both file libraries and the font load only when a student exports.
   paywall.
 - Programs over the student's budget are filtered out before scoring, and the quiz asks for a
   region, not a city. So "above your budget" and "far from your preferred city" do not occur.
-- Signing in or getting a package opens a new tab, because results live only in the page's memory.
+- Getting a package opens a new tab, because results live only in the page's memory. Signing in
+  first did the same, but results were then lost for students who created an account there. It now
+  stays in the same tab, saves the quiz to the account and returns to the results.
