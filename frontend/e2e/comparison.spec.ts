@@ -503,3 +503,52 @@ test("the logo on the open home page scrolls up", async ({ page, isMobile }) => 
   await page.goto("/");
   await expectOnlyScrollsUp(page, isMobile, "UniHub", false);
 });
+
+/** Opens the signed-in student's mobile menu and returns its last link and what the student sees of it. */
+async function openMobileMenu(page: Page, viewport: { width: number; height: number }) {
+  await page.setViewportSize(viewport);
+  await signIn(page);
+  await page.goto("/universities");
+  const header = page.getByRole("navigation").first();
+  const toggle = header.getByRole("button", { name: "Toggle navigation menu" });
+  await toggle.click();
+  await expect(header.getByRole("link", { name: "My account" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Free", exact: true })).toBeVisible();
+  await page.waitForTimeout(400); // the menu opens with a short animation
+  return {
+    header,
+    toggle,
+    link: header.getByRole("link", { name: "Start quiz", exact: true }),
+    label: header.getByText("Start quiz", { exact: true }).filter({ visible: true }),
+  };
+}
+
+const SIDEWAYS_PHONE = { width: 640, height: 360 };
+
+test("on a short screen the mobile menu scrolls to its last link", async ({ page }) => {
+  const { header, link, label } = await openMobileMenu(page, SIDEWAYS_PHONE);
+  const { y, height } = (await header.boundingBox())!;
+  expect.soft(y + height, "bottom of the open menu").toBeLessThanOrEqual(SIDEWAYS_PHONE.height);
+
+  // Scroll with the pointer over the menu, as a finger or a wheel does. The page stays where it is.
+  await header.getByRole("link", { name: "Home", exact: true }).hover();
+  await page.mouse.wheel(0, 1000);
+  await expect(label).toBeInViewport({ ratio: 0.99 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/quiz$/);
+});
+
+test("on a short screen the keyboard reaches the last link of the mobile menu", async ({ page }) => {
+  const { toggle, link, label } = await openMobileMenu(page, SIDEWAYS_PHONE);
+  await toggle.focus();
+  await tabTo(link);
+  await expect(label).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/quiz$/);
+});
+
+test("on a tall phone the whole mobile menu shows without scrolling", async ({ page }) => {
+  const { label } = await openMobileMenu(page, { width: 412, height: 839 });
+  await expect(label).toBeInViewport({ ratio: 0.99 });
+});
