@@ -187,3 +187,278 @@ These names are fixed so tests can be written before the code.
 | Fallback notice | `budget_exceeded`: "You have used this month's AI explanations." `provider_unavailable` and `invalid_output`: "The AI explanation is unavailable right now." No notice for `disabled` or `insufficient_evidence` |
 | Always | "These are preference matches, not predictions of admission." |
 | Error | `role="alert"` with a message and a "Try again" button |
+
+## Program comparison and exports (schema version 1)
+
+Rationale: `docs/decisions/0013-program-comparison.md`.
+
+### Full quiz response
+
+`POST /api/submit/extended` keeps its fields and adds the ones below. The request is unchanged.
+
+```json
+{
+  "profile_id": 5,
+  "match_type": "program",
+  "matches": ["the 10 best programs, as before, except that tuition_annual is null"],
+  "comparison": {
+    "schema_version": "1",
+    "scoring_version": "full-quiz-2",
+    "total": 21,
+    "programs": ["one ComparisonProgram per entry in matches, same order"]
+  },
+  "snapshot": "<signed token>"
+}
+```
+
+- `total` counts every program that matched, not only the 10 returned.
+- `tuition_annual` is `null` in every program match, because no tuition has a recorded source.
+- `matches` empty: `total` 0, `programs` `[]`, and `snapshot` still present.
+- `snapshot` is a JWT with `type: "results_snapshot"`, a 24-hour expiry and all `total` programs.
+  It holds no answers, profile ID or account ID. It never works as an access or quiz profile
+  token, and those never work as a snapshot.
+
+### ComparisonProgram
+
+```json
+{
+  "rank": 2,
+  "program_id": 14,
+  "program_name": "Computer Science",
+  "university_id": 30,
+  "university_name": "...",
+  "field": "stem",
+  "match_score": 71.4,
+  "components": [{ "id": "field", "points": 20.0, "max_points": 25, "status": "scored", "note": null }],
+  "strengths": [{ "code": "field_interest", "params": { "field": "stem" } }],
+  "weaknesses": [{ "code": "location_mismatch", "params": {} }],
+  "facts": {
+    "city": { "value": "Iasi", "status": "not_verified", "source_url": null, "retrieved_at": null, "academic_year": null }
+  },
+  "official_url": "https://..."
+}
+```
+
+- `rank` is the position among all matched programs, from 1, in the order of the results.
+- `match_score` equals the one in `matches`; the unrounded component `points` sum to it.
+- `official_url` is the university's website from the catalog, or `null` if missing or not
+  `http(s)`.
+
+**Components**, always all nine, in this order (maximum points): `field` 25, `academic` 18,
+`courses` 16, `study_preferences` 15, `budget` 6, `learning_style` 6, `interdisciplinary` 5,
+`international` 5, `location` 4.
+
+`status` is `scored`, `neutral` (the engine's middle value was used) or `not_scored` (0 points
+because the question does not apply). `note` says why, or what to be careful about:
+
+| Component | Case | `status` | `note` |
+| --- | --- | --- | --- |
+| `field` | no field chosen and no specialization | `neutral` | `no_answer` |
+| `academic` | the student has no grades answer | `not_scored` | `no_answer` |
+| | the program has no average | `neutral` | `no_data` |
+| | otherwise | `scored` | `unverified_figure` |
+| `courses` | the program has no courses | `neutral` | `no_data` |
+| | none of its courses was rated | `neutral` | `no_answer` |
+| `study_preferences` | none of career focus, class size (other than "no preference") and theory/practice balance answered | `neutral` | `no_answer` |
+| | otherwise | `scored` | `partly_estimated` (class size is estimated and teaching format is missing) |
+| `budget` | no budget limit, or not answered | `not_scored` | `no_budget_limit` |
+| | otherwise | `scored` | `unverified_figure` |
+| `learning_style` | not answered | `neutral` | `no_answer` |
+| | the program has no stored balance | `neutral` | `no_data` |
+| `interdisciplinary` | not answered, or no interdisciplinary interest | `neutral` | `no_answer` |
+| `international` | the program has no stored value | `neutral` | `no_data` |
+| | not answered, or "maybe" or "undecided" | `neutral` | `no_answer` |
+| `location` | not answered | `neutral` | `no_answer` |
+| | the university has no country | `neutral` | `no_data` |
+
+Every other case is `scored` with `note: null`. When both an answer and data are missing, the note
+is `no_answer`, except for `courses` and `international`, where it is `no_data`.
+
+**Strengths and weaknesses** come only from `scored` components, in this order. `academic` and
+`budget` never produce one.
+
+| Code | Kind | When | `params` |
+| --- | --- | --- | --- |
+| `field_interest` | strength | the program's field is one the student chose | `field` |
+| `course_interest` | strength | at least one of its courses was rated "high" | `count` of those |
+| `course_low_interest` | weakness | courses were rated, none "high" or "medium" | |
+| `study_preferences` | strength | more than 70% of the points | |
+| `study_style` | strength | learning style fits fully | `style` |
+| `study_style_mismatch` | weakness | learning style scores 0 | |
+| `interdisciplinary` | strength | more than 80% of the points | |
+| `interdisciplinary_mismatch` | weakness | at most 20% of the points | |
+| `international` | strength | more than 80% of the points | |
+| `international_mismatch` | weakness | less than 40% of the points | |
+| `location` | strength | full points, and the answer is not "no preference" | `location` |
+| `location_mismatch` | weakness | 0 points | |
+
+**Facts**, always all ten keys: `city`, `degree_level`, `duration_years`, `teaching_language`,
+`tuition_annual_eur`, `accommodation_monthly_eur`, `faculty`, `ownership` (`public` or `private`),
+`university_type` (research or applied), `theory_practice_balance`.
+
+- `status` is `not_verified` or `unknown`; `verified` is reserved for facts with a recorded source.
+- `unknown` always has `value: null`. A missing value is never `0` or empty.
+- `tuition_annual_eur`, `accommodation_monthly_eur`, `faculty` and `university_type` are always
+  `unknown` for now. `degree_level` is lower case.
+
+### Export
+
+`POST /api/exports/comparison`, with `Authorization: Bearer <access token>`
+
+```json
+{ "format": "pdf", "snapshot": "<signed token>", "program_ids": [14, 3] }
+```
+
+- `format` is `"pdf"` or `"xlsx"`. For `pdf`, `program_ids` is required: 1 to 50 different IDs.
+  For `xlsx` it must be absent, because the file always holds every matched program.
+- Unknown fields are rejected, and `snapshot` is limited to 1,000,000 characters.
+
+| Status | When | Body |
+| --- | --- | --- |
+| 200 | Allowed | below |
+| 401 | Missing or invalid access token, or the account is gone | `{"detail": "..."}` |
+| 422 | Invalid body | FastAPI validation error |
+| 403 | The package lacks `comparison_export`; an unrecognised package counts as free | `{"detail": "Your package does not include this feature"}` |
+| 400 | The snapshot is malformed, expired, wrongly signed or of another type | `{"detail": "These results are invalid or have expired"}` |
+| 404 | A `program_ids` entry is not in the snapshot | `{"detail": "Program not found in these results"}` |
+
+Checks run in that order. 200, 400, 403 and 404 have `Cache-Control: no-store`. The body, and so the
+snapshot, is never logged.
+
+```json
+{ "schema_version": "1", "scoring_version": "full-quiz-2", "format": "pdf", "total": 21, "programs": [] }
+```
+
+`programs` holds ComparisonProgram entries by rank: the chosen ones for `pdf`, all for `xlsx`.
+
+### Frontend interfaces
+
+- `src/types/quiz.ts`: `ComparisonProgram`, `ComparisonData`, `ComparisonExport` (the export
+  response). `ProgramMatch.tuition_annual` is `number | null`.
+- `src/services/exports.ts`: `requestComparisonExport({ format, snapshot, program_ids? })` posts with the saved access token
+  and returns a `ComparisonExport`. It throws `ApiError` with the HTTP status (401 without a request
+  when there is no saved token).
+- `src/lib/comparison/excel.ts`: `createExcelBlob(data: ComparisonExport): Promise<Blob>`.
+- `src/lib/comparison/pdf.ts`: `createPdfBlob(data: ComparisonExport): Promise<Blob>`.
+  Both use the current interface language. Neither draws anything that is not in `data`.
+- `src/components/comparison/ProgramComparison.tsx`: the section on the full quiz's results.
+- All text is under `comparison` in `en.ts` and `ro.ts`. The strings below are the contract; in
+  Romanian the same elements have Romanian text.
+
+### Comparison on the results page
+
+| Element | English | Romanian |
+| --- | --- | --- |
+| Section (`region`) heading | Compare programs | Compară programe |
+| Button on each program card | Add to comparison: {program}, {university} | Adaugă la comparație: {program}, {university} |
+| The same button once added | Remove from comparison: {program}, {university} | Elimină din comparație: {program}, {university} |
+| Empty state | You have not added any programs yet. | Nu ai adăugat încă niciun program. |
+| Score label | Preference match index | Indice de potrivire cu preferințele |
+| Always | It is not an admission chance. | Nu este o șansă de admitere. |
+| Unknown value | Unknown | Necunoscut |
+| Unverified value | Not verified | Neverificat |
+| Ranking | {rank} of {total} | {rank} din {total} |
+| Limit message (`alert`) | You can compare up to 3 programs. | Poți compara cel mult 3 programe. |
+| Replace button in it | Replace {program}, {university} | Înlocuiește {program}, {university} |
+| Close button in it | Keep my selection | Păstrează selecția |
+| Edit | Edit answers | Modifică răspunsurile |
+| Reset | Start over | Ia-o de la capăt |
+| PDF button | Download PDF | Descarcă PDF |
+| Excel button | Download Excel | Descarcă Excel |
+
+- The section holds one `article` per selected program, named by the program, in the order added.
+  Each has its own remove button with the same name as the one on the card.
+- Adding a fourth program changes nothing and shows the limit message, which takes focus. A replace
+  button swaps that program for the fourth in the same position.
+- Additions and removals are announced in a `role="status"` element. After a removal inside the
+  section, focus moves to the section heading.
+- **Breakdown:** a list with all nine components. Each item has its name, points and maximum as
+  text, for example "20.0 / 25", or "Not scored"; the bar is decorative (`aria-hidden`). Notes are
+  text.
+- **Facts:** all ten, unknown ones shown as "Unknown", with the university website link when there
+  is one.
+- **Closeness:** the whole-number distance to the best match in words: "The best match",
+  "Less than 1 point below the best match", "About {n} points below the best match".
+- On narrow screens the articles are in a horizontally scrollable, keyboard-focusable group; the
+  page itself does not scroll sideways.
+- **Edit answers** opens the full quiz again with its answers kept. After submitting, selected
+  programs that are still among the results stay, with new values; the others are removed, and the
+  status says so. If the quiz session has expired, the existing message appears.
+- **Start over**, on both results pages, clears answers, results, selection, snapshot, and the
+  quiz's own `localStorage` entries (`pendingQuizSave`, `quizStarted`, `quizProgress`). Sign-in and
+  language stay. A reload shows an empty quiz.
+- Selection, snapshot and answers are never written to storage by the comparison, nor to URLs.
+
+### Exports on the results page
+
+- The PDF has a checkbox per shown program (group "Programs in the PDF" / "Programe în PDF"), named
+  "{program}, {university}". Selected programs start checked and more than 3 can be. With none
+  checked, "Download PDF" is disabled.
+- Signed out: pressing a button makes no request and shows an `alert` with a "Sign in" / "Autentifică-te"
+  link. 401 shows the same. 403 shows an `alert` with a "See packages" / "Vezi pachetele" link. Both
+  links open a new tab. 400 says that the results have expired. Other errors say to try again.
+- While a file is prepared both buttons are disabled and a `status` says so.
+- File names hold no personal data: `UniHub_comparison_{date}.pdf` and `UniHub_programs_{date}.xlsx`
+  in English, `UniHub_comparatie_{date}.pdf` and `UniHub_programe_{date}.xlsx` in Romanian.
+
+### Excel file
+
+Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank. Columns:
+
+| English | Romanian | Content |
+| --- | --- | --- |
+| Rank | Loc | number |
+| Program | Program | |
+| University | Universitate | |
+| Faculty | Facultate | fact |
+| City | Oraș | fact |
+| Degree | Nivel | fact, translated |
+| Duration (years) | Durată (ani) | fact, number |
+| Teaching language | Limba de predare | fact, translated when known |
+| Tuition per year (EUR) | Taxă pe an (EUR) | fact |
+| Accommodation per month (EUR) | Cazare pe lună (EUR) | fact |
+| University type (research or applied) | Tip universitate (cercetare sau aplicată) | fact |
+| Public or private | Publică sau privată | fact, translated |
+| Preference match index (0-100) | Indice de potrivire (0-100) | whole number |
+| the nine component names with "(max {n})" | the same | number with one decimal, or "Not scored" / "Nepunctat" |
+| Strong points | Puncte tari | joined with "; ", "None" / "Niciunul" if empty |
+| Weak points | Puncte slabe | the same |
+| Score parts to read with care | Părți ale scorului de citit cu atenție | component and note text, for every component with a note |
+| University website | Site-ul universității | link, or Unknown |
+
+Component names: Fields of interest, Grades, Course interest, Study preferences, Budget, Learning
+style, Interdisciplinary interests, International plans, Location / Domenii de interes, Note,
+Interes pentru cursuri, Preferințe de studiu, Buget, Stil de învățare, Interese interdisciplinare,
+Planuri internaționale, Locație.
+
+Sheet 2, "Facts and sources" / "Date și surse": one row per program and fact, with Rank, Program,
+University, Fact, Value, Status, Academic year, Retrieved on, Source / Loc, Program, Universitate,
+Informație, Valoare, Stare, An universitar, Data preluării, Sursă. Missing ones are "Unknown".
+
+Sheet 3, "About this file" / "Despre acest fișier": what the index means, that it is not an admission
+chance, and that unknown values are unknown, not zero or free.
+
+Strong and weak point texts:
+
+| Code | English | Romanian |
+| --- | --- | --- |
+| `field_interest` | Matches your interest in {field} | Se potrivește cu interesul tău pentru {field} |
+| `course_interest` | You are very interested in {n} of its courses | Te interesează mult {n} dintre cursurile sale |
+| `course_low_interest` | You showed little interest in its courses | Ai arătat puțin interes pentru cursurile sale |
+| `study_preferences` | Matches most of your study and career preferences | Se potrivește cu majoritatea preferințelor tale de studiu și carieră |
+| `study_style` | Matches your preference for {style} | Se potrivește cu preferința ta pentru {style} |
+| `study_style_mismatch` | May not match how you like to study | S-ar putea să nu se potrivească cu felul în care preferi să studiezi |
+| `interdisciplinary` | Matches your interdisciplinary interests | Se potrivește cu interesele tale interdisciplinare |
+| `interdisciplinary_mismatch` | Little link to your interdisciplinary interests | Legătură slabă cu interesele tale interdisciplinare |
+| `international` | Matches your international plans | Se potrivește cu planurile tale internaționale |
+| `international_mismatch` | May not match your international plans | S-ar putea să nu se potrivească cu planurile tale internaționale |
+| `location` | Matches your preferred region | Se află în regiunea preferată |
+| `location_mismatch` | Outside your preferred region | În afara regiunii preferate |
+
+### PDF file
+
+For each chosen program, by rank: name, university, "{rank} of {total}", the index, the nine
+components with points and maximum, strong and weak points, all ten facts with "Unknown" or
+"Not verified", and the website. It also states that the index is not an admission chance and that
+unknown values are unknown. Romanian text keeps its diacritics. It has as many pages as needed and
+no text runs off a page.
