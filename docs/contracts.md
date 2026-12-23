@@ -593,6 +593,18 @@ export buttons, their messages, and what is never stored.
   file, then programs by rank. This replaces "by rank" for both files and the facts sheet. The
   rank column and "{rank} of {total}" keep the overall rank.
 - The first page of the PDF lists the programs under their university, named once.
+- That page adapts to the number of programs (1 to 12, the most the results show):
+  - It opens with the UniHub logo as in the page header: the graduation cap on a blue square, drawn
+    as vector shapes, next to the word "UniHub". The other pages do not have it.
+  - All chosen programs are on it, with name, university, index and rank. The details start on page 2.
+    More than 12 programs may continue on a second overview page.
+  - The fewer programs, the larger their text and the space between them. All programs on the page
+    use the same sizes. With ordinary names, a program's name is at least 20 pt for one or two
+    programs. No text on the page is smaller than 8 pt.
+  - The list fills the page: the space left over is shared between the programs, not left at the
+    bottom. The notes on how to read the file are at the bottom of the page, above the page number.
+    That the index is not an admission chance stays at the top.
+  - No text overlaps other text or leaves the margins, also with long names.
 
 ### Package menu
 
