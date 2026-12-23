@@ -20,10 +20,13 @@ import copy
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
+from app.db.database import Base, SessionLocal, StudentProfileDB
 from app.domain.models import FieldOfInterest, UserProfile
 from app.quiz.extended import ExtendedInterviewSystem
 from app.quiz.initial import InterviewSystem
+from tests.core.quiz_profile_tokens import profile_headers
 
 def _translations():
     # Imported inside each test so a missing module fails the tests that need
@@ -276,37 +279,22 @@ def test_language_query_parameter_is_ignored(client):
     assert response.headers["content-language"] == "en"
 
 
-def test_extended_questions_follow_the_header(client, monkeypatch):
-    from app.api.routes import quiz
-
-    class FakeStudent:
-        name = None
-        age = None
-        gpa = None
-        program_duration = "bachelor"
-        language_preference = "either"
-        fields_of_interest = ["engineering"]
-
-    class FakeQuery:
-        def filter(self, *args, **kwargs):
-            return self
-
-        def first(self):
-            return FakeStudent()
-
-    class FakeSession:
-        def query(self, *args, **kwargs):
-            return FakeQuery()
-
-        def close(self):
-            pass
-
-    monkeypatch.setattr(quiz, "SessionLocal", lambda: FakeSession())
+def test_extended_questions_follow_the_header(client, tmp_path, monkeypatch):
+    test_engine = create_engine(f"sqlite:///{tmp_path / 'questions.db'}")
+    Base.metadata.create_all(bind=test_engine)
+    monkeypatch.setitem(SessionLocal.kw, "bind", test_engine)
+    with SessionLocal() as db:
+        profile = StudentProfileDB(
+            program_duration="bachelor", language_preference="either", fields_of_interest=["engineering"]
+        )
+        db.add(profile)
+        db.commit()
+        headers = profile_headers(profile.id)
     # No catalog in this test: skip the course-interest questions.
     monkeypatch.setattr(ExtendedInterviewSystem, "get_course_interest_questions", lambda self, max_courses=10: [])
 
-    english = client.get("/api/questions/extended?profile_id=1")
-    romanian = client.get("/api/questions/extended?profile_id=1", headers={"Accept-Language": "ro"})
+    english = client.get("/api/questions/extended", headers=headers)
+    romanian = client.get("/api/questions/extended", headers={**headers, "Accept-Language": "ro"})
     assert english.status_code == romanian.status_code == 200
     en_questions = english.json()["questions"]
     ro_questions = romanian.json()["questions"]
