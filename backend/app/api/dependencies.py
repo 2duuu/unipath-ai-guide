@@ -5,11 +5,14 @@ The owner always comes from a signed token, never from the request body
 """
 from typing import Optional
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordBearer
 
 from app.core.security import get_current_user_id, verify_quiz_profile_token
 from app.db.database import SessionLocal, StudentProfileDB
+
+# The URLs are the same for every student, so a shared cache could mix up their responses.
+NO_STORE = {"Cache-Control": "no-store"}
 
 _optional_token = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
@@ -42,13 +45,16 @@ async def get_optional_account_id(token: Optional[str] = Depends(_optional_token
     return get_account_id(await get_current_user_id(token))
 
 
-def get_quiz_profile_id(x_quiz_profile_token: Optional[str] = Header(None)) -> int:
+def get_quiz_profile_id(
+    response: Response, x_quiz_profile_token: Optional[str] = Header(None)
+) -> int:
     """The quiz profile's ID. 403 without a valid token, 404 if the profile is gone."""
     profile_id = verify_quiz_profile_token(x_quiz_profile_token) if x_quiz_profile_token else None
     if profile_id is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This quiz session is invalid or has expired",
+            headers=NO_STORE,
         )
     db = SessionLocal()
     try:
@@ -60,5 +66,8 @@ def get_quiz_profile_id(x_quiz_profile_token: Optional[str] = Header(None)) -> i
     finally:
         db.close()
     if profile is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found", headers=NO_STORE
+        )
+    response.headers.update(NO_STORE)
     return profile_id
