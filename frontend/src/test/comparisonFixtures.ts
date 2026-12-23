@@ -165,6 +165,15 @@ export const PROGRAMS: ComparisonProgram[] = [
       })),
 ];
 
+/** The same program at the university of another one. */
+export const at = (home: ComparisonProgram, entry: ComparisonProgram): ComparisonProgram =>
+  ({ ...entry, university_id: home.university_id, university_name: home.university_name });
+const [first, second, third, fourth, fifth, sixth] = PROGRAMS;
+/** By rank, as the server sends them. Ranks 1, 3 and 6 share a university, and so do 2 and 5. */
+export const MIXED = [first, second, at(first, third), fourth, at(second, fifth), at(first, sixth)];
+/** MIXED as the files list it: universities by their best rank, then programs by rank. */
+export const BY_UNIVERSITY = [MIXED[0], MIXED[2], MIXED[5], MIXED[1], MIXED[4], MIXED[3]];
+
 /** The five programs shown on the results page, out of TOTAL matched. */
 export const SHOWN = PROGRAMS.slice(0, 5);
 export const TOTAL = 21;

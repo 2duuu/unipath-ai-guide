@@ -1,7 +1,9 @@
 /** The real .xlsx file, read back. Contract: docs/contracts.md, "Excel file". */
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLanguage } from "@/i18n";
-import { COMPONENTS, FACTS, LANGUAGES, POINTS, PROGRAMS, RAW_ID, TEXT, exportOf, pointPattern } from "@/test/comparisonFixtures";
+import {
+  BY_UNIVERSITY, COMPONENTS, FACTS, LANGUAGES, MIXED, POINTS, PROGRAMS, RAW_ID, TEXT, exportOf, pointPattern,
+} from "@/test/comparisonFixtures";
 import { readXlsx, type Cell, type Sheet } from "@/test/readFiles";
 import type { ComparisonExport } from "@/types/quiz";
 
@@ -57,7 +59,15 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
     expect(sheets[1].rows[0]).toEqual(SOURCE_COLUMNS[language]);
   });
 
-  it("has one row per program by rank, with numbers as numbers and no empty cell", () => {
+  it("orders programs and facts by university and keeps the overall rank", async () => {
+    const identity = ({ rank, program_name, university_name }: (typeof MIXED)[number]) => [rank, program_name, university_name];
+    const [programs, facts] = await create(exportOf("xlsx", MIXED));
+    expect(programs.rows.slice(1).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.map(identity));
+    expect(facts.rows.slice(1).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.flatMap((program) => FACTS.map(() => identity(program))));
+  });
+
+  // Every program of PROGRAMS has its own university, so the order is the rank.
+  it("has one row per program, with numbers as numbers and no empty cell", () => {
     expect(rows.map((row) => row.slice(0, 3))).toEqual(PROGRAMS.map((p) => [p.rank, p.program_name, p.university_name]));
     PROGRAMS.forEach((program, index) => {
       expect(rows[index]).toHaveLength(columns.length);

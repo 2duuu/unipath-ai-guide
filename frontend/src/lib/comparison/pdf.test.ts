@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "@/i18n";
-import { COMPONENTS, LANGUAGES, PROGRAMS, RAW_ID, TEXT, countFacts, exportOf, type Language } from "@/test/comparisonFixtures";
+import {
+  BY_UNIVERSITY, COMPONENTS, LANGUAGES, MIXED, PROGRAMS, RAW_ID, TEXT, countFacts, exportOf, type Language,
+} from "@/test/comparisonFixtures";
 import { count, pdfText, pdfWords, readPdf, squash, type PdfPage } from "@/test/readFiles";
 import type { ComparisonProgram } from "@/types/quiz";
 
@@ -40,7 +42,32 @@ const score = (points: number, max: number, language: Language) => {
 describe.each(LANGUAGES)("PDF file in %s", (language) => {
   const { unknown, notVerified, notScored } = TEXT[language];
 
-  it("shows the chosen programs by rank, from several universities, and no others", async () => {
+  it("orders programs by university, each named once on the first page, and keeps the overall rank", async () => {
+    const [first, ...details] = await create(language, MIXED);
+    const increasing = (positions: number[]) => {
+      expect(positions).not.toContain(-1);
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    };
+
+    const overview = pdfText([first]);
+    const universities = [...new Set(BY_UNIVERSITY.map(({ university_name }) => university_name))];
+    for (const name of universities) expect(count(overview, squash(name)), name).toBe(1);
+    const entries = universities.flatMap((name) =>
+      [name, ...BY_UNIVERSITY.filter(({ university_name }) => university_name === name).map(({ program_name }) => program_name)]);
+    increasing(entries.map((name) => overview.indexOf(squash(name))));
+
+    const text = pdfText(details);
+    const starts = BY_UNIVERSITY.map(({ program_name }) => text.indexOf(squash(program_name)));
+    increasing(starts);
+    BY_UNIVERSITY.forEach(({ university_name, rank }, index) => {
+      const own = text.slice(starts[index], starts[index + 1]);
+      expect(own).toMatch(new RegExp(`(?<!\\d)${rank}${OF[language]}21(?!\\d)`));
+      expect(own).toContain(squash(university_name));
+    });
+  });
+
+  // Each has its own university, so the order is the rank.
+  it("shows the chosen programs, from several universities, and no others", async () => {
     const chosen = [PROGRAMS[0], PROGRAMS[1], PROGRAMS[3], PROGRAMS[4]];
     const text = pdfText(await create(language, chosen));
 
