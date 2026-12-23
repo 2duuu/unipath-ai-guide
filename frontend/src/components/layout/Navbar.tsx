@@ -37,12 +37,11 @@ const Navbar = () => {
   const { isAuthenticated, user } = useAuth();
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
 
-  const handleNavClick = (href: string, e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (location.pathname === href) {
-      e.preventDefault();
-      window.scrollTo(0, 0);
-      window.location.reload();
-    }
+  /** A link to the open page scrolls to the top. A reload would drop quiz results and comparisons. */
+  const scrollOnSamePage = (e: React.MouseEvent) => {
+    const link = (e.target as Element).closest('a');
+    const opensNewTab = e.ctrlKey || e.metaKey || e.shiftKey;
+    if (link?.pathname === location.pathname && !opensNewTab) window.scrollTo(0, 0);
   };
 
   useEffect(() => {
@@ -121,6 +120,7 @@ const Navbar = () => {
 
   return (
     <motion.nav
+      onClick={scrollOnSamePage}
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
@@ -148,7 +148,6 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 to={link.href}
-                onClick={(e) => handleNavClick(link.href, e)}
                 className="px-4 py-2 text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
               >
                 {link.label}
@@ -278,10 +277,7 @@ const Navbar = () => {
                 <Link
                   key={link.href}
                   to={link.href}
-                  onClick={(e) => {
-                    handleNavClick(link.href, e);
-                    setIsOpen(false);
-                  }}
+                  onClick={() => setIsOpen(false)}
                   className="block px-4 py-3 text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
                 >
                   {link.label}
