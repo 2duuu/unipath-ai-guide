@@ -173,6 +173,10 @@ jobs:
     name: Security (secrets, dependencies)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # gitleaks lists the pull request's commits through the API; private repositories need pull-requests: read.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:

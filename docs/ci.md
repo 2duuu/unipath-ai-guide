@@ -130,3 +130,7 @@ add their journeys together with the features.
 `.gitleaksignore` lists reviewed false positives by fingerprint (placeholder tokens
 in example commands). Add an entry only after checking that the finding is not a
 real secret; never ignore a whole file or rule.
+
+The workflow token is `contents: read` for every job; only the Security job also has
+`pull-requests: read`, because gitleaks lists a pull request's commits through the
+GitHub API, which a private repository does not allow without that permission.
