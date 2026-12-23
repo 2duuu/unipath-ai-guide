@@ -482,6 +482,23 @@ describe("saving a quiz once and for the right person", () => {
     expect(saved()).toHaveLength(2);
   });
 
+  it("does not save the earlier answers when the student edited them after an abandoned sign-in", async () => {
+    const copy = await openResults();
+    await followSignIn();
+    await visit(-1);
+    fireEvent.click(await screen.findByRole("button", { name: UI.en.edit }));
+    await screen.findByText("Synthetic full?");
+    fireEvent.click(option("SECOND"));
+    click(copy.quiz.submit);
+    await screen.findByRole("heading", { name: copy.quiz.programResultsTitle });
+    await followHeaderLogIn(copy);
+    await authenticate(copy, "login");
+
+    await expectPath("/quiz");
+    // Saving nothing or the new answers are both fine; the old ones are not on the page any more.
+    expect(saved().map((attempt) => attempt.quiz_answers)).not.toContainEqual({ full: "first_option" });
+  });
+
   it("does not give a waiting quiz to the next person after a sign-out", async () => {
     localStorage.setItem("access_token", "stale-token");
     server.failures[EXPORT] = { status: 401 };
