@@ -1,10 +1,10 @@
 # Continuous integration
 
-Workflow: `.github/workflows/ci.yml`. It runs on every pull request, every
-merge-queue batch (`merge_group`) and every push to `main`. A small `changes` job
-decides which areas a pull request touches; the four check jobs then run in
-parallel. A new push to a pull request cancels that pull request's run still in
-progress; runs on `main` and merge-queue batches are never cancelled.
+Workflow: `.github/workflows/ci.yml`. It runs on every pull request and every push
+to `main` (it also listens for `merge_group`; see "Merging with auto-merge"). A small
+`changes` job decides which areas a pull request touches; the four check jobs then
+run in parallel. A new push to a pull request cancels that pull request's run still
+in progress; runs on `main` are never cancelled.
 
 | Job | Runs | Required check |
 | --- | --- | --- |
@@ -39,8 +39,8 @@ would not start at all and the required checks would stay "expected" forever.
 
 Fail-safe: each skippable job runs when `needs.changes.result != 'success'`, so if
 the detection job fails, everything runs instead of being skipped. The skip can
-only happen on pull requests; the merge queue always runs the full suite before
-anything reaches `main`.
+only happen on pull requests; every push to `main` runs the full suite again after
+merging.
 
 ## Parallel backend tests
 
@@ -57,24 +57,32 @@ GitHub's standard `ubuntu-latest` runner has 4 cores for public repositories and
 private ones, so the gain on GitHub may be smaller; the new GitHub timings have not been
 measured yet.
 
-## Merge queue
+## Merging with auto-merge
 
-The workflow already listens for `merge_group`, so the required checks report for
-queued batches. To turn the queue on, the repository owner edits the **protect
-main** ruleset (Settings → Rules → Rulesets) and enables **Require merge queue**.
+The repository uses auto-merge ("Allow auto-merge" is enabled in the repository
+settings). On a pull request, click **Enable auto-merge** and choose a merge commit;
+GitHub merges it as soon as the four required checks pass:
 
-- Keep the four required checks: Frontend (lint, types, unit tests, build), Backend
-  (pytest), End-to-end (Playwright), Security (secrets, dependencies). Do not make
-  "Detect changed areas" required; it is only an input to the others.
-- "Require branches to be up to date before merging" becomes unnecessary: the queue
-  tests each pull request on top of `main` plus the pull requests ahead of it.
-- Pull requests then get fast, path-filtered feedback, and the queue runs the full
-  suite once per batch before merging.
-- In merge-queue runs the Security job skips only its gitleaks step, because
-  `gitleaks/gitleaks-action` does not support the `merge_group` event (it exits
-  with an error). A batch contains only commits already scanned by their pull
-  request's own run, and the push to `main` scans again after merging. `npm audit`
-  and `pip-audit` still run, so the Security check reports for every batch.
+- Frontend (lint, types, unit tests, build)
+- Backend (pytest)
+- End-to-end (Playwright)
+- Security (secrets, dependencies)
+
+Do not make "Detect changed areas" required; it only decides which of the others run.
+
+"Require branches to be up to date before merging" stays on in the **protect main**
+ruleset. A pull request that falls behind `main` therefore needs **Update branch**
+(Dependabot rebases its own pull requests); auto-merge then completes once the new
+run passes.
+
+Merge queue: GitHub offers merge queues only for repositories owned by an
+organization, so this personal-account repository has no "Require merge queue"
+option. The workflow already listens for `merge_group` and skips only the gitleaks
+step there, because `gitleaks/gitleaks-action` does not support that event (a queued
+batch contains only commits already scanned by their pull request's run, and the push
+to `main` scans again; `npm audit` and `pip-audit` still run). If the repository ever
+moves to an organization, a merge queue would work without workflow changes; until
+then the trigger is inert.
 
 ## Running the same checks locally
 
