@@ -1,10 +1,10 @@
 .compare-button {
   padding: 0.6rem 1rem;
   min-height: 44px;
-  border: 2px solid #4f46a5;
+  border: 2px solid var(--compare-line, #4f46a5);
   border-radius: 10px;
   background: white;
-  color: #4338a0;
+  color: var(--compare-text, #4338a0);
   font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
@@ -13,7 +13,7 @@
 
 .compare-button:hover,
 .compare-button.selected {
-  background: #ecebfa;
+  background: var(--compare-tint, #ecebfa);
 }
 
 /* Keeps focused controls clear of the fixed page header and the jump button. */
@@ -50,19 +50,18 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
-.comparison {
-  margin: 2rem 0;
-  padding: 1.5rem;
-  border-radius: 16px;
-  background: white;
-  color: #333;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-}
-
-.comparison h1 {
-  margin-bottom: 1rem;
-  font-size: 2rem;
-  color: #1a1a1a;
+/* The logo's blue, as in the PDF and the Excel file. */
+.comparison-page,
+.comparison-picker {
+  --ink: #1a1a2e;
+  --navy: #1f3a5f;
+  --blue: #1d5fa8;
+  --mist: #f3f7fc;
+  --line: #d5dce8;
+  --muted-text: #5a6272;
+  --compare-line: #8fb0d6;
+  --compare-text: var(--blue);
+  --compare-tint: #edf3fa;
 }
 
 /* Below the fixed page header. */
@@ -72,79 +71,8 @@
   padding: 6rem 1rem 2rem;
 }
 
-.comparison .comparison-tabs {
-  flex-wrap: wrap;
-  height: auto;
-  margin-bottom: 0.5rem;
-}
-
-.comparison .comparison-tabs button {
-  min-height: 44px;
-  padding: 0.5rem 1.25rem;
-  font-size: 1rem;
-  color: #444;
-}
-
-.comparison .comparison-tabs button[data-state="active"] {
-  font-weight: 700;
-  color: #4338a0;
-}
-
 .compare-link {
   display: inline-block;
-}
-
-.comparison-slots {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
-}
-
-.comparison-slot {
-  display: flex;
-  min-height: 7.5rem;
-  border: 2px dashed #8b8ba0;
-  border-radius: 12px;
-}
-
-.comparison-slot.filled {
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 2px solid #4f46a5;
-  background: #f6f5fd;
-}
-
-.comparison-slot-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.comparison-slot-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.comparison-slot-actions > :first-child {
-  flex: 1;
-}
-
-.comparison-slot-add {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 10px;
-  color: #4338a0;
-  font-weight: 600;
-}
-
-.comparison-slot-add:hover {
-  background: #ecebfa;
 }
 
 .comparison-overlay {
@@ -211,7 +139,7 @@
 }
 
 .comparison-picker li button:hover {
-  background: #ecebfa;
+  background: #edf3fa;
 }
 
 /* The universities list is long, so the bar stays in view. */
@@ -253,31 +181,6 @@
   white-space: nowrap;
 }
 
-.comparison p {
-  margin: 0.5rem 0;
-}
-
-.comparison a {
-  color: #4338a0;
-  text-decoration: underline;
-}
-
-.comparison-status:empty {
-  margin: 0;
-}
-
-.comparison-status {
-  font-weight: 600;
-  color: #166534;
-}
-
-.comparison-empty {
-  padding: 2rem 1rem;
-  border: 2px dashed #8b8ba0;
-  border-radius: 12px;
-  text-align: center;
-}
-
 .comparison-limit {
   margin: 1rem 0;
   padding: 1rem 1.25rem;
@@ -287,63 +190,266 @@
   color: #451a03;
 }
 
-.comparison-limit-actions,
-.comparison-export-actions {
+.comparison-limit-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
 
-/* Side by side on wide screens; the rows of the articles line up through subgrid. */
+.comparison {
+  margin: 1rem 0 2rem;
+  color: var(--ink);
+}
+
+.comparison h1 {
+  margin-bottom: 1rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.comparison p {
+  margin: 0.5rem 0;
+}
+
+.comparison a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.comparison .comparison-small,
+.comparison .breakdown-note {
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+
+.comparison .comparison-small {
+  max-width: 80ch;
+}
+
+/* "Unknown" and "None", as in the Excel file. */
+.comparison .comparison-missing {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted-text);
+}
+
+.comparison-status {
+  font-weight: 600;
+  color: #166534;
+}
+
+.comparison .comparison-status:empty {
+  margin: 0;
+}
+
+.comparison-empty {
+  padding: 2rem 1rem;
+  border-radius: 12px;
+  background: white;
+  text-align: center;
+}
+
+/* The tabs sit on one line across the page. */
+.comparison .comparison-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 1.75rem;
+  height: auto;
+  margin-bottom: 1rem;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.comparison .comparison-tabs button {
+  min-height: 48px;
+  padding: 0.5rem 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 1.05rem;
+  color: var(--muted-text);
+}
+
+.comparison .comparison-tabs button:hover {
+  color: var(--blue);
+}
+
+.comparison .comparison-tabs button[data-state="active"] {
+  border-bottom-color: var(--blue);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* Three columns: a slot on top and what it holds below it. */
+.comparison-slots,
 .compared-programs {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(5, auto);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 1rem;
-  margin: 1.5rem 0;
+}
+
+.comparison-slots {
+  margin-top: 1.5rem;
+}
+
+.comparison-slot {
+  display: flex;
+  min-height: 3.75rem;
+}
+
+.comparison-slot.filled {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.comparison-slot-name {
+  overflow-wrap: anywhere;
+  color: var(--muted-text);
+}
+
+.comparison-slot-name strong {
+  color: var(--ink);
+}
+
+.comparison-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.comparison-slot-actions .compare-button {
+  border-width: 1px;
+  padding: 0.5rem 0.75rem;
+}
+
+.comparison-slot-add {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px dashed #6f8fb5;
+  border-radius: 12px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.comparison-slot-add:hover {
+  background: var(--compare-tint);
+}
+
+/* The rows of the columns line up through subgrid, so each line can be read across. */
+.compared-programs {
+  margin: 0 0 1.5rem;
 }
 
 .compared-program {
   display: grid;
-  grid-row: span 5;
+  grid-row: 1 / span 25;
   grid-template-rows: subgrid;
-  row-gap: 1.25rem;
   min-width: 0;
-  padding: 1.25rem;
-  border: 1px solid #c9c9d8;
+  overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: 12px;
+  background: white;
   overflow-wrap: anywhere;
 }
 
+.compared-program > div {
+  padding: 0 1.25rem 1.5rem;
+}
+
+.compared-breakdown,
+.compared-fact-list,
+.breakdown,
+.compared-facts {
+  display: grid;
+  grid-template-rows: subgrid;
+}
+
+.compared-breakdown {
+  grid-row: span 10;
+}
+
+.breakdown {
+  grid-row: span 9;
+}
+
+.compared-program > .compared-fact-list {
+  grid-row: span 12;
+  padding-bottom: 1rem;
+}
+
+.compared-facts {
+  grid-row: span 10;
+}
+
+.compared-program.compared-university-card {
+  grid-row: 1 / span 10;
+}
+
+.compared-university-card > .compared-fact-list {
+  grid-row: span 8;
+}
+
+.compared-university-card .compared-facts {
+  grid-row: span 6;
+}
+
+/* The dark header with white text is the same in the PDF and the Excel file. */
+.compared-program > .compared-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+  background: var(--navy);
+  color: white;
+}
+
 .compared-program h3 {
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 700;
-  color: #1a1a1a;
+  line-height: 1.25;
 }
 
 .compared-program h4 {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #4338a0;
+  color: var(--navy);
 }
 
-.compared-university {
-  color: #555;
+.compared-summary .compared-university,
+.compared-summary .compared-closeness,
+.compared-score dt {
+  color: #d3e0f0;
 }
 
 .compared-score {
   display: flex;
+  margin-top: auto;
   flex-wrap: wrap;
-  gap: 1rem 1.5rem;
-  margin-top: 1rem;
+  align-items: flex-end;
+  gap: 0.75rem 1.75rem;
 }
 
-.compared-score dt,
-.compared-facts dt {
+.compared-score > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.compared-score dt {
   font-size: 0.875rem;
-  color: #555;
 }
 
 .compared-score dd {
@@ -352,13 +458,22 @@
 }
 
 .compared-score .compared-index {
-  font-size: 2rem;
-  line-height: 1.1;
-  color: #4338a0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.compared-summary .compared-closeness {
+  margin: 0;
 }
 
 .breakdown > li {
-  margin-bottom: 0.75rem;
+  padding-bottom: 0.9rem;
+}
+
+.breakdown > li:last-child {
+  padding-bottom: 0;
 }
 
 .breakdown-label {
@@ -369,31 +484,31 @@
 
 .breakdown-label strong {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A middle value, not a real comparison. */
+.breakdown-label strong:not(.scored) {
+  font-weight: 400;
+  color: var(--muted-text);
 }
 
 .breakdown-track {
-  height: 10px;
-  margin-top: 0.25rem;
-  border-radius: 5px;
-  background: #e3e3ee;
+  height: 8px;
+  margin-top: 0.3rem;
+  border-radius: 4px;
+  background: #e3eaf3;
   overflow: hidden;
 }
 
 .breakdown-bar {
   height: 100%;
-  border-radius: 5px;
-  background: #4f46a5;
+  border-radius: 4px;
+  background: var(--blue);
 }
 
-/* A middle value, not a real comparison. */
 .breakdown-bar.neutral {
-  background: repeating-linear-gradient(45deg, #8580bd 0 4px, #c4c1e4 4px 8px);
-}
-
-.comparison .breakdown-note,
-.comparison-small {
-  font-size: 0.875rem;
-  color: #555;
+  background: repeating-linear-gradient(45deg, #7f9cbf 0 3px, #d3e0f0 3px 7px);
 }
 
 .comparison .breakdown-note {
@@ -405,52 +520,89 @@
   list-style: disc;
 }
 
+.comparison-points li::marker {
+  color: var(--blue);
+}
+
 .compared-facts > div {
-  padding: 0.4rem 0;
-  border-bottom: 1px solid #e3e3ee;
+  padding: 0.5rem 0;
+  border-top: 1px solid #e3eaf3;
+}
+
+.compared-facts dt {
+  font-size: 0.875rem;
+  color: var(--muted-text);
 }
 
 .compared-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
   font-weight: 600;
 }
 
 .fact-status {
-  padding: 0.05rem 0.4rem;
-  border: 1px solid #b45309;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #7c2d12;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #7a4500;
   white-space: nowrap;
+}
+
+.fact-status.verified {
+  color: #14532d;
 }
 
 .comparison-exports {
   margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #c9c9d8;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #e6eef8;
 }
 
 .comparison-exports h3 {
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 700;
-  color: #1a1a1a;
 }
 
-.comparison-exports fieldset {
+.comparison-files {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem 3rem;
+  margin-top: 1.25rem;
+}
+
+.comparison-files > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.comparison-files p {
+  margin: 0;
+}
+
+.comparison-files > div,
+.comparison-exports fieldset,
+.comparison-exports label span {
   min-width: 0;
-  margin: 1rem 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .comparison-exports legend {
-  font-weight: 600;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
 }
 
 .comparison-exports label {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  padding: 0.4rem 0;
   min-height: 32px;
+  padding: 0.35rem 0;
 }
 
 .comparison-exports input {
@@ -458,10 +610,20 @@
   width: 1.25rem;
   height: 1.25rem;
   margin-top: 0.1rem;
+  accent-color: var(--blue);
 }
 
 .comparison-exports .action-button.primary {
-  background: #4338a0;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+}
+
+.comparison-exports .action-button.primary:hover:not(:disabled) {
+  background: var(--navy);
 }
 
 .comparison-exports .action-button:disabled {
@@ -469,30 +631,74 @@
   cursor: not-allowed;
 }
 
-/* Fewer rows than a program: a heading, matches and facts. */
-.compared-programs:has(.compared-university-card) {
-  grid-template-rows: repeat(3, auto);
-}
+@media (min-width: 901px) {
+  /* The name is in the header right below the slot. */
+  .comparison-slots:has(~ .compared-programs) .comparison-slot-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 
-.compared-program.compared-university-card {
-  grid-row: span 3;
+  .comparison-slots:has(~ .compared-programs) .filled .comparison-slot-actions {
+    flex: 1;
+  }
+
+  .comparison-slots:has(~ .compared-programs) .comparison-slot-add {
+    margin-bottom: 0.75rem;
+  }
+
+  .comparison-slots:has(~ .compared-programs) .filled {
+    padding-bottom: 0.75rem;
+  }
+
+  .comparison-slot-actions > :first-child {
+    flex: 1;
+  }
+
+  .comparison-slots:not(:has(~ .compared-programs)) .comparison-slot {
+    min-height: 7rem;
+    margin-bottom: 1rem;
+  }
 }
 
 @media (max-width: 900px) {
+  .comparison h1 {
+    font-size: 1.9rem;
+  }
+
+  /* One list, a line for each slot. */
   .comparison-slots {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 1rem 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
   }
 
   .comparison-slot {
-    min-height: 4.5rem;
+    padding: 0.6rem 0.75rem;
   }
 
-  .comparison {
-    padding: 1rem;
+  .comparison-slot.filled {
+    flex-wrap: wrap;
+  }
+
+  .comparison-slot-name {
+    flex: 1 1 min(9rem, 100%);
+    min-width: 0;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  .comparison-slot + .comparison-slot {
+    border-top: 1px solid var(--line);
   }
 
   /* Cards to swipe or scroll; the page itself never scrolls sideways. */
   .compared-programs {
+    grid-template-columns: none;
     grid-auto-columns: 86%;
     overflow-x: auto;
     padding-bottom: 0.75rem;
@@ -506,5 +712,17 @@
 
   .compared-programs > .compared-program:only-child {
     grid-column: 1;
+  }
+
+  .comparison-exports {
+    padding: 1.25rem 1rem;
+  }
+
+  .comparison-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparison-files .action-button {
+    width: 100%;
   }
 }

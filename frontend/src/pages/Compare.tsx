@@ -43,9 +43,8 @@ function Programs() {
 
   return (
     <>
-      <p><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>
-      <p>{c.intro.programs(MAX_COMPARED)}</p>
-      <p>{c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
+      <p className="comparison-back"><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>
+      <p>{c.intro.programs(MAX_COMPARED)} {c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
       <SelectionStatus selection={programSelection} />
       <Slots selection={programSelection} choices={data.programs.map(programChoice)} />
       {programs.length === 0 ? (

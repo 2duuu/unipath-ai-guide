@@ -20,7 +20,9 @@ export function ComparedUniversity({ university, results }: {
 
   return (
     <article className="compared-program compared-university-card" aria-labelledby={headingId}>
-      <h3 id={headingId}>{university.name}</h3>
+      <div className="compared-summary">
+        <h3 id={headingId}>{university.name}</h3>
+      </div>
       <div>
         <h4>{c.universities.matches}</h4>
         {matches.length ? (

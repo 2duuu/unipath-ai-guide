@@ -12,16 +12,16 @@ export function FactList({ title, keys, facts, website }: {
   const copy = useCopy();
   const c = copy.comparison;
   return (
-    <div>
+    <div className="compared-fact-list">
       <h4>{title}</h4>
       <dl className="compared-facts">
         {keys.map((key) => (
           <div key={key}>
             <dt>{c.facts[key]}</dt>
-            <dd>
+            <dd className={isKnown(facts[key]) ? undefined : 'comparison-missing'}>
               {factText(copy, key, facts[key])}
               {isKnown(facts[key]) && (
-                <> <span className="fact-status">{statusText(copy, facts[key])}</span></>
+                <> <span className={`fact-status ${facts[key].status}`}>{statusText(copy, facts[key])}</span></>
               )}
             </dd>
           </div>

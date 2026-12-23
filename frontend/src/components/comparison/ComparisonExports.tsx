@@ -70,6 +70,8 @@ export function ComparisonExports({ data, selected, snapshot, onSignIn }: {
     <div className="comparison-exports">
       <h3>{e.title}</h3>
       <p>{e.included}</p>
+      <div className="comparison-files">
+      <div>
       <fieldset>
         <legend>{e.pdfPrograms}</legend>
         {data.programs.map(({ program_id: id, program_name: name, university_name: university }) => (
@@ -83,14 +85,16 @@ export function ComparisonExports({ data, selected, snapshot, onSignIn }: {
           </label>
         ))}
       </fieldset>
-      <p>{e.excelHint(data.total)}</p>
-      <div className="comparison-export-actions">
         <button type="button" className="action-button primary" disabled={busy || !chosen.length} onClick={() => exportFile('pdf')}>
           {e.pdf}
         </button>
+      </div>
+      <div>
+        <p>{e.excelHint(data.total)}</p>
         <button type="button" className="action-button primary" disabled={busy} onClick={() => exportFile('xlsx')}>
           {e.excel}
         </button>
+      </div>
       </div>
       <p role="status">{busy ? e.preparing : progress === 'done' ? e.ready : ''}</p>
       {failure && (

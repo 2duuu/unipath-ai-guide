@@ -66,6 +66,13 @@ export const componentScore = (copy: Copy, { status, points, max_points }: Compa
 export const noteText = (copy: Copy, { note }: ComparisonComponent): string =>
   (note && copy.comparison.notes[note]) || '';
 
+/** Score parts with a note, together by reason: "No answer from you: Course interest, Budget". */
+export const careTexts = (copy: Copy, components: ComparisonComponent[]): string[] =>
+  Object.entries(copy.comparison.shortNotes).flatMap(([note, reason]) => {
+    const names = components.filter((component) => component.note === note).map((component) => componentName(copy, component));
+    return names.length ? [`${reason}: ${names.join(', ')}`] : [];
+  });
+
 /** How far a program is from the best match, in whole points. */
 export const closenessText = (copy: Copy, program: ComparisonProgram, bestScore: number): string => {
   const { best, under1, below } = copy.comparison.closeness;

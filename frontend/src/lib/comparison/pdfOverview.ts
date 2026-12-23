@@ -5,8 +5,8 @@
 import type jsPDF from 'jspdf';
 import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
-import { ACCENT, BOTTOM, FONT, INK, lineHeight, MARGIN, MUTED, PAGE, TRACK, WIDTH, type Writer } from './pdfWriter';
-import { byUniversity } from './text';
+import { ACCENT, BOTTOM, FONT, INK, lineHeight, MARGIN, MUTED, NAVY, PAGE, TRACK, WIDTH, type Writer } from './pdfWriter';
+import { byUniversity, FACTS, factText, isKnown, pointTexts, statusText } from './text';
 
 const BRAND = '#2b8cee';
 const RIGHT = PAGE.width - MARGIN;
@@ -16,8 +16,14 @@ const NAME_WIDTH = WIDTH - RESULT_WIDTH - 4;
 /** The most programs that the results show, so the most on one overview page. */
 const MAX_ON_PAGE = 12;
 /** Font size of a program's name; the other sizes follow from it. */
-const LARGEST = 28;
+const largestFor = (count: number) => [26, 24, 20][count - 1] ?? 18;
 const SMALLEST = 8;
+/** With few programs there is room for more than their names: points, and with fewer also facts. */
+const MAX_WITH_POINTS = 3;
+const MAX_WITH_FACTS = 2;
+const KEY_FACTS = ['city', 'degree_level', 'duration_years', 'teaching_language'];
+const COLUMN_GAP = 8;
+const COLUMN = (WIDTH - COLUMN_GAP) / 2;
 
 /** The logo from the page header (Navbar.tsx): a graduation cap on a rounded square, and the name. */
 function drawLogo(pdf: jsPDF, x: number, y: number, size: number) {
@@ -50,47 +56,124 @@ function drawLogo(pdf: jsPDF, x: number, y: number, size: number) {
   pdf.text('Hub', x + size * 1.25 + width, baseline);
 }
 
+interface Block {
+  title: string;
+  lines: string[];
+}
+
 interface Entry {
   program: ComparisonProgram;
   /** Above the first program of each university on the page. */
   university: string[];
-  /** Of the names, and of the whole entry. */
+  /** Of the names, and of the names with the index and rank next to them. */
   namesHeight: number;
-  height: number;
+  headHeight: number;
+  /** Strong points, weak points and facts, in two columns. */
+  blocks: Block[];
 }
 
 const sizesFor = (name: number) => ({
   name,
-  university: Math.max(8, name * 0.64),
-  index: name * 1.15,
-  rank: Math.max(8, name * 0.6),
+  university: Math.max(8, name * 0.56),
+  index: name * 1.35,
+  rank: Math.max(8, name * 0.52),
+  body: Math.min(10.5, Math.max(9, name * 0.52)),
 });
+
+const blockHeight = ({ lines }: Block, size: number) => (lines.length + 1) * lineHeight(size) + 1;
+/** Of the rows of two blocks. */
+const rowHeights = (blocks: Block[], size: number) =>
+  Array.from({ length: Math.ceil(blocks.length / 2) }, (_, row) =>
+    Math.max(...blocks.slice(row * 2, row * 2 + 2).map((block) => blockHeight(block, size))) + lineHeight(size) * 0.7);
+
+type Details = 'facts' | 'points' | 'none';
+
+function blocksOf(out: Writer, program: ComparisonProgram, count: number, details: Details, size: number): Block[] {
+  if (details === 'none') return [];
+  const copy = getCopy();
+  const c = copy.comparison;
+  const list = (title: string, items: string[]): Block =>
+    ({ title, lines: items.flatMap((item) => out.lines(item, { size, width: COLUMN })) });
+  const points = (title: string, texts: string[]) => list(title, texts.length ? texts.map((text) => `• ${text}`) : [c.none]);
+  const facts = count === 1 ? FACTS : KEY_FACTS;
+  const half = Math.ceil(facts.length / 2);
+  const fact = (key: string) => {
+    const value = program.facts[key];
+    return `${c.facts[key]}: ${factText(copy, key, value)}${isKnown(value) ? ` (${statusText(copy, value)})` : ''}`;
+  };
+  return [
+    points(c.strengths, pointTexts(copy, program.strengths)),
+    points(c.weaknesses, pointTexts(copy, program.weaknesses)),
+    ...(details === 'points' ? [] : [
+      list(c.factsTitle, facts.slice(0, half).map(fact)), list('', facts.slice(half).map(fact)),
+    ]),
+  ];
+}
 
 /** The programs at the largest size that fits `space` mm, or null if none does. */
 function fit(out: Writer, programs: ComparisonProgram[], space: number) {
-  for (let size = LARGEST; size >= SMALLEST; size -= 0.25) {
-    const sizes = sizesFor(size);
-    const entries = programs.map((program, position): Entry => {
-      const isFirst = programs[position - 1]?.university_id !== program.university_id;
-      const university = isFirst
-        ? out.lines(program.university_name, { size: sizes.university, bold: true, width: NAME_WIDTH }) : [];
-      const name = out.lines(program.program_name, { size, bold: true, width: NAME_WIDTH });
-      const namesHeight = university.length * lineHeight(sizes.university) + name.length * lineHeight(size);
-      return { program, university, namesHeight, height: Math.max(namesHeight, lineHeight(sizes.index) + lineHeight(sizes.rank)) };
-    });
-    const height = entries.reduce((sum, entry) => sum + entry.height, 0);
-    // At least a third of a line above and below each program.
-    if (height + entries.length * lineHeight(size) * 0.67 <= space) {
-      return { sizes, entries, gap: (space - height) / entries.length };
+  const count = programs.length;
+  const readable = [20, 20, 18][count - 1] ?? 14;
+  const possible: Details[] = [
+    ...(count <= MAX_WITH_FACTS ? ['facts' as const] : []), ...(count <= MAX_WITH_POINTS ? ['points' as const] : []), 'none',
+  ];
+  // Names on one line if they can be large enough, then on two lines, then as they come. Large names come before details.
+  const tries = [
+    ...possible.flatMap((details) => [1, 2].map((maxLines) => ({ details, maxLines, smallest: readable }))),
+    { details: 'none' as const, maxLines: Infinity, smallest: SMALLEST },
+  ];
+  for (const { details, maxLines, smallest } of tries) {
+    for (let size = largestFor(count); size >= smallest; size -= 0.25) {
+      const sizes = sizesFor(size);
+      const entries = programs.map((program, position): Entry & { nameLines: number } => {
+        const isFirst = programs[position - 1]?.university_id !== program.university_id;
+        const university = isFirst
+          ? out.lines(program.university_name, { size: sizes.university, width: NAME_WIDTH }) : [];
+        const name = out.lines(program.program_name, { size, bold: true, width: NAME_WIDTH });
+        const namesHeight = university.length * lineHeight(sizes.university) + name.length * lineHeight(size);
+        return {
+          program, university, namesHeight, nameLines: name.length,
+          headHeight: Math.max(namesHeight, lineHeight(sizes.index) + lineHeight(sizes.rank)),
+          blocks: blocksOf(out, program, count, details, sizes.body),
+        };
+      });
+      if (entries.some(({ nameLines }) => nameLines > maxLines)) continue;
+      // The same for every program, so that the distances between them are the same.
+      const rows = entries.map(({ blocks }) => rowHeights(blocks, sizes.body));
+      const blockRows = rows[0].map((_, row) => Math.max(...rows.map((heights) => heights[row])));
+      const blocksHeight = blockRows.reduce((sum, height) => sum + height, 0);
+      // Below the last program only its own lines count, so the space under it is not larger than between the others.
+      const spare = blocksHeight - rows[count - 1].reduce((sum, height) => sum + height, 0);
+      const height = entries.reduce((sum, entry) => sum + entry.headHeight + blocksHeight, 0) - spare;
+      // At least a third of a line above and below each program.
+      if (height + count * lineHeight(size) * 0.67 <= space) {
+        return { sizes, entries, blockRows, lastRows: rows[count - 1], blocksHeight, gap: (space - height) / count };
+      }
     }
   }
   return null;
 }
 
-function drawEntries(out: Writer, { sizes, entries, gap }: NonNullable<ReturnType<typeof fit>>, total: number) {
+function drawBlocks(out: Writer, blocks: Block[], blockRows: number[], size: number) {
+  let top = out.y;
+  blockRows.forEach((height, row) => {
+    blocks.slice(row * 2, row * 2 + 2).forEach(({ title, lines }, column) => {
+      const x = MARGIN + column * (COLUMN + COLUMN_GAP);
+      out.y = top + lineHeight(size) * 0.7;
+      if (title) out.text(title, { size, bold: true, color: ACCENT, x, width: COLUMN });
+      else out.space(lineHeight(size));
+      out.space(1);
+      for (const line of lines) out.text(line, { size, x, width: COLUMN + 1 });
+    });
+    top += height;
+  });
+}
+
+function drawEntries(out: Writer, fitted: NonNullable<ReturnType<typeof fit>>, total: number) {
   const { pdf } = out;
+  const { sizes, entries, blockRows, lastRows, blocksHeight, gap } = fitted;
   const c = getCopy().comparison;
-  entries.forEach(({ program, university, namesHeight, height }, position) => {
+  entries.forEach(({ program, university, namesHeight, headHeight, blocks }, position) => {
     // Programs without a line between them are at the same university.
     if (position > 0 && university.length) {
       pdf.setDrawColor(TRACK);
@@ -99,13 +182,13 @@ function drawEntries(out: Writer, { sizes, entries, gap }: NonNullable<ReturnTyp
     }
     const top = out.y + gap / 2;
     // At the bottom, so a name is at the same height with and without a university above it.
-    out.y = top + height - namesHeight;
-    if (university.length) out.text(program.university_name, { size: sizes.university, bold: true, color: ACCENT, width: NAME_WIDTH });
+    out.y = top + headHeight - namesHeight;
+    if (university.length) out.text(program.university_name, { size: sizes.university, color: MUTED, width: NAME_WIDTH });
     out.text(program.program_name, { size: sizes.name, bold: true, width: NAME_WIDTH });
 
     const result = lineHeight(sizes.index) + lineHeight(sizes.rank);
     const put = (value: string, y: number) => pdf.text(value, RIGHT, y, { align: 'right' });
-    const resultTop = top + (height - result) / 2;
+    const resultTop = top + (headHeight - result) / 2;
     pdf.setFont(FONT, 'bold');
     pdf.setFontSize(sizes.index);
     pdf.setTextColor(ACCENT);
@@ -114,32 +197,37 @@ function drawEntries(out: Writer, { sizes, entries, gap }: NonNullable<ReturnTyp
     pdf.setFontSize(sizes.rank);
     pdf.setTextColor(INK);
     put(c.rank(program.rank, total), resultTop + lineHeight(sizes.index) + lineHeight(sizes.rank) * 0.75);
-    out.y = top + height + gap / 2;
+
+    out.y = top + headHeight;
+    drawBlocks(out, blocks, position === entries.length - 1 ? lastRows : blockRows, sizes.body);
+    out.y = top + headHeight + blocksHeight + gap / 2;
   });
 }
 
-/** What the numbers at the right mean. */
+/** What the numbers at the right mean, on a dark bar like the header rows of the Excel file. */
 function drawColumnTitles(out: Writer) {
+  const { pdf } = out;
   const c = getCopy().comparison;
-  out.pdf.setFont(FONT, 'normal');
-  out.pdf.setFontSize(8.5);
-  out.pdf.setTextColor(MUTED);
-  for (const title of [c.scoreLabel, c.rankLabel]) {
-    out.pdf.text(title, RIGHT, out.y + lineHeight(8.5) * 0.75, { align: 'right' });
-    out.space(lineHeight(8.5));
-  }
-  out.space(1.5);
-  out.pdf.setDrawColor(ACCENT);
-  out.pdf.setLineWidth(0.5);
-  out.pdf.line(MARGIN, out.y, RIGHT, out.y);
+  const height = 12;
+  pdf.setFillColor(NAVY);
+  pdf.rect(MARGIN, out.y, WIDTH, height, 'F');
+  pdf.setTextColor('#ffffff');
+  pdf.setFont(FONT, 'bold');
+  pdf.setFontSize(10);
+  pdf.text(c.excel.program, MARGIN + 4, out.y + 7.2);
+  pdf.setFontSize(9);
+  pdf.text(c.scoreLabel, RIGHT - 4, out.y + 5.2, { align: 'right' });
+  pdf.setFont(FONT, 'normal');
+  pdf.text(c.rankLabel, RIGHT - 4, out.y + 9.4, { align: 'right' });
+  out.space(height);
 }
 
 export function drawOverview(out: Writer, data: ComparisonExport) {
   const c = getCopy().comparison;
-  drawLogo(out.pdf, MARGIN, MARGIN, 14);
-  out.y = MARGIN + 14 + 7;
-  out.text(c.pdf.title, { size: 22, bold: true });
-  out.space(2);
+  drawLogo(out.pdf, MARGIN, MARGIN, 12);
+  out.y = MARGIN + 12 + 7;
+  out.text(c.pdf.title, { size: 20, bold: true });
+  out.space(1);
   out.text(c.scoreMeaning, { size: 9.8 });
   out.text(c.notAdmission, { size: 9.8, bold: true });
   out.space(4);

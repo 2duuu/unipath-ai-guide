@@ -1,40 +1,113 @@
 /** All matched programs as an Excel file, in the current interface language. */
-import writeXlsxFile, { type CellObject, type Row } from 'write-excel-file/browser';
+import writeXlsxFile, { type CellObject, type Feature, type Row } from 'write-excel-file/browser';
 import logo from '@/assets/unihub-logo.png?inline';
 import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
-import { byUniversity, componentName, FACTS, factText, isKnown, noteText, pointTexts, statusText } from './text';
+import { byUniversity, careTexts, componentName, FACTS, factText, isKnown, pointTexts, statusText } from './text';
 
-const LINE = '#D5DCE8';
-const border = { borderColor: LINE, borderStyle: 'thin' } as const;
+/** In every version of Excel, and close to the website's font. */
+const FONT = { fontFamily: 'Calibri', fontSize: 11 };
+const ROW_LINE = 15;
+const ROW_PADDING = 12;
+const LINE = '#DFE6F0';
+const border = { bottomBorderColor: LINE, bottomBorderStyle: 'thin' } as const;
 
 /** Text is always typed as text, so a value that starts with "=" is never a formula. */
-const text = (value: string): CellObject => ({ value, type: String, wrap: true, alignVertical: 'top', ...border });
-const number = (value: number, format: string): CellObject => ({ value, type: Number, format, align: 'center', alignVertical: 'top', ...border });
+const text = (value: string): CellObject => ({ value, type: String, wrap: true, align: 'left', alignVertical: 'center', indent: 1, ...border });
+const number = (value: number, format: string): CellObject => ({ value, type: Number, format, align: 'center', alignVertical: 'center', ...border });
 /** "Unknown", "Not scored" and "None". */
 const missing = (value: string): CellObject => ({ ...text(value), textColor: '#5F6675', fontStyle: 'italic' });
 
 const header = (value: string, isScore = false): CellObject => ({
-  ...text(value), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: isScore ? '#1D5FA8' : '#1F3A5F', alignVertical: 'center',
+  ...text(value), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: isScore ? '#1D5FA8' : '#1F3A5F',
+  // Above centred numbers.
+  ...(isScore ? { align: 'center', indent: 0 } : {}),
 });
 
 /** Every second program has a light background. */
 const striped = (row: CellObject[], position: number): Row =>
   position % 2 ? row.map((cell) => ({ backgroundColor: '#F3F7FC', ...cell })) : row;
 
+/** How many lines a text takes in a column. A little more than needed, so nothing is cut off. */
+function lineCount(value: CellObject['value'], width: number): number {
+  const room = Math.max(4, width - 2.5);
+  return String(value ?? '').split('\n').reduce((lines, line) => {
+    let used = 0;
+    let count = 1;
+    for (const word of line.split(' ')) {
+      if (used && used + word.length > room) {
+        count += 1;
+        used = 0;
+      }
+      count += Math.max(0, Math.ceil(word.length / room) - 1);
+      used += word.length + 1;
+    }
+    return lines + count;
+  }, 0);
+}
+
+/** Excel has no space around text, so the row is higher than its text. */
+const spaced = (row: CellObject[], widths: number[], padding = ROW_PADDING): CellObject[] => {
+  const lines = Math.max(...row.map(({ value }, index) => lineCount(value, widths[index])));
+  return row.map((cell) => ({ ...cell, height: lines * ROW_LINE + padding }));
+};
+
+interface PrintSetup {
+  /** Repeated at the left of every page. */
+  columns?: string;
+  /** A new page starts after these columns. Without them a sheet is one page wide. */
+  breaks?: number[];
+  scale?: number;
+}
+
+/** Landscape A4 with the title and header on every page, which the library has no option for. */
+function printing(setups: PrintSetup[], names: string[]): Feature<File | Blob | ArrayBuffer> {
+  const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return {
+    files: {
+      transform: {
+        'xl/worksheets/sheet{id}.xml': {
+          transform: (content, _, { sheetIndex }) => {
+            const { breaks, scale } = setups[sheetIndex];
+            const size = breaks ? `scale="${scale}"` : 'fitToWidth="1" fitToHeight="0"';
+            const margins = '<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.5" header="0.2" footer="0.25"/>';
+            const setup = `${margins}<pageSetup paperSize="9" orientation="landscape" ${size}/><headerFooter><oddFooter>&amp;R&amp;P / &amp;N</oddFooter></headerFooter>`
+              + (breaks ? `<colBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map((id) => `<brk id="${id}" max="1048575" man="1"/>`).join('')}</colBreaks>` : '');
+            return content
+              .replace(/<pageSetup[^>]*\/>/, setup)
+              .replace(/(<worksheet[^>]*>)/, breaks ? '$1' : '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+          },
+        },
+        'xl/workbook.xml': {
+          transform: (content) => {
+            const titles = names.map((name, index) => {
+              const sheet = `'${xml(name.replace(/'/g, "''"))}'!`;
+              const { columns } = setups[index];
+              return `<definedName name="_xlnm.Print_Titles" localSheetId="${index}">${columns ? `${sheet}${columns},` : ''}${sheet}$1:$2</definedName>`;
+            }).join('');
+            return content.replace(/<definedNames\s*\/>|<definedNames>\s*<\/definedNames>/, `<definedNames>${titles}</definedNames>`);
+          },
+        },
+      },
+    },
+  };
+}
+
 /** The row with the logo and the title, above the header of each sheet. */
-const TITLE_HEIGHT = 42;
+const TITLE_HEIGHT = 48;
+/** So that the title starts after the logo, which is wider than the first column. */
+const TITLE_INDENT = 15;
 const titleRow = (title: string, columns: number, titleColumn: number): Row =>
   Array.from({ length: columns }, (_, index): CellObject => ({
-    ...(index === titleColumn ? { value: title, type: String } : {}),
-    height: TITLE_HEIGHT, fontSize: 16, fontWeight: 'bold', textColor: '#1A1A2E', alignVertical: 'center',
+    ...(index === titleColumn ? { value: title, type: String, align: 'left', indent: TITLE_INDENT } : {}),
+    height: TITLE_HEIGHT, fontSize: 18, fontWeight: 'bold', textColor: '#1A1A2E', alignVertical: 'center',
   }));
 
 function logoPicture() {
   const bytes = Uint8Array.from(atob(logo.slice(logo.indexOf(',') + 1)), (char) => char.charCodeAt(0));
   return {
     content: bytes.buffer, contentType: 'image/png', width: 450, height: 120, dpi: 288, // 150 x 40 on screen
-    anchor: { row: 1, column: 1 }, offsetX: 18, offsetY: 24, title: 'UniHub', description: 'UniHub',
+    anchor: { row: 1, column: 1 }, offsetX: 18, offsetY: 12 * 2, title: 'UniHub', description: 'UniHub',
   };
 }
 
@@ -61,30 +134,31 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
     return typeof fact.value === 'number' ? number(fact.value, '0.##') : text(factText(copy, key, fact));
   };
   const known = (value?: string | null) => (value ? text(value) : missing(c.unknown));
-  const joined = (items: string[]) => (items.length ? text(items.join('; ')) : missing(c.none));
+  /** One item on each line. */
+  const listed = (items: string[]) => (items.length ? text(items.map((item) => `• ${item}`).join('\n')) : missing(c.none));
   const statusCell = (fact: ComparisonProgram['facts'][string]): CellObject => {
     if (!isKnown(fact)) return missing(c.unknown);
     return {
       ...text(statusText(copy, fact)),
       ...(fact.status === 'verified'
-        ? { textColor: '#14532D', backgroundColor: '#DDF3E4' } : { textColor: '#6B3E00', backgroundColor: '#FFF0CC' }),
+        ? { textColor: '#14532D', backgroundColor: '#E4F5EA' } : { textColor: '#6B3E00', backgroundColor: '#FFF5DD' }),
     };
   };
 
   const columns: Column[] = [
-    { name: c.excel.rank, width: 7, cell: (p) => number(p.rank, '0') },
-    { name: c.excel.program, width: 34, cell: (p) => ({ ...text(p.program_name), fontWeight: 'bold' }) },
-    { name: c.excel.university, width: 38, cell: (p) => text(p.university_name) },
-    ...MAIN_FACTS.map((key) => ({
-      name: c.facts[key], width: 17, cell: (p: ComparisonProgram) => factCell(p, key),
-    })),
+    { name: c.excel.rank, width: 8, cell: (p) => number(p.rank, '0') },
+    { name: c.excel.program, width: 32, cell: (p) => ({ ...text(p.program_name), fontWeight: 'bold' }) },
     {
-      name: c.excel.score, width: 18, isScore: true,
-      cell: (p) => ({ ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', textColor: '#1D5FA8' }),
+      name: c.excel.score, width: 17, isScore: true,
+      cell: (p) => ({ ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', fontSize: 14, textColor: '#1D5FA8' }),
     },
+    { name: c.excel.university, width: 40, cell: (p) => text(p.university_name) },
+    ...MAIN_FACTS.map((key) => ({
+      name: c.facts[key], width: 16, cell: (p: ComparisonProgram) => factCell(p, key),
+    })),
     ...(programs[0]?.components ?? []).map((component, index) => ({
       name: `${componentName(copy, component)} (max ${component.max_points})`,
-      width: 16,
+      width: 17,
       isScore: true,
       cell: (p: ComparisonProgram) => {
         const { status, points } = p.components[index];
@@ -94,30 +168,27 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
         return status === 'neutral' ? { ...cell, textColor: '#5F6675' } : cell;
       },
     })),
-    { name: c.strengths, width: 48, cell: (p) => joined(pointTexts(copy, p.strengths)) },
-    { name: c.weaknesses, width: 40, cell: (p) => joined(pointTexts(copy, p.weaknesses)) },
-    {
-      name: c.excel.care,
-      width: 90,
-      cell: (p) => joined(p.components.filter((item) => item.note)
-        .map((item) => `${componentName(copy, item)}: ${noteText(copy, item).replace(/\.$/, '')}`)),
-    },
+    { name: c.strengths, width: 46, cell: (p) => listed(pointTexts(copy, p.strengths)) },
+    { name: c.weaknesses, width: 44, cell: (p) => listed(pointTexts(copy, p.weaknesses)) },
+    { name: c.excel.care, width: 46, cell: (p) => listed(careTexts(copy, p.components)) },
     { name: c.website, width: 32, cell: (p) => known(p.official_url) },
   ];
 
+  const widths = columns.map(({ width }) => width);
+  const factWidths = [8, 40, 47, 40, 22, 17, 16, 16, 32];
   const factRows: Row[] = programs.flatMap((program, position) => FACTS.map((key) => {
     const fact = program.facts[key];
-    return striped([
+    return striped(spaced([
       number(program.rank, '0'),
       text(program.program_name),
       text(program.university_name),
       text(c.facts[key]),
-      factCell(program, key),
+      { ...factCell(program, key), align: 'left', indent: 1 },
       statusCell(fact),
       known(fact?.academic_year),
       known(fact?.retrieved_at),
       known(fact?.source_url),
-    ], position);
+    ], factWidths, 7), position);
   }));
 
   const about = [
@@ -131,29 +202,35 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
     c.rounded,
   ];
 
-  const look = { showGridLines: false, images: [logoPicture()] };
+  const look = { showGridLines: false, orientation: 'landscape' as const, images: [logoPicture()] };
+  /** Three pages: facts, score parts, and points. */
+  const firstPart = 4 + MAIN_FACTS.length;
+  const print = printing(
+    [{ columns: '$A:$C', breaks: [firstPart, firstPart + (programs[0]?.components.length ?? 0)], scale: 55 }, {}, {}],
+    [c.excel.sheets.programs, c.excel.sheets.facts, c.excel.sheets.about],
+  );
   return writeXlsxFile([
     {
       sheet: c.excel.sheets.programs,
       data: [
-        titleRow(c.pdf.title, columns.length, 2),
-        columns.map((column) => header(column.name, column.isScore)),
-        ...programs.map((p, position) => striped(columns.map((column) => column.cell(p)), position)),
+        titleRow(c.pdf.title, columns.length, 1),
+        spaced(columns.map((column) => header(column.name, column.isScore)), widths),
+        ...programs.map((p, position) => striped(spaced(columns.map((column) => column.cell(p)), widths), position)),
       ],
-      columns: columns.map(({ width }) => ({ width })),
+      columns: widths.map((width) => ({ width })),
       stickyRowsCount: 2,
-      stickyColumnsCount: 2,
+      stickyColumnsCount: 3,
       ...look,
     },
     {
       sheet: c.excel.sheets.facts,
       data: [
-        titleRow(c.pdf.title, 9, 2),
+        titleRow(c.pdf.title, 9, 1),
         [c.excel.rank, c.excel.program, c.excel.university, c.excel.fact, c.excel.value, c.excel.status,
-          c.excel.academicYear, c.excel.retrieved, c.excel.source].map((name) => header(name)),
+          c.excel.academicYear, c.excel.retrieved, c.excel.source].map((name) => ({ ...header(name), height: ROW_LINE + ROW_PADDING })),
         ...factRows,
       ],
-      columns: [7, 34, 38, 34, 22, 14, 16, 16, 30].map((width) => ({ width })),
+      columns: factWidths.map((width) => ({ width })),
       stickyRowsCount: 2,
       ...look,
     },
@@ -161,13 +238,13 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
       sheet: c.excel.sheets.about,
       data: [
         // One column, so the title starts after the logo. Excel does not fit the height of merged cells.
-        [{ ...titleRow(c.pdf.title, 1, 0)[0] as CellObject, align: 'left', indent: 20 }],
-        [header(c.excel.sheets.about)],
-        ...about.map((line) => [text(line)]),
+        [{ ...titleRow(c.pdf.title, 1, 0)[0] as CellObject, align: 'left', indent: 21 }],
+        [{ ...header(c.excel.sheets.about), height: ROW_LINE + ROW_PADDING }],
+        ...about.map((line) => spaced([text(line)], [110])),
       ],
       columns: [{ width: 110 }],
       stickyRowsCount: 2,
       ...look,
     },
-  ]).toBlob();
+  ], { ...FONT, features: [print] }).toBlob();
 }

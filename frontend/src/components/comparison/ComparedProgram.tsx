@@ -14,7 +14,7 @@ function Component({ component }: { component: ComparisonComponent }) {
     <li>
       <div className="breakdown-label">
         <span>{componentName(copy, component)}</span>{' '}
-        <strong>{componentScore(copy, component)}</strong>
+        <strong className={status}>{componentScore(copy, component)}</strong>
       </div>
       <div className="breakdown-track" aria-hidden="true">
         <div
@@ -35,7 +35,7 @@ function Points({ title, items }: { title: string; items: string[] }) {
       {items.length ? (
         <ul className="comparison-points">{items.map((item) => <li key={item}>{item}</li>)}</ul>
       ) : (
-        <p>{c.none}</p>
+        <p className="comparison-missing">{c.none}</p>
       )}
     </>
   );
@@ -48,8 +48,10 @@ export function ComparedProgram({ program, results }: { program: ComparisonProgr
   return (
     <article className="compared-program" aria-labelledby={headingId}>
       <div className="compared-summary">
-        <h3 id={headingId}>{program.program_name}</h3>
-        <p className="compared-university">{program.university_name}</p>
+        <div>
+          <h3 id={headingId}>{program.program_name}</h3>
+          <p className="compared-university">{program.university_name}</p>
+        </div>
         <dl className="compared-score">
           <div>
             <dt>{c.scoreLabel}</dt>
@@ -60,9 +62,9 @@ export function ComparedProgram({ program, results }: { program: ComparisonProgr
             <dd>{c.rank(program.rank, results.total)}</dd>
           </div>
         </dl>
-        <p>{closenessText(copy, program, results.programs[0].match_score)}</p>
+        <p className="compared-closeness">{closenessText(copy, program, results.programs[0].match_score)}</p>
       </div>
-      <div>
+      <div className="compared-breakdown">
         <h4>{c.breakdown}</h4>
         <ul className="breakdown">
           {program.components.map((component) => <Component key={component.id} component={component} />)}

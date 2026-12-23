@@ -2,7 +2,7 @@
 import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
 import { drawOverview } from './pdfOverview';
-import { ACCENT, createDocument, FONT, lineHeight, MARGIN, MUTED, PAGE, TRACK, WIDTH, Writer } from './pdfWriter';
+import { ACCENT, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, PAGE, TRACK, WIDTH, Writer } from './pdfWriter';
 import {
   byUniversity, componentName, componentScore, FACTS, factText, isKnown, noteText, pointTexts, statusText,
 } from './text';
@@ -29,7 +29,8 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
     for (const component of program.components) {
       const note = noteText(copy, component);
       out.ensure(lineHeight(9.5) * 2 + 4);
-      out.row(componentName(copy, component), componentScore(copy, component), 60, { bold: true });
+      const isMiddle = component.status !== 'scored';
+      out.row(componentName(copy, component), componentScore(copy, component), 60, { bold: !isMiddle, color: isMiddle ? MUTED : INK });
       // The bar repeats the number next to the name.
       const x = MARGIN + 90;
       const width = WIDTH - 90;
@@ -38,8 +39,13 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
       pdf.rect(x, y, width, 2.6, 'F');
       const share = component.status === 'not_scored' ? 0 : component.points / component.max_points;
       if (share > 0) {
-        pdf.setFillColor(component.status === 'scored' ? ACCENT : '#9a97c4');
-        pdf.rect(x, y, width * Math.min(1, share), 2.6, 'F');
+        const length = width * Math.min(1, share);
+        pdf.setFillColor(isMiddle ? '#c9d8ea' : ACCENT);
+        pdf.rect(x, y, length, 2.6, 'F');
+        // A middle value has stripes, as on the page, so that it does not look like a match.
+        pdf.setDrawColor('#7f9cbf');
+        pdf.setLineWidth(0.45);
+        for (let left = x + 0.4; isMiddle && left + 1.6 < x + length; left += 1.9) pdf.line(left, y + 2.4, left + 1.4, y + 0.2);
       }
       if (note) out.text(note, { size: 8.5, color: MUTED });
       out.space(note ? 1.8 : 0.8);
@@ -56,7 +62,7 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
     for (const key of FACTS) {
       const fact = program.facts[key];
       const value = factText(copy, key, fact);
-      out.row(c.facts[key], isKnown(fact) ? `${value} (${statusText(copy, fact)})` : value, 80);
+      out.row(c.facts[key], isKnown(fact) ? `${value} (${statusText(copy, fact)})` : value, 80, isKnown(fact) ? {} : { color: MUTED });
     }
     out.row(c.website, program.official_url ?? c.unknown, 80);
   }

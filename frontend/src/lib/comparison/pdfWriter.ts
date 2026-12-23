@@ -1,11 +1,11 @@
 /** The document, colours and text flow that all pages of the comparison PDF share. */
 import jsPDF from 'jspdf';
 // jsPDF's own fonts cannot draw ă, ș and ț.
-import regularFont from '@/assets/fonts/DejaVuSans.subset.ttf?inline';
-import boldFont from '@/assets/fonts/DejaVuSans-Bold.subset.ttf?inline';
+import regularFont from '@/assets/fonts/Inter.subset.ttf?inline';
+import boldFont from '@/assets/fonts/Inter-Bold.subset.ttf?inline';
 import { getLanguage } from '@/i18n';
 
-export const FONT = 'DejaVuSans';
+export const FONT = 'Inter';
 export const MARGIN = 18;
 export const PAGE = { width: 210, height: 297 };
 export const WIDTH = PAGE.width - 2 * MARGIN;
@@ -14,9 +14,11 @@ export const BOTTOM = PAGE.height - 22;
 export const lineHeight = (size: number) => size * 0.3528 * 1.35;
 
 export const INK = '#1a1a2e';
-export const MUTED = '#55556d';
-export const ACCENT = '#4f46a5';
-export const TRACK = '#e3e3ee';
+export const MUTED = '#5f6675';
+export const ACCENT = '#1d5fa8';
+/** Behind white text, as the header rows of the Excel file. */
+export const NAVY = '#1f3a5f';
+export const TRACK = '#dfe6f0';
 
 export interface TextStyle {
   size?: number;

@@ -52,7 +52,9 @@ export function Slots({ selection, choices }: {
           const choice = selected[index];
           return choice ? (
             <li key={choice.id} className="comparison-slot filled">
-              <span className="comparison-slot-name">{choice.label}</span>
+              <span className="comparison-slot-name">
+                <strong>{choice.name}</strong>{choice.label.slice(choice.name.length)}
+              </span>
               <span className="comparison-slot-actions">
                 <button
                   type="button"
@@ -88,7 +90,7 @@ export function Slots({ selection, choices }: {
                 }}
                 onClick={() => open(selected.length)}
               >
-                <Plus aria-hidden="true" className="w-6 h-6" />
+                <Plus aria-hidden="true" className="w-5 h-5" />
                 {c.slots.add[selection.kind]}
               </button>
             </li>

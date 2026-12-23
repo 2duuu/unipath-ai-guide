@@ -868,6 +868,14 @@ export const en = {
       unverified_figure: "Based on a figure we have not verified.",
       partly_estimated: "Partly estimated, because some data is missing.",
     } as Record<string, string>,
+    /** The same reasons before a list of score parts, in the Excel file. */
+    shortNotes: {
+      no_answer: "Middle value, no answer from you",
+      no_data: "Middle value, no data",
+      no_budget_limit: "No budget limit set",
+      unverified_figure: "Unverified figure",
+      partly_estimated: "Partly estimated",
+    } as Record<string, string>,
     strengths: "Strong points",
     weaknesses: "Weak points",
     none: "None",
@@ -968,7 +976,7 @@ export const en = {
       program: "Program",
       university: "University",
       score: "Preference match index (0-100)",
-      care: "Score parts to read with care",
+      care: "Read with care",
       fact: "Fact",
       value: "Value",
       status: "Status",
