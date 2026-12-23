@@ -460,3 +460,86 @@ describe("how long the results are kept", () => {
     expect(visited.join()).not.toMatch(new RegExp(`${A.program_name}|${C.program_id}`));
   });
 });
+
+describe("saving a quiz once and for the right person", () => {
+  it("does not save it again at the next sign-in after a retry with \"Save\"", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const copy = await openResults();
+    await followSignIn();
+    server.failures[SAVE] = { status: 500 };
+    await authenticate(copy, "login");
+    await expectPath("/quiz");
+    expect(pending()).not.toBeNull();
+
+    server.failures = {};
+    fireEvent.click(await screen.findByRole("button", { name: copy.quiz.saveFull }));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(copy.quiz.savedAlert));
+    expect(localStorage.getItem(PENDING)).toBeNull();
+    expect(saved()).toHaveLength(2); // the failed one and the retry
+    await visit("/login");
+    await authenticate(copy, "login");
+    await expectPath("/");
+    expect(saved()).toHaveLength(2);
+  });
+
+  it("does not give a waiting quiz to the next person after a sign-out", async () => {
+    localStorage.setItem("access_token", "stale-token");
+    server.failures[EXPORT] = { status: 401 };
+    const copy = await openResults();
+    await followSignIn();
+    expect(pending()).not.toBeNull();
+    await visit("/account");
+    act(() => signOut());
+    expect(localStorage.getItem(PENDING)).toBeNull();
+
+    await visit("/login");
+    await authenticate(copy, "login");
+    await expectPath("/");
+    expect(saved()).toEqual([]);
+  });
+
+  it("does not keep results that were open at a sign-out", async () => {
+    localStorage.setItem("access_token", "valid-token");
+    const copy = await openResults();
+    add(A);
+    act(() => signOut());
+    await visit("/login");
+    await authenticate(copy, "login");
+    await expectPath("/");
+    await visit("/quiz");
+    await expectNewQuiz();
+  });
+});
+
+describe("coming back without the downloads link", () => {
+  it("shows the results after \"Save\" and going back, but not after \"Save\" and signing in", async () => {
+    const copy = await openResults();
+    add(C, A);
+    const before = cards();
+    click(copy.quiz.saveFull);
+    await expectPath("/login");
+    await visit(-1);
+    await expectPath("/quiz");
+    await waitFor(() => expect(cards()).toEqual(before));
+    expectSelected(C, A);
+
+    click(copy.quiz.saveFull);
+    await expectPath("/login");
+    await authenticate(copy, "login");
+    await expectPath("/account");
+    expect(saved()).toEqual([ATTEMPT]);
+    await visit("/quiz");
+    await expectNewQuiz();
+  });
+
+  it.each([
+    { quiz: "quick", open: openQuickResults, title: "universityResultsTitle" as const },
+    { quiz: "full", open: openResults, title: "programResultsTitle" as const },
+  ])("focuses the page heading of the $quiz quiz's results after \"Log in\" in the header", async ({ open, title }) => {
+    const copy = await open();
+    await followHeaderLogIn(copy);
+    await authenticate(copy, "login");
+    await expectPath("/quiz");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: copy.quiz[title] })).toHaveFocus());
+  });
+});
