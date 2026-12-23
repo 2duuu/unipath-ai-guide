@@ -9,7 +9,7 @@ the run still in progress.
 | Frontend | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | yes |
 | Backend | `pip install -r requirements-dev.txt`, `python -m pytest`, then a check that `data/unihub.db` is unchanged | yes |
 | End-to-end | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API | yes |
-| Security | gitleaks secret scan (blocks); `npm audit` and `pip-audit` (report only for now) | secrets only |
+| Security | gitleaks secret scan, `npm audit` (production, high and critical), `pip-audit` (backend runtime) | yes |
 
 "Blocks merging" takes effect once **Require status checks to pass** is enabled for
 `main` (Settings → Branches → branch protection rule). Select the Frontend, Backend,
@@ -47,12 +47,10 @@ add their journeys together with the features.
 
 ## Known gaps to close
 
-- **Dependency audits are report-only.** When CI was added, `npm audit` listed 22
-  vulnerable production packages (2 critical: jspdf, cross-spawn; 12 high, including
-  axios and dompurify), and `pip-audit` flagged starlette (via FastAPI 0.104),
-  python-jose and ecdsa. Dependabot (`.github/dependabot.yml`) opens weekly upgrade
-  pull requests. Once those are merged, remove `continue-on-error` from the audit
-  steps so they block.
+- **Dependency audits block merging** since the security upgrade (production npm
+  packages and backend runtime packages had 0 known vulnerabilities then). Moderate
+  npm findings and development-only packages are not gated; Dependabot
+  (`.github/dependabot.yml`) opens weekly upgrade pull requests for those.
 - **Lint warnings:** 8 `react-refresh/only-export-components` warnings remain in
   shadcn/ui files and `AuthContext`. They are reported without failing.
 - **Deployment** is not part of CI yet. CLAUDE.md requires a private Sites
