@@ -5,7 +5,13 @@ import logging
 import pytest
 
 from app.llm.provider import FakeProvider
-from tests.llm.helpers import assert_deterministic, evidence_values, logged_text, model_reply
+from tests.llm.helpers import (
+    assert_deterministic,
+    evidence_values,
+    logged_text,
+    model_reply,
+    unique_word,
+)
 
 MARKER = "zzrejectedzz"
 
@@ -69,10 +75,35 @@ REJECTED_ANSWERS = {
     "prediction in a tradeoff": lambda reply, ids: reply["universities"][1]["tradeoffs"][0].update(
         text=f"You have a low chance of admission. {MARKER}"
     ),
+    "contraction": say("You'll be admitted."),
+    "contraction with a typographic apostrophe": say("You\u2019ll be admitted."),
+    "will get in": say("You'll get in easily."),
+    "going to be admitted": say("You are going to be admitted."),
+    "sure to be admitted": say("You are sure to be admitted."),
+    "assured admission": say("Admission is assured."),
+    "secured place": say("Your place is secured."),
+    "promised place": say("We promise you a place."),
+    # Numbers written as words
+    "eleven": say("There are eleven reasons to choose it."),
+    "compound number word": say("It has twenty-five programs."),
+    "ninety": say("It matches ninety percent of your answers."),
+    "hundred": say("It costs one hundred euros."),
+    "thousand": say("Tuition is four thousand euros a year.", "uni.{0}.fact.tuition_annual_eur"),
+    "million": say("It has a million books."),
+    # Characters that can disguise a word; the sentences are otherwise harmless
+    "zero-width space": say("The yearly\u200b cost suits you."),
+    "soft hyphen": say("The year\u00adly cost suits you."),
+    "right-to-left override": say("The yearly \u202ecost suits you."),
+    "Cyrillic letter": say("The ye\u0430rly cost suits you."),
+    "Greek letter": say("The yearly c\u03bfst suits you."),
     # Links and markup
     "https link": say("Apply at https://apply.example.test now."),
     "http link": say("Apply at http://apply.example.test now."),
     "www link": say("Apply at www.example.test now."),
+    "domain name": say("Apply at example.de today."),
+    "domain name in capitals": say("Apply at EXAMPLE.DE today."),
+    "short link": say("See bit.ly/abc for details."),
+    "email address": say("Write to admissions@example.ac.uk today."),
     "script": say("<script>alert('x')</script>"),
     "image": say("<img src=x onerror=alert('x')>"),
     "formatting tag": say("A <b>great</b> option."),
@@ -124,6 +155,39 @@ def test_numbers_found_in_the_cited_evidence_are_accepted(api, scenario, text, e
     first_reason(reply).update(text=text, evidence_ids=[evidence_id.format(scenario.universities[0].id)])
     api.configure(FakeProvider([json.dumps(reply)]))
     assert api.explain(scenario).json()["method"] == "llm"
+
+
+@pytest.mark.parametrize("text", [
+    "One tradeoff is the location.",
+    "Two or three of your preferences match.",
+    "Costs are often lower outside large cities.",
+    "It is in Cluj-Napoca, not in Iași, Timișoara or Târgu Mureș.",
+    "Științe și Inginerie is close to a field you chose.",
+    "Compare other costs, e.g. rent, before you decide.",
+    "The budget fits – see the “budget” score…",
+    "Make sure to check the official admission requirements.",
+    "You'll get instruction in the languages you prefer.",
+    "This place is close to your preferred region.",
+])
+def test_ordinary_sentences_are_accepted(api, scenario, text):
+    reply = model_reply(scenario.universities)
+    first_reason(reply)["text"] = text
+    api.configure(FakeProvider([json.dumps(reply)]))
+    body = api.explain(scenario).json()
+    assert body["method"] == "llm"
+    assert body["universities"][0]["reasons"][0]["text"] == text
+
+
+@pytest.mark.parametrize("text, method", [
+    ("{name} suits the budget you chose.", "llm"),
+    ("It has existed since 1918.", "deterministic"),
+], ids=["inside the official name", "outside the name"])
+def test_numbers_of_an_official_name_are_accepted_only_in_the_name(api, data, text, method):
+    uni = data.university(name=f"Synthetic 1 Decembrie 1918 {unique_word()}")
+    reply = model_reply([uni])
+    first_reason(reply)["text"] = text.format(name=uni.name)
+    api.configure(FakeProvider([json.dumps(reply)]))
+    assert api.explain(data.scenario([uni])).json()["method"] == method
 
 
 @pytest.mark.parametrize("change", REJECTED_ANSWERS.values(), ids=REJECTED_ANSWERS)

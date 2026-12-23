@@ -69,3 +69,24 @@ def test_disabled_or_incomplete_configuration_has_no_provider(settings_from, cha
 def test_an_unset_variable_means_no_provider(settings_from, missing):
     environment = {name: value for name, value in COMPLETE.items() if name != missing}
     assert get_llm_provider(settings_from(environment)) is None
+
+
+@pytest.mark.parametrize("name, value", [
+    ("LLM_TIMEOUT_SECONDS", "inf"),
+    ("LLM_TIMEOUT_SECONDS", "nan"),
+    ("LLM_TIMEOUT_SECONDS", "0"),
+    ("LLM_MAX_RETRIES", "many"),
+    ("LLM_MONTHLY_TOKENS_DECISION_CLARITY", "many"),
+    ("LLM_BASE_URL", "not a url"),
+    ("LLM_BASE_URL", "llm.example.test/v1"),
+    ("LLM_BASE_URL", "ftp://llm.example.test/v1"),
+    ("LLM_BASE_URL", "https://"),
+])
+def test_invalid_value_disables_the_feature_without_logging_the_key(settings_from, caplog, name, value):
+    assert get_llm_provider(settings_from({**COMPLETE, name: value})) is None
+    assert COMPLETE["LLM_API_KEY"] not in caplog.text
+
+
+def test_a_local_http_server_is_allowed(settings_from):
+    settings = settings_from({**COMPLETE, "LLM_BASE_URL": "http://localhost:8000/v1"})
+    assert isinstance(get_llm_provider(settings), OpenAICompatibleProvider)

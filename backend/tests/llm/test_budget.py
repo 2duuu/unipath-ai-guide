@@ -1,11 +1,14 @@
 """The monthly token budget: checked before a call, counted after every reported use."""
 import json
+import logging
 
+import httpx
 import pytest
+from sqlalchemy import text
 
 from app.db.database import LLMUsageDB
-from app.llm.provider import FakeProvider, LLMResult, ProviderError
-from tests.llm.helpers import assert_deterministic, current_month, model_reply
+from app.llm.provider import FakeProvider, LLMResult, OpenAICompatibleProvider, ProviderError
+from tests.llm.helpers import assert_deterministic, current_month, logged_text, model_reply
 
 LIMIT = 100_000
 LIMITS = {"decision_clarity": LIMIT}
@@ -87,6 +90,53 @@ def test_failed_calls_without_reported_usage_add_nothing(api, data, scenario):
     api.configure(FakeProvider([ProviderError("synthetic")]))
     assert_deterministic(api.explain(scenario), "provider_unavailable")
     assert total_usage(data, scenario) == (0, 0)
+
+
+def test_response_without_text_is_counted_and_not_retried(api, data, scenario, make_settings):
+    calls = []
+
+    def refuse(request):
+        calls.append(request)
+        usage = {"prompt_tokens": 321, "completion_tokens": 123}
+        return httpx.Response(200, json={"choices": [{"message": {"content": None}}], "usage": usage})
+
+    with httpx.Client(transport=httpx.MockTransport(refuse)) as client:
+        api.configure(OpenAICompatibleProvider(make_settings(), client=client))
+        assert_deterministic(api.explain(scenario), "invalid_output")
+    assert len(calls) == 1
+    assert total_usage(data, scenario) == (321, 123)
+
+
+@pytest.fixture
+def usage_cannot_be_stored(data):
+    """Make the database refuse every new usage row, whatever code writes it."""
+    data.db.execute(text(
+        "CREATE TRIGGER refuse_usage BEFORE INSERT ON llm_usage BEGIN SELECT RAISE(ABORT, 'synthetic'); END"
+    ))
+    data.db.commit()
+    yield
+    data.db.execute(text("DROP TRIGGER refuse_usage"))
+    data.db.commit()
+
+
+@pytest.mark.parametrize("valid, expected", [
+    (True, ("llm", None)),
+    (False, ("deterministic", "invalid_output")),
+], ids=["valid answer", "rejected answer"])
+def test_student_gets_the_explanation_when_usage_cannot_be_stored(
+    api, scenario, provider, usage_cannot_be_stored, caplog, valid, expected
+):
+    provider = provider if valid else FakeProvider(["not JSON"])
+    api.configure(provider)
+
+    response = api.explain(scenario)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["method"], body["fallback_reason"]) == expected
+    assert len(provider.requests) == 1
+    assert any(r.levelno >= logging.ERROR and not r.name.startswith("sqlalchemy") for r in caplog.records)
+    assert str(scenario.student_id) not in logged_text(caplog)
 
 
 def test_usage_table_has_no_place_for_prompts_or_answers():

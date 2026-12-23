@@ -1,5 +1,6 @@
 """OpenAICompatibleProvider over a mock transport, and FakeProvider's agreed behaviour."""
 import json
+import time
 
 import httpx
 import pytest
@@ -82,16 +83,73 @@ def test_error_status_is_a_provider_error(generate, status):
     assert_failed_once(generate(lambda request: httpx.Response(status, json=body)), ProviderError)
 
 
-@pytest.mark.parametrize("content", [
-    b"<html>synthetic gateway page</html>",
-    b"[]",
-    b"{}",
-    b'{"choices": []}',
-    b'{"choices": [{"message": {}}]}',
-    b'{"choices": [{"message": {"content": null}}]}',
-], ids=["not JSON", "array", "empty object", "no choices", "no content", "null content"])
-def test_malformed_success_body_is_a_provider_error(generate, content):
+@pytest.mark.parametrize("content", [b"<html>synthetic gateway page</html>", b"", b"[]", b"null"],
+                         ids=["HTML", "empty", "array", "null"])
+def test_body_that_is_not_a_json_object_is_a_provider_error(generate, content):
     assert_failed_once(generate(lambda request: httpx.Response(200, content=content)), ProviderError)
+
+
+@pytest.mark.parametrize("body", [
+    {},
+    {"choices": None},
+    {"choices": []},
+    {"choices": [{}]},
+    {"choices": [{"message": None}]},
+    {"choices": [{"message": {}}]},
+    {"choices": [{"message": {"content": None, "refusal": "synthetic refusal"}}]},
+], ids=["empty object", "null choices", "no choices", "no message", "null message", "no content", "null content"])
+def test_response_without_text_is_an_empty_result_that_keeps_its_usage(generate, body):
+    result, sent = generate(lambda request: httpx.Response(200, json={**body, "usage": SUCCESS["usage"]}))
+    assert result == LLMResult(text="", input_tokens=12, output_tokens=34)
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize("usage, expected", [
+    ({"prompt_tokens": None, "completion_tokens": None}, (0, 0)),
+    ({"prompt_tokens": -1_000_000, "completion_tokens": 34}, (0, 34)),
+    ({"prompt_tokens": 12, "completion_tokens": 2.5}, (12, 0)),
+    ({"prompt_tokens": "12", "completion_tokens": 34}, (0, 34)),
+    ({"prompt_tokens": 12}, (12, 0)),
+    (None, (0, 0)),
+    ("synthetic", (0, 0)),
+], ids=["null counts", "negative", "fraction", "text", "one missing", "null usage", "usage is not an object"])
+def test_unusable_token_counts_are_zero_and_keep_the_answer(generate, usage, expected):
+    result, _ = generate(lambda request: httpx.Response(200, json={**SUCCESS, "usage": usage}))
+    assert result == LLMResult(text="synthetic answer", input_tokens=expected[0], output_tokens=expected[1])
+
+
+class SlowBody(httpx.SyncByteStream):
+    """A valid answer sent one byte at a time; counts the bytes that were read."""
+
+    def __init__(self, delay):
+        self.content = json.dumps(SUCCESS).encode()
+        self.delay = delay
+        self.sent = 0
+
+    def __iter__(self):
+        for byte in self.content:
+            time.sleep(self.delay)
+            self.sent += 1
+            yield bytes([byte])
+
+
+def generate_from(make_settings, body, timeout_seconds):
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=body))
+    with httpx.Client(transport=transport) as client:
+        settings = make_settings(timeout_seconds=timeout_seconds)
+        return OpenAICompatibleProvider(settings, client=client).generate(REQUEST)
+
+
+def test_reading_stops_once_the_timeout_has_passed_in_total(make_settings):
+    """Every byte arrives in time, but the whole body would take about ten times the timeout."""
+    body = SlowBody(delay=0.01)
+    with pytest.raises(ProviderTimeout):
+        generate_from(make_settings, body, timeout_seconds=len(body.content) * body.delay / 10)
+    assert body.sent < len(body.content)
+
+
+def test_an_answer_in_many_pieces_is_read_completely(make_settings):
+    assert generate_from(make_settings, SlowBody(delay=0), timeout_seconds=10).text == "synthetic answer"
 
 
 def test_the_configured_timeout_applies_to_the_default_client(make_settings, monkeypatch):

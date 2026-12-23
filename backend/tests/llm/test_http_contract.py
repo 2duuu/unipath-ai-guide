@@ -11,12 +11,15 @@ from tests.llm.helpers import assert_deterministic, model_reply
 URL = "/api/llm/explain-results"
 FORBIDDEN = {"detail": "Your package does not include this feature"}
 NOT_FOUND = {"detail": "Quiz result not found"}
+LARGEST_ID = 2**63 - 1
 MISSING_RESULT = {"quiz_result_id": 2_000_000_000}
 INVALID_BODIES = [
     pytest.param({}, id="missing ID"),
     pytest.param({"quiz_result_id": None}, id="null ID"),
     pytest.param({"quiz_result_id": "abc"}, id="text ID"),
     pytest.param({"quiz_result_id": 1.5}, id="fractional ID"),
+    pytest.param({"quiz_result_id": LARGEST_ID + 1}, id="ID above the database maximum"),
+    pytest.param({"quiz_result_id": 10**30}, id="huge ID"),
     pytest.param({"quiz_result_id": 1, "match_score": 100}, id="extra field"),
 ]
 
@@ -35,7 +38,7 @@ def test_invalid_body_is_422_before_the_package_check(disabled_api, data, tier, 
     assert disabled_api.post(data.student(tier=tier), body).status_code == 422
 
 
-@pytest.mark.parametrize("tier", ["free", None])
+@pytest.mark.parametrize("tier", ["free", None, "synthetic-unknown-package"])
 def test_package_without_the_feature_is_403(disabled_api, data, tier):
     scenario = data.scenario(tier=tier)
     for response in (
@@ -51,6 +54,16 @@ def test_missing_result_and_another_students_result_are_indistinguishable(disabl
     foreign = disabled_api.post(stranger, {"quiz_result_id": owner.result_id})
     assert (missing.status_code, missing.json()) == (404, NOT_FOUND)
     assert (foreign.status_code, foreign.content) == (missing.status_code, missing.content)
+
+
+def test_the_largest_valid_id_is_simply_not_found(disabled_api, data):
+    response = disabled_api.post(data.student(), {"quiz_result_id": LARGEST_ID})
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+
+
+def test_an_id_below_the_database_minimum_is_a_client_error(disabled_api, data):
+    response = disabled_api.post(data.student(), {"quiz_result_id": -LARGEST_ID - 2})
+    assert response.status_code in (404, 422)
 
 
 @pytest.mark.parametrize("tier", ["decision_clarity", "application_prep", "guided_support"])

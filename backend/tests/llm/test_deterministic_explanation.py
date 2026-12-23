@@ -44,6 +44,23 @@ def test_reasons_and_tradeoffs_follow_the_score_components(disabled_api, data):
     assert zero in tradeoffs and zero not in reasons
 
 
+@pytest.mark.parametrize("career, description, target", [
+    ("research_academia", "A synthetic record.", "reasons"),  # only the word "University" in the name matches
+    ("industry", "A synthetic record about industry.", "reasons"),
+    ("industry", "A synthetic record.", "tradeoffs"),
+])
+def test_career_statement_describes_only_the_keyword_match(disabled_api, data, career, description, target):
+    uni = data.university(description_en=description)
+    scenario = data.scenario([uni], {**COMPLETE_ANSWERS, "career_focus": career})
+    body = assert_deterministic(disabled_api.explain(scenario), "disabled")
+    [text] = [
+        s["text"] for s in body["universities"][0][target] if f"uni.{uni.id}.score.career" in s["evidence_ids"]
+    ]
+    for word in ("keyword", "name", "description"):
+        assert word in text.lower()
+    assert "related to your career" not in text
+
+
 def test_repeated_calls_return_the_same_explanation(disabled_api, data):
     scenario = data.scenario()
     first, second = disabled_api.explain(scenario), disabled_api.explain(scenario)

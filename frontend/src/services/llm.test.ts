@@ -14,7 +14,7 @@ type Reply = { status: number; body: unknown } | "network failure";
  * Loads the service with both fetch and axios stubbed, because the contract does not
  * say which one it uses. Returns the service and the requests it sends.
  */
-const loadService = async (reply: Reply) => {
+const loadService = async (reply: Reply, language = "en") => {
   const sent: SentRequest[] = [];
 
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -46,6 +46,7 @@ const loadService = async (reply: Reply) => {
     return response;
   };
 
+  (await import("@/i18n")).setLanguage(language);
   const { explainResults } = await import("@/services/llm");
   return { explainResults, sent };
 };
@@ -97,5 +98,21 @@ describe("explainResults", () => {
     const { message } = error as Error;
     expect(message).toMatch(/\w/);
     expect(message).not.toMatch(/traceback|internals|\[object|status code|network error|failed to fetch/i);
+  });
+
+  it.each([401, 403, 404, 500])("explains a %i error in the selected language", async (status) => {
+    const messageIn = async (language: string) => {
+      const { explainResults } = await loadService({ status, body: { detail: "Synthetic detail" } }, language);
+      return explainResults(12).then(
+        () => "",
+        (error: Error) => error.message,
+      );
+    };
+
+    const [english, romanian] = [await messageIn("en"), await messageIn("ro")];
+
+    expect(english).toMatch(/\w/);
+    expect(romanian).toMatch(/\w/);
+    expect(romanian).not.toBe(english);
   });
 });

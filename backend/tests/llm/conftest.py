@@ -59,7 +59,8 @@ class ExplainApi:
     """Calls the endpoint as a signed-in student, with a chosen provider and settings."""
 
     def __init__(self, make_settings):
-        self.client = TestClient(app)
+        # A crash becomes a 500 response, as it would for a real client.
+        self.client = TestClient(app, raise_server_exceptions=False)
         self.make_settings = make_settings
 
     def configure(self, provider=None, **settings):

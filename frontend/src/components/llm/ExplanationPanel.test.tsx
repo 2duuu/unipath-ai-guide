@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ExplanationPanel } from "@/components/llm/ExplanationPanel";
+import { setLanguage } from "@/i18n";
 import { explainResults } from "@/services/llm";
 
 vi.mock("@/services/llm", () => ({ explainResults: vi.fn() }));
@@ -300,5 +301,75 @@ describe("ExplanationPanel evidence", () => {
     });
 
     expect(groups.map(({ heading }) => heading)).toEqual(["Your answers"]);
+  });
+});
+
+describe("ExplanationPanel in Romanian", () => {
+  /** The panel's own English text (docs/contracts.md) that is still on screen. */
+  const englishText = (container: HTMLElement) =>
+    [
+      "Explain these results",
+      "Preparing your explanation",
+      "Why these universities",
+      "Why it fits",
+      "Tradeoffs",
+      "Missing information",
+      "What this is based on",
+      "Your answers",
+      "Not verified",
+      "Written by AI",
+      "Generated from your match scores",
+      "Try again",
+      BUDGET_USED,
+      UNAVAILABLE,
+      DISCLAIMER,
+    ].filter((text) => container.textContent?.includes(text));
+
+  const switchToRomanian = () => act(() => setLanguage("ro"));
+
+  beforeEach(() => {
+    vi.mocked(explainResults).mockReset();
+  });
+
+  afterEach(() => act(() => setLanguage("en")));
+
+  it("translates the idle and loading states", () => {
+    vi.mocked(explainResults).mockReturnValue(new Promise(() => {}));
+    const { container } = render(<ExplanationPanel quizResultId={12} />);
+
+    switchToRomanian();
+    expect(englishText(container)).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: /\w/ }));
+    expect(screen.getByRole("status")).toHaveTextContent(/\w/);
+    expect(englishText(container)).toEqual([]);
+  });
+
+  it.each([
+    ["llm", null],
+    ["deterministic", "budget_exceeded"],
+    ["deterministic", "invalid_output"],
+  ] as const)("translates a loaded %s explanation with reason %s without a new request", async (method, fallback_reason) => {
+    const container = await showExplanation({ method, fallback_reason });
+
+    switchToRomanian();
+
+    expect(englishText(container)).toEqual([]);
+    // Text written by the backend stays as it is.
+    expect(container).toHaveTextContent("Synthetic summary.");
+    expect(container).toHaveTextContent("Synthetic missing tuition note.");
+    expect(explainResults).toHaveBeenCalledTimes(1);
+  });
+
+  it("translates the error state", async () => {
+    vi.mocked(explainResults).mockRejectedValue(new Error("Synthetic message"));
+    const { container } = render(<ExplanationPanel quizResultId={12} />);
+    requestExplanation();
+    await screen.findByRole("alert");
+
+    switchToRomanian();
+
+    expect(screen.getByRole("button", { name: /\w/ })).toBeInTheDocument();
+    expect(englishText(container)).toEqual([]);
   });
 });
