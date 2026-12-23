@@ -40,7 +40,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── quiz/                 # initial.py and extended.py question flows
 │   │   ├── llm/                  # Optional LLM explanations: evidence, prompts, validation, budget
 │   │   └── matching/             # engine.py (initial) and refined_engine.py (program-level)
-│   ├── data/                     # unihub.db (seeded app database); test DBs are generated
+│   ├── data/                     # catalog.db (tracked university catalog); app.db and test DBs are generated
 │   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py
 │   ├── tests/
 │   │   ├── initial_quiz/         # Initial quiz + basic matching engine

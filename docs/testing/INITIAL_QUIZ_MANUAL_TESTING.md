@@ -10,7 +10,7 @@ This guide explains how to test the initial quiz manually after all automated te
    ```
 
 2. **Verify database exists**:
-   - Check that `data/unihub.db` exists
+   - Check that `data/app.db` exists
    - If it doesn't exist, it will be created automatically when you run the application
 
 ## Running the Application
@@ -183,7 +183,7 @@ Language Preference: english_only
 
 ### No universities found?
 - Check if database is seeded: `python scripts/seed_romanian_universities.py`
-- Verify `data/unihub.db` exists
+- Verify `data/app.db` exists
 
 ### Invalid enum error?
 - Make sure you type the exact option value (e.g., "excellent" not "Excellent")

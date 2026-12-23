@@ -214,17 +214,15 @@ python db_query.py
 
 ```bash
 # SQLite database file
-copy unihub.db unihub_backup.db
+copy app.db app.db.backup
 ```
 
 ### Reset Database
 
 ```bash
-# Delete database file
-del unihub.db
-
-# Re-run seeding
-python seed_romanian_universities.py
+# Delete the working database, including all local accounts and quiz data.
+# The backend creates it again with the catalog from catalog.db at the next start.
+del app.db
 ```
 
 ## Migration Path

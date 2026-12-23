@@ -96,7 +96,7 @@ allow_origins=["http://localhost:3000", "https://yourapp.com"]
 ```
 
 ### Database
-Uses SQLite by default (`unihub.db`). Initialized automatically on API startup.
+Uses SQLite by default (`app.db`). Initialized automatically on API startup.
 
 ## 📦 Project Structure
 
@@ -175,7 +175,7 @@ API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 **CORS Error**: Make sure frontend origin is in `allow_origins` list
 **Port in use**: Change port with `--port 8001`
 **Module not found**: Install dependencies with `pip install -r requirements.txt`
-**Database locked**: Close other connections to unihub.db
+**Database locked**: Close other connections to app.db
 
 ## 📚 Next Steps
 
