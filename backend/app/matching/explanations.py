@@ -40,6 +40,19 @@ def _ro_count(n: int, one: str, other: str) -> str:
     return f"{n} de {other}" if (rest == 0 and n != 0) or rest >= 20 else f"{n} {other}"
 
 
+STUDY_PREFERENCES: Dict[str, Dict[str, str]] = {
+    "en": {
+        "theoretical": "theory",
+        "practical": "practical study",
+        "balanced": "a mix of theory and practice",
+    },
+    "ro": {
+        "theoretical": "teorie",
+        "practical": "studiul practic",
+        "balanced": "un echilibru între teorie și practică",
+    },
+}
+
 PHRASES: Dict[str, Dict[str, Phrase]] = {
     "en": {
         "strong_academic_match": lambda p: "strong academic match",
@@ -61,6 +74,8 @@ PHRASES: Dict[str, Dict[str, Phrase]] = {
         "moderate_interest_courses": lambda p: f"moderate interest in {p['count']} course(s)",
         "some_interest": lambda p: "some interest shown",
         "learning_preferences": lambda p: "matches your learning preferences",
+        "study_preference": lambda p: "matches your preference for " + STUDY_PREFERENCES["en"][p["style"]],
+        "study_preference_mismatch": lambda p: "may not match how you like to study",
         "interdisciplinary_interests": lambda p: "matches your interdisciplinary interests",
         "international_goals": lambda p: "aligns with your international work goals",
         "geographic_mismatch": lambda p: "may not match your geographic preferences",
@@ -89,6 +104,9 @@ PHRASES: Dict[str, Dict[str, Phrase]] = {
         "moderate_interest_courses": lambda p: "interes moderat pentru " + _ro_count(p["count"], "curs", "cursuri"),
         "some_interest": lambda p: "un oarecare interes",
         "learning_preferences": lambda p: "se potrivește cu felul în care preferi să înveți",
+        "study_preference": lambda p: "se potrivește cu preferința ta pentru "
+        + STUDY_PREFERENCES["ro"][p["style"]],
+        "study_preference_mismatch": lambda p: "s-ar putea să nu se potrivească cu felul în care preferi să studiezi",
         "interdisciplinary_interests": lambda p: "se potrivește cu interesele tale interdisciplinare",
         "international_goals": lambda p: "se potrivește cu planurile tale de a lucra în străinătate",
         "geographic_mismatch": lambda p: "s-ar putea să nu corespundă preferințelor tale geografice",
@@ -135,6 +153,8 @@ SAMPLE_PARAMS: Dict[str, Dict[str, Any]] = {
     "moderate_interest_courses": {"count": 2},
     "some_interest": {},
     "learning_preferences": {},
+    "study_preference": {"style": "practical"},
+    "study_preference_mismatch": {},
     "interdisciplinary_interests": {},
     "international_goals": {},
     "geographic_mismatch": {},

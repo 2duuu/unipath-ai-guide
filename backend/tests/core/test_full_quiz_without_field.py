@@ -108,8 +108,7 @@ def test_a_deselected_field_is_the_same_as_a_skipped_one(client):
 
 @pytest.mark.parametrize("answers", [WITHOUT_FIELD, OPTIONAL_ANSWERS], ids=["field-skipped", "field-given"])
 def test_given_answers_reach_the_matching(client, monkeypatch, answers):
-    """Learning style and location have no effect on the program scores today, so their
-    arrival is checked where the matching starts."""
+    """Checks where the matching starts, whatever effect an answer has on the scores."""
     received = []
     original = RefinedMatchingEngine.find_program_matches
 
@@ -138,26 +137,32 @@ def test_career_focus_counts_as_much_as_with_a_field(client):
     assert effect() == pytest.approx(with_field)
 
 
-@pytest.mark.parametrize("answers", [{}, WITHOUT_FIELD], ids=_name)
-def test_a_skipped_field_adds_no_match_reason(client, answers):
+@pytest.mark.parametrize("answers, english, romanian", [
+    ({}, "", ""),
+    # Only the location is a reason: the synthetic programs have no theory and practice balance.
+    (WITHOUT_FIELD, " matches romania preference", " Corespunde preferinței tale de locație (România)"),
+], ids=["nothing", "career_focus+learning_style+location_preference"])
+def test_a_skipped_field_adds_no_match_reason(client, answers, english, romanian):
     matches = _matches(client, answers)
     assert matches
     for match in matches.values():
-        assert match["reasoning"] == "This is a target program."
+        assert match["reasoning"] == f"This is a target program.{english}"
         assert match["reasoning_translations"] == {
-            "en": "This is a target program.", "ro": "Acesta este un program țintă.",
+            "en": f"This is a target program.{english}", "ro": f"Acesta este un program țintă.{romanian}",
         }
 
 
-# Computed before the fix: students who chose one field must see the same results. With
-# several fields, each program has the score of its own field (docs/decisions/0011).
+# Computed by hand from the weights in docs/decisions/0011. With several fields, each program
+# has the score of its own field.
 @pytest.mark.parametrize("fields, answers, expected", [
-    (["stem"], {}, [("Synthetic stem bachelor", 44.4, "strong fit for stem")]),
-    (["stem"], WITHOUT_FIELD, [("Synthetic stem bachelor", 46.2, "strong fit for stem")]),
-    (["business"], {}, [("Synthetic business bachelor", 41.6, "strong fit for business")]),
+    (["stem"], {}, [("Synthetic stem bachelor", 46.0, "strong fit for stem")]),
+    (["stem"], WITHOUT_FIELD, [
+        ("Synthetic stem bachelor", 49.8, "strong fit for stem, matches romania preference"),
+    ]),
+    (["business"], {}, [("Synthetic business bachelor", 43.5, "strong fit for business")]),
     (["business", "stem"], WITHOUT_FIELD, [
-        ("Synthetic stem bachelor", 46.2, "strong fit for stem"),
-        ("Synthetic business bachelor", 43.4, "strong fit for business"),
+        ("Synthetic stem bachelor", 49.8, "strong fit for stem, matches romania preference"),
+        ("Synthetic business bachelor", 47.3, "strong fit for business, matches romania preference"),
     ]),
     # Chosen, unlike a skipped field; the catalog has no such program.
     (["other"], WITHOUT_FIELD, []),

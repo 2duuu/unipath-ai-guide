@@ -273,7 +273,8 @@ def test_quick_quiz_matches_are_unchanged(api):
 def test_full_quiz_matches_are_unchanged(api):
     matches = api.full_quiz().json()["matches"]
     assert [m["program_name"] for m in matches] == [f"{STEM_UNI} Program", f"{COSTLY_UNI} Program"]
-    assert [m["match_score"] for m in matches] == pytest.approx([63.95, 52.45])
+    # Weights of docs/decisions/0011. Only the grades differ: 0.85 and 0.35 of their 18 points.
+    assert [m["match_score"] for m in matches] == pytest.approx([63.3, 54.3])
 
 
 def test_course_questions_are_unchanged(api):

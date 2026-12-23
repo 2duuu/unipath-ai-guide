@@ -9,6 +9,31 @@ from app.domain.models import (
 from app.db.queries import UniversityDatabaseQuery
 from app.matching.explanations import Explanation, translations_of
 
+# European countries list (simplified - could be expanded)
+EUROPEAN_COUNTRIES = [
+    "romania", "germany", "france", "italy", "spain", "netherlands",
+    "belgium", "austria", "sweden", "denmark", "norway", "finland",
+    "poland", "portugal", "greece", "czech republic", "hungary",
+    "ireland", "switzerland", "uk", "united kingdom"
+]
+
+
+def score_country_preference(location: str, country: str) -> float:
+    """Score a location answer against a country (0-1 scale). Used by both quizzes."""
+    country = country.lower()
+    in_romania = "romania" in country
+    in_europe = in_romania or any(name in country for name in EUROPEAN_COUNTRIES)
+    
+    if location == "no_preference":
+        return 1.0  # Matches everything
+    if location == "romania":
+        return 1.0 if in_romania else 0.0
+    if location == "europe_abroad":
+        return 1.0 if in_europe and not in_romania else 0.0
+    if location == "outside_europe":
+        return 0.0 if in_europe else 1.0  # Assume non-European = outside Europe
+    return 0.5  # Default neutral
+
 
 class MatchingEngine:
     """Matches students with universities based on their profile."""
@@ -212,36 +237,10 @@ class MatchingEngine:
         """Score location preference match (0-1 scale). Country/region based."""
         location = location_pref.value if hasattr(location_pref, 'value') else str(location_pref)
         
-        if location == "no_preference":
-            return 1.0  # Matches everything
-        
         # Extract country from university location (format: "City, Country")
         uni_location = university.location or ""
         uni_country = uni_location.split(",")[-1].strip() if "," in uni_location else uni_location.strip()
-        uni_country_lower = uni_country.lower()
-        
-        # European countries list (simplified - could be expanded)
-        european_countries = [
-            "romania", "germany", "france", "italy", "spain", "netherlands",
-            "belgium", "austria", "sweden", "denmark", "norway", "finland",
-            "poland", "portugal", "greece", "czech republic", "hungary",
-            "ireland", "switzerland", "uk", "united kingdom"
-        ]
-        
-        if location == "romania":
-            return 1.0 if "romania" in uni_country_lower else 0.0
-        
-        elif location == "europe_abroad":
-            if "romania" in uni_country_lower:
-                return 0.0
-            return 1.0 if any(country in uni_country_lower for country in european_countries) else 0.0
-        
-        elif location == "outside_europe":
-            if "romania" in uni_country_lower or any(country in uni_country_lower for country in european_countries):
-                return 0.0
-            return 1.0  # Assume non-European = outside Europe
-        
-        return 0.5  # Default neutral
+        return score_country_preference(location, uni_country)
     
     def _determine_match_type(self, profile: UserProfile, university: University) -> str:
         """Determine if university is a safety, target, or reach based on academic level."""

@@ -20,7 +20,7 @@ University averages are now **calculated** from their programs:
 
 ## Matching Engine Updates
 
-### 1. Academic Fit Scoring (23 points)
+### 1. Academic Fit Scoring (18 points)
 Now uses `program.avg_bac_score` instead of `university.avg_bac_score`
 
 ### 2. Budget Fit (6 points)
