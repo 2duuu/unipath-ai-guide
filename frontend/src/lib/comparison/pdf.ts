@@ -1,112 +1,11 @@
 /** The chosen programs as a PDF, in the current interface language. */
-import jsPDF from 'jspdf';
-// jsPDF's own fonts cannot draw ă, ș and ț.
-import regularFont from '@/assets/fonts/DejaVuSans.subset.ttf?inline';
-import boldFont from '@/assets/fonts/DejaVuSans-Bold.subset.ttf?inline';
-import { getCopy, getLanguage } from '@/i18n';
+import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
+import { drawOverview } from './pdfOverview';
+import { ACCENT, createDocument, FONT, lineHeight, MARGIN, MUTED, PAGE, TRACK, WIDTH, Writer } from './pdfWriter';
 import {
   byUniversity, componentName, componentScore, FACTS, factText, isKnown, noteText, pointTexts, statusText,
 } from './text';
-
-const FONT = 'DejaVuSans';
-const MARGIN = 18;
-const PAGE = { width: 210, height: 297 };
-const WIDTH = PAGE.width - 2 * MARGIN;
-const BOTTOM = PAGE.height - 22;
-/** Line height in mm for a font size in points. */
-const lineHeight = (size: number) => size * 0.3528 * 1.35;
-
-const INK = '#1a1a2e';
-const MUTED = '#55556d';
-const ACCENT = '#4f46a5';
-const TRACK = '#e3e3ee';
-
-interface TextStyle {
-  size?: number;
-  bold?: boolean;
-  color?: string;
-  x?: number;
-  width?: number;
-}
-
-function createDocument(title: string): jsPDF {
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
-  for (const [style, font] of [['normal', regularFont], ['bold', boldFont]]) {
-    const file = `${FONT}-${style}.ttf`;
-    pdf.addFileToVFS(file, font.slice(font.indexOf(',') + 1));
-    pdf.addFont(file, FONT, style);
-  }
-  pdf.setFont(FONT, 'normal');
-  pdf.setLanguage(getLanguage() === 'ro' ? 'ro' : 'en-GB');
-  pdf.setProperties({ title });
-  return pdf;
-}
-
-/** Writes from top to bottom and starts a new page when the current one is full. */
-class Writer {
-  y = MARGIN;
-
-  constructor(readonly pdf: jsPDF) {}
-
-  newPage() {
-    this.pdf.addPage();
-    this.y = MARGIN;
-  }
-
-  /** Keep the next `height` mm together. */
-  ensure(height: number) {
-    if (this.y + height > BOTTOM) this.newPage();
-  }
-
-  space(height: number) {
-    this.y += height;
-  }
-
-  private style({ size = 10, bold = false, color = INK }: TextStyle) {
-    this.pdf.setFont(FONT, bold ? 'bold' : 'normal');
-    this.pdf.setFontSize(size);
-    this.pdf.setTextColor(color);
-  }
-
-  lines(value: string, style: TextStyle = {}): string[] {
-    this.style(style);
-    return this.pdf.splitTextToSize(value, style.width ?? WIDTH);
-  }
-
-  /** Wrapped text; moves down by its height. */
-  text(value: string, style: TextStyle = {}) {
-    const height = lineHeight(style.size ?? 10);
-    for (const line of this.lines(value, style)) {
-      this.ensure(height);
-      this.style(style);
-      this.pdf.text(line, style.x ?? MARGIN, this.y + height * 0.75);
-      this.y += height;
-    }
-  }
-
-  /** Two texts next to each other; moves down by the taller one. */
-  row(left: string, right: string, split: number, rightStyle: TextStyle = {}) {
-    const styles = [
-      { size: 9.5, color: MUTED, width: split - 4 },
-      { size: 9.5, ...rightStyle, x: MARGIN + split, width: WIDTH - split },
-    ];
-    const height = Math.max(...[left, right].map((value, i) => this.lines(value, styles[i]).length)) * lineHeight(9.5);
-    this.ensure(height);
-    const top = this.y;
-    this.text(left, styles[0]);
-    this.y = top;
-    this.text(right, styles[1]);
-    this.y = top + height + 0.8;
-  }
-
-  heading(value: string) {
-    this.space(3);
-    this.ensure(18);
-    this.text(value, { size: 12, bold: true, color: ACCENT });
-    this.space(1);
-  }
-}
 
 export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
   const copy = getCopy();
@@ -116,30 +15,7 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
   const out = new Writer(pdf);
   const index = (program: ComparisonProgram) => String(Math.round(program.match_score));
 
-  // First page: what is compared and how to read it.
-  out.text('UniHub', { size: 11, bold: true, color: ACCENT });
-  out.text(c.pdf.title, { size: 20, bold: true });
-  out.space(3);
-  out.text(`${c.scoreMeaning} ${c.notAdmission}`);
-  out.space(2);
-  for (const line of [c.about.unknown, c.about.unverified, c.about.points, c.rounded]) {
-    out.text(line, { size: 9.5, color: MUTED });
-    out.space(1.2);
-  }
-  out.space(3);
-  let university: number | null = null;
-  for (const program of programs) {
-    out.ensure(24);
-    if (program.university_id !== university) {
-      university = program.university_id;
-      out.space(1.5);
-      out.text(program.university_name, { size: 11, bold: true, color: ACCENT });
-      out.space(1);
-    }
-    out.text(program.program_name, { size: 10.5, bold: true });
-    out.text(`${c.scoreLabel}: ${index(program)}. ${c.rankLabel}: ${c.rank(program.rank, data.total)}.`, { size: 9.5 });
-    out.space(3);
-  }
+  drawOverview(out, data);
 
   for (const program of programs) {
     out.newPage();
