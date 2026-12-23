@@ -130,7 +130,8 @@ def decode_token(token: str) -> dict:
         HTTPException: If token is invalid or expired
     """
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        # Every token the app signs has an expiry, so one without "exp" is not ours to trust.
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp"]})
         return payload
     except InvalidTokenError:
         raise HTTPException(
@@ -154,10 +155,11 @@ async def get_current_user_id(token: str = Depends(oauth2_scheme)) -> int:
         HTTPException: If token is invalid, is not an access token, or user_id is missing
     """
     payload = decode_token(token)
-    user_id: int = payload.get("user_id")
+    user_id = payload.get("user_id")
     
     # Refresh and reset tokens are signed with the same key, so check the type too.
-    if payload.get("type") != "access" or user_id is None:
+    # create_access_token signs an int; bool is a subclass of int, so compare the exact type.
+    if payload.get("type") != "access" or type(user_id) is not int:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -214,7 +216,7 @@ def verify_password_reset_token(token: str) -> Optional[str]:
         Email address if valid, None otherwise
     """
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp"]})
         if payload.get("type") != "reset":
             return None
         email: str = payload.get("email")
