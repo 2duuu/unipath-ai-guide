@@ -1,0 +1,203 @@
+/**
+ * PDF and Excel export controls on the full quiz's results (docs/contracts.md, "Exports on the
+ * results page"). The files themselves are tested in src/lib/comparison/.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { EXPORT, UI, click, comparison, openResults, server, statusText, stored } from "@/test/quizResults";
+import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, type Language } from "@/test/comparisonFixtures";
+import type { ComparisonExport } from "@/types/quiz";
+
+const builders = vi.hoisted(() => ({ pdf: vi.fn(), excel: vi.fn() }));
+vi.mock("@/lib/comparison/pdf", () => ({ createPdfBlob: builders.pdf }));
+vi.mock("@/lib/comparison/excel", () => ({ createExcelBlob: builders.excel }));
+
+const [A, B, C, D, E] = SHOWN;
+const FORMATS = ["pdf", "excel"] as const;
+const REPLY = exportOf("pdf");
+const FILES = {
+  en: { pdf: "UniHub_comparison_", excel: "UniHub_programs_" },
+  ro: { pdf: "UniHub_comparatie_", excel: "UniHub_programe_" },
+};
+let downloads: { name: string; href: string }[];
+let blobs: unknown[];
+
+beforeEach(() => {
+  downloads = [];
+  blobs = [];
+  builders.pdf.mockReset().mockImplementation(async () => new Blob(["pdf"]));
+  builders.excel.mockReset().mockImplementation(async () => new Blob(["excel"]));
+  server.replies[EXPORT] = REPLY;
+  URL.createObjectURL = vi.fn((blob) => `blob:synthetic-${blobs.push(blob)}`);
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    downloads.push({ name: this.download, href: this.href });
+  });
+});
+afterEach(() => {
+  delete (URL as Partial<typeof URL>).createObjectURL;
+  delete (URL as Partial<typeof URL>).revokeObjectURL;
+});
+
+const signIn = () => localStorage.setItem("access_token", "synthetic-access");
+const button = (language: Language, format: (typeof FORMATS)[number]) => screen.getByRole("button", { name: UI[language][format] });
+const group = (language: Language = "en") => screen.getByRole("group", { name: UI[language].group });
+const box = (program: (typeof SHOWN)[number], language: Language = "en") =>
+  within(group(language)).getByRole("checkbox", { name: `${program.program_name}, ${program.university_name}` });
+const { add } = comparison();
+
+describe("choosing the programs in the PDF", () => {
+  it("offers every shown program, starts with the selection, and allows more than three", async () => {
+    signIn();
+    await openResults();
+    expect(within(group()).getAllByRole("checkbox")).toHaveLength(SHOWN.length);
+    expect(button("en", "pdf")).toBeDisabled(); // nothing chosen
+    expect(button("en", "excel")).toBeEnabled();
+
+    add(A, C);
+    for (const program of SHOWN) {
+      if (program === A || program === C) expect(box(program)).toBeChecked();
+      else expect(box(program)).not.toBeChecked();
+    }
+    for (const program of [B, D, E]) fireEvent.click(box(program));
+    fireEvent.click(box(C));
+    click(UI.en.pdf);
+
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    const body = JSON.parse(server.requests(EXPORT)[0].data);
+    expect(Object.keys(body).sort()).toEqual(["format", "program_ids", "snapshot"]);
+    expect([...body.program_ids].sort()).toEqual([A, B, D, E].map(({ program_id }) => program_id).sort());
+
+    for (const program of [A, B, D, E]) fireEvent.click(box(program));
+    expect(button("en", "pdf")).toBeDisabled();
+    // The PDF choice does not change the comparison.
+    comparison().expectSelected(A, C);
+  });
+});
+
+describe.each(LANGUAGES)("exporting in %s", (language) => {
+  const { ui, add, expectSelected } = comparison(language);
+
+  it.each(FORMATS)("downloads the %s from the server's reply, with no personal data in the name", async (format) => {
+    // Signed in from another tab: the token is saved, but the page has no user.
+    await openResults(language);
+    add(B, A);
+    signIn();
+    click(ui[format]);
+
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    const [config] = server.requests(EXPORT);
+    expect(server.requests(EXPORT)).toHaveLength(1);
+    expect([config.method, config.params]).toEqual(["post", undefined]);
+    expect(config.headers.get("Authorization")).toBe("Bearer synthetic-access");
+    const { program_ids, ...body } = JSON.parse(config.data);
+    expect(body).toEqual({ format: format === "pdf" ? "pdf" : "xlsx", snapshot: SNAPSHOT });
+    if (format === "pdf") expect([...program_ids].sort()).toEqual([A.program_id, B.program_id].sort());
+    else expect(program_ids).toBeUndefined();
+
+    expect(builders[format]).toHaveBeenCalledTimes(1);
+    expect(builders[format].mock.calls[0][0]).toEqual(REPLY);
+    expect(blobs).toEqual([await builders[format].mock.results[0].value]);
+    const extension = format === "pdf" ? "pdf" : "xlsx";
+    expect(downloads[0].name).toMatch(new RegExp(`^${FILES[language][format]}\\d{4}-\\d{2}-\\d{2}\\.${extension}$`));
+    expect(downloads[0].href).toBe("blob:synthetic-1");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each(FORMATS)("asks a signed-out student to sign in before the %s, without a request", async (format) => {
+    await openResults(language);
+    add(A);
+    click(ui[format]);
+
+    const link = within(await screen.findByRole("alert")).getByRole("link", { name: ui.signIn });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("href")).toMatch(/^\/login/);
+    expect(server.requests(EXPORT)).toEqual([]);
+    expect(downloads).toEqual([]);
+    expectSelected(A);
+  });
+
+  it.each([
+    { status: 401, link: "signIn", path: /^\/login/ },
+    { status: 403, link: "packages", path: /^\/packages/ },
+    { status: 400, message: { en: /expired/i, ro: /expirat/i } },
+    { status: 500, message: { en: /try again/i, ro: /încearc|reîncearc/i } },
+    { status: undefined, message: { en: /try again/i, ro: /încearc|reîncearc/i } }, // no connection
+  ] as { status?: number; link?: "signIn" | "packages"; path?: RegExp; message?: Record<Language, RegExp> }[])(
+    "explains a failure with status $status and keeps the results", async ({ status, link, path, message }) => {
+      signIn();
+      server.failures[EXPORT] = { status, detail: "Synthetic server text" };
+      await openResults(language);
+      add(A);
+      click(ui.excel);
+
+      const alert = await screen.findByRole("alert"); // exactly one: not the quiz's own expired-session notice
+      if (link) {
+        const found = within(alert).getByRole("link", { name: ui[link] });
+        expect(found).toHaveAttribute("target", "_blank");
+        expect(found.getAttribute("href")).toMatch(path!);
+      } else {
+        expect(alert).toHaveTextContent(message![language]);
+        expect(within(alert).queryByRole("link")).not.toBeInTheDocument();
+      }
+      expect(alert).not.toHaveTextContent("Synthetic server text");
+      expect(downloads).toEqual([]);
+      expectSelected(A);
+
+      // The next attempt can succeed, and clears the message.
+      server.failures = {};
+      await waitFor(() => expect(button(language, "excel")).toBeEnabled());
+      click(ui.excel);
+      await waitFor(() => expect(downloads).toHaveLength(1));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+  it("disables both buttons and says so while a file is prepared", async () => {
+    signIn();
+    let finish!: (reply: ComparisonExport) => void;
+    server.replies[EXPORT] = new Promise<ComparisonExport>((resolve) => (finish = resolve));
+    await openResults(language);
+    add(A);
+    const before = statusText();
+    click(ui.pdf);
+
+    await waitFor(() => expect(button(language, "pdf")).toBeDisabled());
+    expect(button(language, "excel")).toBeDisabled();
+    expect(statusText()).not.toBe(before);
+    expect(statusText()).toMatch(/\p{L}{3}/u);
+
+    finish(REPLY);
+    await waitFor(() => expect(button(language, "pdf")).toBeEnabled());
+    expect(button(language, "excel")).toBeEnabled();
+    expect(downloads).toHaveLength(1);
+  });
+});
+
+it("reports a file that could not be built and lets the student try again", async () => {
+  signIn();
+  builders.excel.mockRejectedValueOnce(new Error("Synthetic builder failure"));
+  await openResults();
+  click(UI.en.excel);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/try again/i);
+  expect(screen.queryByText(/Synthetic builder failure/)).not.toBeInTheDocument();
+  expect(button("en", "excel")).toBeEnabled();
+});
+
+it("keeps the snapshot out of URLs and storage", async () => {
+  signIn();
+  await openResults();
+  add(A);
+  const writes = stored.length;
+  for (const format of FORMATS) {
+    click(UI.en[format]);
+    await waitFor(() => expect(button("en", format)).toBeEnabled());
+  }
+  await waitFor(() => expect(downloads).toHaveLength(2));
+
+  const urls = [...server.sent.map(({ url, params }) => JSON.stringify([url, params])), ...downloads.map(({ href }) => href),
+    window.location.href, screen.getByTestId("location").textContent];
+  expect(urls.join()).not.toContain(SNAPSHOT);
+  expect(stored.slice(writes)).toEqual([]);
+  expect(stored.join()).not.toContain(SNAPSHOT);
+});
