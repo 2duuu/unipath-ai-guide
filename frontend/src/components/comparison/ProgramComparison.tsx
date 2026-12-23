@@ -40,7 +40,11 @@ function LimitMessage({ comparison }: { comparison: ProgramComparisonState }) {
   const c = useCopy().comparison;
   const ref = useRef<HTMLDivElement>(null);
   const { waiting, selected, find } = comparison;
-  useEffect(() => ref.current?.focus(), [waiting]);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    // Show it from its first line, also when it is taller than the screen.
+    ref.current?.scrollIntoView?.({ block: 'start' });
+  }, [waiting]);
   const program = find(waiting.id);
 
   const keep = () => {
