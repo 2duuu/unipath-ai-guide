@@ -214,3 +214,46 @@ export const countFacts = (entry: ComparisonProgram, status: "unknown" | "not_ve
 
 /** Raw IDs such as "no_answer" or "mostly_theory", which must never be shown. */
 export const RAW_ID = /[a-z]_[a-z]/;
+
+// --- Universities ---
+
+const universityFact = (value: string | number | null) =>
+  ({ value, status: value === null ? "unknown" : "not_verified", source_url: null, retrieved_at: null, academic_year: null });
+
+/** An entry of GET /api/universities. The figures outside `comparison` must never reach the comparison. */
+const university = (id: number, name: string, values: { ownership?: string; students?: number; founded?: number; url?: string } = {}) => ({
+  id, name, name_en: name, city: "Testville", country: "Romania", description: "Synthetic", description_translations: { en: "Synthetic" },
+  tuition_annual_eur: 4321, tuition_annual_ron: null, acceptance_rate: 0.37, student_count: values.students ?? null, type: "public",
+  programs_count: 1, program_fields: ["stem"], website: "", national_rank: 17,
+  comparison: {
+    facts: {
+      city: universityFact(values.ownership ? "Testville" : null),
+      ownership: universityFact(values.ownership ?? null),
+      student_count: universityFact(values.students ?? null),
+      founded_year: universityFact(values.founded ?? null),
+      teaching_languages: universityFact(null),
+      tuition_annual_eur: universityFact(null),
+    },
+    official_url: values.url ?? null,
+  },
+});
+export type University = ReturnType<typeof university>;
+
+/** By name, with S and its variant with a comma before T. */
+export const UNIVERSITIES = [
+  // The universities of the first two programs, by ID.
+  university(first.university_id, first.university_name, { ownership: "public", students: 12345, founded: 1860, url: "https://example.org/north" }),
+  university(601, romanian.university, { ownership: "private", students: 900 }),
+  university(602, "Tei Example Institute", { ownership: "public" }),
+  university(second.university_id, second.university_name, { ownership: "public" }),
+  university(603, "Zeta Example"), // no known fact
+];
+
+export const UNIVERSITY_FACTS = {
+  en: {
+    city: "City", ownership: "Public or private", student_count: "Students", founded_year: "Founded",
+    teaching_languages: "Teaching languages", tuition_annual_eur: "Tuition per year (EUR)",
+  },
+  ro: romanian.universityFacts,
+};
+export const OWNERSHIP = { en: { public: "Public", private: "Private" }, ro: romanian.ownership };

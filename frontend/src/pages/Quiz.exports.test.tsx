@@ -1,10 +1,10 @@
 /**
- * PDF and Excel export controls on the full quiz's results (docs/contracts.md, "Exports on the
- * results page"). The files themselves are tested in src/lib/comparison/.
+ * PDF and Excel export controls on the comparison page (docs/contracts.md, "Exports on the results
+ * page", moved by "Comparison page"). The files themselves are tested in src/lib/comparison/.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { EXPORT, UI, click, comparison, openResults, server, statusText, stored } from "@/test/quizResults";
+import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, visited } from "@/test/quizResults";
 import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, type Language } from "@/test/comparisonFixtures";
 import type { ComparisonExport } from "@/types/quiz";
 
@@ -44,17 +44,20 @@ const button = (language: Language, format: (typeof FORMATS)[number]) => screen.
 const group = (language: Language = "en") => screen.getByRole("group", { name: UI[language].group });
 const box = (program: (typeof SHOWN)[number], language: Language = "en") =>
   within(group(language)).getByRole("checkbox", { name: `${program.program_name}, ${program.university_name}` });
-const { add } = comparison();
+const { add, openCompare, backToResults } = comparison();
 
 describe("choosing the programs in the PDF", () => {
   it("offers every shown program, starts with the selection, and allows more than three", async () => {
     signIn();
     await openResults();
+    await openCompare();
     expect(within(group()).getAllByRole("checkbox")).toHaveLength(SHOWN.length);
     expect(button("en", "pdf")).toBeDisabled(); // nothing chosen
     expect(button("en", "excel")).toBeEnabled();
 
+    await backToResults();
     add(A, C);
+    await openCompare();
     for (const program of SHOWN) {
       if (program === A || program === C) expect(box(program)).toBeChecked();
       else expect(box(program)).not.toBeChecked();
@@ -76,12 +79,13 @@ describe("choosing the programs in the PDF", () => {
 });
 
 describe.each(LANGUAGES)("exporting in %s", (language) => {
-  const { ui, add, expectSelected } = comparison(language);
+  const { ui, add, expectSelected, openCompare } = comparison(language);
 
   it.each(FORMATS)("downloads the %s from the server's reply, with no personal data in the name", async (format) => {
     // Signed in from another tab: the token is saved, but the page has no user.
     await openResults(language);
     add(B, A);
+    await openCompare();
     signIn();
     click(ui[format]);
 
@@ -107,6 +111,7 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
   it.each(FORMATS)("asks a signed-out student to sign in before the %s, without a request", async (format) => {
     await openResults(language);
     add(A);
+    await openCompare();
     click(ui[format]);
 
     const link = within(await screen.findByRole("alert")).getByRole("link", { name: ui.signIn });
@@ -129,6 +134,7 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
       server.failures[EXPORT] = { status, detail: "Synthetic server text" };
       await openResults(language);
       add(A);
+      await openCompare();
       click(ui.excel);
 
       const alert = await screen.findByRole("alert"); // exactly one: not the quiz's own expired-session notice
@@ -158,6 +164,7 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
     server.replies[EXPORT] = new Promise<ComparisonExport>((resolve) => (finish = resolve));
     await openResults(language);
     add(A);
+    await openCompare();
     const before = statusText();
     click(ui.pdf);
 
@@ -177,6 +184,7 @@ it("reports a file that could not be built and lets the student try again", asyn
   signIn();
   builders.excel.mockRejectedValueOnce(new Error("Synthetic builder failure"));
   await openResults();
+  await openCompare();
   click(UI.en.excel);
 
   expect(await screen.findByRole("alert")).toHaveTextContent(/try again/i);
@@ -188,6 +196,7 @@ it("keeps the snapshot out of URLs and storage", async () => {
   signIn();
   await openResults();
   add(A);
+  await openCompare();
   const writes = stored.length;
   for (const format of FORMATS) {
     click(UI.en[format]);
@@ -196,7 +205,8 @@ it("keeps the snapshot out of URLs and storage", async () => {
   await waitFor(() => expect(downloads).toHaveLength(2));
 
   const urls = [...server.sent.map(({ url, params }) => JSON.stringify([url, params])), ...downloads.map(({ href }) => href),
-    window.location.href, screen.getByTestId("location").textContent];
+    ...server.fetched, ...visited];
+  expect(address()).toBe("/compare");
   expect(urls.join()).not.toContain(SNAPSHOT);
   expect(stored.slice(writes)).toEqual([]);
   expect(stored.join()).not.toContain(SNAPSHOT);
