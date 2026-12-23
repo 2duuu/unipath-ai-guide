@@ -68,7 +68,7 @@ export default function Signup() {
       
       // Check if there's a pending quiz to save
       if (hasPendingQuiz() && userData?.id) {
-        const result = await autoSavePendingQuiz(userData.id);
+        const result = await autoSavePendingQuiz();
         
         if (result.success) {
           toast({

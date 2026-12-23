@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
+from app.api.dependencies import get_account_id, get_optional_account_id
 from app.api.schemas import (
     ExtendedQuizSubmission,
     FeedbackRequest,
@@ -94,8 +95,10 @@ async def get_user_quiz_attempts(user_id: int = Depends(get_current_user_id)):
 
 
 @router.post("/api/quiz/save-attempt")
-async def save_quiz_attempt(request: SaveQuizAttemptRequest):
-    """Save a quiz attempt to user's profile history."""
+async def save_quiz_attempt(
+    request: SaveQuizAttemptRequest, account_id: int = Depends(get_account_id)
+):
+    """Save a quiz attempt to the signed-in user's history."""
     db = SessionLocal()
     try:
         # Determine label based on quiz type
@@ -103,7 +106,7 @@ async def save_quiz_attempt(request: SaveQuizAttemptRequest):
         
         # Create saved quiz attempt
         saved_attempt = SavedQuizAttemptDB(
-            student_profile_id=request.user_id,
+            student_profile_id=account_id,
             quiz_label=label,
             quiz_type=request.quiz_type,
             num_questions=request.num_questions,
@@ -149,7 +152,10 @@ async def get_initial_questions(response: Response, accept_language: Optional[st
 
 
 @router.post("/api/submit/initial", response_model=MatchResponse)
-async def submit_initial_quiz(submission: InitialQuizSubmission):
+async def submit_initial_quiz(
+    submission: InitialQuizSubmission,
+    account_id: Optional[int] = Depends(get_optional_account_id),
+):
     """
     Submit initial quiz answers and get university matches.
     Returns profile_id and list of university matches.
@@ -181,26 +187,22 @@ async def submit_initial_quiz(submission: InitialQuizSubmission):
         # Save profile to database
         profile_id = save_profile_to_db(profile, university_names)
         
-        # If user is authenticated, save quiz result
-        if submission.user_id:
-            # Find the student profile for this user
-            student = db.query(StudentProfileDB).filter(StudentProfileDB.id == submission.user_id).first()
-            if student:
-                # Get main match info
-                main_match = matches[0] if matches else None
-                quiz_result = QuizResultDB(
-                    student_profile_id=submission.user_id,
-                    quiz_type="initial",
-                    main_match_field=main_match.university.name if main_match else "N/A",
-                    compatibility_score=main_match.match_score if main_match else 0,
-                    description=main_match.reasoning if main_match else "No matches found",
-                    matched_universities=university_names,
-                    quiz_answers=dict((answer.question_id, answer.answer) for answer in submission.answers),
-                    created_at=datetime.utcnow().isoformat(),
-                    updated_at=datetime.utcnow().isoformat()
-                )
-                db.add(quiz_result)
-                db.commit()
+        # Anonymous quizzes are not added to any account's history
+        if account_id is not None:
+            main_match = matches[0] if matches else None
+            quiz_result = QuizResultDB(
+                student_profile_id=account_id,
+                quiz_type="initial",
+                main_match_field=main_match.university.name if main_match else "N/A",
+                compatibility_score=main_match.match_score if main_match else 0,
+                description=main_match.reasoning if main_match else "No matches found",
+                matched_universities=university_names,
+                quiz_answers=dict((answer.question_id, answer.answer) for answer in submission.answers),
+                created_at=datetime.utcnow().isoformat(),
+                updated_at=datetime.utcnow().isoformat()
+            )
+            db.add(quiz_result)
+            db.commit()
         
         # Serialize matches
         serialized_matches = [serialize_university_match(m) for m in matches]
