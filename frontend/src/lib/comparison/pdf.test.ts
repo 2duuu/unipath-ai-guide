@@ -112,6 +112,22 @@ describe.each(LANGUAGES)("PDF file in %s", (language) => {
     expect(text.toLowerCase()).toContain(squash(NO_CHANCE[language]));
   });
 
+  it("never leaves a university's name at the bottom of a page without a program", async () => {
+    // As long as the longest name in the catalog, which takes two lines.
+    const long = { ...PROGRAMS[3], university_id: 9000, university_name: `Zeta ${"Synthetic Sciences and ".repeat(4)}`.trim() };
+    // Different numbers of short entries before it move it over the page break.
+    for (let before = 0; before < 18; before++) {
+      const programs = [
+        ...Array.from({ length: before }, (_, index) => ({ ...PROGRAMS[0], rank: index + 1, program_id: 2000 + index, program_name: `Short ${index}` })),
+        { ...long, rank: before + 1 },
+      ];
+      const pages = await create(language, programs, 24);
+      const text = pdfText([pages.find((page) => pdfText([page]).includes(squash(long.university_name)))!]);
+      const rest = text.slice(text.indexOf(squash(long.university_name)));
+      expect(rest, `${before} programs before it`).toContain(squash(long.program_name));
+    }
+  }, 60_000);
+
   it("uses as many pages as needed and keeps all text on them", async () => {
     const programs = [...PROGRAMS, ...PROGRAMS.map((p) => ({ ...p, rank: p.rank + 12, program_id: p.program_id + 1000 }))];
     const pages = await create(language, programs, 24);

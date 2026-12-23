@@ -60,6 +60,17 @@ describe.each(LANGUAGES)("the universities list in %s", (language) => {
     expect(document.body).not.toHaveFocus();
   });
 
+  it("does not lose the focus when a search hid the card of the fourth", async () => {
+    const copy = await openList();
+    add(NORTH, SMALL, TEI, SOUTH);
+    fireEvent.change(screen.getByRole("textbox", { name: copy.universities.searchLabel }), { target: { value: BARE.name } });
+    const keep = within(screen.getByRole("alert")).getByRole("button", { name: ui.keep });
+    keep.focus();
+    fireEvent.click(keep);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveFocus();
+  });
+
   it("replaces a university in the same position", async () => {
     await openList();
     add(NORTH, SMALL, TEI, SOUTH);

@@ -13,7 +13,7 @@ import romanian from "./romanian.json";
 export const UI = {
   en: {
     comparePrograms: "Compare programs", add: "Add to comparison", remove: "Remove from comparison",
-    score: "Preference match index", noChance: "It is not an admission chance.",
+    empty: "You have not added any programs yet.", score: "Preference match index", noChance: "It is not an admission chance.",
     limit: "You can compare up to 3 programs.", replace: "Replace", keep: "Keep my selection",
     edit: "Edit answers", reset: "Start over", pdf: "Download PDF", excel: "Download Excel", of: "of",
     group: "Programs in the PDF", signIn: "Sign in", packages: "See packages",

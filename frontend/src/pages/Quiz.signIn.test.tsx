@@ -526,6 +526,37 @@ describe("saving a quiz once and for the right person", () => {
     expect(saved()).toEqual([]);
   });
 
+  it.each(["quick", "full"])("does not keep %s quiz results that arrive after a sign-out", async (quiz) => {
+    localStorage.setItem("access_token", "valid-token");
+    const copy = quiz === "full" ? await openQuickResults() : await openSite("/quiz");
+    if (quiz === "full") click(copy.quiz.takeExtended);
+    await screen.findByText(`Synthetic ${quiz}?`);
+    fireEvent.click(option());
+    const url = quiz === "full" ? SUBMIT : "/api/submit/initial";
+    const reply = server.replies[url];
+    let answer!: () => void;
+    server.replies[url] = new Promise((resolve) => (answer = () => resolve(reply)));
+    click(copy.quiz.submit);
+    await waitFor(() => expect(server.requests(url)).toHaveLength(1));
+
+    await visit("/account");
+    act(() => signOut());
+    await act(async () => answer());
+    await visit("/quiz");
+    await expectNewQuiz(); // not the previous person's results
+  });
+
+  it("returns to the results from \"Log in\" in the header after an abandoned \"Sign in\" under the downloads", async () => {
+    const copy = await openResults();
+    await followSignIn();
+    await visit(-1);
+    await expectPath("/compare");
+    await backToResults();
+    await followHeaderLogIn(copy);
+    await authenticate(copy, "login");
+    await expectPath("/quiz");
+  });
+
   it("does not keep results that were open at a sign-out", async () => {
     localStorage.setItem("access_token", "valid-token");
     const copy = await openResults();
