@@ -7,7 +7,7 @@ the run still in progress.
 | Job | Runs | Blocks merging |
 | --- | --- | --- |
 | Frontend | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | yes |
-| Backend | `pip install -r requirements-dev.txt`, `python -m pytest`, then a check that `data/unihub.db` is unchanged | yes |
+| Backend | `pip install -r requirements-dev.txt`, `python -m pytest`, then a check that `data/catalog.db` is tracked and unchanged | yes |
 | End-to-end | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API | yes |
 | Security | gitleaks secret scan, `npm audit` (production, high and critical), `pip-audit` (backend runtime) | yes |
 
@@ -26,8 +26,8 @@ python -m pytest
 ```
 
 `npm run test:e2e` starts the API on port 8084 and the built site on port 4173 by
-itself. The API uses a temporary copy of `backend/data/unihub.db`, so the journeys
-never change the tracked catalog. The first time, run
+itself. The API uses an empty temporary database and copies the catalog into it
+from `backend/data/catalog.db`, so the journeys never change the catalog or a local database. The first time, run
 `npx playwright install chromium`.
 
 ## End-to-end journeys (`frontend/e2e/`)
