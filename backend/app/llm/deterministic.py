@@ -47,9 +47,18 @@ def _explain(pack: EvidencePack, uni: UniversityEvidence) -> Tuple[List[Statemen
     if pack.answers["career_focus"] and pack.answers["career_focus"] != ["undecided"]:
         cited = (f"{prefix}.score.career", "profile.career_focus")
         if share("career") >= 0.999:
-            add(reasons, "Its catalog entry mentions topics related to your career focus.", *cited)
+            # Not "suits your goals": the engine only looks for keywords.
+            add(
+                reasons,
+                "Its name or description in our catalog contains a keyword we use for your career focus.",
+                *cited,
+            )
         else:
-            add(tradeoffs, "Its catalog entry does not mention topics related to your career focus.", *cited)
+            add(
+                tradeoffs,
+                "Its name and description in our catalog do not contain the keywords we use for your career focus.",
+                *cited,
+            )
 
     if pack.answers["location_preference"] and pack.answers["location_preference"] != ["no_preference"]:
         cited = (f"{prefix}.score.location", "profile.location_preference")

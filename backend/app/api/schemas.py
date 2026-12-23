@@ -1,7 +1,7 @@
 """Request and response models for the HTTP API."""
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StrictInt, validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt, validator
 
 
 class AnswerRequest(BaseModel):
@@ -62,7 +62,8 @@ class ExplainResultsRequest(BaseModel):
     # Extra fields are rejected so a client cannot send its own scores.
     model_config = ConfigDict(extra="forbid")
 
-    quiz_result_id: StrictInt
+    # The upper bound is the largest ID the database can hold.
+    quiz_result_id: StrictInt = Field(ge=1, le=2**63 - 1)
 
 
 # Authentication Models

@@ -1,10 +1,15 @@
 """Provider-agnostic LLM interface. Providers are stateless and make one attempt per call."""
-from typing import Callable, List, Optional, Protocol, Union
+import json
+import time
+from typing import Any, Callable, List, Optional, Protocol, Union
 
 import httpx
 from pydantic import BaseModel
 
 from app.llm.config import LLMSettings
+
+
+MAX_RESPONSE_BYTES = 1_000_000
 
 
 class LLMRequest(BaseModel):
@@ -36,6 +41,11 @@ def estimate_tokens(text: str) -> int:
     return len(text.encode("utf-8")) // 3 + 1
 
 
+def _token_count(usage: Any, key: str) -> int:
+    value = usage.get(key) if isinstance(usage, dict) else None
+    return value if type(value) is int and value > 0 else 0
+
+
 class OpenAICompatibleProvider:
     """Any service with an OpenAI-style /chat/completions endpoint, hosted or self-hosted."""
 
@@ -50,8 +60,10 @@ class OpenAICompatibleProvider:
             return self._generate(client, request)
 
     def _generate(self, client: httpx.Client, request: LLMRequest) -> LLMResult:
+        deadline = time.monotonic() + self._settings.timeout_seconds
         try:
-            response = client.post(
+            with client.stream(
+                "POST",
                 f"{self._settings.base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {self._settings.api_key}"},
                 json={
@@ -65,27 +77,40 @@ class OpenAICompatibleProvider:
                     "response_format": {"type": "json_object"},
                 },
                 timeout=self._settings.timeout_seconds,
-            )
+            ) as response:
+                if not response.is_success:
+                    raise ProviderError(f"LLM provider returned status {response.status_code}")
+                content = bytearray()
+                for chunk in response.iter_bytes():
+                    content += chunk
+                    # httpx limits each read; this limits a slow stream of small reads.
+                    if time.monotonic() > deadline:
+                        raise ProviderTimeout("LLM provider timed out")
+                    if len(content) > MAX_RESPONSE_BYTES:
+                        raise ProviderError("LLM provider returned too much data")
         except httpx.TimeoutException:
             raise ProviderTimeout("LLM provider timed out") from None
         except (httpx.HTTPError, httpx.InvalidURL):
             raise ProviderError("LLM provider could not be reached") from None
 
-        if not response.is_success:
-            raise ProviderError(f"LLM provider returned status {response.status_code}")
         try:
-            body = response.json()
+            body = json.loads(content)
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            raise ProviderError("LLM provider returned an unreadable response")
+
+        # Without text the result is empty, so its usage counts and validation rejects it.
+        try:
             text = body["choices"][0]["message"]["content"]
-            if not isinstance(text, str):
-                raise TypeError("content is not text")
-            usage = body.get("usage") or {}
-            return LLMResult(
-                text=text,
-                input_tokens=usage.get("prompt_tokens", 0),
-                output_tokens=usage.get("completion_tokens", 0),
-            )
-        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-            raise ProviderError("LLM provider returned an unreadable response") from None
+        except (KeyError, IndexError, TypeError):
+            text = None
+        usage = body.get("usage")
+        return LLMResult(
+            text=text if isinstance(text, str) else "",
+            input_tokens=_token_count(usage, "prompt_tokens"),
+            output_tokens=_token_count(usage, "completion_tokens"),
+        )
 
 
 FakeReply = Union[str, LLMResult, Exception, Callable[[LLMRequest], str]]

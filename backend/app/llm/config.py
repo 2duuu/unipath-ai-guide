@@ -19,11 +19,10 @@ DEFAULT_MONTHLY_TOKENS = {
 
 class LLMSettings(BaseModel):
     enabled: bool = False
-    base_url: str = ""
+    base_url: str = Field("", pattern=r"^$|^https?://[^\s/]+")
     model: str = ""
     api_key: str = Field("", repr=False)
-    # Two attempts of 10 seconds stay below the frontend's 30-second limit.
-    timeout_seconds: float = Field(10, gt=0)
+    timeout_seconds: float = Field(10, gt=0, allow_inf_nan=False)
     max_output_tokens: int = Field(1200, gt=0)
     max_retries: int = Field(1, ge=0, le=3)
     monthly_token_limits: Dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_MONTHLY_TOKENS))

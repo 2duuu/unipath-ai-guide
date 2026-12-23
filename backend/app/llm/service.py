@@ -3,6 +3,7 @@ import logging
 from typing import Optional, Tuple
 
 from fastapi import Depends
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db.database import QuizResultDB
@@ -71,7 +72,12 @@ def _try_llm(
         logger.warning("LLM provider unavailable: %s", type(error).__name__)
         return None, "provider_unavailable"
 
-    record_usage(db, user_id, TASK, result)
+    try:
+        record_usage(db, user_id, TASK, result)
+    except SQLAlchemyError as error:
+        # The student should not lose an explanation because of our bookkeeping.
+        db.rollback()
+        logger.error("LLM usage could not be stored: %s", type(error).__name__)
     try:
         output, reason = parse_output(result.text, pack), None
     except InvalidOutput as error:

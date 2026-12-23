@@ -30,7 +30,10 @@ def explain_quiz_results(
         if not user:
             raise HTTPException(status_code=401, detail="Could not validate credentials")
 
-        tier = PackageTier(user.package_tier) if user.package_tier else PackageTier.FREE
+        try:
+            tier = PackageTier(user.package_tier or PackageTier.FREE)
+        except ValueError:
+            tier = PackageTier.FREE
         if not has_feature_access(tier, PackageFeature.RANKED_RECOMMENDATIONS):
             raise HTTPException(status_code=403, detail="Your package does not include this feature")
 
