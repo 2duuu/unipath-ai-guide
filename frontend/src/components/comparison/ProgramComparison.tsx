@@ -1,5 +1,5 @@
 /** Side-by-side comparison of up to three programs from the full quiz's results. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, type ProgramComparisonState } from '@/hooks/useProgramComparison';
 import {
@@ -41,11 +41,11 @@ function LimitMessage({ comparison }: { comparison: ProgramComparisonState }) {
   const ref = useRef<HTMLDivElement>(null);
   const { waiting, selected, find } = comparison;
   useEffect(() => ref.current?.focus(), [waiting]);
-  const program = find(waiting);
+  const program = find(waiting.id);
 
   const keep = () => {
     comparison.keep();
-    document.getElementById(addButtonId(waiting))?.focus();
+    document.getElementById(addButtonId(waiting.id))?.focus();
   };
 
   return (
@@ -184,6 +184,10 @@ export function ProgramComparison({ comparison, snapshot }: {
   const copy = useCopy();
   const c = copy.comparison;
   const { data, selected, waiting, status, find } = comparison;
+  // Screen readers announce text that changes, not text that is there from the start.
+  const [announced, setAnnounced] = useState('');
+  const message = status?.(copy) ?? '';
+  useEffect(() => setAnnounced(message), [message]);
   if (!data?.programs.length) return null;
   const programs = selected.map(find).filter(Boolean);
 
@@ -192,7 +196,7 @@ export function ProgramComparison({ comparison, snapshot }: {
       <h2 id={COMPARISON_HEADING_ID} tabIndex={-1}>{c.title}</h2>
       <p>{c.intro(MAX_COMPARED)}</p>
       <p>{c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
-      <p role="status" className="comparison-status">{status?.(copy)}</p>
+      <p role="status" className="comparison-status">{announced}</p>
 
       {waiting !== null && <LimitMessage comparison={comparison} />}
 

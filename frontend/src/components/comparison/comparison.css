@@ -16,6 +16,13 @@
   background: #ecebfa;
 }
 
+/* Keeps focused controls clear of the fixed page header and the jump button. */
+.comparison :is(a, button, input, h2, [tabindex]),
+.match-card .compare-button,
+.results-actions .action-button {
+  scroll-margin-block: 6rem;
+}
+
 .match-card .compare-button {
   width: 100%;
   margin-top: 1rem;
@@ -53,7 +60,6 @@
 .comparison h2 {
   font-size: 1.8rem;
   color: #1a1a1a;
-  scroll-margin-top: 6rem;
 }
 
 .comparison p {

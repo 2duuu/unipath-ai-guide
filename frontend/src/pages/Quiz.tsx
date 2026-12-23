@@ -77,10 +77,21 @@ export default function Quiz() {
     fetchInitialQuestions();
   }, []);
 
+  const language = useLanguage();
+
+  // After a change of step, start at the top with focus on the new heading.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (loading || shownStep.current === step || !headingRef.current) return;
+    shownStep.current = step;
+    window.scrollTo({ top: 0 });
+    headingRef.current.focus({ preventScroll: true });
+  });
+
   // Switching language mid-quiz: fetch the same questions in the new
   // language. Answers are keyed by question/option id, so they and the
   // current position are kept. If the request fails, keep what is shown.
-  const language = useLanguage();
   const questionsLanguage = useRef(language);
   useEffect(() => {
     if (questionsLanguage.current === language) return;
@@ -132,7 +143,6 @@ export default function Quiz() {
       setCurrentQuestionIndex(0);
       if (!keepAnswers) setAnswers({});
       setStep('extended');
-      window.scrollTo({ top: 0 });
     } catch (err) {
       if (isSessionExpired(err)) setSessionExpired(true);
       else setError(err instanceof Error ? err.message : en.common.genericError);
@@ -519,7 +529,7 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="quiz-header">
-            <h1>{step === 'initial' ? q.title.initial : q.title.extended}</h1>
+            <h1 ref={headingRef} tabIndex={-1}>{step === 'initial' ? q.title.initial : q.title.extended}</h1>
             <div className="progress-bar">
               <div className="progress-fill" style={{ width: `${progress}%` }} />
             </div>
@@ -564,7 +574,7 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="results-header">
-            <h1>{q.universityResultsTitle}</h1>
+            <h1 ref={headingRef} tabIndex={-1}>{q.universityResultsTitle}</h1>
             <p>{q.universityResultsIntro}</p>
           </div>
 
@@ -609,7 +619,7 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="results-header">
-            <h1>{q.programResultsTitle}</h1>
+            <h1 ref={headingRef} tabIndex={-1}>{q.programResultsTitle}</h1>
             <p>{q.programResultsIntro}</p>
           </div>
 
@@ -663,7 +673,7 @@ export default function Quiz() {
         <Navbar />
         <div className="quiz-container">
           <div className="feedback-container">
-            <h1>{q.feedback.title}</h1>
+            <h1 ref={headingRef} tabIndex={-1}>{q.feedback.title}</h1>
             <p>{q.feedback.intro}</p>
 
             <div className="feedback-section">

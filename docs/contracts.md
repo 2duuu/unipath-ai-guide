@@ -429,7 +429,7 @@ Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank
 | Strong points | Puncte tari | joined with "; ", "None" / "Niciunul" if empty |
 | Weak points | Puncte slabe | the same |
 | Score parts to read with care | Părți ale scorului de citit cu atenție | component and note text, for every component with a note; "None" / "Niciunul" if there is none |
-| University website | Site-ul universității | link, or Unknown |
+| University website | Site-ul universității | web address as text, or Unknown |
 
 Component names: Fields of interest, Grades, Course interest, Study preferences, Budget, Learning
 style, Interdisciplinary interests, International plans, Location / Domenii de interes, Note,

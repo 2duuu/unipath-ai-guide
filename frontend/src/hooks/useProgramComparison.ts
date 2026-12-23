@@ -14,8 +14,8 @@ type Status = (copy: Copy) => string;
 export function useProgramComparison() {
   const [data, setData] = useState<ComparisonData | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
-  /** The program that did not fit, while the student decides what to do. */
-  const [waiting, setWaiting] = useState<number | null>(null);
+  /** The program that did not fit, while the student decides what to do. A new object for each try. */
+  const [waiting, setWaiting] = useState<{ id: number } | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
 
   const find = (id: number) => data?.programs.find((program) => program.program_id === id);
@@ -25,7 +25,7 @@ export function useProgramComparison() {
   const add = (id: number) => {
     if (selected.includes(id) || !find(id)) return;
     if (selected.length >= MAX_COMPARED) {
-      setWaiting(id);
+      setWaiting({ id });
       return;
     }
     const count = selected.length + 1;
@@ -44,9 +44,9 @@ export function useProgramComparison() {
   /** Put the waiting program in the place of another one. */
   const replace = (id: number) => {
     if (waiting === null) return;
-    setSelected(selected.map((other) => (other === id ? waiting : other)));
+    setSelected(selected.map((other) => (other === id ? waiting.id : other)));
     setWaiting(null);
-    announce((copy) => copy.comparison.status.replaced(nameOf(id), nameOf(waiting)));
+    announce((copy) => copy.comparison.status.replaced(nameOf(id), nameOf(waiting.id)));
   };
 
   /** Use new results. Selected programs that are no longer in them are dropped. */
