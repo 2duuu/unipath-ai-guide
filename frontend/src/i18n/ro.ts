@@ -990,7 +990,7 @@ export const ro: Copy = {
       unknown: "Necunoscut înseamnă că nu avem o valoare sigură. Nu înseamnă niciodată zero sau gratuit.",
       unverified: "Neverificat înseamnă că valoarea este în catalogul nostru, dar fără sursă, dată sau an universitar. Verific-o la universitate.",
       points: "Punctele tari și slabe compară programul cu preferințele pe care le-ai indicat. Nu te descriu pe tine.",
-      colors: "Celulele albastre: cu cât albastrul este mai închis, cu atât potrivirea cu preferințele tale este mai mare. Nu înseamnă un program mai bun. Un număr pe fond gri este o valoare de mijloc, folosită când lipsesc răspunsul sau datele. Nu arată o potrivire.",
+      colors: "Numerele gri sunt valori de mijloc, folosite când lipsesc răspunsul sau datele. Nu arată o potrivire.",
       otherColors: "Textul gri înclinat înseamnă că nu avem ce afișa. La surse, verde înseamnă verificat, iar galben-portocaliu înseamnă neverificat.",
     },
     pdf: { title: "Comparație de programe", page: (page: number, pages: number) => `Pagina ${page} din ${pages}` },

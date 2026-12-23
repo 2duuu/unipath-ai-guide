@@ -982,7 +982,7 @@ export const en = {
       unknown: "Unknown means that we have no reliable value. It never means zero or free.",
       unverified: "Not verified means that our catalog has the value but no recorded source, date or academic year. Check it with the university.",
       points: "Strong and weak points compare the program with the preferences you stated. They do not describe you.",
-      colors: "Blue cells: the darker the blue, the closer the match with your preferences. It does not mean a better program. A number on grey is a middle value, used without an answer or data. It is not a match.",
+      colors: "Grey numbers are middle values, used without an answer or data. They are not a match.",
       otherColors: "Grey italic text means that there is nothing to show. In the sources, green means verified and amber means not verified.",
     },
     pdf: { title: "Program comparison", page: (page: number, pages: number) => `Page ${page} of ${pages}` },

@@ -14,22 +14,13 @@ const number = (value: number, format: string): CellObject => ({ value, type: Nu
 /** "Unknown", "Not scored" and "None". */
 const missing = (value: string): CellObject => ({ ...text(value), textColor: '#5F6675', fontStyle: 'italic' });
 
-const HEADER = { facts: '#1F3A5F', score: '#1D5FA8', strengths: '#1E6B45', weaknesses: '#8A4B0F', care: '#565A6E' };
-type Group = keyof typeof HEADER;
-const header = (value: string, group: Group = 'facts'): CellObject => ({
-  ...text(value), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: HEADER[group], alignVertical: 'center',
+const header = (value: string, isScore = false): CellObject => ({
+  ...text(value), fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: isScore ? '#1D5FA8' : '#1F3A5F', alignVertical: 'center',
 });
 
-/** Five blues, darker for a larger share of the maximum. */
-const BLUES = ['#F3F8FE', '#DCEBFB', '#BAD8F6', '#8FC0F0', '#62A5E8'];
-const scored = (value: number, max: number, format: string): CellObject => ({
-  ...number(value, format),
-  textColor: '#10233C',
-  backgroundColor: BLUES[Math.max(0, Math.min(BLUES.length - 1, Math.floor((value / max) * BLUES.length)))],
-});
-
-/** The middle value that is used without data or an answer. It is not a match, so it is not blue. */
-const neutral = (value: number): CellObject => ({ ...number(value, '0.0'), textColor: '#474D5C', backgroundColor: '#ECEEF2' });
+/** Every second program has a light background. */
+const striped = (row: CellObject[], position: number): Row =>
+  position % 2 ? row.map((cell) => ({ backgroundColor: '#F3F7FC', ...cell })) : row;
 
 /** The row with the logo and the title, above the header of each sheet. */
 const TITLE_HEIGHT = 42;
@@ -50,7 +41,7 @@ function logoPicture() {
 interface Column {
   name: string;
   width: number;
-  group?: Group;
+  isScore?: boolean;
   cell: (program: ComparisonProgram) => CellObject;
 }
 
@@ -88,35 +79,35 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
       name: c.facts[key], width: 17, cell: (p: ComparisonProgram) => factCell(p, key),
     })),
     {
-      name: c.excel.score, width: 18, group: 'score',
-      cell: (p) => ({ ...scored(Math.round(p.match_score), 100, '0'), fontWeight: 'bold' }),
+      name: c.excel.score, width: 18, isScore: true,
+      cell: (p) => ({ ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', textColor: '#1D5FA8' }),
     },
     ...(programs[0]?.components ?? []).map((component, index) => ({
       name: `${componentName(copy, component)} (max ${component.max_points})`,
       width: 16,
-      group: 'score' as const,
+      isScore: true,
       cell: (p: ComparisonProgram) => {
-        const { status, points, max_points } = p.components[index];
+        const { status, points } = p.components[index];
         if (status === 'not_scored') return missing(c.notScored);
-        const rounded = Math.round(points * 10) / 10;
-        return status === 'neutral' ? neutral(rounded) : scored(rounded, max_points, '0.0');
+        const cell = number(Math.round(points * 10) / 10, '0.0');
+        // The middle value that is used without an answer or data is not a match.
+        return status === 'neutral' ? { ...cell, textColor: '#5F6675' } : cell;
       },
     })),
-    { name: c.strengths, width: 48, group: 'strengths', cell: (p) => joined(pointTexts(copy, p.strengths)) },
-    { name: c.weaknesses, width: 40, group: 'weaknesses', cell: (p) => joined(pointTexts(copy, p.weaknesses)) },
+    { name: c.strengths, width: 48, cell: (p) => joined(pointTexts(copy, p.strengths)) },
+    { name: c.weaknesses, width: 40, cell: (p) => joined(pointTexts(copy, p.weaknesses)) },
     {
       name: c.excel.care,
-      width: 60,
-      group: 'care',
+      width: 90,
       cell: (p) => joined(p.components.filter((item) => item.note)
         .map((item) => `${componentName(copy, item)}: ${noteText(copy, item).replace(/\.$/, '')}`)),
     },
     { name: c.website, width: 32, cell: (p) => known(p.official_url) },
   ];
 
-  const factRows: Row[] = programs.flatMap((program) => FACTS.map((key) => {
+  const factRows: Row[] = programs.flatMap((program, position) => FACTS.map((key) => {
     const fact = program.facts[key];
-    return [
+    return striped([
       number(program.rank, '0'),
       text(program.program_name),
       text(program.university_name),
@@ -126,7 +117,7 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
       known(fact?.academic_year),
       known(fact?.retrieved_at),
       known(fact?.source_url),
-    ];
+    ], position);
   }));
 
   const about = [
@@ -146,8 +137,8 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
       sheet: c.excel.sheets.programs,
       data: [
         titleRow(c.pdf.title, columns.length, 2),
-        columns.map((column) => header(column.name, column.group)),
-        ...programs.map((p) => columns.map((column) => column.cell(p))),
+        columns.map((column) => header(column.name, column.isScore)),
+        ...programs.map((p, position) => striped(columns.map((column) => column.cell(p)), position)),
       ],
       columns: columns.map(({ width }) => ({ width })),
       stickyRowsCount: 2,
