@@ -2,9 +2,34 @@
 import { strFromU8, unzipSync } from "fflate";
 
 export type Cell = string | number | null;
+/** What a cell looks like. Colours are #rrggbb. */
+export interface CellStyle {
+  /** null without a background. */
+  fill: string | null;
+  color: string;
+  italic: boolean;
+}
+/** Positions are in points from the top left of the sheet. */
+export interface Picture {
+  alt: string;
+  type: "png" | "jpeg" | "gif" | "svg" | null;
+  /** 0 is the first row. */
+  row: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 export interface Sheet {
   name: string;
   rows: Cell[][];
+  /** For the same rows and columns as `rows`. */
+  styles: CellStyle[][];
+  frozen: { rows: number; columns: number };
+  pictures: Picture[];
+  /** Where the text of a cell starts, from the left of the sheet, or null when it is centred or on the right. */
+  textLeft: (row: number, column: number) => number | null;
+  rowBottom: (row: number) => number;
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -16,24 +41,77 @@ const attribute = (tag: string, name: string) => decode(new RegExp(`\\s${name}="
 const columnIndex = (reference: string) =>
   [...reference.replace(/\d+/g, "")].reduce((index, letter) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 
-/** Sheets in workbook order. Empty cells are null; a formula is an error. */
+const elements = (xml: string, name: string) =>
+  [...xml.matchAll(new RegExp(`<(?:\\w+:)?${name}(?=[\\s/>])[^>]*?(?:/>|>([\\s\\S]*?)</(?:\\w+:)?${name}>)`, "g"))].map(([tag, body = ""]) => ({ tag, body }));
+const inside = (xml: string, name: string) => elements(xml, name)[0]?.body ?? "";
+const POINTS_PER_PIXEL = 0.75;
+const EMU_PER_POINT = 12_700;
+
+/** The colour of an element, or `automatic` for the standard black text or an empty background. */
+function colorOf(xml: string, name: string, automatic: string | null): string | null {
+  const element = elements(xml, name)[0];
+  if (!element) return automatic;
+  const rgb = attribute(element.tag, "rgb");
+  if (rgb) return `#${rgb.slice(-6).toLowerCase()}`;
+  if (attribute(element.tag, "theme") === "1") return automatic; // the theme's text colour
+  throw new Error(`Colour that the tests cannot read: ${element.tag}`);
+}
+
+function readStyles(xml: string): ((index: string) => CellStyle) {
+  const fonts = elements(inside(xml, "fonts"), "font").map(({ body }) => ({
+    color: colorOf(body, "color", "#000000")!, italic: /<i(\s*\/>|>|\s+val="(1|true)")/.test(body),
+  }));
+  const fills = elements(inside(xml, "fills"), "fill").map(({ body }) =>
+    (/patternType="solid"/.test(body) ? colorOf(body, "fgColor", null) : null));
+  const formats = elements(inside(xml, "cellXfs"), "xf").map(({ tag }) => ({
+    ...(fonts[Number(attribute(tag, "fontId"))] ?? { color: "#000000", italic: false }), fill: fills[Number(attribute(tag, "fillId"))] ?? null,
+  }));
+  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false };
+}
+
+function pictureType(bytes: Uint8Array | undefined): Picture["type"] {
+  if (!bytes?.length) return null;
+  const start = [...bytes.slice(0, 4)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (start === "89504e47") return "png";
+  if (start.startsWith("ffd8ff")) return "jpeg";
+  if (start === "47494638") return "gif";
+  return /<svg[\s>]/.test(strFromU8(bytes)) ? "svg" : null;
+}
+
+/** Sheets in workbook order. Empty cells are null. A formula or anything outside the file is an error. */
 export function readXlsx(bytes: Uint8Array): Sheet[] {
   const files = unzipSync(new Uint8Array(bytes));
   const xml = (name: string) => (files[name] ? strFromU8(files[name]) : "");
+  /** Targets of the relationships of a file, by ID, as names in the workbook file. */
+  const related = (file: string) => {
+    const folder = file.slice(0, file.lastIndexOf("/"));
+    const relations = elements(xml(`${folder}/_rels/${file.slice(folder.length + 1)}.rels`), "Relationship");
+    return new Map(relations.map(({ tag }) => {
+      const target = attribute(tag, "Target");
+      if (attribute(tag, "TargetMode") === "External" || /^[a-z]+:/i.test(target)) throw new Error(`Link out of the file: ${target}`);
+      return [attribute(tag, "Id"), new URL(target, `file:///${folder}/`).pathname.slice(1)];
+    }));
+  };
   const shared = [...xml("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((match) => texts(match[1]));
-  const targets = new Map(
-    [...xml("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\s[^>]*>/g)].map(([tag]) => [attribute(tag, "Id"), attribute(tag, "Target")]),
-  );
+  const styleOf = readStyles(xml("xl/styles.xml"));
+  const formats = elements(inside(xml("xl/styles.xml"), "cellXfs"), "xf");
+  const targets = related("xl/workbook.xml");
   return [...xml("xl/workbook.xml").matchAll(/<sheet\s[^>]*>/g)].map(([tag]) => {
-    const content = xml(`xl/${targets.get(attribute(tag, "r:id"))}`);
+    const file = targets.get(attribute(tag, "r:id"))!;
+    const content = xml(file);
+    const relations = related(file);
     if (/<f[\s>/]/.test(content)) throw new Error("The sheet contains a formula");
-    const rows = [...content.matchAll(/<row\s[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)].map((row) => {
+    const indexes: string[][] = [];
+    const rowElements = [...content.matchAll(/<row(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/row>)/g)];
+    const rows = rowElements.map(([, , inner = ""]) => {
       const cells: Cell[] = [];
-      for (const [, attributes, body = ""] of (row[1] ?? "").matchAll(/<c(\s[^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const own: string[] = [];
+      for (const [, attributes, body = ""] of inner.matchAll(/<c(\s[^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
         const type = attribute(attributes, "t");
         const value = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
         const index = columnIndex(attribute(attributes, "r"));
         while (cells.length < index) cells.push(null);
+        own[index] = attribute(attributes, "s");
         cells[index] =
           type === "s" ? shared[Number(value)]
           : type === "inlineStr" ? texts(body)
@@ -41,9 +119,57 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
           : type === "" || type === "n" ? Number(value)
           : decode(value);
       }
+      indexes.push(cells.map((_, index) => own[index] ?? ""));
       return cells;
     });
-    return { name: attribute(tag, "name"), rows };
+
+    // Widths are in characters of 7 pixels, with 5 pixels around them.
+    const widths = elements(content, "col").flatMap(({ tag: col }) => Array.from(
+      { length: Math.min(Number(attribute(col, "max")), 100) - Number(attribute(col, "min")) + 1 },
+      () => (Number(attribute(col, "width")) * 7 + 5) * POINTS_PER_PIXEL));
+    const heights = rowElements.map(([, attributes = ""]) => Number(attribute(attributes, "ht")) || 15);
+    const sum = (sizes: number[], length: number, standard: number) =>
+      Array.from({ length }, (_, index) => sizes[index] ?? standard).reduce((total, size) => total + size, 0);
+    const columnLeft = (column: number) => sum(widths, column, 48);
+    const rowTop = (row: number) => sum(heights, row, 15);
+
+    const drawings = elements(content, "drawing").map(({ tag: drawing }) => relations.get(attribute(drawing, "r:id"))!);
+    const pictures = drawings.flatMap((drawing) => {
+      const images = related(drawing);
+      const anchors = ["oneCellAnchor", "twoCellAnchor"].flatMap((anchor) => elements(xml(drawing), anchor));
+      return anchors.filter(({ body }) => elements(body, "pic").length).map(({ body }) => {
+        const number = (part: string, name: string) => Number(inside(part, name) || 0);
+        const position = (part: string) => ({
+          x: columnLeft(number(part, "col")) + number(part, "colOff") / EMU_PER_POINT,
+          y: rowTop(number(part, "row")) + number(part, "rowOff") / EMU_PER_POINT,
+        });
+        const from = inside(body, "from");
+        const { x: left, y: top } = position(from);
+        const size = elements(body, "ext").find(({ tag: ext }) => attribute(ext, "cx"))?.tag ?? "";
+        const to = inside(body, "to");
+        const end = to ? position(to)
+          : { x: left + Number(attribute(size, "cx")) / EMU_PER_POINT, y: top + Number(attribute(size, "cy")) / EMU_PER_POINT };
+        const image = images.get(attribute(elements(body, "blip")[0].tag, "r:embed"));
+        return {
+          alt: attribute(elements(body, "cNvPr")[0].tag, "descr"), type: pictureType(files[image ?? ""]),
+          row: number(from, "row"), left, top, right: end.x, bottom: end.y,
+        };
+      });
+    });
+    const pane = elements(content, "pane").find(({ tag: pane }) => attribute(pane, "state") === "frozen")?.tag ?? "";
+    return {
+      name: attribute(tag, "name"),
+      rows,
+      styles: indexes.map((row) => row.map(styleOf)),
+      frozen: { rows: Number(attribute(pane, "ySplit")), columns: Number(attribute(pane, "xSplit")) },
+      pictures,
+      textLeft: (row, column) => {
+        const alignment = elements(formats[Number(indexes[row][column])]?.body ?? "", "alignment")[0]?.tag ?? "";
+        if (/^(center|right)$/.test(attribute(alignment, "horizontal"))) return null;
+        return columnLeft(column) + Number(attribute(alignment, "indent")) * 9 * POINTS_PER_PIXEL;
+      },
+      rowBottom: (row) => rowTop(row + 1),
+    };
   });
 }
 

@@ -4,9 +4,12 @@ import { setLanguage } from "@/i18n";
 import {
   BY_UNIVERSITY, COMPONENTS, FACTS, LANGUAGES, MIXED, POINTS, PROGRAMS, RAW_ID, TEXT, exportOf, pointPattern,
 } from "@/test/comparisonFixtures";
-import { readXlsx, type Cell, type Sheet } from "@/test/readFiles";
+import { readXlsx, type Cell, type CellStyle, type Sheet } from "@/test/readFiles";
 import type { ComparisonExport } from "@/types/quiz";
 
+/** The first row has the logo and the title. */
+const HEADER = 1;
+const DATA = 2;
 const NAMES = {
   en: ["Programs", "Facts and sources", "About this file"],
   ro: ["Programe", "Date și surse", "Despre acest fișier"],
@@ -50,20 +53,20 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
   beforeEach(async () => {
     setLanguage(language);
     sheets = await create(exportOf("xlsx"));
-    rows = sheets[0].rows.slice(1);
+    rows = sheets[0].rows.slice(DATA);
   });
 
   it("has the three sheets and the exact columns", () => {
     expect(sheets.map(({ name }) => name)).toEqual(NAMES[language]);
-    expect(sheets[0].rows[0]).toEqual(columns);
-    expect(sheets[1].rows[0]).toEqual(SOURCE_COLUMNS[language]);
+    expect(sheets[0].rows[HEADER]).toEqual(columns);
+    expect(sheets[1].rows[HEADER]).toEqual(SOURCE_COLUMNS[language]);
   });
 
   it("orders programs and facts by university and keeps the overall rank", async () => {
     const identity = ({ rank, program_name, university_name }: (typeof MIXED)[number]) => [rank, program_name, university_name];
     const [programs, facts] = await create(exportOf("xlsx", MIXED));
-    expect(programs.rows.slice(1).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.map(identity));
-    expect(facts.rows.slice(1).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.flatMap((program) => FACTS.map(() => identity(program))));
+    expect(programs.rows.slice(DATA).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.map(identity));
+    expect(facts.rows.slice(DATA).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.flatMap((program) => FACTS.map(() => identity(program))));
   });
 
   // Every program of PROGRAMS has its own university, so the order is the rank.
@@ -154,11 +157,11 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
     const [program] = PROGRAMS;
     const components = program.components.map((component) => ({ ...component, status: "scored", note: null }) as typeof component);
     const [programs] = await create(exportOf("xlsx", [{ ...program, components }]));
-    expect(programs.rows[1][column("Score parts to read with care")]).toBe(text.none);
+    expect(programs.rows[DATA][column("Score parts to read with care")]).toBe(text.none);
   });
 
   it("lists every fact of every program with its status and source", () => {
-    const facts = sheets[1].rows.slice(1);
+    const facts = sheets[1].rows.slice(DATA);
     expect(facts).toHaveLength(PROGRAMS.length * FACTS.length);
     PROGRAMS.forEach((program, index) => {
       const own = facts.slice(index * FACTS.length, (index + 1) * FACTS.length);
@@ -184,7 +187,7 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
       exportOf("xlsx", [{ ...program, facts: { ...program.facts, tuition_annual_eur: tuition } } as typeof program]),
     );
 
-    expect(programs.rows[1][column("Tuition per year (EUR)")]).toBe(1234);
+    expect(programs.rows[DATA][column("Tuition per year (EUR)")]).toBe(1234);
     const row = facts.rows.find((cells) => cells[4] === 1234)!;
     expect(row[6]).toBe("2026-2027");
     expect(String(row[7])).toContain("2026");
@@ -200,5 +203,114 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
     }[language];
     for (const pattern of [index, chance, zero, free]) expect(about).toMatch(pattern);
     expect(about.toLowerCase()).toContain(text.unknown.toLowerCase());
+  });
+});
+
+/** Contract: docs/contracts.md, "Excel file", "Look". */
+const TITLE = { en: "Program comparison", ro: "Comparație de programe" };
+
+const channels = (color: string) => color.slice(1).match(/../g)!.map((part) => parseInt(part, 16));
+const luminance = (color: string) => {
+  const [r, g, b] = channels(color).map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = ({ fill, color }: CellStyle) => {
+  const [dark, light] = [luminance(color), luminance(fill ?? "#ffffff")].sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+};
+/** 0 is red, 120 green and 240 blue. Null for white, black and greys. */
+function hue(color: string | null): number | null {
+  const [r, g, b] = channels(color ?? "#ffffff");
+  const [high, spread] = [Math.max(r, g, b), Math.max(r, g, b) - Math.min(r, g, b)];
+  if (spread < 8) return null;
+  const sixth = high === r ? (g - b) / spread : high === g ? 2 + (b - r) / spread : 4 + (r - g) / spread;
+  return (sixth * 60 + 360) % 360;
+}
+const between = (color: string | null, from: number, to: number) => {
+  const own = hue(color);
+  return own !== null && own >= from && own <= to;
+};
+const isGrey = (color: string) => {
+  const values = channels(color);
+  return Math.max(...values) - Math.min(...values) <= 32 && Math.max(...values) >= 60;
+};
+
+describe.each(LANGUAGES)("look of the Excel file in %s", (language) => {
+  const text = TEXT[language];
+  let sheets: Sheet[];
+  beforeEach(async () => {
+    setLanguage(language);
+    sheets = await create(exportOf("xlsx"));
+  });
+
+  it("starts every sheet with the logo and the title, next to each other above the header", () => {
+    for (const { name, rows, pictures, rowBottom, textLeft } of sheets) {
+      expect(pictures.map(({ alt }) => alt), name).toEqual(["UniHub"]);
+      const [logo] = pictures;
+      expect(logo.type, "a picture inside the file").not.toBeNull();
+      expect(logo.row).toBe(0);
+      expect(logo.right - logo.left).toBeGreaterThan(0);
+      expect(logo.bottom - logo.top).toBeGreaterThan(0);
+      expect(logo.bottom, `${name}: the logo stays above the header`).toBeLessThanOrEqual(rowBottom(0) + 1);
+
+      expect(rows[0].filter((value) => value !== null && value !== ""), name).toEqual([TITLE[language]]);
+      const left = textLeft(0, rows[0].indexOf(TITLE[language]));
+      if (left !== null) expect(left, `${name}: the title starts beside the logo`).toBeGreaterThanOrEqual(logo.right - 2);
+    }
+    expect(sheets[2].rows[HEADER]).toEqual([NAMES[language][2]]);
+  });
+
+  it("keeps the first two rows visible, and the first two columns of the programs", () => {
+    expect(sheets.map(({ frozen }) => frozen)).toEqual([{ rows: 2, columns: 2 }, { rows: 2, columns: 0 }, { rows: 2, columns: 0 }]);
+  });
+
+  it("writes unknown, not scored and none in grey italics, and nothing else in the data", () => {
+    const missing = [text.unknown, text.notScored, text.none];
+    const seen = new Set<Cell>();
+    for (const { rows, styles } of sheets.slice(0, 2)) {
+      rows.slice(DATA).forEach((row, r) => row.forEach((value, c) => {
+        const { italic, color } = styles[DATA + r][c];
+        const isMissing = missing.includes(String(value));
+        if (isMissing) seen.add(value);
+        expect(italic, `${value}`).toBe(isMissing);
+        if (isMissing) expect(isGrey(color), `${value}: ${color}`).toBe(true);
+      }));
+    }
+    expect([...seen].sort()).toEqual([...missing].sort());
+  });
+
+  it("shows verified facts in green and others in amber", async () => {
+    const verified = { value: 1234, status: "verified", source_url: "https://example.org/fees", retrieved_at: "2026-01-15", academic_year: "2026-2027" } as const;
+    const [program] = PROGRAMS;
+    const [, { rows, styles }] = await create(
+      exportOf("xlsx", [{ ...program, facts: { ...program.facts, tuition_annual_eur: verified } } as typeof program]),
+    );
+    const colours = (row: number) => [styles[row][5].fill, styles[row][5].color];
+    const green = (color: string | null) => between(color, 80, 170);
+    const amber = (color: string | null) => between(color, 18, 60);
+
+    const checked = colours(rows.findIndex((row) => row[4] === 1234));
+    expect(checked.some(green), `verified: ${checked}`).toBe(true);
+    expect(checked.some(amber), `verified: ${checked}`).toBe(false);
+    const others = rows.flatMap((row, position) => (row[5] === text.notVerified ? [colours(position)] : []));
+    expect(others.length).toBeGreaterThan(0);
+    for (const other of others) {
+      expect(other.some(amber), `not verified: ${other}`).toBe(true);
+      expect(other.some(green), `not verified: ${other}`).toBe(false);
+    }
+  });
+
+  it("keeps all text readable and uses no red", () => {
+    for (const { name, rows, styles } of sheets) {
+      rows.forEach((row, r) => row.forEach((value, c) => {
+        if (value === null || value === "") return;
+        const where = `${name}, row ${r + 1}, column ${c + 1}: ${value}`;
+        const style = styles[r][c];
+        expect(contrast(style), `${where} (${style.color} on ${style.fill})`).toBeGreaterThanOrEqual(4.5);
+        for (const color of [style.fill, style.color]) {
+          expect(between(color, 0, 14) || between(color, 340, 360), `${where}: red ${color}`).toBe(false);
+        }
+      }));
+    }
   });
 });

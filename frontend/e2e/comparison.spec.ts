@@ -183,7 +183,8 @@ test("a student compares programs and exports them once the package allows it", 
   const workbook = await download(page, excel);
   expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
   const [programs] = readXlsx(workbook.bytes);
-  const rows = programs.rows.slice(1).map(([rank, , university]) => ({ rank: Number(rank), university: String(university) }));
+  // The first two rows are the title and the header.
+  const rows = programs.rows.slice(2).map(([rank, , university]) => ({ rank: Number(rank), university: String(university) }));
   // Every matched program with its overall rank, by university: the one with the best match first.
   expect(rows.map(({ rank }) => rank).sort((a, b) => a - b)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
   const best = (university: string) => Math.min(...rows.filter((row) => row.university === university).map(({ rank }) => rank));
