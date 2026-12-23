@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import secrets
+import sqlite3
 import subprocess
 import sys
 import time
@@ -85,7 +86,9 @@ class Site:
 
     def login(self, username, password=WRONG, address=ADDRESS, headers=None):
         return self.app.client(address).post(
-            "/api/auth/login", json={"username": username, "password": password}, headers=headers
+            # json.dumps escapes what UTF-8 cannot encode; the client's own `json=` would fail.
+            "/api/auth/login", content=json.dumps({"username": username, "password": password}),
+            headers={"Content-Type": "application/json", **(headers or {})},
         )
 
     def fail(self, username=USERNAME, times=1, address=ADDRESS):
@@ -182,6 +185,46 @@ def test_success_clears_the_accounts_failures(site):
     assert site.login(EMAIL, PASSWORD).status_code == 200
     site.fail(USERNAME, times=ACCOUNT_LIMIT)
     _assert_limited(site.login(USERNAME))
+
+
+SURROGATE = "\ud800"  # valid in JSON, but cannot be encoded as UTF-8
+TOO_LONG = "a" * 5000  # more than the password hash accepts
+
+
+@pytest.mark.parametrize("password", [SURROGATE, f"{PASSWORD}{SURROGATE}", TOO_LONG],
+                         ids=["surrogate", "password-and-surrogate", "too-long"])
+@pytest.mark.parametrize("known", [USERNAME, EMAIL], ids=["username", "email"])
+def test_unusable_password_is_a_counted_failure_that_shows_nothing(site, known, password):
+    def responses(name):
+        return [(r.status_code, r.text, dict(r.headers))
+                for r in (site.login(name, password) for _ in range(ACCOUNT_LIMIT + 1))]
+
+    of_unknown = responses("ghost@example.com" if known == EMAIL else "synthetic_ghost")
+    assert [status for status, *_ in of_unknown] == [401] * 5 + [429]
+    assert responses(known) == of_unknown
+    _assert_limited(site.login(known, PASSWORD))
+    assert site.app.escaped == []
+
+
+def test_unusable_passwords_count_for_the_address(site):
+    for number in range(ADDRESS_LIMIT):
+        site.login(USERNAME if number < ACCOUNT_LIMIT else f"synthetic_ghost_{number}", SURROGATE)
+    _assert_limited(site.login(OTHER, PASSWORD))
+
+
+@pytest.mark.parametrize("name", [SURROGATE, USERNAME + SURROGATE], ids=["surrogate", "known-name-and-surrogate"])
+def test_unusable_name_is_an_unknown_name(site, name):
+    attempts = [site.login(name) for _ in range(ACCOUNT_LIMIT + 1)]
+    expected = [site.login("synthetic_ghost") for _ in range(ACCOUNT_LIMIT + 1)]
+    assert [(r.status_code, r.text) for r in attempts] == [(r.status_code, r.text) for r in expected]
+    _assert_limited(attempts[-1], wait=WINDOW)
+    assert site.login(USERNAME, PASSWORD).status_code == 200, "another account was limited"
+
+
+def test_unusable_names_count_for_the_address(site):
+    for number in range(ADDRESS_LIMIT):
+        site.login(f"synthetic_ghost_{number}{SURROGATE}")
+    _assert_limited(site.login(USERNAME, PASSWORD))
 
 
 # --- Time ---
@@ -326,6 +369,33 @@ def test_browsers_can_read_retry_after(site):
     assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:3000"
     exposed = response.headers.get("Access-Control-Expose-Headers", "")
     assert "retry-after" in [name.strip().lower() for name in exposed.split(",")]
+
+
+@pytest.mark.parametrize("password, status", [(PASSWORD, 200), (WRONG, 401)], ids=["correct", "wrong"])
+@pytest.mark.parametrize("earlier_failures", [0, 1])
+def test_database_is_not_locked_while_the_password_is_checked(
+    site, monkeypatch, password, status, earlier_failures
+):
+    """The check is slow on purpose; other workers must be able to write meanwhile."""
+    site.fail(times=earlier_failures)
+    verify = security.pwd_context.verify
+    writes = []
+
+    def verify_while_another_worker_writes(*args, **kwargs):
+        other = sqlite3.connect(site.database.path, timeout=0, isolation_level=None)
+        try:
+            other.execute("BEGIN IMMEDIATE")  # takes the write lock, or fails at once
+            other.execute("ROLLBACK")
+            writes.append("possible")
+        except sqlite3.OperationalError as error:
+            writes.append(str(error))
+        finally:
+            other.close()
+        return verify(*args, **kwargs)
+
+    monkeypatch.setattr(security.pwd_context, "verify", verify_while_another_worker_writes)
+    assert site.login(USERNAME, password).status_code == status
+    assert writes == ["possible"]
 
 
 # --- Several processes ---
