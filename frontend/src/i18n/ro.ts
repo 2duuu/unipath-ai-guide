@@ -775,6 +775,34 @@ export const ro: Copy = {
     },
   },
 
+  explanation: {
+    explain: "Explică aceste rezultate",
+    loading: "Pregătim explicația…",
+    heading: "De ce aceste universități",
+    whyItFits: "De ce ți se potrivește",
+    tradeoffs: "Compromisuri",
+    missingData: "Informații lipsă",
+    basis: "Pe ce se bazează explicația",
+    yourAnswers: "Răspunsurile tale",
+    notVerified: "Neverificat",
+    disclaimer: "Acestea sunt potriviri cu preferințele tale, nu predicții privind admiterea.",
+    method: {
+      llm: "Scris de AI pe baza rezultatelor tale la quiz",
+      deterministic: "Generat din scorurile tale de potrivire, fără AI",
+    },
+    fallback: {
+      budget_exceeded: "Ai folosit toate explicațiile AI din această lună.",
+      provider_unavailable: "Explicația AI nu este disponibilă momentan.",
+      invalid_output: "Explicația AI nu este disponibilă momentan.",
+    },
+    errors: {
+      signIn: "Conectează-te din nou pentru a vedea explicația.",
+      notIncluded: "Pachetul tău nu include explicații.",
+      notFound: "Nu am găsit acest rezultat.",
+      generic: "Nu am putut pregăti explicația. Încearcă din nou.",
+    },
+  },
+
   auth: {
     login: {
       title: "Bine ai revenit",
