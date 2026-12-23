@@ -174,5 +174,5 @@ def build_evidence(db: Session, result: QuizResultDB) -> EvidencePack:
                 ))
             uni.missing_data.extend(unanswered)
     finally:
-        engine.db_query.close()
+        engine.close()
     return EvidencePack(answers=answers, universities=universities, evidence=evidence)
