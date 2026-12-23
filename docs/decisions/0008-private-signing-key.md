@@ -25,6 +25,9 @@ source code. Anyone who knows it can create a valid token for any account.
 Known placeholders: `your-secret-key-change-in-production` and the example value in
 `backend/.env.example`.
 
+Only the word `production` counts; `prod` gets a random key and the warning. The backend does
+not load `.env` files, so both variables must be exported.
+
 Create a key with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
 ## Consequence

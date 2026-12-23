@@ -2,6 +2,9 @@
 Authentication utilities for UniHub.
 Handles password hashing, JWT token generation and validation.
 """
+import logging
+import os
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional
 import jwt
@@ -10,10 +13,40 @@ from passlib.context import CryptContext
 from fastapi import HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-import os
+
+logger = logging.getLogger(__name__)
+
+MIN_SECRET_KEY_LENGTH = 32
+# Values that have been public in this repository, so they can never be keys.
+PUBLIC_SECRET_KEYS = {
+    "your-secret-key-change-in-production",
+    "replace-me-with-a-long-random-private-value",
+}
+CREATE_KEY_HINT = 'Create one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+
+
+def _load_secret_key() -> str:
+    """The token signing key, following docs/decisions/0008-private-signing-key.md."""
+    key = os.getenv("JWT_SECRET_KEY", "").strip()
+    if key:
+        # Never put the rejected value in the message.
+        if key in PUBLIC_SECRET_KEYS or len(key) < MIN_SECRET_KEY_LENGTH:
+            raise RuntimeError(
+                "JWT_SECRET_KEY must be a private random value of at least "
+                f"{MIN_SECRET_KEY_LENGTH} characters. {CREATE_KEY_HINT}"
+            )
+        return key
+    if os.getenv("APP_ENV", "").strip().lower() == "production":
+        raise RuntimeError(f"JWT_SECRET_KEY must be set in production. {CREATE_KEY_HINT}")
+    logger.warning(
+        "JWT_SECRET_KEY is not set, so a temporary key is used and sign-ins end when the "
+        "backend restarts. %s", CREATE_KEY_HINT,
+    )
+    return secrets.token_urlsafe(48)
+
 
 # Configuration
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "your-secret-key-change-in-production")
+SECRET_KEY = _load_secret_key()
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 REFRESH_TOKEN_EXPIRE_DAYS = 7
