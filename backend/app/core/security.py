@@ -17,9 +17,10 @@ from sqlalchemy.orm import Session
 logger = logging.getLogger(__name__)
 
 MIN_SECRET_KEY_LENGTH = 32
-# Values that have been public in this repository, so they can never be keys.
+# Example values that have been public in this repository, so they can never be keys.
 PUBLIC_SECRET_KEYS = {
     "your-secret-key-change-in-production",
+    "your-secret-key-here-change-in-production",
     "replace-me-with-a-long-random-private-value",
 }
 CREATE_KEY_HINT = 'Create one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
@@ -29,8 +30,10 @@ def _load_secret_key() -> str:
     """The token signing key, following docs/decisions/0008-private-signing-key.md."""
     key = os.getenv("JWT_SECRET_KEY", "").strip()
     if key:
+        # Some environment-file tools leave quotes in the value.
+        is_public = key.strip("\"'").strip().lower() in PUBLIC_SECRET_KEYS
         # Never put the rejected value in the message.
-        if key in PUBLIC_SECRET_KEYS or len(key) < MIN_SECRET_KEY_LENGTH:
+        if is_public or len(key) < MIN_SECRET_KEY_LENGTH:
             raise RuntimeError(
                 "JWT_SECRET_KEY must be a private random value of at least "
                 f"{MIN_SECRET_KEY_LENGTH} characters. {CREATE_KEY_HINT}"
