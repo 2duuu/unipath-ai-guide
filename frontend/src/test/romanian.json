@@ -16,6 +16,11 @@
     "notScored": "Nepunctat",
     "none": "Niciunul"
   },
+  "closeness": {
+    "best": "Cea mai bună potrivire",
+    "under": "La mai puțin de 1 punct sub cea mai bună potrivire",
+    "one": "La aproximativ 1 punct sub cea mai bună potrivire"
+  },
   "points": {
     "field_interest": "Se potrivește cu interesul tău pentru {label}",
     "course_interest": "Te interesează mult {n} dintre cursurile sale",

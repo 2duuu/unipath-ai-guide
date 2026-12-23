@@ -10,6 +10,7 @@ import {
 import {
   COMPONENTS, LANGUAGES, PROGRAMS, RAW_ID, SHOWN, SNAPSHOT, TEXT, TOTAL, countFacts, fullQuizResponse,
 } from "@/test/comparisonFixtures";
+import romanianTexts from "@/test/romanian.json";
 
 const [A, B, C, D, E] = SHOWN;
 
@@ -215,6 +216,23 @@ it("describes in words how close a program is to the best match", async () => {
   fireEvent.click(cardButton("remove", A));
   add(D);
   expect(textOf(article(D))).toContain("About 8 points below the best match"); // 7.8, also without the best one selected
+});
+
+it.each([
+  { language: "en", one: "About 1 point below the best match", under: "Less than 1 point below the best match", best: "The best match" },
+  { language: "ro", one: romanianTexts.closeness.one, under: romanianTexts.closeness.under, best: romanianTexts.closeness.best },
+] as const)("uses the singular for 1 point and never calls a tied lower rank the best match in $language", async ({ language, one, under, best }) => {
+  const { article, add } = comparison(language);
+  const tied = { ...B, match_score: A.match_score };
+  const close = { ...C, match_score: A.match_score - 1.4 };
+  server.replies[SUBMIT] = fullQuizResponse([A, tied, close, D, E]);
+  await openResults(language);
+  add(A, tied, close);
+
+  expect(textOf(article(A))).toContain(best);
+  expect(textOf(article(A))).not.toContain(under);
+  expect(textOf(article(tied))).toContain(under);
+  expect(textOf(article(close))).toContain(one);
 });
 
 it("adds a program again after it was removed, still only once", async () => {

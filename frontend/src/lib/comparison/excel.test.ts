@@ -140,6 +140,13 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
     expect(cell(0, column("Score parts to read with care"))).not.toContain(COMPONENTS[0][language]);
   });
 
+  it("says none when no score part needs care", async () => {
+    const [program] = PROGRAMS;
+    const components = program.components.map((component) => ({ ...component, status: "scored", note: null }) as typeof component);
+    const [programs] = await create(exportOf("xlsx", [{ ...program, components }]));
+    expect(programs.rows[1][column("Score parts to read with care")]).toBe(text.none);
+  });
+
   it("lists every fact of every program with its status and source", () => {
     const facts = sheets[1].rows.slice(1);
     expect(facts).toHaveLength(PROGRAMS.length * FACTS.length);
