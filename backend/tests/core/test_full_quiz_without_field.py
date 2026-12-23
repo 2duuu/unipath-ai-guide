@@ -149,16 +149,20 @@ def test_a_skipped_field_adds_no_match_reason(client, answers):
         }
 
 
-# Computed before the fix: students who chose a field must see the same results.
+# Computed before the fix: students who chose one field must see the same results. With
+# several fields, each program has the score of its own field (docs/decisions/0011).
 @pytest.mark.parametrize("fields, answers, expected", [
     (["stem"], {}, [("Synthetic stem bachelor", 44.4, "strong fit for stem")]),
     (["stem"], WITHOUT_FIELD, [("Synthetic stem bachelor", 46.2, "strong fit for stem")]),
     (["business"], {}, [("Synthetic business bachelor", 41.6, "strong fit for business")]),
-    (["business", "stem"], WITHOUT_FIELD, [("Synthetic business bachelor", 43.4, "strong fit for business")]),
+    (["business", "stem"], WITHOUT_FIELD, [
+        ("Synthetic stem bachelor", 46.2, "strong fit for stem"),
+        ("Synthetic business bachelor", 43.4, "strong fit for business"),
+    ]),
     # Chosen, unlike a skipped field; the catalog has no such program.
     (["other"], WITHOUT_FIELD, []),
 ], ids=["stem", "stem+others", "business", "two-fields", "other"])
-def test_results_with_a_chosen_field_are_unchanged(client, fields, answers, expected):
+def test_results_with_chosen_fields(client, fields, answers, expected):
     matches = _matches(client, {"fields_of_interest": fields, **answers})
     found = [(name, round(match["match_score"], 2), match["reasoning"]) for name, match in matches.items()]
     assert found == [(name, score, f"This is a target program. {reason}") for name, score, reason in expected]
