@@ -6,9 +6,9 @@ init_db() never runs against another database.
 """
 from datetime import datetime, timedelta, timezone
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
-from jose import jwt
 from sqlalchemy import create_engine, func, select
 
 from app.core import security

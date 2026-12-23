@@ -5,7 +5,7 @@ check that the app and the contract agree.
 """
 from datetime import datetime, timedelta
 
-from jose import jwt
+import jwt
 
 from app.core import security
 
