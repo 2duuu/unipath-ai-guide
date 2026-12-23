@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import type { ComparisonProgram } from "@/types/quiz";
 import { fullQuizResponse, type Language } from "./comparisonFixtures";
 import romanian from "./romanian.json";
@@ -24,6 +24,7 @@ export const UI = {
     limit: "You can compare up to 3 programs.", replace: "Replace", keep: "Keep my selection",
     edit: "Edit answers", reset: "Start over", pdf: "Download PDF", excel: "Download Excel", of: "of",
     group: "Programs in the PDF", signIn: "Sign in", packages: "See packages",
+    signInHint: "Your quiz will be saved to your account, and you will come back to these results.",
   },
   ro: romanian.ui,
 };
@@ -83,15 +84,8 @@ function Location() {
   return <output data-testid="location">{pathname + search + hash}</output>;
 }
 
-/** Opens the quiz and returns the copy of the existing quiz page. */
-export async function openQuiz(language: Language = "en") {
-  localStorage.setItem("unihub.language", language);
-  vi.resetModules();
-  const { initLanguage, getCopy } = await import("@/i18n");
-  initLanguage();
-  const { default: api } = await import("@/services/api");
-  const { default: Quiz } = await import("@/pages/Quiz");
-  const { ROUTES } = await import("@/lib/routes");
+/** Answers the API client's requests from `server`. */
+export function fakeServer(api: AxiosInstance) {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     server.sent.push(config);
     const url = config.url ?? "";
@@ -102,6 +96,18 @@ export async function openQuiz(language: Language = "en") {
     const response = { ...reply, status: failure.status, data: { detail: failure.detail ?? "Synthetic detail" } };
     throw new AxiosError(`Status ${failure.status}`, undefined, config, null, response);
   };
+}
+
+/** Opens the quiz and returns the copy of the existing quiz page. */
+export async function openQuiz(language: Language = "en") {
+  localStorage.setItem("unihub.language", language);
+  vi.resetModules();
+  const { initLanguage, getCopy } = await import("@/i18n");
+  initLanguage();
+  const { default: api } = await import("@/services/api");
+  const { default: Quiz } = await import("@/pages/Quiz");
+  const { ROUTES } = await import("@/lib/routes");
+  fakeServer(api);
   render(
     <MemoryRouter initialEntries={[ROUTES.quiz]}>
       <Location />

@@ -110,7 +110,7 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
     click(ui[format]);
 
     const link = within(await screen.findByRole("alert")).getByRole("link", { name: ui.signIn });
-    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("target") ?? "_self").toBe("_self"); // docs/contracts.md, "Signing in from the results"
     expect(link.getAttribute("href")).toMatch(/^\/login/);
     expect(server.requests(EXPORT)).toEqual([]);
     expect(downloads).toEqual([]);
@@ -134,7 +134,7 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
       const alert = await screen.findByRole("alert"); // exactly one: not the quiz's own expired-session notice
       if (link) {
         const found = within(alert).getByRole("link", { name: ui[link] });
-        expect(found).toHaveAttribute("target", "_blank");
+        expect(found.getAttribute("target") ?? "_self").toBe(link === "signIn" ? "_self" : "_blank");
         expect(found.getAttribute("href")).toMatch(path!);
       } else {
         expect(alert).toHaveTextContent(message![language]);

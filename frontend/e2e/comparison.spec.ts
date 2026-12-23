@@ -68,13 +68,15 @@ async function signIn(page: Page) {
   expect(response.ok(), await response.text()).toBe(true);
   const { access_token } = await response.json();
   await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
-  return async () => {
-    const claim = await page.request.post("/api/user/claim-package", {
-      headers: { Authorization: `Bearer ${access_token}` },
-      data: { package_tier: "decision_clarity" },
-    });
-    expect(claim.ok(), await claim.text()).toBe(true);
-  };
+  return () => claimPackageWith(page, access_token);
+}
+
+async function claimPackageWith(page: Page, accessToken: string) {
+  const claim = await page.request.post("/api/user/claim-package", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { package_tier: "decision_clarity" },
+  });
+  expect(claim.ok(), await claim.text()).toBe(true);
 }
 
 async function download(page: Page, button: Locator, press = byPointer) {
@@ -131,7 +133,8 @@ test("a student compares programs and exports them once the package allows it", 
   const pdf = page.getByRole("button", { name: "Download PDF" });
   const excel = page.getByRole("button", { name: "Download Excel" });
   await excel.click();
-  await expect(page.getByRole("alert").getByRole("link", { name: "Sign in" })).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("alert").getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("alert").getByRole("link", { name: "Sign in" })).not.toHaveAttribute("target", "_blank");
 
   const claimPackage = await signIn(page);
   for (const button of [pdf, excel]) {
@@ -158,6 +161,53 @@ test("a student compares programs and exports them once the package allows it", 
   expect(programs.rows.slice(1).map(([rank]) => rank)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
   for (const name of names) expect(programs.rows.map((row) => row[1])).toContain(name);
   expect(page.url()).toMatch(/\/quiz$/);
+});
+
+test("a student who creates an account from the downloads keeps the quiz and the comparison", async ({ page }) => {
+  test.slow();
+  await openProgramResults(page);
+  const names = [await programName(page, 2), await programName(page, 0)];
+  const shown = await page.locator(".match-card").count();
+  await addButton(page, 2).click();
+  await addButton(page, 0).click();
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("alert").getByRole("link", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(/\/login(\?|$)/);
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/signup(\?|$)/);
+  // The sign-in page has a #username too, so wait for the form itself.
+  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+  const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  await page.locator("#username").fill(username);
+  await page.locator("#email").fill(`${username}@example.com`);
+  await page.locator("#password").fill("synthetic-password-1");
+  await page.locator("#confirmPassword").fill("synthetic-password-1");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL(/\/quiz$/);
+  const section = page.getByRole("region", { name: "Compare programs" });
+  const articles = section.getByRole("article");
+  await expect(articles).toHaveCount(2);
+  for (const [position, name] of names.entries()) await expect(articles.nth(position)).toContainText(name);
+  await expect(page.locator(".match-card")).toHaveCount(shown);
+  const heading = section.getByRole("heading", { name: "Compare programs" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+
+  const token = await page.evaluate(() => localStorage.getItem("access_token"));
+  const saved = await page.request.get("/api/quiz/attempts", { headers: { Authorization: `Bearer ${token}` } });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  const { quiz_attempts: attempts } = await saved.json();
+  expect(attempts).toHaveLength(1);
+  expect(attempts[0]).toMatchObject({ quiz_type: "extended", main_match: await programName(page, 0) });
+  expect(attempts[0].matched_universities).toHaveLength(shown);
+  expect(await page.evaluate(() => localStorage.getItem("pendingQuizSave"))).toBeNull();
+
+  await claimPackageWith(page, token!);
+  const pdf = await download(page, page.getByRole("button", { name: "Download PDF" }));
+  const text = pdfText(await readPdf(pdf.bytes));
+  for (const name of names) expect(text).toContain(squash(name));
 });
 
 test("the whole journey works with the keyboard alone", async ({ page }) => {

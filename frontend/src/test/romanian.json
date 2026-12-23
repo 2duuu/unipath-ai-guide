@@ -57,6 +57,7 @@
     "of": "din",
     "group": "Programe în PDF",
     "signIn": "Autentifică-te",
+    "signInHint": "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate.",
     "packages": "Vezi pachetele"
   }
 }
