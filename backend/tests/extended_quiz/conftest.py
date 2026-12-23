@@ -9,8 +9,12 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-# Set test database path BEFORE importing database modules
-TEST_DB_PATH = os.path.join(str(Path(__file__).resolve().parents[2]), "data", "test_unihub.db")
+# Set test database path BEFORE importing database modules.
+# Each pytest-xdist worker gets its own file (gw0_test_unihub.db, ...); serial runs keep
+# the plain name.
+_WORKER = os.environ.get("PYTEST_XDIST_WORKER")
+_PREFIX = f"{_WORKER}_" if _WORKER else ""
+TEST_DB_PATH = os.path.join(str(Path(__file__).resolve().parents[2]), "data", f"{_PREFIX}test_unihub.db")
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
 
 # Now import database modules (they will use the test DB URL)
