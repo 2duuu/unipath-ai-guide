@@ -11,9 +11,9 @@ export const MAX_COMPARED = 3;
 /** The latest change, as a function of the copy so that it follows the interface language. */
 type Status = (copy: Copy) => string;
 
-export function useProgramComparison() {
-  const [data, setData] = useState<ComparisonData | null>(null);
-  const [selected, setSelected] = useState<number[]>([]);
+export function useProgramComparison(initial?: { data: ComparisonData | null; selected: number[] }) {
+  const [data, setData] = useState<ComparisonData | null>(initial?.data ?? null);
+  const [selected, setSelected] = useState<number[]>(initial?.selected ?? []);
   /** The program that did not fit, while the student decides what to do. A new object for each try. */
   const [waiting, setWaiting] = useState<{ id: number } | null>(null);
   const [status, setStatus] = useState<Status | null>(null);

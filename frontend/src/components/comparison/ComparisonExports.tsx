@@ -1,5 +1,6 @@
 /** PDF and Excel downloads. The server decides whether the student's package includes them. */
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useCopy } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
@@ -27,10 +28,11 @@ function download(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function ComparisonExports({ data, selected, snapshot }: {
+export function ComparisonExports({ data, selected, snapshot, onSignIn }: {
   data: ComparisonData;
   selected: number[];
   snapshot: string;
+  onSignIn: () => void;
 }) {
   const c = useCopy().comparison;
   const e = c.exports;
@@ -64,10 +66,6 @@ export function ComparisonExports({ data, selected, snapshot }: {
     }
   };
 
-  const link = failure === 'signIn' ? { to: ROUTES.login, text: e.signIn }
-    : failure === 'notIncluded' ? { to: ROUTES.packages, text: e.seePackages }
-    : null;
-
   return (
     <div className="comparison-exports">
       <h3>{e.title}</h3>
@@ -98,9 +96,15 @@ export function ComparisonExports({ data, selected, snapshot }: {
       {failure && (
         <div role="alert" className="comparison-limit">
           <p>{e.errors[failure]}</p>
-          {link && (
+          {failure === 'signIn' && (
             <p>
-              <a href={link.to} target="_blank" rel="noopener noreferrer">{link.text}</a>{' '}
+              <Link to={ROUTES.login} onClick={onSignIn}>{e.signIn}</Link>{' '}
+              <span>{e.signInHint}</span>
+            </p>
+          )}
+          {failure === 'notIncluded' && (
+            <p>
+              <a href={ROUTES.packages} target="_blank" rel="noopener noreferrer">{e.seePackages}</a>{' '}
               <span>{e.newTab}</span>
             </p>
           )}

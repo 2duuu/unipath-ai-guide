@@ -910,6 +910,7 @@ export const en = {
       ready: "Your file has been downloaded.",
       newTab: "The link opens in a new tab, so your results stay here.",
       signIn: "Sign in",
+      signInHint: "Your quiz will be saved to your account, and you will come back to these results.",
       seePackages: "See packages",
       errors: {
         signIn: "Please sign in to download files.",

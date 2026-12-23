@@ -181,9 +181,11 @@ function ComparedProgram({ program, comparison, onRemove }: {
   );
 }
 
-export function ProgramComparison({ comparison, snapshot }: {
+export function ProgramComparison({ comparison, snapshot, onSignIn }: {
   comparison: ProgramComparisonState;
   snapshot: string;
+  /** Called before the page changes to the login page. */
+  onSignIn: () => void;
 }) {
   const copy = useCopy();
   const c = copy.comparison;
@@ -229,7 +231,7 @@ export function ProgramComparison({ comparison, snapshot }: {
         </>
       )}
 
-      <ComparisonExports key={snapshot} data={data} selected={selected} snapshot={snapshot} />
+      <ComparisonExports key={snapshot} data={data} selected={selected} snapshot={snapshot} onSignIn={onSignIn} />
     </section>
   );
 }

@@ -917,6 +917,7 @@ export const ro: Copy = {
       ready: "Fișierul a fost descărcat.",
       newTab: "Linkul se deschide într-o filă nouă, așa că rezultatele rămân aici.",
       signIn: "Autentifică-te",
+      signInHint: "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate.",
       seePackages: "Vezi pachetele",
       errors: {
         signIn: "Autentifică-te ca să descarci fișiere.",

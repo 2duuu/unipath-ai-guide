@@ -11,6 +11,9 @@ import {
 } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { clearPendingQuiz, savePendingQuiz } from '@/lib/pendingQuiz';
+import {
+  clearResults, dropKeptResults, keepResults, keptResults, resultsGeneration, type KeptResults,
+} from '@/lib/keptResults';
 import { MAX_COMPARED, useProgramComparison } from '@/hooks/useProgramComparison';
 import { CompareButton, focusComparison, ProgramComparison } from '@/components/comparison/ProgramComparison';
 import { matchListName } from '@/types/quiz';
@@ -51,37 +54,57 @@ export default function Quiz() {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  // State management
-  const [step, setStep] = useState<'initial' | 'results' | 'extended' | 'program-results' | 'feedback'>('initial');
+  // State management. Results kept while the student signed in are shown again.
+  const [restored] = useState(keptResults);
+  const [step, setStep] = useState<'initial' | 'results' | 'extended' | 'program-results' | 'feedback'>(restored?.step ?? 'initial');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
-  const [profileId, setProfileId] = useState<number | null>(null);
-  const [profileToken, setProfileToken] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>(restored?.answers ?? {});
+  const [profileId, setProfileId] = useState<number | null>(restored?.profileId ?? null);
+  const [profileToken, setProfileToken] = useState<string | null>(restored?.profileToken ?? null);
   const [sessionExpired, setSessionExpired] = useState(false);
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [matchType, setMatchType] = useState<'university' | 'program'>('university');
+  const [matches, setMatches] = useState<Match[]>(restored?.matches ?? []);
+  const [matchType, setMatchType] = useState<'university' | 'program'>(restored?.matchType ?? 'university');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingQuiz, setSavingQuiz] = useState(false);
-  const comparison = useProgramComparison();
-  const [snapshot, setSnapshot] = useState<string | null>(null);
+  const comparison = useProgramComparison(restored?.comparison);
+  const [snapshot, setSnapshot] = useState<string | null>(restored?.snapshot ?? null);
   
   // Feedback state
   const [rating, setRating] = useState(0);
   const [helpful, setHelpful] = useState<boolean | null>(null);
   const [comments, setComments] = useState('');
 
-  // Fetch initial questions on mount
+  // Fetch initial questions on mount, unless there are results to come back to
   useEffect(() => {
-    fetchInitialQuestions();
-  }, []);
+    dropKeptResults();
+    if (!restored) fetchInitialQuestions();
+    else if (restored.leftBy === 'downloads') focusComparison();
+  }, [restored]);
+
+  // Keep the results of a signed-out student who leaves the page, for example to sign in.
+  const leftBy = useRef<KeptResults['leftBy']>('other');
+  const generation = useRef(resultsGeneration());
+  const keepOnLeave = useRef<() => void>();
+  useEffect(() => {
+    keepOnLeave.current = () => {
+      if (step !== 'results' && step !== 'program-results') return;
+      if (leftBy.current === 'other' && localStorage.getItem('access_token')) return;
+      keepResults({
+        step, matchType, matches, answers, profileId, profileToken, snapshot,
+        comparison: { data: comparison.data, selected: comparison.selected },
+        leftBy: leftBy.current,
+      }, generation.current);
+    };
+  });
+  useEffect(() => () => keepOnLeave.current?.(), []);
 
   const language = useLanguage();
 
   // After a change of step, start at the top with focus on the new heading.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const shownStep = useRef(step);
+  const shownStep = useRef(restored?.leftBy === 'downloads' ? step : 'initial');
   useEffect(() => {
     if (loading || shownStep.current === step || !headingRef.current) return;
     shownStep.current = step;
@@ -191,6 +214,9 @@ export default function Quiz() {
         answer
       }));
 
+      // Results from now on belong to whoever is using the page now.
+      generation.current = resultsGeneration();
+      leftBy.current = 'other';
       if (step === 'initial') {
         const data = await submitInitialQuiz({ answers: answerArray });
         setProfileId(data.profile_id);
@@ -215,13 +241,14 @@ export default function Quiz() {
   };
 
   /** Keep the quiz in localStorage and sign in first; it is saved after that. */
+  /** Store the quiz, so that it is saved to the account after login or signup. */
+  const saveOnSignIn = (quizType: 'initial' | 'extended', by: 'save' | 'downloads') => {
+    savePendingQuiz({ quizType, answers, matches, profileId });
+    leftBy.current = by;
+  };
+
   const saveAfterLogin = (quizType: 'initial' | 'extended') => {
-    savePendingQuiz({
-      quizType,
-      answers,
-      matches,
-      profileId,
-    });
+    saveOnSignIn(quizType, 'save');
     navigate(`${ROUTES.login}?redirect=quiz-save`);
   };
 
@@ -246,6 +273,9 @@ export default function Quiz() {
         quiz_answers: answers
       });
 
+      // An earlier copy that waited for a login must not be saved a second time.
+      clearPendingQuiz();
+
       // Dispatch event to refresh quiz results in Account page
       window.dispatchEvent(new CustomEvent('quizSaved'));
 
@@ -264,6 +294,7 @@ export default function Quiz() {
   /** Clear everything the quiz knows about the student, on the page and in the browser. */
   const restartQuiz = () => {
     clearPendingQuiz();
+    clearResults();
     localStorage.removeItem('quizStarted');
     localStorage.removeItem('quizProgress');
     comparison.clear();
@@ -632,7 +663,13 @@ export default function Quiz() {
               </button>
             </div>
           )}
-          {snapshot && <ProgramComparison comparison={comparison} snapshot={snapshot} />}
+          {snapshot && (
+            <ProgramComparison
+              comparison={comparison}
+              snapshot={snapshot}
+              onSignIn={() => saveOnSignIn('extended', 'downloads')}
+            />
+          )}
 
           {expiredNotice}
 

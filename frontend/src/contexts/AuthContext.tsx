@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { clearResults } from '@/lib/keptResults';
+import { clearPendingQuiz } from '@/lib/pendingQuiz';
 import { authService, User, LoginRequest, RegisterRequest } from '@/services/auth';
 
 interface AuthContextType {
@@ -60,6 +62,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const logout = () => {
     authService.logout();
+    // The next person on this computer must not get this student's quiz.
+    clearResults();
+    clearPendingQuiz();
     setUser(null);
   };
 

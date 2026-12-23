@@ -425,10 +425,14 @@ Results must survive signing in or creating an account.
   also keeps the results: after login or signup the student returns to them. Nothing is saved to
   the account, because the student was not told so; the "Save" button is there. Going back to
   `/quiz` without signing in shows the results too.
-- "Save" itself is unchanged: after login or signup it opens the account page.
+  Focus is on the page heading.
+- "Save" itself is unchanged: after login or signup it opens the account page. Going back to
+  `/quiz` without signing in shows the results.
+- A quiz is saved once: a successful "Save" also removes `pendingQuizSave`.
 - Without results to return to, login and signup go where they went before.
 - The kept results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
-  They are used once, and "Start over" and signing out clear them.
+  They are used once. "Start over" and signing out clear them and `pendingQuizSave`, so the next
+  person on a shared computer does not get them.
 
 ### Excel file
 
