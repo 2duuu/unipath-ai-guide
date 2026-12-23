@@ -9,6 +9,18 @@ from app.db.database import ProgramDB, UniversityDB, CourseDB
 from app.matching.explanations import Explanation, Reason, translations_of
 
 
+def _chosen_field(
+    profile: UserProfile, extended_profile: ExtendedUserProfile
+) -> Optional[FieldOfInterest]:
+    """The student's main field, or None if they skipped that question.
+    
+    A skipped field reaches the extended profile as OTHER, which can also be a real answer.
+    """
+    if not profile.fields_of_interest and extended_profile.primary_field == FieldOfInterest.OTHER:
+        return None
+    return extended_profile.primary_field
+
+
 class RefinedMatchingEngine:
     """Matches students with specific programs based on extended profile."""
     
@@ -60,7 +72,7 @@ class RefinedMatchingEngine:
         
         if specialization_score > 0.8:
             reasoning_parts.append(("perfect_match_for", {"program": program.name}))
-        elif specialization_score > 0.5:
+        elif specialization_score > 0.5 and _chosen_field(profile, extended_profile):
             reasoning_parts.append(("strong_fit_for", {"field": program.field}))
         
         # 3. Course Interest Alignment (18 points)
@@ -707,7 +719,7 @@ class RefinedMatchingEngine:
         
         # Search for programs (without specialization keyword filtering)
         programs_with_unis = self.db_query.search_programs(
-            field=extended_profile.primary_field,
+            field=_chosen_field(profile, extended_profile),
             specialization_keywords=None,  # Removed - specialization used for scoring only
             degree_level=degree_level,
             language=language_filter,

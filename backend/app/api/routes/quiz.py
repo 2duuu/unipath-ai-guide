@@ -30,7 +30,13 @@ from app.db.database import (
     StudentProfileDB,
 )
 from app.db.persistence import save_feedback, save_profile_to_db
-from app.domain.models import UserProfile
+from app.domain.models import (
+    CareerFocus,
+    FieldOfInterest,
+    LearningStyle,
+    LocationPreference,
+    UserProfile,
+)
 from app.matching.engine import MatchingEngine
 from app.matching.refined_engine import RefinedMatchingEngine
 from app.quiz.extended import ExtendedInterviewSystem
@@ -252,8 +258,6 @@ async def get_extended_questions(
         
         # Parse fields_of_interest
         if student.fields_of_interest:
-            from app.domain.models import FieldOfInterest
-
             # fields_of_interest is stored as JSON list, not string
             fields = student.fields_of_interest if isinstance(student.fields_of_interest, list) else []
             profile.fields_of_interest = [FieldOfInterest(f) for f in fields if f]
@@ -304,12 +308,6 @@ async def submit_extended_quiz(
         
         # Parse enums
         if student.fields_of_interest:
-            from app.domain.models import (
-                CareerFocus,
-                FieldOfInterest,
-                LearningStyle,
-            )
-
             # fields_of_interest is stored as JSON list, not string
             fields = student.fields_of_interest if isinstance(student.fields_of_interest, list) else []
             profile.fields_of_interest = [FieldOfInterest(f) for f in fields if f]
@@ -319,7 +317,6 @@ async def submit_extended_quiz(
         if student.learning_style:
             profile.learning_style = LearningStyle(student.learning_style)
         if student.location_preference:
-            from app.domain.models import LocationPreference
             profile.location_preference = LocationPreference(student.location_preference)
     finally:
         db.close()
