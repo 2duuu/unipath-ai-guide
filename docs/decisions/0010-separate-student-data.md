@@ -47,10 +47,14 @@ A test fails if a tracked database file holds any table other than the four cata
 
 ## Local databases
 
-To keep local accounts, copy `backend/data/unihub.db` to `backend/data/app.db` before
-updating. The first start then refreshes its catalog and keeps the accounts.
+To keep local accounts, stop the backend and copy `backend/data/unihub.db` to
+`backend/data/app.db` before updating. Then restore `unihub.db` with `git checkout`, because
+Git refuses to update while it has local changes (steps in the README). The first start
+refreshes the catalog in `app.db` and keeps the accounts.
+
+Branches from before this change do not ignore `app.db`, so do not use `git add .` on them.
 
 ## Not covered
 
-Earlier versions of `unihub.db` stay in the Git history until the history is rewritten. That
-is a separate decision for the owner.
+Earlier versions of `unihub.db` stay in the Git history. The owner confirmed that its accounts
+are their own test accounts with throwaway passwords, and decided not to rewrite the history.

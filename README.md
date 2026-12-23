@@ -103,8 +103,17 @@ SQLite database is stored in `backend/data/app.db`. It holds accounts and quiz d
 ignores it. The university catalog comes from the tracked `backend/data/catalog.db`; to change
 the catalog, edit that file and restart the backend.
 
-If you used an earlier version, copy your `backend/data/unihub.db` to `backend/data/app.db`
-before updating to keep your local accounts.
+#### Updating from a version that used `unihub.db`
+
+Stop the backend, then run these from the repository root. The first command keeps your local
+accounts; skip it to start with an empty database. The second discards local changes to the old
+file, which would otherwise block the update. Do not commit that file: it holds account data.
+
+```bash
+cp backend/data/unihub.db backend/data/app.db
+git checkout -- backend/data/unihub.db
+git pull
+```
 
 ### 4. Start the frontend
 

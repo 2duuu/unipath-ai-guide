@@ -122,7 +122,7 @@ open http://localhost:8000/docs
 
 1. Navigate to http://localhost:8080/quiz
 2. Complete the quiz to see real backend integration
-3. Check the database (`UniHub/unihub.db`) for stored profiles
+3. Check the database (`backend/data/app.db`) for stored profiles
 4. Monitor backend logs for API calls
 
 ## 🎊 Status: FULLY CONNECTED AND RUNNING!
