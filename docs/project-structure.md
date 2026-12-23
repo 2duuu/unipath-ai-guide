@@ -12,6 +12,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── components/
 │   │   │   ├── layout/           # Navbar, Footer, ScrollToTop: used on every page
 │   │   │   ├── landing/          # Homepage sections (Hero, Features, AI, Pricing, ...)
+│   │   │   ├── llm/              # "Explain these results" panel
 │   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
 │   │   ├── contexts/             # React context providers (AuthContext)
@@ -32,11 +33,12 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── api/
 │   │   │   ├── schemas.py        # Request/response models
 │   │   │   ├── serializers.py    # Engine results -> JSON
-│   │   │   └── routes/           # system, auth, quiz, universities, packages
+│   │   │   └── routes/           # system, auth, quiz, universities, packages, llm
 │   │   ├── core/                 # security.py (JWT, hashing), packages.py (tiers and features)
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
 │   │   ├── domain/               # models.py: Pydantic domain models and enums
 │   │   ├── quiz/                 # initial.py and extended.py question flows
+│   │   ├── llm/                  # Optional LLM explanations: evidence, prompts, validation, budget
 │   │   └── matching/             # engine.py (initial) and refined_engine.py (program-level)
 │   ├── data/                     # unihub.db (seeded app database); test DBs are generated
 │   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py
@@ -64,7 +66,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 | A new API endpoint | a router in `backend/app/api/routes/`, with its models in `api/schemas.py` |
 | Business logic (quiz, scoring) | `backend/app/quiz/` or `backend/app/matching/` (keep it free of FastAPI) |
 | DB tables or queries | `backend/app/db/` |
-| LLM integration | `backend/app/llm/` (see `docs/tasks/llm-foundation.md`) |
+| LLM integration | `backend/app/llm/` (see `docs/contracts.md` and `docs/decisions/0005-llm-strategy.md`) |
 | A design decision | `docs/decisions/NNNN-title.md` |
 
 ## Commands
