@@ -68,10 +68,13 @@ The quick quiz answer is compared with the program's stored `theory_practice_bal
 
 - The answer is compared with the university's country, by the same rule as in the quick quiz.
 - A skipped answer, or a university without a country, scores 0.5 and gives no reason. "No
-  preference" scores 1 and gives no reason.
+  preference" always scores 1 and gives no reason.
 - A match uses the existing `location_preference` reason, and a mismatch the existing
   `geographic_mismatch` reason, at most once per program.
 - Every program in today's catalog is in Romania, so for now this moves all scores together
   and does not change their order.
 
-The quick quiz does not change.
+The learning style and location reasons come after the others, in that order.
+
+The quick quiz does not change. Learning style and location do not affect which course
+questions the full quiz asks.

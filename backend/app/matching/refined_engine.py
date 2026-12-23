@@ -6,7 +6,19 @@ from typing import List, Optional, Set, Tuple
 from app.domain.models import UserProfile, ExtendedUserProfile, ProgramMatch, FieldOfInterest
 from app.db.queries import UniversityDatabaseQuery
 from app.db.database import ProgramDB, UniversityDB, CourseDB
+from app.matching.engine import score_country_preference
 from app.matching.explanations import Explanation, Reason, translations_of
+
+# How well a program's stored theory/practice balance suits a learning style answer (0-1).
+# Laboratory is never a full match: the catalog does not say which programs have lab work.
+_THEORY = ("pure_theory", "mostly_theory")
+_APPLIED = ("applied_science", "industry_applications")
+_STYLE_FIT = {
+    "theoretical": {**dict.fromkeys(_THEORY, 1.0), "balanced": 0.5, **dict.fromkeys(_APPLIED, 0.0)},
+    "practical": {**dict.fromkeys(_THEORY, 0.0), "balanced": 0.5, **dict.fromkeys(_APPLIED, 1.0)},
+    "balanced": {**dict.fromkeys(_THEORY, 0.5), "balanced": 1.0, **dict.fromkeys(_APPLIED, 0.5)},
+    "lab_experimental": {**dict.fromkeys(_THEORY, 0.0), "balanced": 0.5, **dict.fromkeys(_APPLIED, 0.75)},
+}
 
 
 def _chosen_fields(profile: UserProfile, extended_profile: ExtendedUserProfile) -> Set[str]:
@@ -37,15 +49,17 @@ class RefinedMatchingEngine:
     ) -> Tuple[float, str, str]:
         """
         Enhanced scoring algorithm for programs (0-100 points):
-        - Base Academic Fit: 23 points (GPA, test scores)
-        - Field/Specialization Fit: 28 points (exact specialization match)
-        - Course Interest Alignment: 18 points (if they rated this specific program)
-        - Learning Style Match: 15 points (career focus: 6, class size: 3, teaching preferences: 3, theory/practice: 3)
+        - Base Academic Fit: 18 points (GPA, test scores)
+        - Field/Specialization Fit: 25 points (exact specialization match)
+        - Course Interest Alignment: 16 points (if they rated this specific program)
+        - Study Preferences: 15 points (career focus: 6, class size: 3, teaching preferences: 3, theory/practice: 3)
         - Interdisciplinary Match: 5 points (interdisciplinary interests)
         - Geographic Focus: 5 points (international work opportunities)
         - Budget Fit: 6 points
+        - Learning Style: 6 points (theory/practice balance of the program)
+        - Location: 4 points (country)
         
-        Total: 100 points
+        Total: 100 points (docs/decisions/0011-full-quiz-scoring.md)
         
         Returns:
             (score, match_type, reasoning)
@@ -53,10 +67,10 @@ class RefinedMatchingEngine:
         score = 0.0
         reasoning_parts = []
         
-        # 1. Base Academic Fit (23 points)
+        # 1. Base Academic Fit (18 points)
         if profile.gpa:
             gpa_score = self._score_academic_fit(profile, program)
-            score += gpa_score * 23
+            score += gpa_score * 18
             
             if gpa_score > 0.8:
                 reasoning_parts.append(("excellent_academic_match", {}))
@@ -65,25 +79,25 @@ class RefinedMatchingEngine:
             else:
                 reasoning_parts.append(("academic_stretch", {}))
         
-        # 2. Field/Specialization Fit (28 points)
+        # 2. Field/Specialization Fit (25 points)
         chosen_fields = _chosen_fields(profile, extended_profile)
         specialization_score = self._score_specialization_fit(
             extended_profile, program, chosen_fields
         )
-        score += specialization_score * 28
+        score += specialization_score * 25
         
         if specialization_score > 0.8:
             reasoning_parts.append(("perfect_match_for", {"program": program.name}))
         elif specialization_score > 0.5 and chosen_fields:
             reasoning_parts.append(("strong_fit_for", {"field": program.field}))
         
-        # 3. Course Interest Alignment (18 points)
+        # 3. Course Interest Alignment (16 points)
         course_score, course_reason = self._score_course_interest(extended_profile, program)
-        score += course_score * 18
+        score += course_score * 16
         if course_reason:
             reasoning_parts.append(course_reason)
         
-        # 4. Learning Style Match (15 points)
+        # 4. Study Preferences (15 points)
         learning_score = self._score_learning_style_match(
             extended_profile, program
         )
@@ -127,6 +141,24 @@ class RefinedMatchingEngine:
                 else:
                     reasoning_parts.append(("over_budget_by", {"amount": budget_diff}))
         
+        # 8. Learning Style (6 points)
+        style_score = self._score_learning_style(extended_profile, program)
+        score += style_score * 6
+        if style_score == 1.0:
+            reasoning_parts.append(("study_preference", {"style": extended_profile.learning_style}))
+        elif style_score == 0.0:
+            reasoning_parts.append(("study_preference_mismatch", {}))
+        
+        # 9. Location (4 points)
+        location = profile.location_preference
+        location = location.value if hasattr(location, 'value') else location
+        location_score = self._score_location(location, university)
+        score += location_score * 4
+        if location_score == 1.0 and location != "no_preference":
+            reasoning_parts.append(("location_preference", {"location": location}))
+        elif location_score == 0.0 and ("geographic_mismatch", {}) not in reasoning_parts:
+            reasoning_parts.append(("geographic_mismatch", {}))
+        
         # Determine match type based on academic fit and program competitiveness
         match_type = self._determine_program_match_type(
             profile, program, university
@@ -136,6 +168,19 @@ class RefinedMatchingEngine:
         reasoning = Explanation("program", match_type, reasoning_parts)
         
         return score, match_type, reasoning
+    
+    def _score_learning_style(self, extended_profile: ExtendedUserProfile, program: ProgramDB) -> float:
+        """Score the learning style answer (0-1 scale). Neutral if it or the program's balance is unknown."""
+        fit = _STYLE_FIT.get(extended_profile.learning_style or "", {})
+        return fit.get(program.theory_practice_balance, 0.5)
+    
+    def _score_location(self, location: Optional[str], university: UniversityDB) -> float:
+        """Score the location answer (0-1 scale), by the same rule as the quick quiz."""
+        if location == "no_preference":
+            return 1.0
+        if not location or not university.country:
+            return 0.5
+        return score_country_preference(location, university.country)
     
     def _score_academic_fit(self, profile: UserProfile, program: ProgramDB) -> float:
         """
