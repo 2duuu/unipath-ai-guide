@@ -510,6 +510,8 @@ export buttons, their messages, and what is never stored.
   open site, signed in or not. `/quiz` shows the results again after a visit to any other page.
 - Cleared by "Start over", signing out (which also clears the universities) and a reload. This
   replaces "used once".
+- Clicking the page header's link to the page that is already open scrolls to the top. It does not
+  reload the site, so results and selections stay. The same holds for the mobile menu, which closes.
 - For tests, `clearResults()` in `src/lib/keptResults.ts` clears everything.
 
 ### On the quiz results
