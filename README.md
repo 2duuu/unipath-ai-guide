@@ -145,6 +145,7 @@ The frontend communicates with the backend through these primary endpoints:
 | `POST` | `/api/submit/initial` | Submit answers and get university matches |
 | `GET` | `/api/questions/extended` | Load the extended quiz for a profile |
 | `POST` | `/api/submit/extended` | Submit answers and get program matches |
+| `POST` | `/api/exports/comparison` | Data for the paid PDF and Excel exports |
 | `POST` | `/api/feedback` | Submit recommendation feedback |
 | `GET` | `/api/quiz/results` | Get the authenticated user's results |
 | `GET` | `/api/quiz/attempts` | Get saved quiz attempts |

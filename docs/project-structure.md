@@ -33,13 +33,13 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── api/
 │   │   │   ├── schemas.py        # Request/response models
 │   │   │   ├── serializers.py    # Engine results -> JSON
-│   │   │   └── routes/           # system, auth, quiz, universities, packages, llm
+│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm
 │   │   ├── core/                 # security.py (JWT, hashing), packages.py (tiers and features)
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
 │   │   ├── domain/               # models.py: Pydantic domain models and enums
 │   │   ├── quiz/                 # initial.py and extended.py question flows
 │   │   ├── llm/                  # Optional LLM explanations: evidence, prompts, validation, budget
-│   │   └── matching/             # engine.py (initial) and refined_engine.py (program-level)
+│   │   └── matching/             # engine.py (initial), refined_engine.py (program-level), comparison.py
 │   ├── data/                     # catalog.db (tracked university catalog); app.db and test DBs are generated
 │   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py
 │   ├── tests/

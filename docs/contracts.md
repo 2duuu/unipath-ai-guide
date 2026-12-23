@@ -259,7 +259,7 @@ because the question does not apply). `note` says why, or what to be careful abo
 | | otherwise | `scored` | `unverified_figure` |
 | `courses` | the program has no courses | `neutral` | `no_data` |
 | | none of its courses was rated | `neutral` | `no_answer` |
-| `study_preferences` | none of career focus, class size (other than "no preference") and theory/practice balance answered | `neutral` | `no_answer` |
+| `study_preferences` | none of career focus, class size (other than "no preference") and theory/practice balance answered, nor a teaching format that the program has data for | `neutral` | `no_answer` |
 | | otherwise | `scored` | `partly_estimated` (class size is estimated and teaching format is missing) |
 | `budget` | no budget limit, or not answered | `not_scored` | `no_budget_limit` |
 | | otherwise | `scored` | `unverified_figure` |
@@ -268,7 +268,8 @@ because the question does not apply). `note` says why, or what to be careful abo
 | `interdisciplinary` | not answered, or no interdisciplinary interest | `neutral` | `no_answer` |
 | `international` | the program has no stored value | `neutral` | `no_data` |
 | | not answered, or "maybe" or "undecided" | `neutral` | `no_answer` |
-| `location` | not answered | `neutral` | `no_answer` |
+| `location` | "no preference" | `scored` | `null` |
+| | not answered | `neutral` | `no_answer` |
 | | the university has no country | `neutral` | `no_data` |
 
 Every other case is `scored` with `note: null`. When both an answer and data are missing, the note
@@ -296,6 +297,7 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 `tuition_annual_eur`, `accommodation_monthly_eur`, `faculty`, `ownership` (`public` or `private`),
 `university_type` (research or applied), `theory_practice_balance`.
 
+- Blank text, 0, and an ownership other than public or private count as missing.
 - `status` is `not_verified` or `unknown`; `verified` is reserved for facts with a recorded source.
 - `unknown` always has `value: null`. A missing value is never `0` or empty.
 - `tuition_annual_eur`, `accommodation_monthly_eur`, `faculty` and `university_type` are always
@@ -310,8 +312,8 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 ```
 
 - `format` is `"pdf"` or `"xlsx"`. For `pdf`, `program_ids` is required: 1 to 50 different IDs.
-  For `xlsx` it must be absent, because the file always holds every matched program.
-- Unknown fields are rejected, and `snapshot` is limited to 1,000,000 characters.
+  For `xlsx` it must be absent or `null`, because the file always holds every matched program.
+- Unknown fields are rejected, and `snapshot` has 1 to 1,000,000 characters.
 
 | Status | When | Body |
 | --- | --- | --- |
