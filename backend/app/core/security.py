@@ -10,6 +10,7 @@ from typing import Optional
 import jwt
 from jwt import InvalidTokenError
 from passlib.context import CryptContext
+from passlib.exc import PasswordSizeError
 from fastapi import HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -69,7 +70,11 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except (UnicodeEncodeError, PasswordSizeError):
+        # Too long or not valid Unicode, so it cannot be anyone's password.
+        return False
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
