@@ -236,10 +236,14 @@
   margin: 0;
 }
 
-.comparison-bar .comparison-status:not(:empty) {
-  padding: 0.25rem 0.75rem;
-  border-radius: 8px;
-  background: white;
+/* The buttons and the link show the change; this text would cover the cards. */
+.comparison-bar .comparison-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .comparison p {

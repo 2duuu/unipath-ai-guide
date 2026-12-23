@@ -18,6 +18,7 @@ export function Slots({ selection, choices }: { selection: Selection; choices: C
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const removed = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const focusSlot = (index: number) => document.getElementById(slotId(selection, index))?.focus();
   const open = (index: number) => {
@@ -96,6 +97,10 @@ export function Slots({ selection, choices }: { selection: Selection; choices: C
           <Dialog.Content
             className="comparison-picker"
             aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              searchRef.current?.focus();
+            }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               focusSlot(slot);
@@ -109,7 +114,12 @@ export function Slots({ selection, choices }: { selection: Selection; choices: C
             </div>
             <label>
               {c.slots.search}
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <input
+                ref={searchRef}
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
             </label>
             <ul>
               {found.map((choice) => (
