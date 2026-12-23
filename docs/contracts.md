@@ -472,6 +472,25 @@ Informație, Valoare, Stare, An universitar, Data preluării, Sursă. Missing on
 Sheet 3, "About this file" / "Despre acest fișier": what the index means, that it is not an admission
 chance, and that unknown values are unknown, not zero or free.
 
+Look (COMPARE-5). Sheets, columns, values and their order stay as above:
+
+- Every sheet starts with one extra row above its header: the UniHub logo as a picture with the
+  alternative text "UniHub", and the title "Program comparison" / "Comparație de programe" as text.
+  The header is row 2 and the data start in row 3. Rows 1 and 2 stay visible while scrolling, on
+  sheet 1 also the first two columns.
+- Header cells are coloured by group: the program and its facts, the index and its score parts, strong
+  points, weak points and care.
+- The index and the scored parts have a blue background in five steps, darker for a larger share of
+  the maximum. The index uses 100 as its maximum. Equal shares have equal colours. "Not scored" has
+  no blue.
+- "Unknown", "Not scored" and "None" are grey italic text everywhere.
+- In sheet 2, the status "Verified" is green and "Not verified" is amber.
+- Colour never replaces text or numbers, and text has a contrast of at least 4.5:1 with its cell.
+  There is no red: a low score is not a mistake.
+- Sheet 3 also explains the colours: darker blue means a closer match with the student's
+  preferences, not a better program.
+- No formulas, and nothing loaded from the web.
+
 Strong and weak point texts:
 
 | Code | English | Romanian |
