@@ -27,6 +27,10 @@ feedback for them. Accounts share the same table, so account IDs work too.
 - Quiz profile tokens never work as access tokens, and access tokens never work here.
 - No sign-in is needed, so anonymous students can still take the full quiz.
 
+Successful, 403 and 404 responses to these requests, and the response that returns the
+token have `Cache-Control: no-store`. The URL is the same for every student, so a shared
+cache could otherwise give one student's questions to another.
+
 The token is a header, not part of the URL, so it does not end up in access logs or browser
 history.
 
