@@ -147,8 +147,28 @@ def _fact(value: Any = None) -> Dict[str, Any]:
     }
 
 
-def _facts(program: ProgramDB, university: UniversityDB) -> Dict[str, Any]:
+def _ownership(university: UniversityDB) -> Dict[str, Any]:
     ownership = (university.type or "").strip().lower()
+    return _fact(ownership if ownership in ("public", "private") else None)
+
+
+def describe_university(university: UniversityDB) -> Dict[str, Any]:
+    """A university's facts for a comparison. It has no score, rank or acceptance rate."""
+    return {
+        "facts": {
+            "city": _fact(university.city),
+            "ownership": _ownership(university),
+            "student_count": _fact(university.student_count),
+            "founded_year": _fact(university.founded_year),
+            # Nearly every record holds the same value, so it is a placeholder (decision 0014).
+            "teaching_languages": _fact(),
+            "tuition_annual_eur": _fact(),
+        },
+        "official_url": _web_address(university.website),
+    }
+
+
+def _facts(program: ProgramDB, university: UniversityDB) -> Dict[str, Any]:
     return {
         "city": _fact(university.city),
         "degree_level": _fact((program.degree_level or "").lower()),
@@ -159,7 +179,7 @@ def _facts(program: ProgramDB, university: UniversityDB) -> Dict[str, Any]:
         # The catalog has no such fields.
         "accommodation_monthly_eur": _fact(),
         "faculty": _fact(),
-        "ownership": _fact(ownership if ownership in ("public", "private") else None),
+        "ownership": _ownership(university),
         "university_type": _fact(),
         "theory_practice_balance": _fact(program.theory_practice_balance),
     }

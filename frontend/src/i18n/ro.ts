@@ -61,6 +61,7 @@ export const ro: Copy = {
     startQuiz: "Începe testul",
     packageBenefits: "Beneficiile pachetului tău",
     freePlan: "Plan gratuit",
+    comparePrograms: "Compară programe",
     toggleMenu: "Deschide sau închide meniul de navigare",
   },
 
@@ -782,30 +783,68 @@ export const ro: Copy = {
   },
 
   comparison: {
-    title: "Compară programe",
-    intro: (max: number) => `Adaugă până la ${max} programe din rezultatele tale ca să le vezi alăturat.`,
+    page: {
+      title: "Compară",
+      tabs: { programs: "Programe", universities: "Universități" },
+      noResults: "Fă testul complet ca să compari programele care ți se potrivesc.",
+      toQuiz: "Mergi la test",
+      toResults: "Înapoi la rezultate",
+    },
+    intro: {
+      programs: (max: number) => `Alege cel mult ${max} programe din rezultatele tale ca să le vezi alăturat.`,
+      universities: (max: number) => `Alege cel mult ${max} universități ca să le vezi alăturat. Nu ai nevoie de rezultatele testului.`,
+    },
     empty: "Nu ai adăugat încă niciun program.",
-    emptyHint: "Folosește „Adaugă la comparație” la orice program de mai sus.",
-    onlyOne: "Adaugă încă un program ca să îl compari cu acesta.",
+    slots: {
+      label: "Selecția ta",
+      add: { programs: "Adaugă un program", universities: "Adaugă o universitate" },
+      choose: { programs: "Alege un program", universities: "Alege o universitate" },
+      change: "Schimbă",
+      search: "Caută după nume",
+      nothingFound: "Nimic nu se potrivește căutării.",
+      close: "Închide lista",
+    },
+    universities: {
+      matches: "Potrivirile tale",
+      count: (n: number) => `${n} dintre programele din rezultatele tale`,
+      best: (program: string, rank: number, total: number) => `Cea mai bună potrivire: ${program} (${rank} din ${total})`,
+      fields: (fields: string) => `Domenii: ${fields}`,
+      noMatches: "Niciun program din rezultatele tale nu este la această universitate.",
+      noResults: "Fă testul complet ca să vezi aici potrivirile tale.",
+      factsTitle: "Informații despre universitate",
+    },
     add: "Adaugă la comparație",
     remove: "Elimină din comparație",
-    withProgram: (action: string, program: string, university: string) => `${action}: ${program}, ${university}`,
+    named: (action: string, name: string) => `${action}: ${name}`,
     program: (program: string, university: string) => `${program}, ${university}`,
-    goTo: (n: number, max: number) => `Mergi la comparație (${n} din ${max})`,
-    status: {
-      added: (program: string, n: number, max: number) => `${program} a fost adăugat. Programe alese: ${n} din ${max}.`,
-      removed: (program: string, n: number, max: number) => `${program} a fost eliminat. Programe alese: ${n} din ${max}.`,
-      replaced: (before: string, after: string) => `${before} a fost înlocuit cu ${after}.`,
-      dropped: (programs: string) =>
-        `Nu mai sunt printre rezultatele tale, așa că au fost eliminate din comparație: ${programs}.`,
+    open: {
+      programs: (n: number, max: number) => `Compară programe (${n} din ${max})`,
+      universities: (n: number, max: number) => `Compară universități (${n} din ${max})`,
     },
+    status: {
+      programs: {
+        added: (name: string, n: number, max: number) => `${name} a fost adăugat. Programe alese: ${n} din ${max}.`,
+        removed: (name: string, n: number, max: number) => `${name} a fost eliminat. Programe alese: ${n} din ${max}.`,
+        replaced: (before: string, after: string) => `${before} a fost înlocuit cu ${after}.`,
+      },
+      universities: {
+        added: (name: string, n: number, max: number) => `${name} a fost adăugată. Universități alese: ${n} din ${max}.`,
+        removed: (name: string, n: number, max: number) => `${name} a fost eliminată. Universități alese: ${n} din ${max}.`,
+        replaced: (before: string, after: string) => `${before} a fost înlocuită cu ${after}.`,
+      },
+    },
+    dropped: (programs: string) =>
+      `Nu mai sunt printre rezultatele tale, așa că au fost eliminate din comparație: ${programs}.`,
     limit: {
-      message: (max: number) => `Poți compara cel mult ${max} programe.`,
-      hint: (program: string) => `Ca să adaugi ${program}, alege programul pe care să îl înlocuiască.`,
-      replace: (program: string, university: string) => `Înlocuiește ${program}, ${university}`,
+      message: {
+        programs: (max: number) => `Poți compara cel mult ${max} programe.`,
+        universities: (max: number) => `Poți compara cel mult ${max} universități.`,
+      },
+      hint: (program: string) => `Ca să adaugi ${program}, alege ce să înlocuiască.`,
+      replace: (name: string) => `Înlocuiește ${name}`,
       keep: "Păstrează selecția",
     },
-    listLabel: "Programele comparate",
+    listLabel: { programs: "Programele comparate", universities: "Universitățile comparate" },
     scoreLabel: "Indice de potrivire cu preferințele",
     scoreMeaning: "Indicele (de la 0 la 100) arată cât de bine se potrivește un program cu preferințele din testul tău.",
     notAdmission: "Nu este o șansă de admitere.",
@@ -897,6 +936,9 @@ export const ro: Copy = {
       ownership: "Publică sau privată",
       university_type: "Tip universitate (cercetare sau aplicată)",
       theory_practice_balance: "Teorie și practică",
+      student_count: "Studenți",
+      founded_year: "Anul înființării",
+      teaching_languages: "Limbi de predare",
     },
     unknown: "Necunoscut",
     notVerified: "Neverificat",
@@ -944,7 +986,7 @@ export const ro: Copy = {
     },
     about: {
       ranking: (total: number) =>
-        `Ordinea este cea din rezultatele testului tău, din ${count(total, "program potrivit", "programe potrivite")}.`,
+        `Programele sunt grupate pe universități, începând cu cea la care ai cea mai bună potrivire. Locul este cel din rezultatele testului tău, din ${count(total, "program potrivit", "programe potrivite")}.`,
       unknown: "Necunoscut înseamnă că nu avem o valoare sigură. Nu înseamnă niciodată zero sau gratuit.",
       unverified: "Neverificat înseamnă că valoarea este în catalogul nostru, dar fără sursă, dată sau an universitar. Verific-o la universitate.",
       points: "Punctele tari și slabe compară programul cu preferințele pe care le-ai indicat. Nu te descriu pe tine.",

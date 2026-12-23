@@ -40,13 +40,13 @@ export default function Login() {
 
     try {
       await login(formData);
-      const { saved, path } = await finishSignIn();
+      const { saved, path, state } = await finishSignIn();
       if (saved?.success) {
         toast({ title: en.auth.quizSavedTitle, description: saved.message });
       } else if (saved?.error) {
         toast({ title: en.common.warning, description: saved.error, variant: 'destructive' });
       }
-      navigate(path);
+      navigate(path, { state });
     } catch (err) {
       setError((err instanceof Error && err.message) || t.failed);
     } finally {

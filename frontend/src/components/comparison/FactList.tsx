@@ -1,0 +1,37 @@
+/** Catalog facts with their verification status and a link to the official website. */
+import { useCopy } from '@/i18n';
+import { factText, isKnown, statusText } from '@/lib/comparison/text';
+import type { ComparisonFact } from '@/types/quiz';
+
+export function FactList({ title, keys, facts, website }: {
+  title: string;
+  keys: string[];
+  facts: Record<string, ComparisonFact>;
+  website: string | null;
+}) {
+  const copy = useCopy();
+  const c = copy.comparison;
+  return (
+    <div>
+      <h4>{title}</h4>
+      <dl className="compared-facts">
+        {keys.map((key) => (
+          <div key={key}>
+            <dt>{c.facts[key]}</dt>
+            <dd>
+              {factText(copy, key, facts[key])}
+              {isKnown(facts[key]) && (
+                <> <span className="fact-status">{statusText(copy, facts[key])}</span></>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {website && (
+        <p>
+          <a href={website} target="_blank" rel="noopener noreferrer">{c.website}</a>
+        </p>
+      )}
+    </div>
+  );
+}

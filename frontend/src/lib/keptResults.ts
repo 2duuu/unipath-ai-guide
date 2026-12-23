@@ -1,9 +1,11 @@
 /**
- * Quiz results kept while the student signs in, so they can come back to them.
+ * The latest quiz results, kept while the student visits other pages or signs in.
  * In memory only: never in storage, URLs or router state.
- * Contract: "Signing in from the results" in docs/contracts.md
+ * Contract: "Results in memory" in docs/contracts.md
  */
-import type { AnswerValue, ComparisonData, Match } from '@/types/quiz';
+import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
+import { createStore, useStore } from '@/lib/store';
+import type { AnswerValue, ComparisonData, ComparisonProgram, Match } from '@/types/quiz';
 
 export interface KeptResults {
   step: 'results' | 'program-results';
@@ -13,30 +15,51 @@ export interface KeptResults {
   profileId: number | null;
   profileToken: string | null;
   snapshot: string | null;
-  comparison: { data: ComparisonData | null; selected: number[] };
-  /** How the student left the results. After "save" they go to their account, not back. */
-  leftBy: 'save' | 'downloads' | 'other';
+  comparison: ComparisonData | null;
 }
 
-let kept: KeptResults | null = null;
-let generation = 0;
+/** Why the student went to sign in. It decides where they go next. */
+export type SignInReason = 'save' | 'downloads' | null;
 
-/** Pass this to keepResults, so results from before a sign-out are never kept. */
-export const resultsGeneration = (): number => generation;
+const results = createStore<KeptResults | null>(null);
+let signInReason: SignInReason = null;
 
-export function keepResults(results: KeptResults, from: number): void {
-  if (from === generation) kept = results;
+export const programChoice = (program: ComparisonProgram): Choice => ({
+  id: program.program_id,
+  name: program.program_name,
+  label: `${program.program_name}, ${program.university_name}`,
+});
+
+export const keptResults = results.get;
+export const useKeptResults = () => useStore(results);
+
+/** Keep new results. Selected programs that are not in them any more are dropped. */
+export function keepResults(next: KeptResults): void {
+  signInReason = null;
+  results.set(next);
+  programSelection.keepOnly((next.comparison?.programs ?? []).map((program) => program.program_id));
 }
 
-export const keptResults = (): KeptResults | null => kept;
+export const setSignInReason = (reason: SignInReason): void => {
+  signInReason = reason;
+};
 
-/** Forget the kept results after they were used. */
-export function dropKeptResults(): void {
-  kept = null;
+/** The reason is used once. */
+export function takeSignInReason(): SignInReason {
+  const reason = signInReason;
+  signInReason = null;
+  return reason;
 }
 
-/** Forget the kept results, and those of a page that is still open. */
+/** Forget the results and the programs chosen from them. */
+export function clearQuizResults(): void {
+  signInReason = null;
+  results.set(null);
+  programSelection.clear();
+}
+
+/** Forget everything, for example on sign-out. */
 export function clearResults(): void {
-  kept = null;
-  generation += 1;
+  clearQuizResults();
+  universitySelection.clear();
 }

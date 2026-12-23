@@ -6,7 +6,7 @@ import boldFont from '@/assets/fonts/DejaVuSans-Bold.subset.ttf?inline';
 import { getCopy, getLanguage } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
 import {
-  componentName, componentScore, FACTS, factText, isKnown, noteText, pointTexts, statusText,
+  byUniversity, componentName, componentScore, FACTS, factText, isKnown, noteText, pointTexts, statusText,
 } from './text';
 
 const FONT = 'DejaVuSans';
@@ -111,7 +111,7 @@ class Writer {
 export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
   const copy = getCopy();
   const c = copy.comparison;
-  const programs = [...data.programs].sort((a, b) => a.rank - b.rank);
+  const programs = byUniversity(data.programs);
   const pdf = createDocument(`UniHub - ${c.pdf.title}`);
   const out = new Writer(pdf);
   const index = (program: ComparisonProgram) => String(Math.round(program.match_score));
@@ -127,10 +127,16 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
     out.space(1.2);
   }
   out.space(3);
+  let university: number | null = null;
   for (const program of programs) {
-    out.ensure(16);
-    out.text(program.program_name, { size: 11, bold: true });
-    out.text(program.university_name, { size: 9.5, color: MUTED });
+    out.ensure(24);
+    if (program.university_id !== university) {
+      university = program.university_id;
+      out.space(1.5);
+      out.text(program.university_name, { size: 11, bold: true, color: ACCENT });
+      out.space(1);
+    }
+    out.text(program.program_name, { size: 10.5, bold: true });
     out.text(`${c.scoreLabel}: ${index(program)}. ${c.rankLabel}: ${c.rank(program.rank, data.total)}.`, { size: 9.5 });
     out.space(3);
   }

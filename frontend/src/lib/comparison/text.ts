@@ -15,7 +15,20 @@ export const FACTS = [
   'theory_practice_balance',
 ];
 
-const label = (copy: Copy, kind: string, value: string | number): string =>
+/** Facts about a university, in the order shown. */
+export const UNIVERSITY_FACTS = [
+  'city', 'ownership', 'student_count', 'founded_year', 'teaching_languages', 'tuition_annual_eur',
+];
+
+/** Programs grouped by university, the one with the best match first. Each keeps its rank. */
+export const byUniversity = (programs: ComparisonProgram[]): ComparisonProgram[] => {
+  const ranked = [...programs].sort((a, b) => a.rank - b.rank);
+  const order = [...new Set(ranked.map((program) => program.university_id))];
+  return order.flatMap((id) => ranked.filter((program) => program.university_id === id));
+};
+
+/** A catalog or answer code as words. */
+export const valueLabel = (copy: Copy, kind: string, value: string | number): string =>
   copy.comparison.values[kind]?.[String(value).toLowerCase()] ?? String(value);
 
 export const isKnown = (fact?: ComparisonFact): boolean =>
@@ -24,7 +37,8 @@ export const isKnown = (fact?: ComparisonFact): boolean =>
 /** A fact as text; "Unknown" if missing, never 0 or empty. */
 export const factText = (copy: Copy, key: string, fact?: ComparisonFact): string => {
   if (!isKnown(fact)) return copy.comparison.unknown;
-  return typeof fact.value === 'number' ? copy.format.number(fact.value) : label(copy, key, fact.value);
+  if (key === 'founded_year') return String(fact.value);
+  return typeof fact.value === 'number' ? copy.format.number(fact.value) : valueLabel(copy, key, fact.value);
 };
 
 export const statusText = (copy: Copy, fact?: ComparisonFact): string => {
@@ -34,7 +48,7 @@ export const statusText = (copy: Copy, fact?: ComparisonFact): string => {
 
 /** Each code has at most one parameter: a field, a study style or a number of courses. */
 export const pointText = (copy: Copy, { code, params }: ComparisonPoint): string => {
-  const [detail] = Object.entries(params).map(([key, value]) => label(copy, key, value));
+  const [detail] = Object.entries(params).map(([key, value]) => valueLabel(copy, key, value));
   return copy.comparison.points[code]?.(detail) ?? '';
 };
 

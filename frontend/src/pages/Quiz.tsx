@@ -11,11 +11,9 @@ import {
 } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { clearPendingQuiz, savePendingQuiz } from '@/lib/pendingQuiz';
-import {
-  clearResults, dropKeptResults, keepResults, keptResults, resultsGeneration, type KeptResults,
-} from '@/lib/keptResults';
-import { MAX_COMPARED, useProgramComparison } from '@/hooks/useProgramComparison';
-import { CompareButton, focusComparison, ProgramComparison } from '@/components/comparison/ProgramComparison';
+import { clearQuizResults, keepResults, keptResults, programChoice, setSignInReason } from '@/lib/keptResults';
+import { programSelection } from '@/lib/comparison/selection';
+import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from '@/components/comparison/controls';
 import { matchListName } from '@/types/quiz';
 import type {
   Question,
@@ -54,7 +52,7 @@ export default function Quiz() {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  // State management. Results kept while the student signed in are shown again.
+  // State management. Earlier results are shown again after a visit to another page.
   const [restored] = useState(keptResults);
   const [step, setStep] = useState<'initial' | 'results' | 'extended' | 'program-results' | 'feedback'>(restored?.step ?? 'initial');
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -68,8 +66,6 @@ export default function Quiz() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingQuiz, setSavingQuiz] = useState(false);
-  const comparison = useProgramComparison(restored?.comparison);
-  const [snapshot, setSnapshot] = useState<string | null>(restored?.snapshot ?? null);
   
   // Feedback state
   const [rating, setRating] = useState(0);
@@ -78,33 +74,15 @@ export default function Quiz() {
 
   // Fetch initial questions on mount, unless there are results to come back to
   useEffect(() => {
-    dropKeptResults();
+    programSelection.quiet();
     if (!restored) fetchInitialQuestions();
-    else if (restored.leftBy === 'downloads') focusComparison();
   }, [restored]);
-
-  // Keep the results of a signed-out student who leaves the page, for example to sign in.
-  const leftBy = useRef<KeptResults['leftBy']>('other');
-  const generation = useRef(resultsGeneration());
-  const keepOnLeave = useRef<() => void>();
-  useEffect(() => {
-    keepOnLeave.current = () => {
-      if (step !== 'results' && step !== 'program-results') return;
-      if (leftBy.current === 'other' && localStorage.getItem('access_token')) return;
-      keepResults({
-        step, matchType, matches, answers, profileId, profileToken, snapshot,
-        comparison: { data: comparison.data, selected: comparison.selected },
-        leftBy: leftBy.current,
-      }, generation.current);
-    };
-  });
-  useEffect(() => () => keepOnLeave.current?.(), []);
 
   const language = useLanguage();
 
   // After a change of step, start at the top with focus on the new heading.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const shownStep = useRef(restored?.leftBy === 'downloads' ? step : 'initial');
+  const shownStep = useRef('initial');
   useEffect(() => {
     if (loading || shownStep.current === step || !headingRef.current) return;
     shownStep.current = step;
@@ -139,6 +117,11 @@ export default function Quiz() {
       cancelled = true;
     };
   }, [language, step, profileToken]);
+
+  /** The programs that can be compared, by ID. */
+  const choices = new Map(
+    (keptResults()?.comparison?.programs ?? []).map((program) => [program.program_id, programChoice(program)]),
+  );
 
   const optionLabel = (question: Question, option: string) =>
     (question.labels?.[option] ?? option.replace(/_/g, ' ')).toLocaleUpperCase(en.meta.locale);
@@ -214,11 +197,6 @@ export default function Quiz() {
         answer
       }));
 
-      // Results from now on belong to whoever is using the page now.
-      generation.current = resultsGeneration();
-      leftBy.current = 'other';
-      // A quiz that waited for a login has earlier answers.
-      clearPendingQuiz();
       if (step === 'initial') {
         const data = await submitInitialQuiz({ answers: answerArray });
         setProfileId(data.profile_id);
@@ -226,14 +204,22 @@ export default function Quiz() {
         setMatches(data.matches);
         setMatchType(data.match_type);
         setStep('results');
+        keepResults({
+          step: 'results', matchType: data.match_type, matches: data.matches, answers,
+          profileId: data.profile_id, profileToken: data.profile_token, snapshot: null, comparison: null,
+        });
       } else if (step === 'extended' && profileToken) {
         const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
         setMatches(data.matches);
         setMatchType(data.match_type);
-        setSnapshot(data.snapshot);
-        if (data.comparison) comparison.update(data.comparison);
         setStep('program-results');
+        keepResults({
+          step: 'program-results', matchType: data.match_type, matches: data.matches, answers,
+          profileId, profileToken, snapshot: data.snapshot, comparison: data.comparison ?? null,
+        });
       }
+      // A quiz that waited for a login has earlier answers.
+      clearPendingQuiz();
     } catch (err) {
       if (step === 'extended' && isSessionExpired(err)) setSessionExpired(true);
       else setError(err instanceof Error ? err.message : en.common.genericError);
@@ -242,15 +228,10 @@ export default function Quiz() {
     }
   };
 
-  /** Store the quiz, so that it is saved to the account after login or signup. */
-  const saveOnSignIn = (quizType: 'initial' | 'extended', by: 'save' | 'downloads') => {
-    savePendingQuiz({ quizType, answers, matches, profileId });
-    leftBy.current = by;
-  };
-
   /** Keep the quiz in localStorage and sign in first; it is saved after that. */
   const saveAfterLogin = (quizType: 'initial' | 'extended') => {
-    saveOnSignIn(quizType, 'save');
+    savePendingQuiz({ quizType, answers, matches, profileId });
+    setSignInReason('save');
     navigate(`${ROUTES.login}?redirect=quiz-save`);
   };
 
@@ -296,11 +277,9 @@ export default function Quiz() {
   /** Clear everything the quiz knows about the student, on the page and in the browser. */
   const restartQuiz = () => {
     clearPendingQuiz();
-    clearResults();
+    clearQuizResults();
     localStorage.removeItem('quizStarted');
     localStorage.removeItem('quizProgress');
-    comparison.clear();
-    setSnapshot(null);
     setStep('initial');
     setCurrentQuestionIndex(0);
     setAnswers({});
@@ -481,7 +460,9 @@ export default function Quiz() {
             <p>{match.reasoning_translations?.[language] ?? match.reasoning}</p>
           </div>
 
-          {isProgram && <CompareButton comparison={comparison} programId={(match as ProgramMatch).program_id} />}
+          {isProgram && choices.has((match as ProgramMatch).program_id) && (
+            <CompareButton selection={programSelection} choice={choices.get((match as ProgramMatch).program_id)} />
+          )}
         </div>
       );
     };
@@ -658,19 +639,14 @@ export default function Quiz() {
 
           {renderMatches()}
 
-          {comparison.selected.length > 0 && (
-            <div className="comparison-jump">
-              <button type="button" className="compare-button" onClick={focusComparison}>
-                {en.comparison.goTo(comparison.selected.length, MAX_COMPARED)}
-              </button>
-            </div>
-          )}
-          {snapshot && (
-            <ProgramComparison
-              comparison={comparison}
-              snapshot={snapshot}
-              onSignIn={() => saveOnSignIn('extended', 'downloads')}
-            />
+          {choices.size > 0 && (
+            <>
+              <SelectionStatus selection={programSelection} />
+              <LimitMessage selection={programSelection} />
+              <div className="comparison-jump">
+                <CompareLink selection={programSelection} />
+              </div>
+            </>
           )}
 
           {expiredNotice}

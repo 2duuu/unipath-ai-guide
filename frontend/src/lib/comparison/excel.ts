@@ -2,7 +2,7 @@
 import writeXlsxFile, { type CellObject, type Row } from 'write-excel-file/browser';
 import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
-import { componentName, FACTS, factText, isKnown, noteText, pointTexts, statusText } from './text';
+import { byUniversity, componentName, FACTS, factText, isKnown, noteText, pointTexts, statusText } from './text';
 
 /** Text is always typed as text, so a value that starts with "=" is never a formula. */
 const text = (value: string): CellObject => ({ value, type: String, wrap: true, alignVertical: 'top' });
@@ -23,7 +23,7 @@ const MAIN_FACTS = [
 export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
   const copy = getCopy();
   const c = copy.comparison;
-  const programs = [...data.programs].sort((a, b) => a.rank - b.rank);
+  const programs = byUniversity(data.programs);
 
   const factCell = (program: ComparisonProgram, key: string) => {
     const fact = program.facts[key];

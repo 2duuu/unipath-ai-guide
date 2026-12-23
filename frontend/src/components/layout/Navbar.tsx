@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
+import { Columns3, Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPackageInfo } from "@/services/packages";
@@ -110,6 +110,9 @@ const Navbar = () => {
         case PackageFeature.UNIVERSITY_RECOMMENDATIONS:
           navigate(ROUTES.universities);
           break;
+        case PackageFeature.COMPARISON_EXPORT:
+          navigate(ROUTES.compare);
+          break;
         default:
           navigate(ROUTES.packages);
       }
@@ -179,6 +182,12 @@ const Navbar = () => {
                         )}
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link to={ROUTES.compare} className="flex items-start gap-3 py-3 cursor-pointer">
+                          <Columns3 aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
+                          <span className="text-sm flex-1">{en.nav.comparePrograms}</span>
+                        </Link>
+                      </DropdownMenuItem>
                       <div className="max-h-[400px] overflow-y-auto">
                         {ALL_FEATURES.map((feature) => {
                           const isUnlocked = hasFeature(packageInfo, feature);
@@ -292,6 +301,12 @@ const Navbar = () => {
                         </Button>
                       </Link>
                     )}
+                    <Link to={ROUTES.compare} onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" className="w-full gap-2">
+                        <Columns3 aria-hidden="true" className="w-4 h-4" />
+                        {en.nav.comparePrograms}
+                      </Button>
+                    </Link>
                     <Link to={ROUTES.account} onClick={() => setIsOpen(false)}>
                       <Button variant="outline" className="w-full gap-2">
                         <User className="w-4 h-4" />
