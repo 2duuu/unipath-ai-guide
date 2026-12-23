@@ -37,12 +37,29 @@ const api = axios.create({
  */
 const languageHeaders = () => ({ 'Accept-Language': getLanguage() });
 
+/** Bearer header for the saved access token, or no header when signed out. */
+const authHeaders = (): Record<string, string> => {
+  const token = localStorage.getItem('access_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+const isUnauthorized = (error: unknown): boolean =>
+  axios.isAxiosError(error) && error.response?.status === 401;
+
+/** An error response from the API, with its HTTP status if there was a response. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 // Error handling helper
 const handleApiError = (error: unknown): never => {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<{ detail: string }>;
     const message = axiosError.response?.data?.detail || axiosError.message || 'An error occurred';
-    throw new Error(message);
+    throw new ApiError(message, axiosError.response?.status);
   }
   throw new Error('An unexpected error occurred');
 };
@@ -74,13 +91,21 @@ export const getInitialQuestions = async (): Promise<InitialQuizResponse> => {
 };
 
 /**
- * Submit initial quiz answers and get university matches
+ * Submit initial quiz answers and get university matches.
+ * When signed in, the backend also adds the result to the account.
  */
 export const submitInitialQuiz = async (
-  data: InitialSubmitRequest & { user_id?: number }
+  data: InitialSubmitRequest
 ): Promise<InitialSubmitResponse> => {
+  const submit = (headers: Record<string, string>) =>
+    api.post<InitialSubmitResponse>('/api/submit/initial', data, { headers });
+  const headers = authHeaders();
   try {
-    const response = await api.post<InitialSubmitResponse>('/api/submit/initial', data);
+    const response = await submit(headers).catch((error) => {
+      // The sign-in can expire during the quiz; the student should still see matches.
+      if (headers.Authorization && isUnauthorized(error)) return submit({});
+      throw error;
+    });
     return response.data;
   } catch (error) {
     handleApiError(error);
@@ -169,7 +194,7 @@ export const getUserQuizAttempts = async (): Promise<{ quiz_attempts: SavedQuizA
  */
 export const saveQuizAttempt = async (data: SaveQuizAttemptRequest): Promise<unknown> => {
   try {
-    const response = await api.post('/api/quiz/save-attempt', data);
+    const response = await api.post('/api/quiz/save-attempt', data, { headers: authHeaders() });
     return response.data;
   } catch (error) {
     handleApiError(error);
