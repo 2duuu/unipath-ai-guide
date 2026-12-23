@@ -7,7 +7,7 @@ This document describes how the UniHub frontend is connected to the backend API.
 The application follows a client-server architecture:
 - **Frontend**: React + TypeScript + Vite (port 8080)
 - **Backend**: FastAPI + Python (port 8000)
-- **Database**: SQLite (unihub.db)
+- **Database**: SQLite (app.db)
 
 ## Directory Structure
 
@@ -243,7 +243,7 @@ npm run dev
 - Ensure backend CORS middleware includes frontend port
 
 ### Database errors
-- Delete `unihub.db` and restart backend to reinitialize
+- Delete `app.db` and restart backend to reinitialize
 - Check file permissions
 
 ## Production Deployment

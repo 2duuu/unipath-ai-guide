@@ -19,7 +19,7 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[2]
 TRANSLATIONS = BACKEND / "data" / "translations" / "university_descriptions.ro.json"
-CATALOG = BACKEND / "data" / "unihub.db"
+CATALOG = BACKEND / "data" / "catalog.db"
 CEDILLA = set("şţŞŢ")
 
 
@@ -29,7 +29,8 @@ def module():
 
 
 def catalog_descriptions():
-    with sqlite3.connect(CATALOG) as conn:
+    # Read-only, so a missing catalog is an error and not a new, empty file.
+    with sqlite3.connect(f"file:{CATALOG}?mode=ro", uri=True) as conn:
         rows = conn.execute("select id, description_en, description from universities").fetchall()
     return {uid: (en or plain or "") for uid, en, plain in rows}
 

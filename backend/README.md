@@ -51,6 +51,6 @@ See [`../docs/project-structure.md`](../docs/project-structure.md) for the full 
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | `sqlite:///backend/data/unihub.db` | SQLAlchemy database URL |
+| `DATABASE_URL` | `sqlite:///backend/data/app.db` | SQLAlchemy database URL |
 | `APP_ENV` | not set | Set to `production` when deployed, so the backend refuses to start without a private key |
 | `JWT_SECRET_KEY` | a random key per process | At least 32 characters. Without it, sign-ins end at every restart and several workers do not accept each other's tokens. Create one with `python -c "import secrets; print(secrets.token_urlsafe(48))"` |

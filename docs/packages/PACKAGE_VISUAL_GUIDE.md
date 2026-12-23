@@ -273,7 +273,7 @@ Backend checks package
 │  ✅ All existing users set to FREE         │
 │  ✅ No data lost                           │
 │                                            │
-│  Database: backend/data/unihub.db          │
+│  Database: backend/data/app.db             │
 │  Date: 2026-01-20                          │
 │                                            │
 └────────────────────────────────────────────┘

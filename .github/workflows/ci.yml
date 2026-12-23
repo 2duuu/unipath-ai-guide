@@ -58,7 +58,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest
       - name: Tests left the tracked catalog database unchanged
-        run: git diff --exit-code -- data/unihub.db
+        run: git ls-files --error-unmatch data/catalog.db && git diff --exit-code -- data/catalog.db
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -93,7 +93,7 @@ jobs:
         env:
           PYTHON: python
       - name: Journeys left the tracked catalog database unchanged
-        run: git diff --exit-code -- backend/data/unihub.db
+        run: git ls-files --error-unmatch backend/data/catalog.db && git diff --exit-code -- backend/data/catalog.db
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

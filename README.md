@@ -99,7 +99,21 @@ The backend is available at:
 - ReDoc: <http://localhost:8084/redoc>
 
 The database is initialised automatically when the API starts. The default
-SQLite database is stored in `backend/data/unihub.db`.
+SQLite database is stored in `backend/data/app.db`. It holds accounts and quiz data, so Git
+ignores it. The university catalog comes from the tracked `backend/data/catalog.db`; to change
+the catalog, edit that file and restart the backend.
+
+#### Updating from a version that used `unihub.db`
+
+Stop the backend, then run these from the repository root. The first command keeps your local
+accounts; skip it to start with an empty database. The second discards local changes to the old
+file, which would otherwise block the update. Do not commit that file: it holds account data.
+
+```bash
+cp backend/data/unihub.db backend/data/app.db
+git checkout -- backend/data/unihub.db
+git pull
+```
 
 ### 4. Start the frontend
 
