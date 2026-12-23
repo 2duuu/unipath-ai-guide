@@ -2,11 +2,24 @@
 Refined matching engine for program-specific recommendations.
 Uses extended profile to match students with specific programs (not just universities).
 """
-from typing import List, Optional, Tuple
+from typing import List, Optional, Set, Tuple
 from app.domain.models import UserProfile, ExtendedUserProfile, ProgramMatch, FieldOfInterest
 from app.db.queries import UniversityDatabaseQuery
 from app.db.database import ProgramDB, UniversityDB, CourseDB
 from app.matching.explanations import Explanation, Reason, translations_of
+
+
+def _chosen_fields(profile: UserProfile, extended_profile: ExtendedUserProfile) -> Set[str]:
+    """All fields the student chose, or an empty set if they skipped that question.
+    
+    A skipped field reaches the extended profile as OTHER, which can also be a real answer.
+    """
+    if not profile.fields_of_interest and extended_profile.primary_field == FieldOfInterest.OTHER:
+        return set()
+    return {
+        FieldOfInterest(field).value
+        for field in [extended_profile.primary_field, *profile.fields_of_interest]
+    }
 
 
 class RefinedMatchingEngine:
@@ -53,14 +66,15 @@ class RefinedMatchingEngine:
                 reasoning_parts.append(("academic_stretch", {}))
         
         # 2. Field/Specialization Fit (28 points)
+        chosen_fields = _chosen_fields(profile, extended_profile)
         specialization_score = self._score_specialization_fit(
-            extended_profile, program
+            extended_profile, program, chosen_fields
         )
         score += specialization_score * 28
         
         if specialization_score > 0.8:
             reasoning_parts.append(("perfect_match_for", {"program": program.name}))
-        elif specialization_score > 0.5:
+        elif specialization_score > 0.5 and chosen_fields:
             reasoning_parts.append(("strong_fit_for", {"field": program.field}))
         
         # 3. Course Interest Alignment (18 points)
@@ -160,10 +174,12 @@ class RefinedMatchingEngine:
     def _score_specialization_fit(
         self, 
         extended_profile: ExtendedUserProfile,
-        program: ProgramDB
+        program: ProgramDB,
+        chosen_fields: Optional[Set[str]] = None
     ) -> float:
         """
-        Score how well the program matches the student's specialization.
+        Score how well the program matches the student's fields and specialization.
+        Every chosen field counts the same (only the primary field if not given).
         Uses program name and field to match against specialization preferences.
         """
         score = 0.5  # Base score
@@ -171,9 +187,10 @@ class RefinedMatchingEngine:
         program_name_lower = program.name.lower()
         program_field = program.field.lower()
         
-        # Check if primary field matches
-        primary_field_value = extended_profile.primary_field.value if hasattr(extended_profile.primary_field, 'value') else str(extended_profile.primary_field)
-        if primary_field_value == program_field:
+        # Check if the program is in a chosen field
+        if chosen_fields is None:
+            chosen_fields = {FieldOfInterest(extended_profile.primary_field).value}
+        if program_field in chosen_fields:
             score = 0.7
         
         # Check specialization keywords
@@ -707,7 +724,7 @@ class RefinedMatchingEngine:
         
         # Search for programs (without specialization keyword filtering)
         programs_with_unis = self.db_query.search_programs(
-            field=extended_profile.primary_field,
+            fields=_chosen_fields(profile, extended_profile),
             specialization_keywords=None,  # Removed - specialization used for scoring only
             degree_level=degree_level,
             language=language_filter,

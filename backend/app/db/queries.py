@@ -1,7 +1,7 @@
 """
 Database query layer for UniHub - bridges SQLite database with existing code.
 """
-from typing import List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 from sqlalchemy import or_, and_
 from app.db.database import SessionLocal, UniversityDB, ProgramDB, AdmissionCriteriaDB, CourseDB
 from app.domain.models import University, FieldOfInterest, LocationPreference, UserProfile
@@ -191,7 +191,8 @@ class UniversityDatabaseQuery:
         degree_level: Optional[str] = None,
         language: Optional[str] = None,
         max_tuition_usd: Optional[int] = None,
-        duration_years: Optional[int] = None
+        duration_years: Optional[int] = None,
+        fields: Iterable[str] = ()
     ) -> List[Tuple[ProgramDB, UniversityDB]]:
         """
         Search programs with university info and multiple filters.
@@ -203,6 +204,7 @@ class UniversityDatabaseQuery:
             language: Language of instruction (e.g., "English", "Romanian")
             max_tuition_usd: Maximum tuition in USD
             duration_years: Program duration in years
+            fields: Only programs in one of these fields; no filter if empty
         
         Returns:
             List of tuples (ProgramDB, UniversityDB)
@@ -216,6 +218,8 @@ class UniversityDatabaseQuery:
             # Handle both enum and string values
             field_value = field.value if hasattr(field, 'value') else str(field)
             query = query.filter(ProgramDB.field == field_value)
+        if fields:
+            query = query.filter(ProgramDB.field.in_(sorted(fields)))
         
         # Filter by specialization keywords (search in program name)
         if specialization_keywords:
