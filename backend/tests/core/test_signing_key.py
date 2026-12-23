@@ -22,10 +22,13 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[2]
 PLACEHOLDER = "your-secret-key-change-in-production"
+OLD_EXAMPLE = "your-secret-key-here-change-in-production"  # from a deleted setup guide
 EMAIL = "student@example.com"
 STRONG = secrets.token_urlsafe(48)
 EXACTLY_32 = secrets.token_hex(16)
 ONLY_31 = secrets.token_hex(16)[:31]
+QUOTED = f'"{secrets.token_urlsafe(48)}"'
+MIXED = f"Aa'\"{secrets.token_urlsafe(48)}"
 
 # Starts the app, registers a synthetic user (always ID 1), then reports which of the
 # given tokens it accepts. Results go to a file: stdout and stderr are the app's own.
@@ -93,7 +96,7 @@ def _tokens(key):
 
 FORGED = {
     f"{name}-{kind}": token
-    for name, key in {"placeholder": PLACEHOLDER, "empty": "", "blank": "   "}.items()
+    for name, key in {"placeholder": PLACEHOLDER, "old-example": OLD_EXAMPLE, "empty": "", "blank": "   "}.items()
     for kind, token in _tokens(key).items()
 }
 
@@ -141,6 +144,11 @@ REFUSED = {
     "placeholder-development": (PLACEHOLDER, "development"),
     "placeholder-production": (PLACEHOLDER, "production"),
     "placeholder-with-whitespace": (f"  {PLACEHOLDER}\n", None),
+    "placeholder-uppercase": (PLACEHOLDER.upper(), None),
+    "placeholder-double-quoted": (f'"{PLACEHOLDER}"', None),
+    "placeholder-single-quoted": (f"'{PLACEHOLDER}'", "production"),
+    "old-example": (OLD_EXAMPLE, None),
+    "old-example-title-case-quoted-with-whitespace": (f" '{OLD_EXAMPLE.title()}' ", "production"),
     "too-short": (ONLY_31, None),
     "too-short-development": (ONLY_31, "development"),
     "too-short-production": (ONLY_31, "production"),
@@ -157,6 +165,8 @@ ACCEPTED = {
     "strong-production": (STRONG, "production"),
     "strong-with-whitespace": (f" \t{STRONG}\n", "production"),
     "exactly-32-characters": (EXACTLY_32, "production"),
+    "strong-in-quotes": (QUOTED, "production"),
+    "strong-with-capitals-and-quotes": (f" {MIXED} ", "production"),
 }
 RANDOM = {
     "unset": (None, None),
@@ -196,12 +206,14 @@ def test_backend_refuses_to_start(runs, scenario):
     _assert_refused(runs[scenario], REFUSED[scenario][0])
 
 
-def test_backend_refuses_the_value_from_the_example_file(start):
+@pytest.mark.parametrize("change", [str, lambda value: f'"{value.upper()}"'], ids=["as-is", "uppercase-quoted"])
+def test_backend_refuses_the_value_from_the_example_file(start, change):
     """The example line may be commented out."""
     example = (BACKEND / ".env.example").read_text(encoding="utf-8")
     values = re.findall(r"^[ \t#]*JWT_SECRET_KEY=(.*)$", example, flags=re.MULTILINE)
     assert len(values) == 1 and values[0].strip(), "backend/.env.example has no example JWT_SECRET_KEY"
-    _assert_refused(start(values[0].strip().strip("\"'")), values[0].strip().strip("\"'"))
+    value = change(values[0].strip().strip("\"'"))
+    _assert_refused(start(value), value)
 
 
 # --- A private key ---
