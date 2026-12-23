@@ -1,4 +1,5 @@
 """Quiz endpoints: questions, submissions, saved attempts and feedback."""
+from contextlib import closing
 from datetime import datetime
 
 from typing import Optional
@@ -178,8 +179,8 @@ async def submit_initial_quiz(
         profile = interview.get_profile()
         
         # Get university matches - top 3 only
-        matcher = MatchingEngine()
-        matches = matcher.find_matches(profile, limit=3)
+        with closing(MatchingEngine()) as matcher:
+            matches = matcher.find_matches(profile, limit=3)
         
         # Extract university names for DB storage
         university_names = [match.university.name for match in matches]
@@ -259,11 +260,10 @@ async def get_extended_questions(
             db.close()
         
         # Initialize extended interview
-        extended = ExtendedInterviewSystem(profile)
-        
-        # Get extended questions and course interest questions
-        extended_questions = extended.get_extended_questions()
-        course_questions = extended.get_course_interest_questions(max_courses=10)
+        with closing(ExtendedInterviewSystem(profile)) as extended:
+            # Get extended questions and course interest questions
+            extended_questions = extended.get_extended_questions()
+            course_questions = extended.get_course_interest_questions(max_courses=10)
         all_questions = extended_questions + course_questions
 
         language = resolve_language(accept_language)
@@ -326,24 +326,23 @@ async def submit_extended_quiz(submission: ExtendedQuizSubmission):
             db.close()
         
         # Initialize extended interview with existing profile
-        extended = ExtendedInterviewSystem(profile)
-        
-        # Process extended answers
-        for answer in submission.answers:
-            # Format answer based on type - convert arrays to comma-separated strings
-            if isinstance(answer.answer, list):
-                formatted_answer = ','.join(str(a) for a in answer.answer)
-            else:
-                formatted_answer = str(answer.answer)
+        with closing(ExtendedInterviewSystem(profile)) as extended:
+            # Process extended answers
+            for answer in submission.answers:
+                # Format answer based on type - convert arrays to comma-separated strings
+                if isinstance(answer.answer, list):
+                    formatted_answer = ','.join(str(a) for a in answer.answer)
+                else:
+                    formatted_answer = str(answer.answer)
             
-            extended.process_response(answer.question_id, formatted_answer)
+                extended.process_response(answer.question_id, formatted_answer)
         
         # Get refined profile (access attribute directly, not a method)
         refined_profile = extended.extended_profile
         
         # Get program-level matches
-        matcher = RefinedMatchingEngine()
-        matches = matcher.find_program_matches(profile, refined_profile, limit=10)
+        with closing(RefinedMatchingEngine()) as matcher:
+            matches = matcher.find_program_matches(profile, refined_profile, limit=10)
         
         # Serialize matches
         serialized_matches = [serialize_program_match(m) for m in matches]

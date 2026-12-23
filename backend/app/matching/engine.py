@@ -16,6 +16,10 @@ class MatchingEngine:
     def __init__(self):
         self.db_query = UniversityDatabaseQuery()
     
+    def close(self):
+        """Close database connection."""
+        self.db_query.close()
+    
     def get_all_universities(self) -> List[University]:
         """Get all universities from database."""
         return self.db_query.get_all_universities()

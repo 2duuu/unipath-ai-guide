@@ -2,6 +2,7 @@
 Extended interview system for in-depth student profiling.
 Provides field-specific questions based on primary interest.
 """
+from contextlib import closing
 from typing import Dict, List, Any, Optional
 from app.domain.models import UserProfile, ExtendedUserProfile, FieldOfInterest
 from app.db.queries import UniversityDatabaseQuery
@@ -519,7 +520,6 @@ class ExtendedInterviewSystem:
         """
         # 1. Perform preliminary program matching
         from app.matching.refined_engine import RefinedMatchingEngine
-        engine = RefinedMatchingEngine()
         
         # Ensure profile has preferences for matching (needed by find_program_matches)
         if 'program_duration' not in self.initial_profile.preferences:
@@ -533,17 +533,16 @@ class ExtendedInterviewSystem:
                 self.initial_profile.preferences['language_preference'] = 'english'
         
         try:
-            matches = engine.find_program_matches(
-                profile=self.initial_profile,
-                extended_profile=self.extended_profile,  # Without course_preferences
-                limit=3  # Top 3 programs
-            )
+            with closing(RefinedMatchingEngine()) as engine:
+                matches = engine.find_program_matches(
+                    profile=self.initial_profile,
+                    extended_profile=self.extended_profile,  # Without course_preferences
+                    limit=3  # Top 3 programs
+                )
         except Exception:
-            engine.close()
             return []
         
         if not matches:
-            engine.close()
             return []
         
         # 2. For each of the top 3 programs, get 2 courses
@@ -570,7 +569,6 @@ class ExtendedInterviewSystem:
                     university_location=program_match.university_location,
                 ))
         
-        engine.close()
         return questions
     
     def process_response(self, question_id: str, response: str) -> bool:
