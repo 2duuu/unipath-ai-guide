@@ -47,15 +47,69 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
   });
 }
 
+/** Positions are in points from the bottom left; `y` of a text is its baseline. */
+export interface PdfText {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  /** Font size in points. */
+  size: number;
+}
+export interface PdfShape {
+  left: number;
+  bottom: number;
+  right: number;
+  top: number;
+  /** Colours as #rrggbb, for what is filled and drawn. */
+  fill: string | null;
+  stroke: string | null;
+}
 export interface PdfPage {
   width: number;
   height: number;
-  items: { text: string; x: number; y: number; width: number }[];
+  items: PdfText[];
+  /** Filled and drawn paths. */
+  shapes: PdfShape[];
 }
 
-/** Text of each page with its position. pdf.js leaves out text that starts outside the page. */
+type Matrix = [number, number, number, number, number, number];
+const multiply = (m: Matrix, n: Matrix): Matrix => [
+  m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+  m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+];
+
+/** The paths in the drawing instructions of a page, each with the box around it. */
+function readShapes({ fnArray, argsArray }: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>): PdfShape[] {
+  const fills = [OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke];
+  const strokes = [OPS.stroke, OPS.closeStroke, ...fills.slice(2)];
+  const shapes: PdfShape[] = [];
+  let state = { matrix: [1, 0, 0, 1, 0, 0] as Matrix, fill: "#000000", stroke: "#000000" };
+  const saved: (typeof state)[] = [];
+  fnArray.forEach((operator, index) => {
+    const args = argsArray[index] as unknown[];
+    if (operator === OPS.save) saved.push(state);
+    else if (operator === OPS.restore) state = saved.pop() ?? state;
+    else if (operator === OPS.transform) state = { ...state, matrix: multiply(state.matrix, args as unknown as Matrix) };
+    else if (operator === OPS.setFillRGBColor) state = { ...state, fill: String(args[0]) };
+    else if (operator === OPS.setStrokeRGBColor) state = { ...state, stroke: String(args[0]) };
+    else if (operator === OPS.constructPath && args[2]) {
+      const [painted, , box] = args as [number, unknown, ArrayLike<number>];
+      const fill = fills.includes(painted) ? state.fill : null;
+      const stroke = strokes.includes(painted) ? state.stroke : null;
+      if (!fill && !stroke) return;
+      const corners = [[0, 1], [0, 3], [2, 1], [2, 3]].map(([x, y]) => multiply(state.matrix, [1, 0, 0, 1, box[x], box[y]]).slice(4));
+      const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+      shapes.push({ left: Math.min(...xs), right: Math.max(...xs), bottom: Math.min(...ys), top: Math.max(...ys), fill, stroke });
+    }
+  });
+  return shapes;
+}
+
+/** Text and shapes of each page. pdf.js leaves out text that starts outside the page. */
 export async function readPdf(bytes: Uint8Array): Promise<PdfPage[]> {
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const { getDocument, OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
   const document = await task.promise;
   const pages: PdfPage[] = [];
@@ -67,7 +121,11 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfPage[]> {
       width: right - left,
       height: top - bottom,
       items: items.flatMap((item) =>
-        "str" in item ? [{ text: item.str, x: item.transform[4] - left, y: item.transform[5] - bottom, width: item.width }] : []),
+        "str" in item ? [{
+          text: item.str, x: item.transform[4] - left, y: item.transform[5] - bottom, width: item.width,
+          size: Math.hypot(item.transform[2], item.transform[3]),
+        }] : []),
+      shapes: readShapes(await page.getOperatorList(), OPS),
     });
   }
   await task.destroy();
