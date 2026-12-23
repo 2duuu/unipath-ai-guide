@@ -496,3 +496,105 @@ components with points and maximum, strong and weak points, all ten facts with "
 "Not verified", and the website. It also states that the index is not an admission chance and that
 unknown values are unknown. Romanian text keeps its diacritics. It has as many pages as needed and
 no text runs off a page.
+
+## Comparison page (COMPARE-3)
+
+Decision: `docs/decisions/0014-comparison-page.md`. This section replaces what "Comparison on the
+results page", "Exports on the results page" and "Signing in from the results" say about *where*
+things are. Everything else in those sections still holds: the content of a compared program, the
+export buttons, their messages, and what is never stored.
+
+### Results in memory
+
+- Results (matches, answers, profile token, snapshot) and both selections live in the memory of the
+  open site, signed in or not. `/quiz` shows the results again after a visit to any other page.
+- Cleared by "Start over", signing out (which also clears the universities) and a reload. This
+  replaces "used once".
+- For tests, `clearResults()` in `src/lib/keptResults.ts` clears everything.
+
+### On the quiz results
+
+- The program cards keep their add and remove buttons, the limit message and the status.
+- The comparison, its facts and the exports are no longer on this page. A link "Compare programs
+  ({n} of 3)" / "Compară programe ({n} din 3)" opens `/compare`. It is always there on program
+  results, also with none selected.
+
+### `/compare`
+
+| Element | English | Romanian |
+| --- | --- | --- |
+| Page heading (`h1`) | Compare | Compară |
+| Tabs (`tablist`) | Programs, Universities | Programe, Universități |
+| Programs tab without results | Take the full quiz to compare the programs that match you. | Fă testul complet ca să compari programele care ți se potrivesc. |
+| Link in it, to `/quiz` | Go to the quiz | Mergi la test |
+| Link to `/quiz` with results | Back to your results | Înapoi la rezultate |
+| Empty slot | Add a program, Add a university | Adaugă un program, Adaugă o universitate |
+| Swap a filled slot | Change: {name} | Schimbă: {name} |
+| Empty it | Remove from comparison: {name} | Elimină din comparație: {name} |
+| Picker (`dialog`) heading | Choose a program, Choose a university | Alege un program, Alege o universitate |
+| Search field in it | Search by name | Caută după nume |
+| Nothing found | Nothing matches your search. | Nimic nu se potrivește căutării. |
+
+`{name}` is "{program}, {university}" or the university name.
+
+- The tab is in the URL as `/compare?tab=universities`; nothing else is. Default: Programs.
+- Each tab has a list (`Your selection` / `Selecția ta`) with exactly three slots, in the order
+  added. Removing one moves the later ones up.
+- An empty slot opens the picker. It lists what can be added, without what is already selected:
+  the programs shown in the results by rank, or all universities by name. Search ignores case and
+  diacritics and looks at program and university names. Choosing one fills or swaps that slot,
+  closes the picker, and moves focus to that slot's "Change" button. Escape closes the picker and
+  returns focus to the button that opened it.
+- After a removal, focus moves to the first empty slot. Additions, swaps and removals are
+  announced in a `role="status"` element.
+- Below the slots: one `article` per selected item. On narrow screens they are in a scrollable,
+  keyboard-focusable group. The Programs tab then has the exports.
+- After login or signup from the downloads, the student returns to `/compare`, with focus on the
+  `h1`. The quiz is saved as before. Leaving a results page any other way returns to `/quiz`.
+  Without results, login from `/compare` goes where it went before.
+
+### Universities
+
+- Each card in the universities list has "Add to comparison: {university}" / "Adaugă la comparație:
+  {university}", and "Remove from comparison: ..." once added. A fourth shows an `alert` "You can compare up to 3
+  universities." / "Poți compara cel mult 3 universități." with "Replace {university}" buttons and
+  "Keep my selection". With at least one selected, a link "Compare universities ({n} of 3)" /
+  "Compară universități ({n} din 3)" opens `/compare?tab=universities`.
+- `GET /api/universities` adds to each university, keeping all existing fields:
+
+```json
+"comparison": { "facts": { "city": { "value": "Iasi", "status": "not_verified", "source_url": null, "retrieved_at": null, "academic_year": null } }, "official_url": "https://..." }
+```
+
+- Facts, always all six, in this order, each shaped as a program's facts: `city`, `ownership`
+  (`public` or `private`), `student_count`, `founded_year`, `teaching_languages`,
+  `tuition_annual_eur`. The last two are always `unknown`. A missing, blank or zero value is
+  `unknown`. There is no rank, acceptance rate, GPA or tuition figure in `comparison`.
+- Labels: City / Oraș, Public or private / Publică sau privată, Students / Studenți, Founded /
+  Anul înființării, Teaching languages / Limbi de predare, Tuition per year (EUR) / Taxă pe an
+  (EUR). The founding year has no thousands separator.
+- Each article also says what the student's results hold for it, under "Your matches" /
+  "Potrivirile tale", from the programs listed in the results:
+  - matches: "{n} of the programs in your results" / "{n} dintre programele din rezultatele tale",
+    the best one as "Best match: {program} ({rank} of {total})" / "Cea mai bună potrivire: {program} ({rank} din
+    {total})", and the fields;
+  - none: "None of the programs in your results is at this university." / "Niciun program din rezultatele
+    tale nu este la această universitate.";
+  - no results: "Take the full quiz to see your matches here." / "Fă testul complet ca să vezi aici
+    potrivirile tale."
+  It never shows a score of 0 and never ranks universities.
+- If the list cannot be loaded, the tab shows an `alert` with a "Try again" button.
+
+### Files
+
+- PDF and Excel order programs by university: universities by their best-ranked program in the
+  file, then programs by rank. This replaces "by rank" for both files and the facts sheet. The
+  rank column and "{rank} of {total}" keep the overall rank.
+- The first page of the PDF lists the programs under their university, named once.
+
+### Package menu
+
+- In the page header's package menu, "Compare programs" / "Compară programe" is the first entry for every
+  signed-in student and opens `/compare`. The mobile menu has the same link.
+- "Program comparison as PDF and Excel" opens `/compare` if the package includes it. If not, it
+  is locked and opens the packages page, as before.
