@@ -428,7 +428,8 @@ Results must survive signing in or creating an account.
   Focus is on the page heading.
 - "Save" itself is unchanged: after login or signup it opens the account page. Going back to
   `/quiz` without signing in shows the results.
-- A quiz is saved once: a successful "Save" also removes `pendingQuizSave`.
+- A quiz is saved once: a successful "Save" also removes `pendingQuizSave`. New results remove it
+  too, so earlier answers are never saved.
 - Without results to return to, login and signup go where they went before.
 - The kept results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
   They are used once. "Start over" and signing out clear them and `pendingQuizSave`, so the next

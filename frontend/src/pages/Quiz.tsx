@@ -217,6 +217,8 @@ export default function Quiz() {
       // Results from now on belong to whoever is using the page now.
       generation.current = resultsGeneration();
       leftBy.current = 'other';
+      // A quiz that waited for a login has earlier answers.
+      clearPendingQuiz();
       if (step === 'initial') {
         const data = await submitInitialQuiz({ answers: answerArray });
         setProfileId(data.profile_id);
@@ -240,13 +242,13 @@ export default function Quiz() {
     }
   };
 
-  /** Keep the quiz in localStorage and sign in first; it is saved after that. */
   /** Store the quiz, so that it is saved to the account after login or signup. */
   const saveOnSignIn = (quizType: 'initial' | 'extended', by: 'save' | 'downloads') => {
     savePendingQuiz({ quizType, answers, matches, profileId });
     leftBy.current = by;
   };
 
+  /** Keep the quiz in localStorage and sign in first; it is saved after that. */
   const saveAfterLogin = (quizType: 'initial' | 'extended') => {
     saveOnSignIn(quizType, 'save');
     navigate(`${ROUTES.login}?redirect=quiz-save`);
