@@ -1,6 +1,6 @@
 # 0006: Quiz results belong to the signed-in user
 
-Status: accepted. (0005 is the LLM strategy, on its own branch.)
+Status: accepted.
 
 ## Problem
 
