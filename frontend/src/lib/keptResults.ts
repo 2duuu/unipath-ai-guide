@@ -23,6 +23,7 @@ export type SignInReason = 'save' | 'downloads' | null;
 
 const results = createStore<KeptResults | null>(null);
 let signInReason: SignInReason = null;
+let generation = 0;
 
 export const programChoice = (program: ComparisonProgram): Choice => ({
   id: program.program_id,
@@ -33,8 +34,12 @@ export const programChoice = (program: ComparisonProgram): Choice => ({
 export const keptResults = results.get;
 export const useKeptResults = () => useStore(results);
 
-/** Keep new results. Selected programs that are not in them any more are dropped. */
-export function keepResults(next: KeptResults): void {
+/** Changes at sign-out. Results requested before it belong to someone who has left. */
+export const resultsGeneration = (): number => generation;
+
+/** Keep new results, unless `requestedIn` is an earlier generation. Selected programs that are not in them any more are dropped. */
+export function keepResults(next: KeptResults, requestedIn: number): void {
+  if (requestedIn !== generation) return;
   signInReason = null;
   results.set(next);
   programSelection.keepOnly((next.comparison?.programs ?? []).map((program) => program.program_id));
@@ -60,6 +65,7 @@ export function clearQuizResults(): void {
 
 /** Forget everything, for example on sign-out. */
 export function clearResults(): void {
+  generation += 1;
   clearQuizResults();
   universitySelection.clear();
 }

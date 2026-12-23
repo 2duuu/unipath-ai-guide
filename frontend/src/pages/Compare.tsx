@@ -77,20 +77,17 @@ function Universities() {
   const [universities, setUniversities] = useState<University[] | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const panelRef = useRef<HTMLDivElement>(null);
   const load = () => {
     setFailed(false);
     getUniversities().then(setUniversities).catch(() => setFailed(true));
   };
   useEffect(load, []);
-
-  if (failed) {
-    return (
-      <div role="alert" className="comparison-limit">
-        <p>{copy.universities.loadError}</p>
-        <button type="button" className="compare-button" onClick={load}>{copy.common.tryAgain}</button>
-      </div>
-    );
-  }
+  const retry = () => {
+    // The button goes away, so focus moves to the part of the page that it was in.
+    panelRef.current?.focus();
+    load();
+  };
 
   const choices = universities && universities
     .map(({ id, name }) => ({ id, name, label: name }))
@@ -98,22 +95,31 @@ function Universities() {
   const compared = selected.map(({ id }) => universities?.find((university) => university.id === id)).filter(Boolean);
 
   return (
-    <>
-      <p>{c.intro.universities(MAX_COMPARED)}</p>
-      <SelectionStatus selection={universitySelection} />
-      <Slots selection={universitySelection} choices={choices} />
-      {!universities && <p>{copy.universities.loading}</p>}
-      {compared.length > 0 && (
+    <div ref={panelRef} tabIndex={-1}>
+      {failed ? (
+        <div role="alert" className="comparison-limit">
+          <p>{copy.universities.loadError}</p>
+          <button type="button" className="compare-button" onClick={retry}>{copy.common.tryAgain}</button>
+        </div>
+      ) : (
         <>
-          <div className="compared-programs" role="group" aria-label={c.listLabel.universities} tabIndex={0}>
-            {compared.map((university) => (
-              <ComparedUniversity key={university.id} university={university} results={results?.comparison ?? null} />
-            ))}
-          </div>
-          <p className="comparison-small">{c.factsNote} {c.about.unknown}</p>
+          <p>{c.intro.universities(MAX_COMPARED)}</p>
+          <SelectionStatus selection={universitySelection} />
+          <Slots selection={universitySelection} choices={choices} />
+          {!universities && <p>{copy.universities.loading}</p>}
+          {compared.length > 0 && (
+            <>
+              <div className="compared-programs" role="group" aria-label={c.listLabel.universities} tabIndex={0}>
+                {compared.map((university) => (
+                  <ComparedUniversity key={university.id} university={university} results={results?.comparison ?? null} />
+                ))}
+              </div>
+              <p className="comparison-small">{c.factsNote} {c.about.unknown}</p>
+            </>
+          )}
         </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -127,6 +133,7 @@ export default function Compare() {
   useEffect(() => {
     programSelection.quiet();
     universitySelection.quiet();
+    setSignInReason(null); // an earlier sign-in was not completed
   }, []);
   useEffect(() => {
     if (state?.focusHeading) headingRef.current?.focus();

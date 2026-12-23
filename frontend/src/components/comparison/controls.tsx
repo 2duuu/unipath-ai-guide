@@ -8,6 +8,8 @@ import './comparison.css';
 
 const buttonId = (selection: Selection, id: number) => `compare-${selection.kind}-${id}`;
 
+const linkId = (selection: Selection) => `compare-link-${selection.kind}`;
+
 /** The button on a card. */
 export function CompareButton({ selection, choice }: { selection: Selection; choice: Choice }) {
   const c = useCopy().comparison;
@@ -52,7 +54,8 @@ export function LimitMessage({ selection }: { selection: Selection }) {
   const { choice } = waiting;
   const close = (action: () => void) => {
     action();
-    document.getElementById(buttonId(selection, choice.id))?.focus();
+    // A search can have hidden the card in the meantime.
+    (document.getElementById(buttonId(selection, choice.id)) ?? document.getElementById(linkId(selection)))?.focus();
   };
 
   return (
@@ -82,7 +85,11 @@ export function CompareLink({ selection }: { selection: Selection }) {
   const { selected } = useSelection(selection);
   const isPrograms = selection.kind === 'programs';
   return (
-    <Link className="compare-button compare-link" to={isPrograms ? ROUTES.compare : `${ROUTES.compare}?tab=universities`}>
+    <Link
+      id={linkId(selection)}
+      className="compare-button compare-link"
+      to={isPrograms ? ROUTES.compare : `${ROUTES.compare}?tab=universities`}
+    >
       {c.open[selection.kind](selected.length, MAX_COMPARED)}
     </Link>
   );

@@ -73,6 +73,7 @@
 }
 
 .comparison .comparison-tabs {
+  flex-wrap: wrap;
   height: auto;
   margin-bottom: 0.5rem;
 }
@@ -223,6 +224,12 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0 1rem;
+  /* The cards beside the link stay usable. */
+  pointer-events: none;
+}
+
+.comparison-bar > * {
+  pointer-events: auto;
 }
 
 .comparison-bar .compare-link {

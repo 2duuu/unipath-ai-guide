@@ -11,7 +11,7 @@ import {
 } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { clearPendingQuiz, savePendingQuiz } from '@/lib/pendingQuiz';
-import { clearQuizResults, keepResults, keptResults, programChoice, setSignInReason } from '@/lib/keptResults';
+import { clearQuizResults, keepResults, keptResults, programChoice, resultsGeneration, setSignInReason } from '@/lib/keptResults';
 import { programSelection } from '@/lib/comparison/selection';
 import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from '@/components/comparison/controls';
 import { matchListName } from '@/types/quiz';
@@ -75,6 +75,7 @@ export default function Quiz() {
   // Fetch initial questions on mount, unless there are results to come back to
   useEffect(() => {
     programSelection.quiet();
+    setSignInReason(null); // an earlier sign-in was not completed
     if (!restored) fetchInitialQuestions();
   }, [restored]);
 
@@ -197,6 +198,7 @@ export default function Quiz() {
         answer
       }));
 
+      const generation = resultsGeneration();
       if (step === 'initial') {
         const data = await submitInitialQuiz({ answers: answerArray });
         setProfileId(data.profile_id);
@@ -207,7 +209,7 @@ export default function Quiz() {
         keepResults({
           step: 'results', matchType: data.match_type, matches: data.matches, answers,
           profileId: data.profile_id, profileToken: data.profile_token, snapshot: null, comparison: null,
-        });
+        }, generation);
       } else if (step === 'extended' && profileToken) {
         const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
         setMatches(data.matches);
@@ -216,7 +218,7 @@ export default function Quiz() {
         keepResults({
           step: 'program-results', matchType: data.match_type, matches: data.matches, answers,
           profileId, profileToken, snapshot: data.snapshot, comparison: data.comparison ?? null,
-        });
+        }, generation);
       }
       // A quiz that waited for a login has earlier answers.
       clearPendingQuiz();
