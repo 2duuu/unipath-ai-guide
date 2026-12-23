@@ -2,15 +2,17 @@
 Database configuration and models for UniHub with SQLite/SQLAlchemy.
 """
 from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 from typing import List, Optional
 import os
 from pathlib import Path
 
-# Database setup - use absolute path to backend/data/unihub.db
+# The working database. It holds student data, so it is never tracked by Git.
+# The university catalog is copied into it from data/catalog.db (see app/db/catalog.py).
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend directory
-DB_PATH = BASE_DIR / "data" / "unihub.db"
+DB_PATH = BASE_DIR / "data" / "app.db"
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DB_PATH}")
 engine = create_engine(DATABASE_URL, echo=False)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -154,9 +156,24 @@ class AdmissionCriteriaDB(Base):
     university = relationship("UniversityDB", back_populates="admission_criteria")
 
 
+def _create_missing_tables():
+    """Workers starting together may create the same table, so look again after a failure."""
+    attempts = len(Base.metadata.tables)
+    for attempt in range(1, attempts + 1):
+        try:
+            Base.metadata.create_all(bind=engine)
+            return
+        except DBAPIError:
+            if attempt == attempts:
+                raise
+
+
 def init_db():
-    """Initialize the database, creating all tables."""
-    Base.metadata.create_all(bind=engine)
+    """Create missing tables and bring the university catalog up to date."""
+    from app.db.catalog import sync_catalog
+    
+    _create_missing_tables()
+    sync_catalog(engine)
     print("Database initialized successfully!")
 
 
@@ -320,6 +337,14 @@ class LLMUsageDB(Base):
     input_tokens = Column(Integer, nullable=False)
     output_tokens = Column(Integer, nullable=False)
     created_at = Column(String, nullable=False)
+
+
+class CatalogStateDB(Base):
+    """One row: which version of data/catalog.db this database holds."""
+    __tablename__ = "catalog_state"
+    
+    id = Column(Integer, primary_key=True, autoincrement=False)
+    sha256 = Column(String, nullable=False)
 
 
 class LoginFailureDB(Base):

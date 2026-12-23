@@ -21,7 +21,7 @@ The task says which mode to work in.
 
 1. Turn every acceptance criterion into named test cases, including the edge and negative cases that `CLAUDE.md` requires for that area.
 2. Run the existing suite and record the baseline, so old failures are not confused with new ones.
-3. Use the lowest level that proves the behavior: unit or integration tests first, Playwright (`frontend/e2e/`) for student journeys. Write tests against observable behavior and agreed contracts, not internal details. Use synthetic fixtures, with no network calls and no writes to `backend/data/unihub.db`.
+3. Use the lowest level that proves the behavior: unit or integration tests first, Playwright (`frontend/e2e/`) for student journeys. Write tests against observable behavior and agreed contracts, not internal details. Use synthetic fixtures, with no network calls and no writes to `backend/data/catalog.db` or `backend/data/app.db`.
 4. Run the new tests. Each must fail because the behavior is missing, not because of a syntax error, broken fixture or mistyped import. If a planned module does not exist yet, an import failure naming exactly that module is acceptable. For a bug fix, the test must reproduce the bug.
 5. If a test already passes, fix it, or label it as a regression guard in the handoff.
 6. Commit the tests alone as `test: specify <behavior>` and report the commit hash.

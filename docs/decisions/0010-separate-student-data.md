@@ -33,6 +33,7 @@ At startup, after creating missing tables:
 - If they match, nothing is written.
 - Student tables are never read or changed by this. They have no foreign keys to the catalog.
 - Several workers starting at once all start, and the catalog is copied correctly once.
+- Creating missing tables also works when several workers do it together.
 - A missing or unreadable catalog file stops the start with a clear error.
 - The copy uses SQLAlchemy, with no SQLite-only statements for the working database, so a
   hosted PostgreSQL can be used later. Only SQLite is tested for now.
