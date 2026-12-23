@@ -4,7 +4,8 @@ Handles password hashing, JWT token generation and validation.
 """
 from datetime import datetime, timedelta
 from typing import Optional
-from jose import JWTError, jwt
+import jwt
+from jwt import InvalidTokenError
 from passlib.context import CryptContext
 from fastapi import HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordBearer
@@ -89,7 +90,7 @@ def decode_token(token: str) -> dict:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload
-    except JWTError as e:
+    except InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -155,5 +156,5 @@ def verify_password_reset_token(token: str) -> Optional[str]:
             return None
         email: str = payload.get("email")
         return email
-    except JWTError:
+    except InvalidTokenError:
         return None
