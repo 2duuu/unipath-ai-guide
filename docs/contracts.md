@@ -478,18 +478,17 @@ Look (COMPARE-5). Sheets, columns, values and their order stay as above:
   alternative text "UniHub", and the title "Program comparison" / "Comparație de programe" as text.
   The header is row 2 and the data start in row 3. Rows 1 and 2 stay visible while scrolling, on
   sheet 1 also the first two columns.
-- Header cells are coloured by group: the program and its facts, the index and its score parts, strong
-  points, weak points and care.
-- The index and the parts with status `scored` have a blue background in five steps, darker for a
-  larger share of the maximum. The index uses 100 as its maximum. Equal shares have equal colours.
-  "Not scored" has no blue. Parts with status `neutral` have a light grey background, because the
-  middle value says nothing about the match.
+- Header cells are in the logo's blue family: dark blue for facts and texts, a lighter blue for the
+  index and its score parts.
+- Rows are white and very light blue in turn: per program on sheet 1, per program's group of facts on
+  sheet 2. Score cells have no colours of their own (the owner did not like shades by score).
+- The index is bold blue text. Parts with status `neutral` are grey text, because the middle value
+  says nothing about the match.
 - "Unknown", "Not scored" and "None" are grey italic text everywhere.
 - In sheet 2, the status "Verified" is green and "Not verified" is amber.
 - Colour never replaces text or numbers, and text has a contrast of at least 4.5:1 with its cell.
   There is no red: a low score is not a mistake.
-- Sheet 3 also explains the colours: darker blue means a closer match with the student's
-  preferences, not a better program, and a grey number is a middle value, not a match.
+- Sheet 3 also explains the grey numbers, the grey italic text, and green and amber.
 - No formulas, and nothing loaded from the web.
 
 Strong and weak point texts:
