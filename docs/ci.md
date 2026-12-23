@@ -105,10 +105,11 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   and results are ranked (scores 0–100, highest first) with an explanation for each.
 - Keyboard: answering and moving on work with the keyboard (desktop).
 - Full quiz: program recommendations after the quick quiz.
-- Comparison and exports: add, limit, replace and remove programs, the package check, and
+- Comparison page and exports: add, limit, replace and remove programs, the package check, and
   the downloaded PDF and Excel files, in English and Romanian and with the keyboard alone.
 - Signing in from the results: a student who creates an account from the downloads returns to the
-  same results and comparison, and the quiz is in the account.
+  same comparison and results, and the quiz is in the account.
+- Comparing universities: added from the universities list, without the quiz.
 - Reset: "Start over" clears answers, results and saved state, also after a reload.
 - Universities page: the catalog list, search, and the empty search result.
 

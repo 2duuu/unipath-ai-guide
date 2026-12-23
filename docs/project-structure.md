@@ -12,7 +12,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── components/
 │   │   │   ├── layout/           # Navbar, Footer, ScrollToTop: used on every page
 │   │   │   ├── landing/          # Homepage sections (Hero, Features, AI, Pricing, ...)
-│   │   │   ├── comparison/       # Program comparison and its PDF and Excel downloads
+│   │   │   ├── comparison/       # Comparing programs and universities, and the downloads
 │   │   │   ├── llm/              # "Explain these results" panel
 │   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
