@@ -53,7 +53,9 @@ describe.each(CALLS)("$name", ({ url, method, body, send }) => {
     const error = await send().then(() => null, (reason: unknown) => reason);
 
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: failure, message: "Synthetic detail" });
+    // The server's text is hidden for a 5xx (docs/decisions/0009-login-limits-and-errors.md).
+    const message = failure >= 500 ? "Something went wrong. Please try again." : "Synthetic detail";
+    expect(error).toMatchObject({ status: failure, message });
     expect(sent).toHaveLength(1);
   });
 });

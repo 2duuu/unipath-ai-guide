@@ -203,11 +203,14 @@ describe.each(REQUESTS)("when $url fails", ({ url, send, expectKept }) => {
     expect(message).not.toMatch(/expired|session|quick quiz/i);
   });
 
-  it.each([404, 500])("with %i, shows the server's message as before", async (status) => {
+  it.each([
+    [404, "Synthetic failure"],
+    [500, "Something went wrong. Please try again."], // the server's text is hidden (docs/decisions/0009)
+  ])("with %i, shows %s", async (status, message) => {
     failure = { url, status, detail: "Synthetic failure" };
     await send(await renderQuiz());
 
-    expect(await screen.findByText("Synthetic failure")).toBeInTheDocument();
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText(/expired/i)).not.toBeInTheDocument();
   });
 });

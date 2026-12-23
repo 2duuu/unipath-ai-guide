@@ -26,6 +26,10 @@ let sent: { url?: string; authorization: unknown; body: unknown }[];
 const failure = (status: number, detail: string): Reply => ({ status, data: { detail } });
 const ok = (data: unknown): Reply => ({ status: 200, data });
 
+/** What the client reports: the server's text is hidden for a 5xx (docs/decisions/0009). */
+const reported = (status: number, detail: string) =>
+  status >= 500 ? "Something went wrong. Please try again." : detail;
+
 beforeEach(() => {
   localStorage.clear();
   replies = [];
@@ -76,7 +80,7 @@ describe("submitInitialQuiz", () => {
   it.each([401, 500])("does not retry again when the anonymous retry fails with %i", async (status) => {
     localStorage.setItem("access_token", "expired-token");
     replies = [failure(401, "Could not validate credentials"), failure(status, "retry failed")];
-    await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow("retry failed");
+    await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow(reported(status, "retry failed"));
     expect(sent).toHaveLength(2);
   });
 
@@ -89,7 +93,7 @@ describe("submitInitialQuiz", () => {
   it.each([403, 422, 500])("does not retry a %i error", async (status) => {
     localStorage.setItem("access_token", "synthetic-token");
     replies = [failure(status, "synthetic failure")];
-    await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow("synthetic failure");
+    await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow(reported(status, "synthetic failure"));
     expect(sent).toHaveLength(1);
   });
 
