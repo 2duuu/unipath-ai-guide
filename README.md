@@ -218,7 +218,8 @@ curl http://localhost:8084/api/questions/initial
 
 For production deployments:
 
-- Set a strong, private `JWT_SECRET_KEY` instead of the development default.
+- Export `APP_ENV=production` and a private `JWT_SECRET_KEY` of at least 32 characters in the
+  backend's environment. It refuses to start without the key, and does not load `.env` files.
 - Configure the database location with `DATABASE_URL` when using a managed
   database.
 - Set `VITE_API_BASE_URL` to the public API URL when the frontend and backend
