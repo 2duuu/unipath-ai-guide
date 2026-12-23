@@ -117,18 +117,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # The dependency audits report but do not block yet: main already has known
-      # vulnerable versions (docs/ci.md). Remove continue-on-error once Dependabot's
-      # upgrades are merged.
-      - name: npm audit (production dependencies, high and critical; not yet blocking)
-        continue-on-error: true
+      - name: npm audit (production dependencies, high and critical)
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: pip-audit (not yet blocking)
-        continue-on-error: true
+      - name: pip-audit (backend runtime dependencies)
         run: |
           pip install pip-audit
           pip-audit -r backend/requirements.txt
