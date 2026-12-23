@@ -1,19 +1,88 @@
 # Continuous integration
 
 Workflow: `.github/workflows/ci.yml`. It runs on every pull request and every push
-to `main`. Its four jobs run in parallel, and a new push to a pull request cancels
-the run still in progress.
+to `main` (it also listens for `merge_group`; see "Merging with auto-merge"). A small
+`changes` job decides which areas a pull request touches; the four check jobs then
+run in parallel. A new push to a pull request cancels that pull request's run still
+in progress; runs on `main` are never cancelled.
 
-| Job | Runs | Blocks merging |
+| Job | Runs | Required check |
 | --- | --- | --- |
 | Frontend | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | yes |
-| Backend | `pip install -r requirements-dev.txt`, `python -m pytest`, then a check that `data/catalog.db` is tracked and unchanged | yes |
+| Backend | `pip install -r requirements-dev.txt`, `python -m pytest -n auto`, then a check that `data/catalog.db` is tracked and unchanged | yes |
 | End-to-end | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API | yes |
 | Security | gitleaks secret scan, `npm audit` (production, high and critical), `pip-audit` (backend runtime) | yes |
 
-"Blocks merging" takes effect once **Require status checks to pass** is enabled for
-`main` (Settings → Branches → branch protection rule). Select the Frontend, Backend,
-End-to-end and Security checks.
+npm and pip downloads are cached by `actions/setup-node` and `actions/setup-python`.
+
+## Which jobs run
+
+On `push` to `main` and on `merge_group`, every job runs. On a pull request, the
+`changes` job lists the files the pull request changes (`git diff --name-only
+HEAD^1 HEAD` on the merge commit, no third-party action) and applies these rules:
+
+| Changed files | Frontend | Backend | End-to-end | Security |
+| --- | --- | --- | --- | --- |
+| `.github/workflows/**` | run | run | run | run |
+| `backend/**` only | skip | run | run | run |
+| `frontend/**` only | run | skip | run | run |
+| docs only (`docs/**`, any `*.md`) | skip | skip | skip | run |
+| anything else (root config, `.github/dependabot.yml`, ...) | run | run | run | run |
+
+A file matching several areas turns on each of them; `*.md` files are docs even
+inside `backend/` or `frontend/`.
+
+Why this does not block merging: the skip is a job-level `if`. GitHub reports a job
+skipped by its `if` as "skipped", and a skipped required check counts as passing. A
+workflow-level `paths:` filter is deliberately not used, because then the workflow
+would not start at all and the required checks would stay "expected" forever.
+
+Fail-safe: each skippable job runs when `needs.changes.result != 'success'`, so if
+the detection job fails, everything runs instead of being skipped. The skip can
+only happen on pull requests; every push to `main` runs the full suite again after
+merging.
+
+## Parallel backend tests
+
+The backend suite runs with pytest-xdist (`-n auto`, one worker per CPU core).
+Each worker uses its own SQLite test database, prefixed with the worker id
+(`backend/data/gw0_test_unihub.db`, `gw0_test_initial_quiz.db`, ...); a serial run
+keeps the plain names. These files are ignored by `.gitignore`
+(`backend/data/*.db*`). Coverage is combined across workers by pytest-cov.
+
+Measured timings (before this change, on GitHub): Backend about 122 s, End-to-end
+about 93 s, Frontend about 43 s, Security about 24 s. Locally on 4 cores the backend
+suite (970 tests, with coverage) took 152 s serially and 80 to 85 s with `-n auto`.
+GitHub's standard `ubuntu-latest` runner has 4 cores for public repositories and 2 for
+private ones, so the gain on GitHub may be smaller; the new GitHub timings have not been
+measured yet.
+
+## Merging with auto-merge
+
+The repository uses auto-merge ("Allow auto-merge" is enabled in the repository
+settings). On a pull request, click **Enable auto-merge** and choose a merge commit;
+GitHub merges it as soon as the four required checks pass:
+
+- Frontend (lint, types, unit tests, build)
+- Backend (pytest)
+- End-to-end (Playwright)
+- Security (secrets, dependencies)
+
+Do not make "Detect changed areas" required; it only decides which of the others run.
+
+"Require branches to be up to date before merging" stays on in the **protect main**
+ruleset. A pull request that falls behind `main` therefore needs **Update branch**
+(Dependabot rebases its own pull requests); auto-merge then completes once the new
+run passes.
+
+Merge queue: GitHub offers merge queues only for repositories owned by an
+organization, so this personal-account repository has no "Require merge queue"
+option. The workflow already listens for `merge_group` and skips only the gitleaks
+step there, because `gitleaks/gitleaks-action` does not support that event (a queued
+batch contains only commits already scanned by their pull request's run, and the push
+to `main` scans again; `npm audit` and `pip-audit` still run). If the repository ever
+moves to an organization, a merge queue would work without workflow changes; until
+then the trigger is inert.
 
 ## Running the same checks locally
 
@@ -22,7 +91,7 @@ cd frontend
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:e2e        # needs: pip install -r ../backend/requirements.txt
 cd ../backend
-python -m pytest
+python -m pytest -n auto   # or plain `python -m pytest` for a serial run
 ```
 
 `npm run test:e2e` starts the API on port 8084 and the built site on port 4173 by
@@ -61,3 +130,7 @@ add their journeys together with the features.
 `.gitleaksignore` lists reviewed false positives by fingerprint (placeholder tokens
 in example commands). Add an entry only after checking that the finding is not a
 real secret; never ignore a whole file or rule.
+
+The workflow token is `contents: read` for every job; only the Security job also has
+`pull-requests: read`, because gitleaks lists a pull request's commits through the
+GitHub API, which a private repository does not allow without that permission.

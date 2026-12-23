@@ -1,10 +1,14 @@
-# Checks every pull request and every push to main.
-# Jobs run in parallel; all of them must pass before merging (enable
-# "Require status checks" for main in the repository settings).
+# Checks every pull request, every merge-queue batch and every push to main.
+# The four check jobs (Frontend, Backend, End-to-end, Security) are required status
+# checks for main. On pull requests, Frontend, Backend and End-to-end are skipped
+# when none of their files changed (see the `changes` job and docs/ci.md); a job
+# skipped by its `if` reports "skipped", which GitHub counts as passing.
 name: CI
 
 on:
   pull_request:
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
 
@@ -12,17 +16,71 @@ permissions:
   contents: read
 
 concurrency:
-  # A new push to the same pull request cancels the run still in progress.
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A new push to the same pull request cancels its run still in progress. Pushes to
+  # main and merge-queue batches each get their own group (run_id), so they are never
+  # cancelled or replaced.
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: "22"
   PYTHON_VERSION: "3.13"
 
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+      e2e: ${{ steps.areas.outputs.e2e }}
+    steps:
+      - name: Check out the pull request merge commit and its base parent
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Decide which jobs to run
+        id: areas
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          # On pull requests HEAD is the merge commit; its first parent is the base
+          # branch tip, so this lists exactly the files the pull request changes.
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+          else
+            files="__run_everything__"
+          fi
+          printf 'Changed files:\n%s\n' "$files"
+          backend=false
+          frontend=false
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              .github/workflows/*) backend=true; frontend=true ;;
+              docs/*|*.md) ;;
+              backend/*) backend=true ;;
+              frontend/*) frontend=true ;;
+              # Anything else (root config, unknown paths, push / merge queue): run all.
+              *) backend=true; frontend=true ;;
+            esac
+          done <<< "$files"
+          e2e=false
+          if [ "$backend" = true ] || [ "$frontend" = true ]; then e2e=true; fi
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "e2e=$e2e"
+          } | tee -a "$GITHUB_OUTPUT"
+
   frontend:
     name: Frontend (lint, types, unit tests, build)
+    needs: changes
+    # Runs when its files changed, and also whenever `changes` did not succeed, so a
+    # broken detection step can never turn this required check into a silent skip.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.frontend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -43,6 +101,10 @@ jobs:
 
   backend:
     name: Backend (pytest)
+    needs: changes
+    # Runs when its files changed, and also whenever `changes` did not succeed, so a
+    # broken detection step can never turn this required check into a silent skip.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -56,7 +118,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest
+      # One worker per CPU core (pytest-xdist); each worker has its own test database.
+      - run: python -m pytest -n auto
       - name: Tests left the tracked catalog database unchanged
         run: git ls-files --error-unmatch data/catalog.db && git diff --exit-code -- data/catalog.db
       - name: Upload coverage report
@@ -69,6 +132,10 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
+    needs: changes
+    # Runs when its files changed, and also whenever `changes` did not succeed, so a
+    # broken detection step can never turn this required check into a silent skip.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -106,11 +173,19 @@ jobs:
     name: Security (secrets, dependencies)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # gitleaks lists the pull request's commits through the API; private repositories need pull-requests: read.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # gitleaks-action does not support the merge_group event (it exits with an
+      # error). A merge-queue batch contains only commits already scanned by their
+      # pull request's own run, and the push to main scans again after merging.
       - name: Scan for committed secrets
+        if: github.event_name != 'merge_group'
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
