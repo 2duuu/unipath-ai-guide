@@ -6,7 +6,12 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
-from app.api.dependencies import get_account_id, get_optional_account_id, get_quiz_profile_id
+from app.api.dependencies import (
+    NO_STORE,
+    get_account_id,
+    get_optional_account_id,
+    get_quiz_profile_id,
+)
 from app.api.schemas import (
     ExtendedQuizSubmission,
     FeedbackRequest,
@@ -156,6 +161,7 @@ async def get_initial_questions(response: Response, accept_language: Optional[st
 @router.post("/api/submit/initial", response_model=InitialMatchResponse)
 async def submit_initial_quiz(
     submission: InitialQuizSubmission,
+    response: Response,
     account_id: Optional[int] = Depends(get_optional_account_id),
 ):
     """
@@ -208,6 +214,7 @@ async def submit_initial_quiz(
         
         # Serialize matches
         serialized_matches = [serialize_university_match(m) for m in matches]
+        response.headers.update(NO_STORE)
         
         return {
             "profile_id": profile_id,
