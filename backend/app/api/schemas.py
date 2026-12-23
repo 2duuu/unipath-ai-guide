@@ -14,12 +14,10 @@ class InitialQuizSubmission(BaseModel):
 
 
 class ExtendedQuizSubmission(BaseModel):
-    profile_id: int
     answers: List[AnswerRequest]
 
 
 class FeedbackRequest(BaseModel):
-    profile_id: int
     rating: int
     helpful: bool
     comments: Optional[str] = ""
@@ -54,6 +52,11 @@ class MatchResponse(BaseModel):
     profile_id: int
     match_type: str  # "university" or "program"
     matches: List[Dict[str, Any]]
+
+
+class InitialMatchResponse(MatchResponse):
+    # Needed for the full quiz and feedback; the plain ID gives no access.
+    profile_token: str
 
 
 class ExplainResultsRequest(BaseModel):

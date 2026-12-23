@@ -42,7 +42,7 @@ const sentTo = (url: string) => sent.filter((request) => request.url === url);
 const SUCCESS: Record<string, unknown> = {
   "/api/questions/initial": { questions: [QUESTION] },
   "/api/questions/extended": { questions: [QUESTION] },
-  [SUBMIT]: { profile_id: 1, match_type: "university", matches: [UNIVERSITY_MATCH] },
+  [SUBMIT]: { profile_id: 1, profile_token: "synthetic-profile-token", match_type: "university", matches: [UNIVERSITY_MATCH] },
   "/api/submit/extended": { match_type: "program", matches: [PROGRAM_MATCH] },
   [SAVE]: { success: true },
 };

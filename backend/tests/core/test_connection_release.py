@@ -26,6 +26,7 @@ from app.db.database import (
 from app.llm.config import LLMSettings, get_llm_settings
 from app.main import app
 from app.matching.refined_engine import RefinedMatchingEngine
+from tests.core.quiz_profile_tokens import profile_headers
 
 POOL_SIZE = 3
 PASSWORD = "synthetic-password-1"
@@ -111,18 +112,22 @@ class Api:
         await app(scope, receive, watched_send)
 
     def request(self, method, path, signed_in=False, **kwargs):
-        headers = self.auth if signed_in else {}
+        headers = {**(self.auth if signed_in else {}), **kwargs.pop("headers", {})}
         return self.client.request(method, path, headers=headers, **kwargs)
 
     def quick_quiz(self, signed_in=False):
         return self.request("POST", "/api/submit/initial", signed_in, json=QUICK_QUIZ)
 
     def full_quiz_questions(self):
-        return self.request("GET", f"/api/questions/extended?profile_id={self.profile_id}")
+        return self.request("GET", "/api/questions/extended", headers=profile_headers(self.profile_id))
 
     def full_quiz(self):
-        body = {"profile_id": self.profile_id, "answers": FULL_QUIZ_ANSWERS}
-        return self.request("POST", "/api/submit/extended", json=body)
+        headers = profile_headers(self.profile_id)
+        return self.request("POST", "/api/submit/extended", headers=headers, json={"answers": FULL_QUIZ_ANSWERS})
+
+    def feedback(self):
+        headers = profile_headers(self.profile_id)
+        return self.request("POST", "/api/feedback", headers=headers, json={"rating": 5, "helpful": True})
 
     def explain(self):
         body = {"quiz_result_id": self.result_id}
@@ -179,9 +184,7 @@ SUCCESSFUL_REQUESTS = {
     "quiz-results": lambda api: api.request("GET", "/api/quiz/results", signed_in=True),
     "quiz-attempts": lambda api: api.request("GET", "/api/quiz/attempts", signed_in=True),
     "save-attempt": lambda api: api.request("POST", "/api/quiz/save-attempt", signed_in=True, json=ATTEMPT),
-    "feedback": lambda api: api.request("POST", "/api/feedback", json={
-        "profile_id": api.profile_id, "rating": 5, "helpful": True,
-    }),
+    "feedback": lambda api: api.feedback(),
     "universities": lambda api: api.request("GET", "/api/universities?field=stem&search=Synthetic"),
     "stats": lambda api: api.request("GET", "/api/stats"),
     "package-info": lambda api: api.request("GET", "/api/user/package-info", signed_in=True),
@@ -246,6 +249,7 @@ def test_unknown_full_quiz_profile_releases_its_connections(api):
     api.profile_id = 999_999
     assert api.full_quiz_questions().status_code == 404
     assert api.full_quiz().status_code == 404
+    assert api.feedback().status_code == 404
     api.assert_nothing_held()
 
 

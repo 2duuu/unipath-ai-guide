@@ -26,6 +26,23 @@ import './Quiz.css';
 import { getCopy, useCopy, useLanguage } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 
+/** Shown when the quiz profile token no longer works. Takes focus so it is noticed. */
+function SessionExpired({ onRestart }: { onRestart: () => void }) {
+  const { sessionExpired } = useCopy().quiz;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div className="session-expired" role="alert" tabIndex={-1} ref={ref}>
+      <p>{sessionExpired.message}</p>
+      <button className="action-button primary" onClick={onRestart}>
+        {sessionExpired.restart}
+      </button>
+    </div>
+  );
+}
+
+const isSessionExpired = (err: unknown) => err instanceof ApiError && err.status === 403;
+
 export default function Quiz() {
   const en = useCopy();
   const q = en.quiz;
@@ -38,6 +55,8 @@ export default function Quiz() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [profileId, setProfileId] = useState<number | null>(null);
+  const [profileToken, setProfileToken] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [matches, setMatches] = useState<Match[]>([]);
   const [matchType, setMatchType] = useState<'university' | 'program'>('university');
   const [loading, setLoading] = useState(false);
@@ -64,7 +83,7 @@ export default function Quiz() {
     questionsLanguage.current = language;
     const request =
       step === 'initial' ? getInitialQuestions()
-      : step === 'extended' && profileId ? getExtendedQuestions(profileId)
+      : step === 'extended' && profileToken ? getExtendedQuestions(profileToken)
       : null;
     if (!request) return;
     let cancelled = false;
@@ -74,13 +93,14 @@ export default function Quiz() {
         setQuestions(data.questions);
         setCurrentQuestionIndex((index) => Math.min(index, data.questions.length - 1));
       })
-      .catch(() => {
+      .catch((err) => {
         // Keep the questions already on screen.
+        if (!cancelled && step === 'extended' && isSessionExpired(err)) setSessionExpired(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [language, step, profileId]);
+  }, [language, step, profileToken]);
 
   const optionLabel = (question: Question, option: string) =>
     (question.labels?.[option] ?? option.replace(/_/g, ' ')).toLocaleUpperCase(en.meta.locale);
@@ -98,17 +118,19 @@ export default function Quiz() {
     }
   };
 
-  const fetchExtendedQuestions = async (profileId: number) => {
+  const fetchExtendedQuestions = async (profileToken: string) => {
     setLoading(true);
     setError(null);
+    setSessionExpired(false);
     try {
-      const data = await getExtendedQuestions(profileId);
+      const data = await getExtendedQuestions(profileToken);
       setQuestions(data.questions);
       setCurrentQuestionIndex(0);
       setAnswers({});
       setStep('extended');
     } catch (err) {
-      setError(err instanceof Error ? err.message : en.common.genericError);
+      if (isSessionExpired(err)) setSessionExpired(true);
+      else setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -146,6 +168,7 @@ export default function Quiz() {
   const submitQuiz = async () => {
     setLoading(true);
     setError(null);
+    setSessionExpired(false);
     
     try {
       const answerArray: Answer[] = Object.entries(answers).map(([question_id, answer]) => ({
@@ -156,20 +179,19 @@ export default function Quiz() {
       if (step === 'initial') {
         const data = await submitInitialQuiz({ answers: answerArray });
         setProfileId(data.profile_id);
+        setProfileToken(data.profile_token);
         setMatches(data.matches);
         setMatchType(data.match_type);
         setStep('results');
-      } else if (step === 'extended' && profileId) {
-        const data = await submitExtendedQuiz({ 
-          profile_id: profileId,
-          answers: answerArray 
-        });
+      } else if (step === 'extended' && profileToken) {
+        const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
         setMatches(data.matches);
         setMatchType(data.match_type);
         setStep('program-results');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : en.common.genericError);
+      if (step === 'extended' && isSessionExpired(err)) setSessionExpired(true);
+      else setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -222,36 +244,38 @@ export default function Quiz() {
     }
   };
 
+  const restartQuiz = () => {
+    setStep('initial');
+    setCurrentQuestionIndex(0);
+    setAnswers({});
+    setMatches([]);
+    setProfileId(null);
+    setProfileToken(null);
+    setSessionExpired(false);
+    setRating(0);
+    setHelpful(null);
+    setComments('');
+    fetchInitialQuestions();
+  };
+
   const handleSubmitFeedback = async () => {
-    if (!profileId || rating === 0 || helpful === null) {
+    if (!profileToken || rating === 0 || helpful === null) {
       setError(q.feedback.incomplete);
       return;
     }
 
     setLoading(true);
     setError(null);
+    setSessionExpired(false);
 
     try {
-      await submitFeedback({
-        profile_id: profileId,
-        rating,
-        helpful,
-        comments
-      });
+      await submitFeedback({ rating, helpful, comments }, profileToken);
 
       alert(q.feedback.thanks);
-      // Reset to start
-      setStep('initial');
-      setCurrentQuestionIndex(0);
-      setAnswers({});
-      setMatches([]);
-      setProfileId(null);
-      setRating(0);
-      setHelpful(null);
-      setComments('');
-      fetchInitialQuestions();
+      restartQuiz();
     } catch (err) {
-      setError(err instanceof Error ? err.message : en.common.genericError);
+      if (isSessionExpired(err)) setSessionExpired(true);
+      else setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -439,6 +463,8 @@ export default function Quiz() {
     );
   };
 
+  const expiredNotice = sessionExpired && <SessionExpired onRestart={restartQuiz} />;
+
   // Main render
   if (loading) {
     return (
@@ -492,6 +518,8 @@ export default function Quiz() {
             {renderQuestion(currentQuestion)}
           </div>
 
+          {expiredNotice}
+
           <div className="navigation-buttons">
             <button
               className="nav-button secondary"
@@ -527,6 +555,8 @@ export default function Quiz() {
 
           {renderMatches()}
 
+          {expiredNotice}
+
           <div className="results-actions">
             <button
               className="action-button primary"
@@ -537,7 +567,7 @@ export default function Quiz() {
             </button>
             <button
               className="action-button primary"
-              onClick={() => profileId && fetchExtendedQuestions(profileId)}
+              onClick={() => profileToken && fetchExtendedQuestions(profileToken)}
             >
               {q.takeExtended}
             </button>
@@ -566,6 +596,8 @@ export default function Quiz() {
           </div>
 
           {renderMatches()}
+
+          {expiredNotice}
 
           <div className="results-actions">
             <button
@@ -644,6 +676,8 @@ export default function Quiz() {
                 rows={4}
               />
             </div>
+
+            {expiredNotice}
 
             <button
               className="action-button primary"

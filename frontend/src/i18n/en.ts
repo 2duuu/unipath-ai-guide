@@ -706,6 +706,11 @@ export const en = {
       `Your ${quizType === "initial" ? "quick" : "full"} quiz has been saved to your profile!`,
     savedAlert: "Quiz saved to your profile!",
     saveFailed: (reason: string) => `We couldn't save the quiz: ${reason}`,
+    sessionExpired: {
+      message:
+        "Your quiz session has expired. To continue, take the quick quiz again. You can still see what's on this page until then.",
+      restart: "Take the quick quiz again",
+    },
     noPendingQuiz: "No unsaved quiz was found.",
     noMatch: "No match",
     title: { initial: "🎓 UniHub - Quick quiz", extended: "🎓 UniHub - Full quiz" },

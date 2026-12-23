@@ -43,7 +43,7 @@ describe("quiz question requests", () => {
     const { api, i18n } = await load();
     i18n.setLanguage("ro");
     await api.getInitialQuestions();
-    await api.getExtendedQuestions(7);
+    await api.getExtendedQuestions("synthetic-token");
     expect(get).toHaveBeenNthCalledWith(
       1,
       "/api/questions/initial",
@@ -53,7 +53,6 @@ describe("quiz question requests", () => {
       2,
       "/api/questions/extended",
       expect.objectContaining({
-        params: { profile_id: 7 },
         headers: expect.objectContaining({ "Accept-Language": "ro" }),
       }),
     );
@@ -63,7 +62,7 @@ describe("quiz question requests", () => {
     const { api, i18n } = await load();
     i18n.setLanguage("ro");
     await api.getInitialQuestions();
-    await api.getExtendedQuestions(7);
+    await api.getExtendedQuestions("synthetic-token");
     expect(get).toHaveBeenCalledTimes(2);
     for (const [url, config] of get.mock.calls) {
       expect(config.headers["Accept-Language"]).toBe("ro");
