@@ -22,8 +22,10 @@ source code. Anyone who knows it can create a valid token for any account.
 - Error and log messages name the variable and say how to create a key. They never contain
   the key or the rejected value.
 
-Known placeholders: `your-secret-key-change-in-production` and the example value in
-`backend/.env.example`.
+Known placeholders: `your-secret-key-change-in-production`,
+`your-secret-key-here-change-in-production` (an example from this repository's history) and
+the example value in `backend/.env.example`. They are recognised in any letter case and
+inside single or double quotes, which some environment-file tools leave in the value.
 
 Only the word `production` counts; `prod` gets a random key and the warning. The backend does
 not load `.env` files, so both variables must be exported.
