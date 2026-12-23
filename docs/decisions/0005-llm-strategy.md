@@ -1,7 +1,7 @@
 # 0005: LLM strategy and "Explain my results"
 
 Status: accepted for the first feature; the production provider is still to be chosen.
-(Numbers 0001–0004 are used by the translation work in PR #6.)
+
 
 ## Decision
 
@@ -43,3 +43,20 @@ pass the check and exceed the limit by one call; that is acceptable at this scal
 - Scores are recalculated from the current catalog. If the catalog changed after the quiz,
   they can differ from the saved score; the saved order is always kept.
 - Quality is not measured yet. An evaluation set is needed before claiming any.
+
+## Before enabling a provider for students
+
+- Build an evaluation set and measure wrong rejections and missed claims. Known gaps: some
+  admission wording still passes ("you'd be admitted", "you're in"), and some ordinary
+  sentences are rejected ("there are dozens of student clubs").
+- Cap reported token counts: an absurdly large count cannot be stored and returns a 500.
+- Test with the chosen provider; some models may reject `temperature`, `max_tokens` or
+  `response_format`. Slow response headers are not covered by the total deadline.
+- Choose a provider with suitable data terms and tell students what is sent.
+
+## Follow-ups for the panel
+
+- After an error, move keyboard focus to "Try again".
+- Put a real space before the "Not verified" badge, and mark English backend text with
+  `lang="en"` when the page is in Romanian. Translating that text is a later step.
+- Add an end-to-end journey for the panel.
