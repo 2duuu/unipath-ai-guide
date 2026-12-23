@@ -5,7 +5,8 @@
 import { PackageInfo, PackageTier } from '@/lib/packages';
 import { responseError } from '@/services/errors';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8084';
+// Same rule as api.ts: relative URLs (and the proxy) when VITE_API_BASE_URL is unset.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 export interface UpgradePackageRequest {
   package_tier: PackageTier;
