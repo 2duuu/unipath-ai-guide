@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import {
   explainResults,
   type ExplainResultsResponse,
+  type ExplanationEvidence,
   type ExplanationStatement,
 } from '@/services/llm';
-import { EXPLANATION_COPY as copy } from './copy';
+import { useCopy } from '@/i18n';
 
 interface ExplanationPanelProps {
   quizResultId: number;
@@ -26,13 +27,32 @@ const StatementList = ({ title, items }: { title: string; items: string[] }) =>
 
 const texts = (statements: ExplanationStatement[]) => statements.map(({ text }) => text);
 
-const fallbackNotice = ({ fallback_reason }: ExplainResultsResponse): string | undefined =>
-  fallback_reason && fallback_reason in copy.fallback
-    ? copy.fallback[fallback_reason as keyof typeof copy.fallback]
-    : undefined;
+const PROFILE_PREFIX = 'profile.';
+
+const isCatalogFact = ({ id }: ExplanationEvidence) => /^uni\.\d+\.fact\./.test(id);
+
+/** Answers are option IDs such as "english_only". */
+const displayValue = ({ id, value }: ExplanationEvidence) =>
+  id.startsWith(PROFILE_PREFIX) ? value.replace(/_/g, ' ') : value;
+
+/** Evidence grouped by source: the student's answers, then each university in ranking order. */
+const groupEvidence = ({ evidence, universities }: ExplainResultsResponse, answersTitle: string) =>
+  [
+    { prefix: PROFILE_PREFIX, title: answersTitle },
+    ...universities
+      .filter((uni) => uni.university_id !== null)
+      .map((uni) => ({ prefix: `uni.${uni.university_id}.`, title: uni.university_name })),
+  ]
+    .map((group) => ({
+      ...group,
+      items: evidence.filter((item) => item.id.startsWith(group.prefix)),
+    }))
+    .filter((group) => group.items.length > 0);
 
 /** Explains one saved quiz result on request. Contract: docs/contracts.md */
 export function ExplanationPanel({ quizResultId }: ExplanationPanelProps) {
+  const copy = useCopy().explanation;
+  const { tryAgain } = useCopy().common;
   const [explanation, setExplanation] = useState<ExplainResultsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,7 +75,12 @@ export function ExplanationPanel({ quizResultId }: ExplanationPanelProps) {
     }
   };
 
-  const notice = explanation && fallbackNotice(explanation);
+  const reason = explanation?.fallback_reason;
+  const notice =
+    reason && reason in copy.fallback
+      ? copy.fallback[reason as keyof typeof copy.fallback]
+      : undefined;
+  const groups = explanation ? groupEvidence(explanation, copy.yourAnswers) : [];
 
   return (
     <section className="mt-4 space-y-4">
@@ -72,7 +97,7 @@ export function ExplanationPanel({ quizResultId }: ExplanationPanelProps) {
 
       {!explanation && (
         <Button variant="outline" onClick={load} disabled={loading}>
-          {error ? copy.retry : copy.explain}
+          {error ? tryAgain : copy.explain}
         </Button>
       )}
 
@@ -100,17 +125,26 @@ export function ExplanationPanel({ quizResultId }: ExplanationPanelProps) {
             ))}
           </ol>
 
-          {explanation.evidence.length > 0 && (
-            <div>
-              <h5 className="font-semibold text-sm">{copy.evidence}</h5>
-              <ul className="space-y-1 text-sm text-muted-foreground">
-                {explanation.evidence.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.label}</span>: <span>{item.value}</span>{' '}
-                    <Badge variant="secondary">{item.verified ? copy.verified : copy.notVerified}</Badge>
-                  </li>
-                ))}
-              </ul>
+          {groups.length > 0 && (
+            <div className="space-y-3">
+              <h5 className="font-semibold">{copy.basis}</h5>
+              {groups.map((group) => (
+                <div key={group.prefix}>
+                  <h6 className="font-semibold text-sm">{group.title}</h6>
+                  <ul className="space-y-1 text-sm text-muted-foreground">
+                    {group.items.map((item) => (
+                      <li key={item.id}>
+                        <span>{item.label}</span>: <span>{displayValue(item)}</span>
+                        {isCatalogFact(item) && !item.verified && (
+                          <Badge variant="secondary" className="ml-2">
+                            {copy.notVerified}
+                          </Badge>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           )}
         </div>

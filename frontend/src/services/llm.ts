@@ -1,7 +1,7 @@
 /**
  * API client for LLM-backed features. Contract: docs/contracts.md
  */
-import { EXPLANATION_COPY } from '@/components/llm/copy';
+import { getCopy } from '@/i18n';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -46,7 +46,7 @@ export interface ExplainResultsResponse {
 }
 
 const errorMessage = (status: number): string => {
-  const { errors } = EXPLANATION_COPY;
+  const { errors } = getCopy().explanation;
   if (status === 401) return errors.signIn;
   if (status === 403) return errors.notIncluded;
   if (status === 404) return errors.notFound;
@@ -57,7 +57,7 @@ const errorMessage = (status: number): string => {
 export async function explainResults(quizResultId: number): Promise<ExplainResultsResponse> {
   const token = localStorage.getItem('access_token');
   if (!token) {
-    throw new Error(EXPLANATION_COPY.errors.signIn);
+    throw new Error(getCopy().explanation.errors.signIn);
   }
 
   let response: Response;
@@ -71,7 +71,7 @@ export async function explainResults(quizResultId: number): Promise<ExplainResul
       body: JSON.stringify({ quiz_result_id: quizResultId }),
     });
   } catch {
-    throw new Error(EXPLANATION_COPY.errors.generic);
+    throw new Error(getCopy().explanation.errors.generic);
   }
 
   if (!response.ok) {
@@ -80,6 +80,6 @@ export async function explainResults(quizResultId: number): Promise<ExplainResul
   try {
     return await response.json();
   } catch {
-    throw new Error(EXPLANATION_COPY.errors.generic);
+    throw new Error(getCopy().explanation.errors.generic);
   }
 }

@@ -767,6 +767,34 @@ export const en = {
     },
   },
 
+  explanation: {
+    explain: "Explain these results",
+    loading: "Preparing your explanation…",
+    heading: "Why these universities",
+    whyItFits: "Why it fits",
+    tradeoffs: "Tradeoffs",
+    missingData: "Missing information",
+    basis: "What this is based on",
+    yourAnswers: "Your answers",
+    notVerified: "Not verified",
+    disclaimer: "These are preference matches, not predictions of admission.",
+    method: {
+      llm: "Written by AI from your quiz results",
+      deterministic: "Generated from your match scores, without AI",
+    },
+    fallback: {
+      budget_exceeded: "You have used this month's AI explanations.",
+      provider_unavailable: "The AI explanation is unavailable right now.",
+      invalid_output: "The AI explanation is unavailable right now.",
+    },
+    errors: {
+      signIn: "Please sign in again to see this explanation.",
+      notIncluded: "Your package does not include explanations.",
+      notFound: "We could not find this quiz result.",
+      generic: "We could not prepare your explanation. Please try again.",
+    },
+  },
+
   auth: {
     login: {
       title: "Welcome back",
