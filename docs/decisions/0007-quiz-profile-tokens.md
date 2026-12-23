@@ -23,6 +23,7 @@ feedback for them. Accounts share the same table, so account IDs work too.
   invalid body with a valid token is still 422.
 - A valid token for a profile that no longer exists, or whose ID now belongs to an account
   (a row with a username), gives 404 `{"detail": "Profile not found"}`, also for feedback.
+  This comes before validation of the body.
 - Quiz profile tokens never work as access tokens, and access tokens never work here.
 - No sign-in is needed, so anonymous students can still take the full quiz.
 
@@ -36,4 +37,6 @@ history.
   `submitFeedback(feedback, profileToken)`; requests contain no `profile_id`.
 - The quiz page keeps the token in memory only, not in localStorage or a pending quiz.
 - When one of these calls returns 403, the page shows a translated message that the quiz
-  session has expired and the quick quiz must be taken again. Answers stay on screen.
+  session has expired and the quick quiz must be taken again. Answers stay on screen
+  until the student chooses to restart, with a button next to the message. The same message
+  appears if reloading the full quiz in another language returns 403.

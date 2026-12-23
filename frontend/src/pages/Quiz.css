@@ -556,3 +556,16 @@
     width: 100%;
   }
 }
+
+.session-expired {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #451a03;
+}
+
+.session-expired p {
+  margin-bottom: 1rem;
+}

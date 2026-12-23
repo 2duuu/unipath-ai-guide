@@ -1,14 +1,14 @@
-"""Request dependencies that decide which account a request belongs to.
+"""Request dependencies that decide which account or quiz profile a request belongs to.
 
-The owner always comes from the access token, never from the request body
-(docs/decisions/0006-quiz-ownership.md).
+The owner always comes from a signed token, never from the request body
+(docs/decisions/0006-quiz-ownership.md, docs/decisions/0007-quiz-profile-tokens.md).
 """
 from typing import Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
-from app.core.security import get_current_user_id
+from app.core.security import get_current_user_id, verify_quiz_profile_token
 from app.db.database import SessionLocal, StudentProfileDB
 
 _optional_token = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
@@ -40,3 +40,25 @@ async def get_optional_account_id(token: Optional[str] = Depends(_optional_token
     if token is None:
         return None
     return get_account_id(await get_current_user_id(token))
+
+
+def get_quiz_profile_id(x_quiz_profile_token: Optional[str] = Header(None)) -> int:
+    """The quiz profile's ID. 403 without a valid token, 404 if the profile is gone."""
+    profile_id = verify_quiz_profile_token(x_quiz_profile_token) if x_quiz_profile_token else None
+    if profile_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This quiz session is invalid or has expired",
+        )
+    db = SessionLocal()
+    try:
+        # An account can reuse a deleted profile's ID; quiz profiles have no username.
+        profile = db.query(StudentProfileDB.id).filter(
+            StudentProfileDB.id == profile_id,
+            StudentProfileDB.username.is_(None),
+        ).first()
+    finally:
+        db.close()
+    if profile is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    return profile_id

@@ -714,6 +714,11 @@ export const ro: Copy = {
       `Testul tău ${quizType === "initial" ? "rapid" : "complet"} a fost salvat în profil!`,
     savedAlert: "Testul a fost salvat în profilul tău!",
     saveFailed: (reason: string) => `Nu am putut salva testul: ${reason}`,
+    sessionExpired: {
+      message:
+        "Testul tău a expirat. Ca să continui, fă din nou testul rapid. Până atunci, vezi în continuare ce este pe această pagină.",
+      restart: "Fă din nou testul rapid",
+    },
     noPendingQuiz: "Nu am găsit niciun test nesalvat.",
     noMatch: "Nicio potrivire",
     title: { initial: "🎓 UniHub - Test rapid", extended: "🎓 UniHub - Test complet" },

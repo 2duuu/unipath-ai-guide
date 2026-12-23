@@ -107,6 +107,8 @@ export interface InitialSubmitRequest {
 
 export interface InitialSubmitResponse {
   profile_id: number;
+  /** Signed; needed for the full quiz and feedback. Keep it in memory only. */
+  profile_token: string;
   match_type: 'university';
   matches: UniversityMatch[];
 }
@@ -116,7 +118,6 @@ export interface ExtendedQuizResponse {
 }
 
 export interface ExtendedSubmitRequest {
-  profile_id: number;
   answers: Answer[];
 }
 
@@ -127,7 +128,6 @@ export interface ExtendedSubmitResponse {
 }
 
 export interface FeedbackRequest {
-  profile_id: number;
   rating: number;
   helpful: boolean;
   comments?: string;

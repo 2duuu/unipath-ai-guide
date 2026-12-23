@@ -43,6 +43,9 @@ const authHeaders = (): Record<string, string> => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+/** Header that identifies the quiz profile. Never put the token in a URL. */
+const profileHeaders = (profileToken: string) => ({ 'X-Quiz-Profile-Token': profileToken });
+
 const isUnauthorized = (error: unknown): boolean =>
   axios.isAxiosError(error) && error.response?.status === 401;
 
@@ -115,11 +118,10 @@ export const submitInitialQuiz = async (
 /**
  * Get extended quiz questions (12-13 questions)
  */
-export const getExtendedQuestions = async (profileId: number): Promise<ExtendedQuizResponse> => {
+export const getExtendedQuestions = async (profileToken: string): Promise<ExtendedQuizResponse> => {
   try {
     const response = await api.get<ExtendedQuizResponse>('/api/questions/extended', {
-      params: { profile_id: profileId },
-      headers: languageHeaders(),
+      headers: { ...languageHeaders(), ...profileHeaders(profileToken) },
     });
     return response.data;
   } catch (error) {
@@ -131,10 +133,13 @@ export const getExtendedQuestions = async (profileId: number): Promise<ExtendedQ
  * Submit extended quiz answers and get program matches
  */
 export const submitExtendedQuiz = async (
-  data: ExtendedSubmitRequest
+  data: ExtendedSubmitRequest,
+  profileToken: string
 ): Promise<ExtendedSubmitResponse> => {
   try {
-    const response = await api.post<ExtendedSubmitResponse>('/api/submit/extended', data);
+    const response = await api.post<ExtendedSubmitResponse>('/api/submit/extended', data, {
+      headers: profileHeaders(profileToken),
+    });
     return response.data;
   } catch (error) {
     handleApiError(error);
@@ -145,10 +150,13 @@ export const submitExtendedQuiz = async (
  * Submit user feedback
  */
 export const submitFeedback = async (
-  feedback: FeedbackRequest
+  feedback: FeedbackRequest,
+  profileToken: string
 ): Promise<FeedbackResponse> => {
   try {
-    const response = await api.post<FeedbackResponse>('/api/feedback', feedback);
+    const response = await api.post<FeedbackResponse>('/api/feedback', feedback, {
+      headers: profileHeaders(profileToken),
+    });
     return response.data;
   } catch (error) {
     handleApiError(error);

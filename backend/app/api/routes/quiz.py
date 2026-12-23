@@ -6,17 +6,18 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
-from app.api.dependencies import get_account_id, get_optional_account_id
+from app.api.dependencies import get_account_id, get_optional_account_id, get_quiz_profile_id
 from app.api.schemas import (
     ExtendedQuizSubmission,
     FeedbackRequest,
+    InitialMatchResponse,
     InitialQuizSubmission,
     MatchResponse,
     QuestionResponse,
     SaveQuizAttemptRequest,
 )
 from app.api.serializers import serialize_program_match, serialize_university_match
-from app.core.security import get_current_user_id
+from app.core.security import create_quiz_profile_token, get_current_user_id
 from app.db.database import (
     QuizResultDB,
     SavedQuizAttemptDB,
@@ -152,14 +153,14 @@ async def get_initial_questions(response: Response, accept_language: Optional[st
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/api/submit/initial", response_model=MatchResponse)
+@router.post("/api/submit/initial", response_model=InitialMatchResponse)
 async def submit_initial_quiz(
     submission: InitialQuizSubmission,
     account_id: Optional[int] = Depends(get_optional_account_id),
 ):
     """
     Submit initial quiz answers and get university matches.
-    Returns profile_id and list of university matches.
+    Returns profile_id, a token for the full quiz and feedback, and university matches.
     If user is authenticated, saves quiz result to database.
     """
     db = SessionLocal()
@@ -210,6 +211,7 @@ async def submit_initial_quiz(
         
         return {
             "profile_id": profile_id,
+            "profile_token": create_quiz_profile_token(profile_id),
             "match_type": "university",
             "matches": serialized_matches
         }
@@ -221,7 +223,9 @@ async def submit_initial_quiz(
 
 @router.get("/api/questions/extended")
 async def get_extended_questions(
-    profile_id: int, response: Response, accept_language: Optional[str] = Header(None)
+    response: Response,
+    profile_id: int = Depends(get_quiz_profile_id),
+    accept_language: Optional[str] = Header(None),
 ):
     """
     Get extended quiz questions (12-13 questions).
@@ -276,7 +280,9 @@ async def get_extended_questions(
 
 
 @router.post("/api/submit/extended", response_model=MatchResponse)
-async def submit_extended_quiz(submission: ExtendedQuizSubmission):
+async def submit_extended_quiz(
+    submission: ExtendedQuizSubmission, profile_id: int = Depends(get_quiz_profile_id)
+):
     """
     Submit extended quiz answers and get refined program matches.
     Returns profile_id and list of program matches.
@@ -285,7 +291,7 @@ async def submit_extended_quiz(submission: ExtendedQuizSubmission):
         # Load profile from database
         db = SessionLocal()
         try:
-            student = db.query(StudentProfileDB).filter(StudentProfileDB.id == submission.profile_id).first()
+            student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
             if not student:
                 raise HTTPException(status_code=404, detail="Profile not found")
             
@@ -348,7 +354,7 @@ async def submit_extended_quiz(submission: ExtendedQuizSubmission):
         serialized_matches = [serialize_program_match(m) for m in matches]
         
         return {
-            "profile_id": submission.profile_id,
+            "profile_id": profile_id,
             "match_type": "program",
             "matches": serialized_matches
         }
@@ -359,7 +365,9 @@ async def submit_extended_quiz(submission: ExtendedQuizSubmission):
 
 
 @router.post("/api/feedback")
-async def submit_feedback(feedback: FeedbackRequest):
+async def submit_feedback(
+    feedback: FeedbackRequest, profile_id: int = Depends(get_quiz_profile_id)
+):
     """Submit user feedback for recommendations."""
     try:
         # Validate rating
@@ -368,7 +376,7 @@ async def submit_feedback(feedback: FeedbackRequest):
         
         # Save feedback
         save_feedback(
-            feedback.profile_id,
+            profile_id,
             feedback.rating,
             feedback.helpful,
             feedback.comments
