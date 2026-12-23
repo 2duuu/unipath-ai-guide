@@ -109,12 +109,13 @@ async def get_current_user_id(token: str = Depends(oauth2_scheme)) -> int:
         User ID from token
         
     Raises:
-        HTTPException: If token is invalid or user_id is missing
+        HTTPException: If token is invalid, is not an access token, or user_id is missing
     """
     payload = decode_token(token)
     user_id: int = payload.get("user_id")
     
-    if user_id is None:
+    # Refresh and reset tokens are signed with the same key, so check the type too.
+    if payload.get("type") != "access" or user_id is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
