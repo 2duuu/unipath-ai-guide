@@ -4,19 +4,21 @@ The key is chosen once, when the backend starts, so each scenario starts the rea
 its own process with its own environment and temporary database. All keys are generated
 for the test. The JWT_SECRET_KEY and APP_ENV of the machine running it are never used.
 """
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
 import secrets
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
 from itertools import count
 from pathlib import Path
 
 import pytest
-from jose import jwt
 
 BACKEND = Path(__file__).resolve().parents[2]
 PLACEHOLDER = "your-secret-key-change-in-production"
@@ -73,11 +75,20 @@ with open(sys.argv[1], "w") as file:
 """
 
 
+def _sign(claims, key):
+    """An HS256 token built by hand: PyJWT refuses empty keys, but an attacker would not."""
+    def encode(data):
+        return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+    parts = [encode(json.dumps(part).encode()) for part in ({"alg": "HS256", "typ": "JWT"}, claims)]
+    signature = hmac.new(key.encode(), b".".join(parts), hashlib.sha256).digest()
+    return b".".join([*parts, encode(signature)]).decode()
+
+
 def _tokens(key):
     """One token of each type, signed with the given key, for the synthetic user."""
-    claims = {"user_id": 1, "email": EMAIL, "exp": datetime.utcnow() + timedelta(minutes=10)}
-    return {kind: jwt.encode({**claims, "type": kind}, key, algorithm="HS256")
-            for kind in ("access", "refresh", "reset")}
+    claims = {"user_id": 1, "email": EMAIL, "exp": int(time.time()) + 600}
+    return {kind: _sign({**claims, "type": kind}, key) for kind in ("access", "refresh", "reset")}
 
 
 FORGED = {
@@ -241,6 +252,15 @@ def test_tokens_from_another_process_with_a_random_key_are_rejected(runs, start)
 
 
 # --- Forged tokens and output, however the backend started ---
+
+
+def test_hand_signed_tokens_are_accepted_with_the_right_key(start):
+    """Control: the forged tokens below are rejected because of their key alone."""
+    run = start(STRONG, tokens=_tokens(STRONG))
+    _assert_started(run)
+    assert run.result["access_status"] == {"access": 200, "refresh": 401, "reset": 401}
+    assert run.result["decodes"] == {"access": True, "refresh": True, "reset": True}
+    assert run.result["reset_email"] == {"access": None, "refresh": None, "reset": EMAIL}
 
 
 @pytest.mark.parametrize("scenario", [*ACCEPTED, *RANDOM])
