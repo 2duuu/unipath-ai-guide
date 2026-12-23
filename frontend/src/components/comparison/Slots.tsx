@@ -10,8 +10,13 @@ const slotId = (selection: Selection, index: number) => `${selection.kind}-slot-
 /** For searching without regard to case and diacritics. */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export function Slots({ selection, choices }: { selection: Selection; choices: Choice[] }) {
-  const c = useCopy().comparison;
+export function Slots({ selection, choices }: {
+  selection: Selection;
+  /** null while they load. */
+  choices: Choice[] | null;
+}) {
+  const copy = useCopy();
+  const c = copy.comparison;
   const { selected } = useSelection(selection);
   /** The slot being filled. */
   const [slot, setSlot] = useState(0);
@@ -37,7 +42,7 @@ export function Slots({ selection, choices }: { selection: Selection; choices: C
     selection.remove(id);
   };
 
-  const available = choices.filter(({ id }) => !selected.some((choice) => choice.id === id));
+  const available = (choices ?? []).filter(({ id }) => !selected.some((choice) => choice.id === id));
   const found = available.filter(({ label }) => plain(label).includes(plain(search.trim())));
 
   return (
@@ -128,7 +133,9 @@ export function Slots({ selection, choices }: { selection: Selection; choices: C
                 </li>
               ))}
             </ul>
-            <p role="status">{found.length ? '' : c.slots.nothingFound}</p>
+            <p role="status">
+              {!choices ? copy.universities.loading : found.length ? '' : c.slots.nothingFound}
+            </p>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

@@ -91,18 +91,18 @@ function Universities() {
       </div>
     );
   }
-  if (!universities) return <p role="status">{copy.universities.loading}</p>;
 
-  const choices = universities
+  const choices = universities && universities
     .map(({ id, name }) => ({ id, name, label: name }))
     .sort((a, b) => a.name.localeCompare(b.name, copy.meta.locale));
-  const compared = selected.map(({ id }) => universities.find((university) => university.id === id)).filter(Boolean);
+  const compared = selected.map(({ id }) => universities?.find((university) => university.id === id)).filter(Boolean);
 
   return (
     <>
       <p>{c.intro.universities(MAX_COMPARED)}</p>
       <SelectionStatus selection={universitySelection} />
       <Slots selection={universitySelection} choices={choices} />
+      {!universities && <p>{copy.universities.loading}</p>}
       {compared.length > 0 && (
         <>
           <div className="compared-programs" role="group" aria-label={c.listLabel.universities} tabIndex={0}>
