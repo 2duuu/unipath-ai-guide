@@ -263,6 +263,9 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   const picker = page.getByRole("dialog", { name: "Choose a program" });
   await tabTo(picker.getByLabel("Search by name"));
+  // The list reacts first: within a few milliseconds of opening, sooner than anyone can press it, Escape is ignored.
+  await page.keyboard.type("zzzz");
+  await expect(picker).toContainText("Nothing matches your search.");
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
   await expect(empty).toBeFocused();
@@ -429,4 +432,23 @@ test("a student compares universities from the list without taking the quiz", as
 
   await page.reload();
   await expect(slots(page).getByRole("button", { name: "Add a university" })).toHaveCount(3);
+});
+
+test("the bar in the universities list does not block the cards beside its link", async ({ page }) => {
+  await page.goto("/universities");
+  const add = page.getByRole("button", { name: /^Add to comparison: / });
+  await add.first().click();
+  const link = page.getByRole("link", { name: "Compare universities (1 of 3)" });
+  const button = add.nth(8);
+  // Scroll until the button is level with the link, which covers only its middle or nothing of it.
+  await expect(async () => {
+    const [at, bar] = [(await button.boundingBox())!, (await link.boundingBox())!];
+    await page.mouse.wheel(0, at.y - bar.y);
+    await page.waitForTimeout(200);
+    expect(Math.abs((await button.boundingBox())!.y - bar.y)).toBeLessThan(5);
+  }).toPass({ timeout: 10_000 });
+  const { x, y, height } = (await button.boundingBox())!;
+  expect(x + 12).toBeLessThan((await link.boundingBox())!.x);
+  await page.mouse.click(x + 12, y + height / 2);
+  await expect(page.getByRole("link", { name: "Compare universities (2 of 3)" })).toBeVisible();
 });

@@ -66,6 +66,7 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
     await openResults(language);
     await openCompare();
     expectSelected();
+    expect(within(panel()).getByText(ui.empty)).toBeInTheDocument();
 
     await openPicker(0, ui.addProgram);
     expect(within(dialog()).getByRole("heading", { name: ui.chooseProgram })).toBeInTheDocument();
@@ -76,6 +77,7 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
     await waitFor(() => expect(slotButton(0, named("change", C))).toHaveFocus());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expectSelected(C);
+    expect(within(panel()).queryByText(ui.empty)).not.toBeInTheDocument();
     expect(statusText()).toContain(C.program_name);
 
     await openPicker(1, ui.addProgram);
@@ -258,6 +260,18 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
     openTab("programs");
     expectSelected(A); // trying again did not load the site again
   });
+});
+
+it("keeps the focus on the page while the universities are tried again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  server.failures[UNIVERSITIES_URL] = { status: 500 };
+  await openSite(UNIVERSITIES_PAGE);
+  const again = await screen.findByRole("button", { name: UI.en.tryAgain });
+  again.focus();
+  server.failures = {};
+  fireEvent.click(again);
+  await waitFor(() => comparison().slotButton(0, UI.en.addUniversity));
+  await waitFor(() => expect(document.body).not.toHaveFocus());
 });
 
 it("opens the programs for an unknown tab", async () => {

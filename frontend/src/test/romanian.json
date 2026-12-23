@@ -43,6 +43,7 @@
   "ui": {
     "add": "Adaugă la comparație",
     "remove": "Elimină din comparație",
+    "empty": "Nu ai adăugat încă niciun program.",
     "score": "Indice de potrivire cu preferințele",
     "noChance": "Nu este o șansă de admitere.",
     "limit": "Poți compara cel mult 3 programe.",
