@@ -109,6 +109,7 @@ def test_universities_endpoint_includes_translations():
         tuition_annual_ron = None
         acceptance_rate = None
         student_count = None
+        founded_year = None
         type = "public"
         website = None
         national_rank = None

@@ -1,11 +1,13 @@
 /**
- * Comparing programs on the full quiz's results (docs/decisions/0013-program-comparison.md;
- * texts and roles: docs/contracts.md, "Comparison on the results page").
+ * Choosing programs on the full quiz's results, and what the comparison page shows for them
+ * (docs/contracts.md, "Comparison on the results page" and "Comparison page"). The page's own
+ * controls are tested in Compare.test.tsx.
  */
 import { describe, expect, it } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
-  SUBMIT, click, comparison, finishFullQuiz, finishQuickQuiz, openQuiz, openResults, option, server, statusText, stored, textOf,
+  SUBMIT, address, click, comparison, finishFullQuiz, finishQuickQuiz, openQuiz, openResults, option, server, statusText, stored,
+  textOf, visited,
 } from "@/test/quizResults";
 import {
   COMPONENTS, LANGUAGES, PROGRAMS, RAW_ID, SHOWN, SNAPSHOT, TEXT, TOTAL, countFacts, fullQuizResponse,
@@ -15,34 +17,33 @@ import romanianTexts from "@/test/romanian.json";
 const [A, B, C, D, E] = SHOWN;
 
 describe.each(LANGUAGES)("selecting programs in %s", (language) => {
-  const { ui, named, section, card, cardButton, articles, article, add, expectSelected } = comparison(language);
+  const {
+    ui, named, card, cardButton, compareLink, articles, article, add, expectAdded, expectSelected, openCompare, backToResults,
+  } = comparison(language);
 
-  it("starts empty, adds from a card, and removes from the card or the section", async () => {
+  it("starts empty, adds and removes from a card, and leads to the comparison", async () => {
     await openResults(language);
-    expect(within(section()).getByRole("heading", { name: ui.section })).toBeInTheDocument();
-    expect(within(section()).getByText(ui.empty)).toBeInTheDocument();
-    expectSelected();
+    expectAdded(SHOWN);
     expect(screen.getAllByRole("status").length).toBeGreaterThan(0); // present before anything is announced
 
     add(B, A);
-    expectSelected(B, A); // the order added, not the rank
-    expect(within(section()).queryByText(ui.empty)).not.toBeInTheDocument();
+    expectAdded(SHOWN, A, B); // an added program has no second add button
     expect(statusText()).toContain(A.program_name);
+    // The comparison, its facts and the exports are on their own page only.
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: ui.comparePrograms })).not.toBeInTheDocument();
+    for (const name of [ui.pdf, ui.excel]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 
-    // An added program has no second add button, on its card or elsewhere.
-    expect(screen.queryByRole("button", { name: named("add", A) })).not.toBeInTheDocument();
+    await openCompare();
+    expectSelected(B, A); // the order added, not the rank
+    await backToResults();
+
     const added = statusText();
     fireEvent.click(cardButton("remove", A));
-    expectSelected(B);
+    expectAdded(SHOWN, B);
     expect(statusText()).toContain(A.program_name);
     expect(statusText()).not.toBe(added);
-
-    fireEvent.click(within(article(B)).getByRole("button", { name: named("remove", B) }));
-    expectSelected();
-    expect(statusText()).toContain(B.program_name);
-    expect(within(section()).getByText(ui.empty)).toBeInTheDocument();
-    expect(within(section()).getByRole("heading", { name: ui.section })).toHaveFocus();
-    add(B);
+    await openCompare();
     expectSelected(B);
   });
 
@@ -53,14 +54,15 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(ui.limit);
     expect(alert).toHaveFocus();
-    expectSelected(A, B, C);
+    expectAdded(SHOWN, A, B, C);
     for (const program of [A, B, C]) expect(within(alert).getByRole("button", { name: named("replace", program) })).toBeEnabled();
 
     fireEvent.click(within(alert).getByRole("button", { name: ui.keep }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expectSelected(A, B, C);
-    expect(cardButton("add", D)).toBeEnabled();
+    expectAdded(SHOWN, A, B, C);
     expect(document.body).not.toHaveFocus();
+    await openCompare();
+    expectSelected(A, B, C);
   });
 
   it("replaces a program in the same position", async () => {
@@ -69,30 +71,32 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
     fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: named("replace", B) }));
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expectSelected(A, D, C);
-    expect(cardButton("remove", D)).toBeEnabled();
-    expect(cardButton("add", B)).toBeEnabled();
+    expectAdded(SHOWN, A, C, D);
     expect(document.body).not.toHaveFocus();
+    await openCompare();
+    expectSelected(A, D, C);
   });
 
   it("shows the same index and rank as the results, with their meaning", async () => {
     await openResults(language);
     add(A, B, D);
+    const scores = new Map([A, B, D].map((program) => [program, card(program).querySelector(".score-circle")!.textContent!]));
+    await openCompare();
 
-    for (const program of [A, B, D]) {
+    for (const [program, score] of scores) {
       const shown = textOf(article(program));
-      const score = card(program).querySelector(".score-circle")!.textContent!;
       expect(shown).toContain(ui.score);
       expect(shown).toMatch(new RegExp(`(?<![\\d.,])${score}(?![.,]?\\d)`));
       expect(shown).toContain(`${program.rank} ${ui.of} ${TOTAL}`);
       expect(shown).toContain(program.university_name);
     }
-    expect(textOf(section())).toContain(ui.noChance);
+    expect(textOf(document.body)).toContain(ui.noChance);
   });
 
   it("lists all nine score parts as text, with notes and parts that were not scored", async () => {
     await openResults(language);
     add(A, B, C);
+    await openCompare();
 
     for (const program of [A, B, C]) {
       const items = within(article(program)).getAllByRole("list")
@@ -121,7 +125,15 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
 
   it("marks unverified and unknown facts, never as zero or free, and links to a known website", async () => {
     await openResults(language);
+    // The cards: tuition is always unknown, and duration and language may be.
+    for (const program of SHOWN) {
+      const { duration_years, teaching_language } = program.facts;
+      const missing = 1 + [duration_years, teaching_language].filter(({ value }) => value === null).length;
+      expect(textOf(card(program)).split(TEXT[language].unknown).length - 1).toBe(missing);
+      expect(textOf(card(program))).not.toMatch(/€|\bnull\b|NaN/);
+    }
     add(A, B, C); // C has no known fact, B no website
+    await openCompare();
 
     for (const program of [A, B, C]) {
       const shown = article(program);
@@ -133,13 +145,6 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
       expect(website).toHaveLength(program.official_url ? 1 : 0);
     }
     expect(within(article(C)).queryByText(TEXT[language].notVerified)).not.toBeInTheDocument();
-    // The result cards: tuition is always unknown, and duration and language may be.
-    for (const program of SHOWN) {
-      const { duration_years, teaching_language } = program.facts;
-      const missing = 1 + [duration_years, teaching_language].filter(({ value }) => value === null).length;
-      expect(textOf(card(program)).split(TEXT[language].unknown).length - 1).toBe(missing);
-      expect(textOf(card(program))).not.toMatch(/€|\bnull\b|NaN/);
-    }
   });
 
   it("starts over from the full quiz's results without touching sign-in or language", async () => {
@@ -153,19 +158,21 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
     click(ui.reset);
 
     expect(await screen.findByText("Synthetic quick?")).toBeInTheDocument();
-    expect(articles).toThrow(); // the section is gone
+    expect(screen.queryByRole("link", { name: new RegExp(ui.comparePrograms) })).not.toBeInTheDocument();
     for (const key of cleared) expect(localStorage.getItem(key)).toBeNull();
     for (const [key, value] of Object.entries(kept)) expect(localStorage.getItem(key)).toBe(value);
     // Both quizzes are empty again (checked by the helpers), and so is the comparison.
     await finishQuickQuiz(copy);
     await finishFullQuiz(copy);
-    expect(within(section()).getByText(ui.empty)).toBeInTheDocument();
+    expectAdded(SHOWN);
+    await openCompare();
+    expectSelected();
   });
 
   it("has no comparison on the quick quiz's results, where starting over works too", async () => {
     const copy = await openQuiz(language);
     await finishQuickQuiz(copy);
-    expect(screen.queryByRole("region", { name: ui.section })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: new RegExp(ui.comparePrograms) })).not.toBeInTheDocument();
     for (const key of ["pendingQuizSave", "quizStarted", "quizProgress"]) localStorage.setItem(key, "synthetic");
     localStorage.setItem("access_token", "synthetic-access");
 
@@ -182,8 +189,8 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
     add(A, B);
     // New results: A drops to second place with a lower index, B is no longer included.
     const changed = { ...A, rank: 2, match_score: 70, components: A.components.map((part) => ({ ...part, points: part.max_points * 0.7 })) };
-    const first = { ...D, rank: 1 };
-    server.replies[SUBMIT] = fullQuizResponse([first, changed, { ...E, rank: 3 }], 18, "second.snapshot.token");
+    const now = [{ ...D, rank: 1 }, changed, { ...E, rank: 3 }];
+    server.replies[SUBMIT] = fullQuizResponse(now, 18, "second.snapshot.token");
 
     click(ui.edit);
     expect(await screen.findByText("Synthetic full?")).toBeInTheDocument();
@@ -197,24 +204,29 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
       [{ question_id: "full", answer: "first_option" }],
       [{ question_id: "full", answer: "second_option" }],
     ]);
+    expectAdded(now, changed);
+    await waitFor(() => expect(statusText()).toMatch({ en: /remove|no longer/i, ro: /elimin|scos|nu mai/i }[language]));
+    await openCompare();
     expectSelected(changed);
     expect(textOf(article(changed))).toContain(`2 ${ui.of} 18`);
     expect(textOf(article(changed))).toMatch(/(?<![\d.,])70(?![.,]?\d)/);
-    await waitFor(() => expect(statusText()).toMatch({ en: /remove|no longer/i, ro: /elimin|scos|nu mai/i }[language]));
   });
 });
 
-const { ui, card, cardButton, section, article, add, expectSelected } = comparison();
+const { ui, card, cardButton, article, add, expectAdded, expectSelected, openCompare, backToResults } = comparison();
 
 it("describes in words how close a program is to the best match", async () => {
   await openResults();
   add(A, B, C);
+  await openCompare();
   expect(textOf(article(A))).toContain("The best match");
   expect(textOf(article(B))).toContain("Less than 1 point below the best match"); // 0.4
   expect(textOf(article(C))).toContain("About 5 points below the best match"); // 5.1
 
+  await backToResults();
   fireEvent.click(cardButton("remove", A));
   add(D);
+  await openCompare();
   expect(textOf(article(D))).toContain("About 8 points below the best match"); // 7.8, also without the best one selected
 });
 
@@ -222,12 +234,13 @@ it.each([
   { language: "en", one: "About 1 point below the best match", under: "Less than 1 point below the best match", best: "The best match" },
   { language: "ro", one: romanianTexts.closeness.one, under: romanianTexts.closeness.under, best: romanianTexts.closeness.best },
 ] as const)("uses the singular for 1 point and never calls a tied lower rank the best match in $language", async ({ language, one, under, best }) => {
-  const { article, add } = comparison(language);
+  const { article, add, openCompare } = comparison(language);
   const tied = { ...B, match_score: A.match_score };
   const close = { ...C, match_score: A.match_score - 1.4 };
   server.replies[SUBMIT] = fullQuizResponse([A, tied, close, D, E]);
   await openResults(language);
   add(A, tied, close);
+  await openCompare();
 
   expect(textOf(article(A))).toContain(best);
   expect(textOf(article(A))).not.toContain(under);
@@ -240,26 +253,30 @@ it("adds a program again after it was removed, still only once", async () => {
   add(A);
   fireEvent.click(cardButton("remove", A));
   add(A);
+  expectAdded(SHOWN, A);
+  await openCompare();
   expectSelected(A);
 });
 
 it("shows a name with markup as plain text", async () => {
   await openResults();
   add(C);
-  expect(section().querySelector("b")).toBeNull();
+  await openCompare();
+  expect(article(C).querySelector("b")).toBeNull();
   expect(textOf(article(C))).toContain(C.program_name);
 });
 
 it("keeps the selection when the language changes", async () => {
   await openResults();
   add(A, C);
+  await openCompare();
   const { setLanguage } = await import("@/i18n");
   await act(async () => setLanguage("ro"));
 
   const romanian = comparison("ro");
   romanian.expectSelected(A, C);
-  expect(textOf(romanian.section())).toContain(romanian.ui.noChance);
-  expect(textOf(romanian.section())).not.toMatch(/Unknown|Not verified|Not scored|admission/);
+  expect(textOf(document.body)).toContain(romanian.ui.noChance);
+  expect(textOf(document.body)).not.toMatch(/Unknown|Not verified|Not scored|admission/);
 });
 
 it("shows the existing notice when the quiz session expired while editing", async () => {
@@ -280,12 +297,12 @@ it("shows the existing notice when the quiz session expired while editing", asyn
   await screen.findByText("Synthetic quick?");
   await finishQuickQuiz(copy);
   await finishFullQuiz(copy);
-  expect(within(section()).getByText(ui.empty)).toBeInTheDocument();
+  expectAdded(SHOWN);
 });
 
 it("writes nothing about the comparison to storage, cookies or URLs", async () => {
   await openResults();
-  const [writes, requests] = [stored.length, server.sent.length];
+  const [writes, requests, addresses] = [stored.length, server.sent.length, visited.length];
   add(A, B, C, D);
   fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: ui.keep }));
   fireEvent.click(cardButton("remove", B));
@@ -294,7 +311,7 @@ it("writes nothing about the comparison to storage, cookies or URLs", async () =
   expect(stored.join()).not.toContain(SNAPSHOT);
   expect(document.cookie).toBe("");
   expect(server.sent.slice(requests)).toEqual([]);
-  expect(screen.getByTestId("location")).toHaveTextContent(/^\/quiz$/);
-  expect(window.location.href).not.toMatch(/snapshot|31/);
+  expect(visited.slice(addresses)).toEqual([]);
+  expect(address()).toBe("/quiz");
   expect(card(A)).toBeInTheDocument();
 });

@@ -1,15 +1,15 @@
 /**
- * Results survive signing in or creating an account (docs/contracts.md, "Signing in from the
- * results"). The quiz, sign-in and sign-up pages, page header, account context and API client are
- * real; only HTTP and the file builders are fake.
+ * Results survive signing in, creating an account and visiting other pages (docs/contracts.md,
+ * "Signing in from the results" and "Comparison page"). Everything is real except HTTP and the
+ * file builders.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from "react-router-dom";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
-  EXPORT, SUBMIT, UI, click, comparison, fakeServer, finishFullQuiz, finishQuickQuiz, option, server, stored, textOf,
+  EXPORT, SUBMIT, UI, USER, click, comparison, expectPath, finishFullQuiz, finishQuickQuiz, openSite, option, server, signOut,
+  stored, textOf, visit, visited, type Copy,
 } from "@/test/quizResults";
-import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, fullQuizResponse, type Language } from "@/test/comparisonFixtures";
+import { LANGUAGES, SHOWN, SNAPSHOT, UNIVERSITIES, exportOf, fullQuizResponse, type Language } from "@/test/comparisonFixtures";
 
 const builders = vi.hoisted(() => ({ pdf: vi.fn(), excel: vi.fn() }));
 vi.mock("@/lib/comparison/pdf", () => ({ createPdfBlob: builders.pdf }));
@@ -21,7 +21,6 @@ const INITIAL = "/api/questions/initial";
 const PENDING = "pendingQuizSave";
 const WAYS = ["login", "signup"] as const;
 type Way = (typeof WAYS)[number];
-const USER = { id: 7, username: "synthetic", email: "synthetic@example.com", name: "Synthetic", is_verified: false };
 /** What the account must receive for the full quiz of `openResults`. */
 const ATTEMPT = {
   quiz_type: "extended",
@@ -32,20 +31,10 @@ const ATTEMPT = {
   quiz_answers: { full: "first_option" },
 };
 
-let refuseLogin: boolean;
 let downloads: string[];
-/** Every address and history state the student went through. */
-let visited: string[];
-let goTo: NavigateFunction;
-let signOut: () => void;
 
 beforeEach(() => {
-  // The shared helper fakes these for tests without an account.
-  vi.doUnmock("@/contexts/AuthContext");
-  vi.doUnmock("@/components/layout/Navbar");
-  refuseLogin = false;
   downloads = [];
-  visited = [];
   server.replies[SAVE] = { success: true };
   server.replies[EXPORT] = exportOf("pdf");
   builders.pdf.mockReset().mockImplementation(async () => new Blob(["pdf"]));
@@ -58,60 +47,11 @@ beforeEach(() => {
     if (this.download) downloads.push(this.download);
     else follow.call(this);
   });
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    if (url.endsWith("/auth/me")) return Response.json(USER);
-    if (url.endsWith("/user/package-info")) {
-      return Response.json({ package_tier: "free", purchased_at: null, expires_at: null, features: [] });
-    }
-    if (url.endsWith("/auth/login") && refuseLogin) return Response.json({ detail: "Synthetic refusal" }, { status: 401 });
-    if (/\/auth\/(login|register)$/.test(url)) {
-      return Response.json({ access_token: "new-token", refresh_token: "new-refresh", token_type: "bearer", user: USER });
-    }
-    throw new Error(`unexpected fetch: ${url}`);
-  }));
 });
 afterEach(() => {
   delete (URL as Partial<typeof URL>).createObjectURL;
   delete (URL as Partial<typeof URL>).revokeObjectURL;
 });
-
-/** Loads the site afresh, as opening or reloading a page does. */
-async function openSite(path: string, language: Language = "en") {
-  localStorage.setItem("unihub.language", language);
-  vi.resetModules();
-  const { initLanguage, getCopy } = await import("@/i18n");
-  initLanguage();
-  fakeServer((await import("@/services/api")).default);
-  const { AuthProvider, useAuth } = await import("@/contexts/AuthContext");
-  const { Toaster } = await import("@/components/ui/toaster");
-  const { default: Quiz } = await import("./Quiz");
-  const { default: Login } = await import("./Login");
-  const { default: Signup } = await import("./Signup");
-  function Visit() {
-    const { pathname, search, hash, state } = useLocation();
-    visited.push(pathname + search + hash + JSON.stringify(state));
-    goTo = useNavigate();
-    signOut = useAuth().logout;
-    return <output data-testid="path">{pathname}</output>;
-  }
-  render(
-    <AuthProvider>
-      <Toaster />
-      <MemoryRouter initialEntries={[path]}>
-        <Visit />
-        <Routes>
-          <Route path="/quiz" element={<Quiz />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="*" element={null} />
-        </Routes>
-      </MemoryRouter>
-    </AuthProvider>,
-  );
-  await act(async () => {}); // the account context reads the saved token
-  return getCopy();
-}
-type Copy = Awaited<ReturnType<typeof openSite>>;
 
 async function openQuickResults(language: Language = "en") {
   const copy = await openSite("/quiz", language);
@@ -125,15 +65,23 @@ async function openResults(language: Language = "en") {
   return copy;
 }
 
-const expectPath = (path: string) => waitFor(() => expect(screen.getByTestId("path").textContent).toBe(path));
-const visit = (to: string | number) => act(async () => { await goTo(to as string); });
 const pending = () => JSON.parse(localStorage.getItem(PENDING) ?? "null");
 const saved = () => server.requests(SAVE).map((config) => JSON.parse(config.data));
 const cards = () => [...document.querySelectorAll(".match-card")].map(textOf);
-const { add, expectSelected } = comparison();
+const { add, expectAdded, expectSelected, openCompare, backToResults, openTab, slotButton, choose } = comparison();
+const UNIVERSITY = UNIVERSITIES[1];
 
-/** Follows "Sign in" under a download that needs an account. */
+/** On the universities tab, picks one for the first empty slot. */
+async function selectUniversity() {
+  fireEvent.click(slotButton(0, UI.en.addUniversity));
+  await screen.findByRole("dialog");
+  await waitFor(() => choose(UNIVERSITY));
+  await waitFor(() => expectSelected(UNIVERSITY));
+}
+
+/** From the results, follows "Sign in" under a download that needs an account. */
 async function followSignIn(language: Language = "en", format: "pdf" | "excel" = "excel") {
+  await comparison(language).openCompare();
   click(UI[language][format]);
   fireEvent.click(within(await screen.findByRole("alert")).getByRole("link", { name: UI[language].signIn }));
   await expectPath("/login");
@@ -167,6 +115,7 @@ describe.each(LANGUAGES)("\"Sign in\" under the downloads in %s", (language) => 
   it("opens in the same tab, says what happens, and keeps the quiz for the account", async () => {
     await openResults(language);
     comparison(language).add(C, A);
+    await comparison(language).openCompare();
     click(UI[language].excel);
 
     const alert = await screen.findByRole("alert");
@@ -185,17 +134,16 @@ describe.each(LANGUAGES)("\"Sign in\" under the downloads in %s", (language) => 
     expect(saved()).toEqual([]);
   });
 
-  it.each(WAYS)("saves the quiz once and returns to the same results after %s", async (way) => {
+  it.each(WAYS)("saves the quiz once and returns to the same comparison and results after %s", async (way) => {
     const copy = await openResults(language);
     comparison(language).add(C, A);
     const before = cards();
     await followSignIn(language);
     await authenticate(copy, way);
 
-    await expectPath("/quiz");
-    await waitFor(() => expect(cards()).toEqual(before));
+    await expectPath("/compare");
+    await waitFor(() => expect(comparison(language).pageHeading()).toHaveFocus());
     comparison(language).expectSelected(C, A);
-    await waitFor(() => expect(screen.getByRole("heading", { name: UI[language].section })).toHaveFocus());
     expect(saved()).toEqual([ATTEMPT]);
     expect(server.requests(SAVE)[0].headers.get("Authorization")).toBe("Bearer new-token");
     expect(localStorage.getItem(PENDING)).toBeNull();
@@ -209,6 +157,10 @@ describe.each(LANGUAGES)("\"Sign in\" under the downloads in %s", (language) => 
     expect(body).toEqual({ format: "pdf", snapshot: SNAPSHOT });
     expect([...program_ids].sort()).toEqual([A.program_id, C.program_id].sort());
     expect(saved()).toHaveLength(1);
+
+    await comparison(language).backToResults();
+    expect(cards()).toEqual(before);
+    comparison(language).expectAdded(SHOWN, C, A);
   });
 });
 
@@ -223,7 +175,7 @@ describe("after signing in from the downloads", () => {
     server.failures = {};
     await authenticate(copy, way);
 
-    await expectPath("/quiz");
+    await expectPath("/compare");
     await waitFor(() => expectSelected(A));
     expect(saved()).toEqual([ATTEMPT]);
     expect(server.requests(SAVE)[0].headers.get("Authorization")).toBe("Bearer new-token");
@@ -239,7 +191,7 @@ describe("after signing in from the downloads", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await authenticate(copy, way);
 
-    await expectPath("/quiz");
+    await expectPath("/compare");
     expect((await screen.findAllByText(copy.common.warning)).length).toBeGreaterThan(0);
     await waitFor(() => expectSelected(C, A));
     expect(saved()).toHaveLength(1);
@@ -251,14 +203,14 @@ describe("after signing in from the downloads", () => {
     const copy = await openResults();
     add(A);
     await followSignIn();
-    refuseLogin = true;
+    server.failures["/api/auth/login"] = { status: 401, detail: "Synthetic refusal" };
     await authenticate(copy, "login");
     expect(await screen.findByText("Synthetic refusal")).toBeInTheDocument();
     expect(saved()).toEqual([]);
 
-    refuseLogin = false;
+    server.failures = {};
     await authenticate(copy, "login");
-    await expectPath("/quiz");
+    await expectPath("/compare");
     await waitFor(() => expectSelected(A));
     expect(saved()).toEqual([ATTEMPT]);
   });
@@ -268,7 +220,8 @@ describe("after signing in from the downloads", () => {
     add(A);
     await followSignIn();
     await authenticate(copy, "login");
-    await expectPath("/quiz");
+    await expectPath("/compare");
+    await backToResults();
 
     fireEvent.click(await screen.findByRole("button", { name: UI.en.edit }));
     await screen.findByText("Synthetic full?");
@@ -279,7 +232,7 @@ describe("after signing in from the downloads", () => {
     const request = server.requests(SUBMIT).at(-1)!;
     expect(JSON.parse(request.data).answers).toEqual([{ question_id: "full", answer: "second_option" }]);
     expect(request.headers.get("X-Quiz-Profile-Token")).toBe("synthetic.profile.token");
-    expectSelected(A);
+    expectAdded(SHOWN, A);
   });
 
   it("goes to the account page when a reload dropped the results", async () => {
@@ -305,7 +258,7 @@ describe("leaving the results another way while signed out", () => {
 
     await expectPath("/quiz");
     await waitFor(() => expect(cards()).toEqual(before));
-    expectSelected(C, A);
+    expectAdded(SHOWN, C, A);
     expect(saved()).toEqual([]);
     expect(stored.join()).not.toContain(PENDING);
     click(copy.quiz.saveFull);
@@ -323,11 +276,16 @@ describe("leaving the results another way while signed out", () => {
     await finishFullQuiz(copy.quiz);
     expect(server.requests("/api/questions/extended")[0].headers.get("X-Quiz-Profile-Token")).toBe("synthetic.profile.token");
   });
+});
 
+describe("visiting other pages", () => {
   it.each([
-    { name: "going back from the sign-in page", from: "/login", back: -1 },
-    { name: "opening the quiz again from the home page", from: "/", back: "/quiz" },
-  ])("shows them again after $name", async ({ from, back }) => {
+    { who: "signed in", from: "/universities", back: "/quiz" },
+    { who: "signed in", from: "/", back: -1 },
+    { who: "signed out", from: "/", back: "/quiz" },
+    { who: "signed out", from: "/login", back: -1 },
+  ])("shows the same results again, $who, from $from and back to $back", async ({ who, from, back }) => {
+    if (who === "signed in") localStorage.setItem("access_token", "new-token");
     await openResults();
     add(C, A);
     const before = cards();
@@ -339,9 +297,33 @@ describe("leaving the results another way while signed out", () => {
       await visit(back);
       await expectPath("/quiz");
       await waitFor(() => expect(cards()).toEqual(before));
-      expectSelected(C, A);
+      expectAdded(SHOWN, C, A);
     }
     expect(saved()).toEqual([]);
+    await openCompare();
+    expectSelected(C, A);
+  });
+
+  it("shows the results again after leaving while editing the answers", async () => {
+    await openResults();
+    add(A);
+    const before = cards();
+    click(UI.en.edit);
+    await screen.findByText("Synthetic full?");
+    await visit("/");
+    await visit("/quiz");
+    await waitFor(() => expect(cards()).toEqual(before));
+    expectAdded(SHOWN, A);
+  });
+
+  it("keeps the selected universities, also through signing in without results", async () => {
+    const copy = await openSite("/compare?tab=universities");
+    await selectUniversity();
+    await followHeaderLogIn(copy);
+    await authenticate(copy, "login");
+    await expectPath("/"); // there are no results to return to
+    await visit("/compare?tab=universities");
+    await waitFor(() => expectSelected(UNIVERSITY));
   });
 });
 
@@ -354,13 +336,17 @@ describe("\"Save\" and signing in without results", () => {
     await expectPath("/account");
     expect(saved()).toEqual([ATTEMPT]);
     expect(localStorage.getItem(PENDING)).toBeNull();
+    await visit("/quiz");
+    await screen.findByRole("heading", { name: copy.quiz.programResultsTitle });
   });
 
   it("\"Save\" ends on the account page also after an earlier \"Sign in\" that was not completed", async () => {
     const copy = await openResults();
     await followSignIn();
     await visit(-1);
-    fireEvent.click(await screen.findByRole("button", { name: copy.quiz.saveFull }));
+    await expectPath("/compare");
+    await backToResults();
+    click(copy.quiz.saveFull);
     await expectPath("/login");
     await authenticate(copy, "login");
     await expectPath("/account");
@@ -385,15 +371,19 @@ describe("\"Save\" and signing in without results", () => {
 });
 
 describe("how long the results are kept", () => {
-  it("uses them once", async () => {
+  it("keeps them for every later visit after signing in", async () => {
     const copy = await openResults();
+    add(A);
     await followSignIn();
     await authenticate(copy, "login");
-    await expectPath("/quiz");
-    await screen.findByRole("heading", { name: copy.quiz.programResultsTitle });
-    await visit("/");
-    await visit("/quiz");
-    await expectNewQuiz();
+    await expectPath("/compare");
+    for (let times = 0; times < 2; times++) {
+      await visit("/");
+      await visit("/quiz");
+      await screen.findByRole("heading", { name: copy.quiz.programResultsTitle });
+      expectAdded(SHOWN, A);
+    }
+    expect(saved()).toEqual([ATTEMPT]);
   });
 
   it("forgets them at \"Start over\"", async () => {
@@ -401,26 +391,37 @@ describe("how long the results are kept", () => {
     add(A);
     await followSignIn();
     await visit(-1);
-    fireEvent.click(await screen.findByRole("button", { name: UI.en.reset }));
+    await expectPath("/compare");
+    await backToResults();
+    click(UI.en.reset);
     await expectNewQuiz();
     expect(localStorage.getItem(PENDING)).toBeNull();
 
     await visit("/");
     await visit("/quiz");
     await expectNewQuiz();
+    await visit("/compare");
+    expect(await screen.findByText(UI.en.takeQuiz)).toBeInTheDocument();
     await followHeaderLogIn(copy);
     await authenticate(copy, "login");
     await expectPath("/");
     expect(saved()).toEqual([]);
   });
 
-  it("forgets them at sign-out", async () => {
-    localStorage.setItem("access_token", "stale-token");
-    server.failures[EXPORT] = { status: 401 };
+  it("forgets them and the selected universities at sign-out", async () => {
+    localStorage.setItem("access_token", "new-token");
     await openResults();
-    await followSignIn();
+    add(A);
+    await openCompare();
+    openTab("universities");
+    await selectUniversity();
+
     await visit("/account");
     act(() => signOut());
+    await visit("/compare");
+    expect(await screen.findByText(UI.en.takeQuiz)).toBeInTheDocument();
+    openTab("universities");
+    expectSelected();
     await visit("/quiz");
     await expectNewQuiz();
   });
@@ -434,6 +435,8 @@ describe("how long the results are kept", () => {
     cleanup();
     await openSite("/quiz");
     await expectNewQuiz();
+    await visit("/compare");
+    expect(await screen.findByText(UI.en.takeQuiz)).toBeInTheDocument();
   });
 
   it("keeps the snapshot and the selection out of storage, addresses, history and logs", async () => {
@@ -447,17 +450,22 @@ describe("how long the results are kept", () => {
     await followSignIn();
     server.failures[SAVE] = { status: 500 }; // a failure is what gets logged
     await authenticate(copy, "login");
-    await expectPath("/quiz");
+    await expectPath("/compare");
     await waitFor(() => expectSelected(C, A));
+    openTab("universities");
+    await selectUniversity();
 
     const keys = new Set(stored.map((entry) => entry.slice(0, entry.indexOf("="))));
     expect([...keys].sort()).toEqual(["access_token", PENDING, "quizStarted", "refresh_token", "unihub.language"]);
     expect(Object.keys(pending()).sort()).toEqual(["answers", "matches", "profileId", "quizType", "timestamp"]);
-    const places = [stored, visited, server.sent.map(({ url, params }) => JSON.stringify([url, params])),
+    const places = [stored, visited, server.fetched, server.sent.map(({ url, params }) => JSON.stringify([url, params])),
       logs.flatMap((log) => log.mock.calls.map((call) => call.map(String).join(" ")))].flat().join("\n");
     expect(places).not.toContain(SNAPSHOT);
     expect(places).not.toContain("synthetic.profile.token");
-    expect(visited.join()).not.toMatch(new RegExp(`${A.program_name}|${C.program_id}`));
+    const selected = [A.program_name, C.program_id, UNIVERSITY.name, UNIVERSITY.id].join("|");
+    // The router's own random key may hold any digits.
+    expect(visited.map((entry) => entry.replace(/"key":"\w*"/, "")).join()).not.toMatch(new RegExp(selected));
+    expect(stored.join()).not.toContain(UNIVERSITY.name);
   });
 });
 

@@ -348,7 +348,37 @@ def real_catalog_responses(tmp_path_factory):
 
 @pytest.mark.parametrize("response", API_DIGESTS)
 def test_api_results_match_the_reviewed_catalog(real_catalog_responses, response):
-    assert digest(real_catalog_responses[response]) == API_DIGESTS[response]
+    body = real_catalog_responses[response]
+    if response.startswith("universities: "):
+        # Added later and checked in full below, so the digest still proves that nothing else changed.
+        body = {**body, "universities": [
+            {key: value for key, value in university.items() if key != "comparison"} for university in body["universities"]]}
+    assert digest(body) == API_DIGESTS[response]
+
+
+def _comparison(row):
+    """What docs/contracts.md ("Comparison page", "Universities") says for a university in the catalog."""
+    values = {
+        "city": row["city"] if (row["city"] or "").strip() else None,
+        "ownership": row["type"] if row["type"] in ("public", "private") else None,
+        "student_count": row["student_count"] or None,
+        "founded_year": row["founded_year"] or None,
+        "teaching_languages": None,
+        "tuition_annual_eur": None,
+    }
+    return {
+        "facts": {key: {"value": value, "status": "unknown" if value is None else "not_verified",
+                        "source_url": None, "retrieved_at": None, "academic_year": None} for key, value in values.items()},
+        "official_url": row["website"] if (row["website"] or "").startswith(("http://", "https://")) else None,
+    }
+
+
+@pytest.mark.parametrize("response", [name for name in API_DIGESTS if name.startswith("universities: ")])
+def test_every_real_university_has_its_comparison_facts(real_catalog_responses, response):
+    rows = {row["id"]: row for row in catalog_rows(CATALOG)["universities"]}
+    universities = real_catalog_responses[response]["universities"]
+    assert universities
+    assert {u["id"]: u.get("comparison") for u in universities} == {u["id"]: _comparison(rows[u["id"]]) for u in universities}
 
 
 # The university is not part of a program's score, so repairing the links (0012) must not change
