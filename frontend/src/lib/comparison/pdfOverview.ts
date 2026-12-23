@@ -54,7 +54,8 @@ interface Entry {
   program: ComparisonProgram;
   /** Above the first program of each university on the page. */
   university: string[];
-  name: string[];
+  /** Of the names, and of the whole entry. */
+  namesHeight: number;
   height: number;
 }
 
@@ -74,8 +75,8 @@ function fit(out: Writer, programs: ComparisonProgram[], space: number) {
       const university = isFirst
         ? out.lines(program.university_name, { size: sizes.university, bold: true, width: NAME_WIDTH }) : [];
       const name = out.lines(program.program_name, { size, bold: true, width: NAME_WIDTH });
-      const left = university.length * lineHeight(sizes.university) + name.length * lineHeight(size);
-      return { program, university, name, height: Math.max(left, lineHeight(sizes.index) + lineHeight(sizes.rank)) };
+      const namesHeight = university.length * lineHeight(sizes.university) + name.length * lineHeight(size);
+      return { program, university, namesHeight, height: Math.max(namesHeight, lineHeight(sizes.index) + lineHeight(sizes.rank)) };
     });
     const height = entries.reduce((sum, entry) => sum + entry.height, 0);
     // At least a third of a line above and below each program.
@@ -89,7 +90,7 @@ function fit(out: Writer, programs: ComparisonProgram[], space: number) {
 function drawEntries(out: Writer, { sizes, entries, gap }: NonNullable<ReturnType<typeof fit>>, total: number) {
   const { pdf } = out;
   const c = getCopy().comparison;
-  entries.forEach(({ program, university, name, height }, position) => {
+  entries.forEach(({ program, university, namesHeight, height }, position) => {
     // Programs without a line between them are at the same university.
     if (position > 0 && university.length) {
       pdf.setDrawColor(TRACK);
@@ -97,7 +98,8 @@ function drawEntries(out: Writer, { sizes, entries, gap }: NonNullable<ReturnTyp
       pdf.line(MARGIN, out.y, RIGHT, out.y);
     }
     const top = out.y + gap / 2;
-    out.y = top;
+    // At the bottom, so a name is at the same height with and without a university above it.
+    out.y = top + height - namesHeight;
     if (university.length) out.text(program.university_name, { size: sizes.university, bold: true, color: ACCENT, width: NAME_WIDTH });
     out.text(program.program_name, { size: sizes.name, bold: true, width: NAME_WIDTH });
 
