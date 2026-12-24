@@ -140,10 +140,15 @@ export function connectAccount(id: number): void {
   } else void loadComparison();
 }
 
-/** The site opened without a sign-in: results of an account that was signed in before are not shown. */
-export function openedSignedOut(): void {
+/**
+ * The site opened without a sign-in: results of an account that was signed in before are not shown.
+ * If the sign-in only could not be checked, they stay stored in the tab for the next page.
+ */
+export function openedSignedOut(isUnchecked: boolean): void {
   const { kept } = store.get();
-  if (kept && kept.account !== null) keep(null);
+  if (!kept || kept.account === null) return;
+  keep(null);
+  if (isUnchecked) writeTab(kept);
 }
 
 /** Clear the tab. The account keeps its copy. */

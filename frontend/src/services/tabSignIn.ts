@@ -70,5 +70,13 @@ export function signOutTab(): void {
 /** The server did not accept this token. A newer one, from another tab or a sign-in meanwhile, stays. */
 export function refuseTabToken(token: string): void {
   if (stored() === token) removeStored();
+  uncheckedTabToken(token);
+}
+
+/** The server could not be asked about this token. It stays stored for the next page. */
+export function uncheckedTabToken(token: string): void {
   if (own === token) own = null;
 }
+
+/** Whether a reload would sign someone in. */
+export const hasStoredSignIn = (): boolean => stored() !== null;

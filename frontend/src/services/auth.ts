@@ -1,6 +1,6 @@
 import { getCopy } from '@/i18n';
 import { responseError } from '@/services/errors';
-import { hasTabSignIn, refuseTabToken, signInTab, signOutTab, tabToken } from '@/services/tabSignIn';
+import { hasStoredSignIn, hasTabSignIn, refuseTabToken, signInTab, signOutTab, tabToken, uncheckedTabToken } from '@/services/tabSignIn';
 
 // Prefer env-configured backend base; otherwise use Vite proxy via relative /api
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
@@ -122,15 +122,17 @@ class AuthService {
       });
 
       if (!response.ok) {
-        // Token might be expired
-        refuseTabToken(token);
+        // Only a refusal ends the sign-in. After another error, a reload tries again.
+        if (response.status === 401) refuseTabToken(token);
+        else uncheckedTabToken(token);
         return null;
       }
 
       return await response.json();
     } catch (error) {
+      // No connection, or the page is being left.
       console.error('Failed to get current user:', error);
-      refuseTabToken(token);
+      uncheckedTabToken(token);
       return null;
     }
   }
@@ -141,6 +143,11 @@ class AuthService {
 
   isAuthenticated(): boolean {
     return hasTabSignIn();
+  }
+
+  /** Signed out in this tab only because the sign-in could not be checked. */
+  isUnchecked(): boolean {
+    return !hasTabSignIn() && hasStoredSignIn();
   }
 }
 

@@ -47,7 +47,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (error) {
         console.error('Failed to initialize auth:', error);
       } finally {
-        if (!authService.isAuthenticated()) openedSignedOut();
+        if (!authService.isAuthenticated()) openedSignedOut(authService.isUnchecked());
         setLoading(false);
       }
     };
