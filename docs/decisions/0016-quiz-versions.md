@@ -1,6 +1,6 @@
 # 0016: Quiz versions
 
-Status: accepted. The owner approved the version 2 design and asked for a way back to the
+Status: accepted; [0020](0020-quiz-v2-default.md) changed the default to version 2. The owner approved the version 2 design and asked for a way back to the
 current quiz. This is task QUIZ-V2-1. Number 0015 is reserved for "Results that stay".
 
 Design: [`quiz-v2-design.md`](../quiz/quiz-v2-design.md).

@@ -191,7 +191,7 @@ separately from official facts.
 
 - Each version has its own question definitions and scoring code. Version 1 is not edited into
   version 2.
-- `QUIZ_VERSION` (1 or 2, default 1) decides which quiz new students get. Returning to version 1
+- `QUIZ_VERSION` (1 or 2, default 2 since decision 0020) decides which quiz new students get. Returning to version 1
   needs only this setting and a restart.
 - The questions response states the version, and the signed quiz profile token carries it, so a
   student who started one version finishes it even if the setting changes.
