@@ -27,7 +27,7 @@ CEDILLA = "şţŞŢ"
 # Written the same way in both languages. Everything else must be translated.
 SAME_IN_BOTH = {
     "degree": {"master"},
-    "countries": {"AT", "EE", "LI", "MT", "SI"},
+    "countries": {"AT", "BG", "EE", "LI", "MT", "SI"},
     "specialization": {"software", "marketing", "management", "design"},
     "environment": {"startup"},
     "market": {"global", "regional", "local"},
