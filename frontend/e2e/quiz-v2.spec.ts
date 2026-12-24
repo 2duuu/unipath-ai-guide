@@ -4,9 +4,10 @@
  * version 1, so this file sends the page's API requests to the second one.
  *
  * On desktop the whole journey uses only the keyboard; on mobile the screen is 360 px wide.
- * Contract: docs/decisions/0018-quiz-v2-pages.md
+ * Contracts: docs/decisions/0018-quiz-v2-pages.md and, for comparing, 0019-quiz-v2-comparison.md
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import comparisonTexts from "../src/test/comparisonV2Text.json" with { type: "json" };
 import type { V2Copy } from "../src/test/quizV2Copy";
 
 const API = "http://127.0.0.1:8085";
@@ -21,7 +22,12 @@ interface Texts {
     title: { initial: string; extended: string };
     v2: V2Copy;
   };
-  comparison: { editAnswers: string; startOver: string };
+  comparison: Record<"editAnswers" | "startOver" | "add" | "scoreLabel", string> & {
+    page: { tabs: { programs: string; universities: string } };
+    open: Record<"programs" | "universities", (n: number, max: number) => string>;
+    slots: { label: string; add: { programs: string } };
+    universities: { matches: string };
+  };
 }
 /** The interface text. The path is a variable, because tsconfig.node.json does not know the "@" imports. */
 async function textsIn(language: string): Promise<Texts> {
@@ -218,6 +224,98 @@ for (const language of ["en", "ro"]) {
       for (const radio of await radios.all()) await expect(radio).not.toBeChecked();
       expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["unihub.language"]);
     }
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
+  test(`version 2's results are compared, in ${language}`, async ({ page, isMobile }) => {
+    test.setTimeout(120_000);
+    const { quiz, comparison } = await textsIn(language);
+    const texts = comparisonTexts[language];
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.route("**/api/**", (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      return route.continue({ url: API + pathname + search });
+    });
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    await page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);
+
+    const heading = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+    const forward = page.getByRole("button", { name: new RegExp(`^(${[quiz.v2.skip, quiz.next, quiz.submit].join("|")})$`) });
+    /** Answers the questions that arrive when `act` runs, up to the results. */
+    const take = async (kind: "initial" | "extended", answers: Record<string, Answer>, act: () => Promise<unknown>) => {
+      const [reply] = await Promise.all([page.waitForResponse((each) => each.url().endsWith(`/api/questions/${kind}`) && each.ok()), act()]);
+      for (const question of (await reply.json()).questions as Question[]) {
+        await expect(group(page, question.question).or(page.getByRole("textbox", { name: question.question })).first()).toBeVisible();
+        if (question.id in answers) await answer(page, { quiz } as Texts, pointer, question, answers[question.id]);
+        await forward.click();
+      }
+      await expect(heading(kind === "initial" ? quiz.universityResultsTitle : quiz.programResultsTitle)).toBeVisible();
+    };
+    const add = (within: Page | Locator) => within.getByRole("button", { name: new RegExp(`^${comparison.add}: `) });
+    const link = (kind: "programs" | "universities", n: number) => page.getByRole("link", { name: comparison.open[kind](n, 3), exact: true });
+    const panel = page.getByRole("tabpanel");
+    const articles = panel.getByRole("article");
+
+    await take("initial", QUICK, () => page.goto("/quiz"));
+    const universities = [];
+    for (const position of [0, 1]) {
+      const result = page.locator("ol > li").filter({ has: page.getByRole("heading") }).nth(position);
+      universities.push(await result.getByRole("heading").innerText());
+      await add(result).click();
+    }
+    await expect(link("universities", 2)).toHaveAttribute("href", "/compare?tab=universities");
+    await noOverflow(page);
+
+    await take("extended", FULL, () => page.getByRole("button", { name: quiz.takeExtended, exact: true }).click());
+    const ranked = page.locator("ol > li").filter({ has: page.getByRole("heading") });
+    const pattern = new RegExp(quiz.v2.score(0).replace("0", "(\\d+)"));
+    const programs: { name: string; score: string }[] = [];
+    for (const position of [0, 1]) {
+      const result = ranked.nth(position);
+      programs.push({ name: await result.getByRole("heading").innerText(), score: pattern.exec(await result.innerText())![1] });
+      await add(result).click();
+    }
+    await add(page).last().click();
+    await noOverflow(page);
+    await link("programs", 3).click();
+
+    await expect(page).toHaveURL(/\/compare$/);
+    await expect(articles).toHaveCount(3);
+    await expect(panel.getByText(quiz.v2.sampleNotice)).toBeVisible();
+    for (const [position, { name, score }] of programs.entries()) {
+      await expect(articles.nth(position)).toContainText(name);
+      await expect(articles.nth(position)).toContainText(new RegExp(`${comparison.scoreLabel}:?\\s*${score}(?!\\d)`));
+    }
+    for (const article of await articles.all()) {
+      for (const title of [texts.matches, texts.mismatches, texts.unknowns]) {
+        await expect(article.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      }
+      await expect(article).not.toContainText(/undefined|null|NaN/);
+    }
+    await expect(panel.getByText(texts.invented, { exact: true }).first()).toBeVisible();
+    await noOverflow(page);
+    if (isMobile) {
+      const scroller = articles.first().locator("xpath=ancestor::*[@tabindex='0'][1]");
+      expect(await scroller.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    }
+
+    // The universities chosen after the quick quiz are still there, with what the results hold for them.
+    await page.getByRole("tab", { name: comparison.page.tabs.universities, exact: true }).click();
+    await expect(articles).toHaveCount(2);
+    for (const [position, name] of universities.entries()) {
+      await expect(articles.nth(position)).toContainText(name);
+      await expect(articles.nth(position).getByRole("heading", { name: comparison.universities.matches, exact: true })).toBeVisible();
+    }
+    await noOverflow(page);
+
+    // The results stay in this tab, without the selection.
+    await page.goto("/compare");
+    await expect(page.getByRole("list", { name: comparison.slots.label, exact: true }).getByRole("listitem")).toHaveCount(3);
+    await expect(panel.getByRole("button", { name: comparison.slots.add.programs })).toHaveCount(3);
+    await noOverflow(page);
     expect(problems).toEqual([]);
   });
 }

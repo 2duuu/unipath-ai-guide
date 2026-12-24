@@ -147,10 +147,9 @@ describe.each(BOTH)("the $kind quiz's results in $language", ({ kind, language }
       expect(text).not.toContain(word);
     }
     expect(text).not.toMatch(/\b(safety|target|reach)\b/i);
-    for (const name of ["programs", "universities"] as const) {
-      for (const n of [0, 1]) expect(text).not.toContain(comparison.open[name](n, 3));
-    }
-    expect(text).not.toContain(comparison.add);
+    // Each quiz offers to compare only what it recommends (docs/decisions/0019-quiz-v2-comparison.md).
+    const other = kind === "quick" ? "programs" : "universities";
+    for (const n of [0, 1]) expect(text).not.toContain(comparison.open[other](n, 3));
     expect(text).not.toMatch(/undefined|\bnull\b|NaN|\[object|[a-z]_[a-z]/);
   });
 });

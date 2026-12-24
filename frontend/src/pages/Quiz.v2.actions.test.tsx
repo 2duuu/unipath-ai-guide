@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import {
-  UI, address, click, expectPath, finishQuickQuiz, followHeaderLogIn, openSite, option, quizPageSays, server, stored, visit, visited,
+  TAB_KEY, UI, address, click, expectPath, finishQuickQuiz, followHeaderLogIn, openSite, option, quizPageSays, server, stored, storedLocally, visit,
+  visited,
 } from "@/test/quizResults";
 import {
   EXTENDED, FULL_ANSWERS, INITIAL, KINDS, PENDING, PRIVATE_TEXT, QUICK_ANSWERS, SAVE, SUBMIT_FULL, SUBMIT_QUICK, answersOf, card, complete,
@@ -522,7 +523,7 @@ describe.each(KINDS)("an answer that the backend refuses in the %s quiz", (kind)
   });
 });
 
-it.each(KINDS)("has the %s quiz's actions, and none for comparing", async (kind) => {
+it.each(KINDS)("has the %s quiz's actions", async (kind) => {
   const copy = await openResultsV2(kind);
   const names = [
     ...(kind === "quick" ? [copy.quiz.takeExtended] : []), copy.quiz.giveFeedback, copy.comparison.editAnswers,
@@ -530,10 +531,11 @@ it.each(KINDS)("has the %s quiz's actions, and none for comparing", async (kind)
   ];
   for (const name of names) expect(screen.getByRole("button", { name })).toBeEnabled();
   expect(screen.queryAllByRole("button", { name: /save|profile/i })).toEqual([]);
-  expect(screen.queryAllByRole("button", { name: (name) => name.includes(copy.comparison.add) })).toEqual([]);
-  expect([...document.querySelectorAll("a[href='/compare']")].filter((link) => !link.closest("nav, footer"))).toEqual([]);
+});
 
-  // No comparison data and no snapshot: the comparison page asks for the full quiz.
+// Comparing is tested in Quiz.v2.comparison.test.tsx.
+it("asks for the full quiz on the comparison page after the quick quiz alone", async () => {
+  const copy = await openResultsV2("quick");
   await visit("/compare");
   expect(await screen.findByRole("heading", { level: 1, name: copy.comparison.page.title })).toBeInTheDocument();
   expect(screen.getAllByText(copy.comparison.page.noResults).length).toBeGreaterThan(0);
@@ -561,13 +563,15 @@ it("keeps every answer out of addresses, the console and browser storage", async
   const places = {
     addresses: [address(), ...visited, ...server.fetched, ...server.sent.map(({ url, params }) => JSON.stringify([url, params]))],
     console: written.flatMap((spy) => spy.mock.calls.map((call) => call.map((each) => (each instanceof Error ? each.stack : JSON.stringify(each))).join(" "))),
-    storage: stored,
+    // The comparison names each program's field, which can be the same word as an answer. It must not hold any other.
+    storage: stored.map((entry) => (entry.startsWith(`${TAB_KEY}=`) ? entry.replace(/"field":"engineering"/g, "") : entry)),
   };
   for (const [place, texts] of Object.entries(places)) {
     expect(texts.filter((text) => secrets.some((secret) => text.includes(secret))), place).toEqual([]);
   }
-  // Only the language and the mark that a quiz was started
-  expect(stored.filter((entry) => !/^(unihub\.language|quizStarted)=/.test(entry))).toEqual([]);
+  // Only the language, the mark that a quiz was started and the comparison, which stays in this tab
+  expect(stored.filter((entry) => !/^(unihub\.language|quizStarted|comparisonResults)=/.test(entry))).toEqual([]);
+  expect(storedLocally.join()).not.toContain(TAB_KEY);
   expect(submitted("full").at(-1)!.answers).toEqual(sameAnswers(FULL_ANSWERS)); // the answers were in use
   // The token that opens the student's profile travels in a header.
   expect(server.requests(SUBMIT_FULL)[0].headers.get("X-Quiz-Profile-Token")).toBe("synthetic.profile.token");

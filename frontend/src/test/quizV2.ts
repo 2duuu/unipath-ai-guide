@@ -8,6 +8,7 @@
 import { expect } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { Language } from "./comparisonFixtures";
+import { SNAPSHOT_V2, comparisonOf } from "./comparisonV2";
 import data from "./quizV2.json";
 import { USER, click, expectPath, openSite, server, textOf, type Copy } from "./quizResults";
 import { v2Copy } from "./quizV2Copy";
@@ -55,8 +56,10 @@ export function offer(kind: Kind, ids: string[], version = 2) {
     },
   });
 }
+/** Submitting gives these results; those of the full quiz come with the data to compare them. */
 export const replyWith = (kind: Kind, reply: V2Response) => {
-  server.replies[kind === "quick" ? SUBMIT_QUICK : SUBMIT_FULL] = reply;
+  server.replies[kind === "quick" ? SUBMIT_QUICK : SUBMIT_FULL] =
+    kind === "quick" ? reply : { ...reply, comparison: comparisonOf(reply), snapshot: SNAPSHOT_V2 };
 };
 
 // --- Controls ---
