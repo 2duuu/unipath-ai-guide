@@ -5,6 +5,7 @@ import {
   BY_UNIVERSITY, COMPONENTS, FACTS, LANGUAGES, MIXED, POINTS, PROGRAMS, RAW_ID, TEXT, exportOf, pointPattern,
 } from "@/test/comparisonFixtures";
 import { readXlsx, type Cell, type CellStyle, type Sheet } from "@/test/readFiles";
+import romanian from "@/test/romanian.json";
 import type { ComparisonExport } from "@/types/quiz";
 
 /** The first row has the logo and the title. */
@@ -16,30 +17,46 @@ const NAMES = {
 };
 const COLUMNS = {
   en: [
-    "Rank", "Program", "University", "Faculty", "City", "Degree", "Duration (years)", "Teaching language",
+    "Rank", "Program", "Preference match index (0-100)", "University", "Faculty", "City", "Degree", "Duration (years)", "Teaching language",
     "Tuition per year (EUR)", "Accommodation per month (EUR)", "University type (research or applied)",
-    "Public or private", "Preference match index (0-100)", ...COMPONENTS.map(({ en, max }) => `${en} (max ${max})`),
-    "Strong points", "Weak points", "Score parts to read with care", "University website",
+    "Public or private", ...COMPONENTS.map(({ en, max }) => `${en} (max ${max})`),
+    "Strong points", "Weak points", "Read with care", "University website",
   ],
   ro: [
-    "Loc", "Program", "Universitate", "Facultate", "Oraș", "Nivel", "Durată (ani)", "Limba de predare",
+    "Loc", "Program", "Indice de potrivire (0-100)", "Universitate", "Facultate", "Oraș", "Nivel", "Durată (ani)", "Limba de predare",
     "Taxă pe an (EUR)", "Cazare pe lună (EUR)", "Tip universitate (cercetare sau aplicată)",
-    "Publică sau privată", "Indice de potrivire (0-100)", ...COMPONENTS.map(({ ro, max }) => `${ro} (max ${max})`),
-    "Puncte tari", "Puncte slabe", "Părți ale scorului de citit cu atenție", "Site-ul universității",
+    "Publică sau privată", ...COMPONENTS.map(({ ro, max }) => `${ro} (max ${max})`),
+    "Puncte tari", "Puncte slabe", "De citit cu atenție", "Site-ul universității",
   ],
 };
 const SOURCE_COLUMNS = {
   en: ["Rank", "Program", "University", "Fact", "Value", "Status", "Academic year", "Retrieved on", "Source"],
   ro: ["Loc", "Program", "Universitate", "Informație", "Valoare", "Stare", "An universitar", "Data preluării", "Sursă"],
 };
+/** Why a score part needs care, in the order of the contract. */
+const REASONS = {
+  en: {
+    no_answer: "Middle value, no answer from you", no_data: "Middle value, no data", no_budget_limit: "No budget limit set",
+    unverified_figure: "Unverified figure", partly_estimated: "Partly estimated",
+  },
+  ro: {
+    no_answer: "Valoare de mijloc, fără răspunsul tău", no_data: "Valoare de mijloc, fără date", no_budget_limit: "Fără limită de buget",
+    unverified_figure: "Cifră neverificată", partly_estimated: "Estimat parțial",
+  },
+};
+/** The second line of the best match's program cell. */
+const BEST = {
+  en: { compared: "★ Best match of the programs you compared", results: "★ Best match in your results" },
+  ro: romanian.excel.best,
+};
 const TRANSLATED = {
   en: { bachelor: /bachelor/i, master: /master/i, English: /english/i, Romanian: /romanian/i, public: /^public$/i, private: /^private$/i },
   ro: { bachelor: /licen[țt]/i, master: /master/i, English: /englez/i, Romanian: /român/i, public: /^public/i, private: /^privat/i },
 };
 
-async function create(data: ComparisonExport): Promise<Sheet[]> {
+async function create(data: ComparisonExport, selected?: number[]): Promise<Sheet[]> {
   const { createExcelBlob } = await import("./excel");
-  return readXlsx(new Uint8Array(await (await createExcelBlob(data)).arrayBuffer()));
+  return readXlsx(new Uint8Array(await (await createExcelBlob(data, selected)).arrayBuffer()));
 }
 
 describe.each(LANGUAGES)("Excel file in %s", (language) => {
@@ -64,14 +81,19 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
 
   it("orders programs and facts by university and keeps the overall rank", async () => {
     const identity = ({ rank, program_name, university_name }: (typeof MIXED)[number]) => [rank, program_name, university_name];
+    const university = column("University");
     const [programs, facts] = await create(exportOf("xlsx", MIXED));
-    expect(programs.rows.slice(DATA).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.map(identity));
+    // Without a selection the best match is the first one.
+    const names = BY_UNIVERSITY.map(({ program_name, rank }) => (rank === 1 ? `${program_name}\n${BEST[language].results}` : program_name));
+    expect(programs.rows.slice(DATA).map((row) => [row[0], row[1], row[university]]))
+      .toEqual(BY_UNIVERSITY.map(({ rank, university_name }, index) => [rank, names[index], university_name]));
     expect(facts.rows.slice(DATA).map((row) => row.slice(0, 3))).toEqual(BY_UNIVERSITY.flatMap((program) => FACTS.map(() => identity(program))));
   });
 
   // Every program of PROGRAMS has its own university, so the order is the rank.
   it("has one row per program, with numbers as numbers and no empty cell", () => {
-    expect(rows.map((row) => row.slice(0, 3))).toEqual(PROGRAMS.map((p) => [p.rank, p.program_name, p.university_name]));
+    expect(rows.map((row) => [row[0], row[1], row[column("University")]])).toEqual(PROGRAMS.map((p, index) =>
+      [p.rank, index === 0 ? `${p.program_name}\n${BEST[language].results}` : p.program_name, p.university_name]));
     PROGRAMS.forEach((program, index) => {
       expect(rows[index]).toHaveLength(columns.length);
       for (const value of rows[index]) expect(value === null || value === "").toBe(false);
@@ -126,7 +148,9 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
           expect(shown).toBe(text.none);
           continue;
         }
-        const parts = shown.split("; ");
+        const lines = shown.split("\n");
+        expect(lines.filter((line) => !line.startsWith("• "))).toEqual([]);
+        const parts = lines.map((line) => line.slice(2));
         expect(parts).toHaveLength(points.length);
         points.forEach(({ code, params }, position) => {
           used.add(code);
@@ -137,27 +161,24 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
     expect([...used].sort()).toEqual(Object.keys(POINTS.en).sort()); // the fixture covers every code
   });
 
-  it("names every score part to read with care, with the reason", () => {
+  it("names every score part to read with care, together by reason", () => {
+    const used = new Set<string>();
     PROGRAMS.forEach(({ components }, index) => {
-      let rest = String(cell(index, column("Score parts to read with care")));
-      const noted = components.filter(({ note }) => note);
-      for (const { id } of noted) {
-        const name = COMPONENTS.find((component) => component.id === id)![language];
-        expect(rest).toContain(name);
-        rest = rest.replace(name, "");
-      }
-      // More than the names: at least a few words for each.
-      expect(rest.replace(/[^\p{L}]/gu, "").length).toBeGreaterThan(noted.length * 5);
+      const expected = Object.entries(REASONS[language]).flatMap(([note, reason]) => {
+        const names = components.flatMap((component, position) => (component.note === note ? [COMPONENTS[position][language]] : []));
+        if (names.length) used.add(note);
+        return names.length ? [`• ${reason}: ${names.join(", ")}`] : [];
+      });
+      expect(cell(index, column("Read with care"))).toBe(expected.join("\n"));
     });
-    // A part without a note is not listed.
-    expect(cell(0, column("Score parts to read with care"))).not.toContain(COMPONENTS[0][language]);
+    expect([...used].sort()).toEqual(Object.keys(REASONS.en).sort()); // the fixture covers every reason
   });
 
   it("says none when no score part needs care", async () => {
     const [program] = PROGRAMS;
     const components = program.components.map((component) => ({ ...component, status: "scored", note: null }) as typeof component);
     const [programs] = await create(exportOf("xlsx", [{ ...program, components }]));
-    expect(programs.rows[DATA][column("Score parts to read with care")]).toBe(text.none);
+    expect(programs.rows[DATA][column("Read with care")]).toBe(text.none);
   });
 
   it("lists every fact of every program with its status and source", () => {
@@ -260,8 +281,124 @@ describe.each(LANGUAGES)("look of the Excel file in %s", (language) => {
     expect(sheets[2].rows[HEADER]).toEqual([NAMES[language][2]]);
   });
 
-  it("keeps the first two rows visible, and the first two columns of the programs", () => {
-    expect(sheets.map(({ frozen }) => frozen)).toEqual([{ rows: 2, columns: 2 }, { rows: 2, columns: 0 }, { rows: 2, columns: 0 }]);
+  it("keeps the first two rows visible, and the first three columns of the programs", () => {
+    expect(sheets.map(({ frozen }) => frozen)).toEqual([{ rows: 2, columns: 3 }, { rows: 2, columns: 0 }, { rows: 2, columns: 0 }]);
+  });
+
+  /** Regression guards: this look was approved after it was made. */
+  const isBlueHue = (color: string | null) => between(color, 200, 230);
+  const isWhite = (color: string | null) => (color ?? "#ffffff") === "#ffffff";
+  const INDEX = COLUMNS.en.indexOf("Preference match index (0-100)");
+  const PARTS = COLUMNS.en.indexOf("Fields of interest (max 25)");
+
+  const GOLD_COLUMNS = [COLUMNS.en.indexOf("Program"), INDEX, COLUMNS.en.indexOf("University")];
+
+  /** COMPARE-7. The files list MIXED as in BY_UNIVERSITY, so the best match is not always the first row. */
+  const [first, second, third, fourth, fifth] = MIXED;
+  const outside = 999_999;
+  it.each([
+    { selection: "no selection", selected: undefined, best: first, line: "results" },
+    { selection: "nothing selected", selected: [], best: first, line: "results" },
+    { selection: "one program", selected: [third], best: first, line: "results" },
+    { selection: "one program and one that is not in the file", selected: [fifth, outside], best: first, line: "results" },
+    { selection: "two programs", selected: [fifth, fourth], best: fourth, line: "compared" },
+    { selection: "three programs", selected: [fourth, third, second], best: second, line: "compared" },
+    { selection: "two programs and one that is not in the file", selected: [outside, fifth, third], best: third, line: "compared" },
+    { selection: "the best one and another", selected: [third, first], best: first, line: "compared" },
+  ] as const)("highlights only the best match with $selection", async ({ selected, best, line }) => {
+    const ids = selected?.map((entry) => (typeof entry === "number" ? entry : entry.program_id));
+    const [{ rows, styles }] = await create(exportOf("xlsx", MIXED), ids);
+    BY_UNIVERSITY.forEach((program, position) => {
+      const isBest = program === best;
+      const [row, look] = [rows[DATA + position], styles[DATA + position]];
+      expect(row[GOLD_COLUMNS[0]]).toBe(isBest ? `${program.program_name}\n${BEST[language][line]}` : program.program_name);
+      expect(row[INDEX]).toBe(Math.round(program.match_score)); // still a number
+      const gold = look.flatMap(({ fill }, c) => (between(fill, 35, 60) ? [c] : []));
+      expect(gold, `gold cells of ${program.program_name}`).toEqual(isBest ? GOLD_COLUMNS : []);
+      if (!isBest) return;
+      expect(new Set(gold.map((c) => look[c].fill)).size).toBe(1);
+      for (const c of gold) {
+        expect(luminance(look[c].fill!), "light gold").toBeGreaterThan(0.6);
+        expect(contrast(look[c])).toBeGreaterThanOrEqual(4.5);
+      }
+      // The other cells keep the stripe of the row.
+      const others = new Set(look.filter((_, c) => !gold.includes(c)).map(({ fill }) => fill ?? "#ffffff"));
+      expect(others.size).toBe(1);
+      expect(isWhite([...others][0])).toBe(position % 2 === 0);
+    });
+    expect(JSON.stringify(rows).split("★")).toHaveLength(2);
+  });
+
+  it("highlights nothing in a file without programs", async () => {
+    const [{ rows, styles }] = await create(exportOf("xlsx", []), [first.program_id, second.program_id]);
+    expect(JSON.stringify(rows)).not.toContain("★");
+    expect(styles.flat().filter(({ fill }) => between(fill, 35, 60))).toEqual([]);
+  });
+
+  it("says that gold marks the highest index and not an admission chance", () => {
+    const lines = sheets[2].rows.flat().map(String);
+    const [gold, index, admission] = { en: [/\bgold/i, /index/i, /admission/i], ro: [/\bauri/i, /indice/i, /admitere/i] }[language];
+    const line = lines.find((text) => gold.test(text));
+    expect(line, "a line about gold").toBeDefined();
+    for (const word of [index, admission]) expect(line).toMatch(word);
+  });
+
+  it("has white text on dark blue headers, and on a lighter blue for the index and its parts", () => {
+    const fills = sheets.map(({ rows, styles }) => rows[HEADER].map((_, c) => {
+      expect(styles[HEADER][c].color).toBe("#ffffff");
+      expect(styles[HEADER][c].bold).toBe(true);
+      return styles[HEADER][c].fill;
+    }));
+    const isScore = (c: number) => c === INDEX || (c >= PARTS && c < PARTS + COMPONENTS.length);
+    const score = new Set(fills[0].filter((_, c) => isScore(c)));
+    const other = new Set([...fills[0].filter((_, c) => !isScore(c)), ...fills[1], ...fills[2]]);
+    expect([score.size, other.size]).toEqual([1, 1]);
+    const [[lighter], [dark]] = [[...score], [...other]];
+    expect([lighter, dark].every(isBlueHue), `${lighter}, ${dark}`).toBe(true);
+    expect(luminance(lighter!)).toBeGreaterThan(luminance(dark!) * 1.5);
+  });
+
+  it("has white and very light blue rows in turn, by program", () => {
+    const stripe = (fills: (string | null)[], position: number, where: string) => {
+      expect(new Set(fills.map((fill) => fill ?? "#ffffff")).size, `${where}: ${fills}`).toBe(1);
+      if (position % 2 === 0) return expect(isWhite(fills[0]), where).toBe(true);
+      expect(isBlueHue(fills[0]), `${where}: ${fills[0]}`).toBe(true);
+      expect(luminance(fills[0]!), where).toBeGreaterThan(0.85);
+    };
+    const [programs, facts] = sheets;
+    programs.styles.slice(DATA).forEach((row, position) =>
+      // The best match, the first one here, has three gold cells.
+      stripe(row.filter((_, c) => position > 0 || !GOLD_COLUMNS.includes(c)).map(({ fill }) => fill), position, `program ${position + 1}`));
+    facts.styles.slice(DATA).forEach((row, position) =>
+      // The status has its own colours when there is a value.
+      stripe(row.filter((_, c) => c !== 5).map(({ fill }) => fill), Math.floor(position / FACTS.length), `fact ${position + 1}`));
+  });
+
+  it("has a bold blue index, and grey numbers only for middle values", () => {
+    const seen = new Set<string>();
+    PROGRAMS.forEach(({ components }, index) => {
+      const styles = sheets[0].styles[DATA + index];
+      expect(styles[INDEX].bold).toBe(true);
+      expect(isBlueHue(styles[INDEX].color), styles[INDEX].color).toBe(true);
+      components.forEach(({ id, status }, offset) => {
+        if (status === "not_scored") return; // grey italics, tested below
+        seen.add(status);
+        expect(isGrey(styles[PARTS + offset].color), `${status} ${id}: ${styles[PARTS + offset].color}`).toBe(status === "neutral");
+      });
+    });
+    expect([...seen].sort()).toEqual(["neutral", "scored"]);
+  });
+
+  it("prints on landscape A4 with the title rows, and the first three columns of the programs, on each page", () => {
+    const A4 = "9";
+    expect(sheets.map(({ print }) => print)).toEqual([["$1:$2", "$A:$C"], ["$1:$2"], ["$1:$2"]]
+      .map((titles) => ({ paper: A4, orientation: "landscape", titles })));
+  });
+
+  it("explains the grey numbers, the grey italics, and green and amber", () => {
+    const about = sheets[2].rows.flat().join(" ");
+    const words = { en: [/grey/i, /italic/i, /green/i, /amber/i], ro: [/\bgri/i, /înclinat|cursiv|italic/i, /verde/i, /chihlimbar|portocaliu|galben/i] };
+    for (const word of words[language]) expect(about).toMatch(word);
   });
 
   it("writes unknown, not scored and none in grey italics, and nothing else in the data", () => {

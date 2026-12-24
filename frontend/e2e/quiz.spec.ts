@@ -108,8 +108,8 @@ test("full quiz: program recommendations after the quick quiz", async ({ page })
   await answerToTheEnd(page);
   await expectRankedResults(page);
 
-  // Second action on the results page starts the full (extended) quiz.
-  await page.locator(".results-actions .action-button").nth(1).click();
+  // The main action on the results page starts the full (extended) quiz.
+  await page.locator(".results-actions .action-button.primary").last().click();
   await expect(question(page)).toBeVisible();
   await answerToTheEnd(page);
   await expectRankedResults(page);

@@ -197,6 +197,8 @@ These names are fixed so tests can be written before the code.
 
 Rationale: `docs/decisions/0013-program-comparison.md`.
 
+Quiz version 2 returns schema version 2: `docs/decisions/0019-quiz-v2-comparison.md`.
+
 ### Full quiz response
 
 `POST /api/submit/extended` keeps its fields and adds the ones below. The request is unchanged.
@@ -394,7 +396,7 @@ snapshot, is never logged.
   programs that are still among the results stay, with new values; the others are removed, and the
   status says so. If the quiz session has expired, the existing message appears.
 - **Start over**, on both results pages, clears answers, results, selection, snapshot, and the
-  quiz's own `localStorage` entries (`pendingQuizSave`, `quizStarted`, `quizProgress`). Sign-in and
+  quiz's own `localStorage` entries (`quizStarted`, `quizProgress`). Sign-in and
   language stay. A reload shows an empty quiz.
 - Selection and snapshot are never written to storage, and answers only when the student chooses to
   save or sign in for downloads. None of them goes into URLs.
@@ -418,27 +420,15 @@ snapshot, is never logged.
 
 Results must survive signing in or creating an account.
 
-- **"Sign in" under the downloads** stores the quiz like "Save" does (`pendingQuizSave`, up to 24
-  hours) and opens `/login` in the same tab. After login, or signup through the link on the login
-  page, the quiz is saved to the account once and `pendingQuizSave` is removed.
-- The student then returns to `/quiz`, not to the home page, and sees the same results without
-  taking the quiz again: matches, comparison selection and snapshot. Downloads and "Edit answers"
-  work. The comparison heading has focus.
-- If saving fails, the existing warning appears, `pendingQuizSave` stays for a retry, and the
-  student still returns to the results.
-- **Any other way out** of a results page while signed out, such as "Log in" in the page header,
-  also keeps the results: after login or signup the student returns to them. Nothing is saved to
-  the account, because the student was not told so; the "Save" button is there. Going back to
-  `/quiz` without signing in shows the results too.
-  Focus is on the page heading.
-- "Save" itself is unchanged: after login or signup it opens the account page. Going back to
-  `/quiz` without signing in shows the results.
-- A quiz is saved once: a successful "Save" also removes `pendingQuizSave`. New results remove it
-  too, so earlier answers are never saved.
-- Without results to return to, login and signup go where they went before.
-- The kept results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
-  They are used once. "Start over" and signing out clear them and `pendingQuizSave`, so the next
-  person on a shared computer does not get them.
+- **"Sign in" under the downloads** opens `/login` in the same tab. After login, or signup through
+  the link on the login page, the student returns to `/compare` with the same comparison.
+- **Any other way out** of a results page while signed out, such as "Log in" in the page header, also
+  keeps the results: after login or signup the student returns to `/quiz`, with focus on the page
+  heading. Going back to `/quiz` without signing in shows the results too.
+- Either way the quiz is saved to the account: see "Every quiz is saved".
+- Without results to return to, login and signup go to the home page.
+- The quiz results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
+  "Start over" and signing out clear them, so the next person on a shared computer does not get them.
 
 ### Excel file
 
@@ -447,7 +437,8 @@ Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank
 | English | Romanian | Content |
 | --- | --- | --- |
 | Rank | Loc | number |
-| Program | Program | |
+| Program | Program | the name; for the best match also a second line, see "Best match" |
+| Preference match index (0-100) | Indice de potrivire (0-100) | whole number |
 | University | Universitate | |
 | Faculty | Facultate | fact |
 | City | Oraș | fact |
@@ -458,12 +449,15 @@ Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank
 | Accommodation per month (EUR) | Cazare pe lună (EUR) | fact |
 | University type (research or applied) | Tip universitate (cercetare sau aplicată) | fact |
 | Public or private | Publică sau privată | fact, translated |
-| Preference match index (0-100) | Indice de potrivire (0-100) | whole number |
 | the nine component names with "(max {n})" | the same | number with one decimal, or "Not scored" / "Nepunctat" |
-| Strong points | Puncte tari | joined with "; ", "None" / "Niciunul" if empty |
+| Strong points | Puncte tari | one per line, each starting with "• "; "None" / "Niciunul" if empty |
 | Weak points | Puncte slabe | the same |
-| Score parts to read with care | Părți ale scorului de citit cu atenție | component and note text, for every component with a note; "None" / "Niciunul" if there is none |
+| Read with care | De citit cu atenție | every component with a note, together by reason: one line per reason, "• {reason}: {component}, {component}"; "None" / "Niciunul" if there is none |
 | University website | Site-ul universității | web address as text, or Unknown |
+
+Reasons in "Read with care", in this order: Middle value, no answer from you; Middle value, no data; No
+budget limit set; Unverified figure; Partly estimated / Valoare de mijloc, fără răspunsul tău; Valoare de
+mijloc, fără date; Fără limită de buget; Cifră neverificată; Estimat parțial.
 
 Component names: Fields of interest, Grades, Course interest, Study preferences, Budget, Learning
 style, Interdisciplinary interests, International plans, Location / Domenii de interes, Note,
@@ -477,12 +471,12 @@ Informație, Valoare, Stare, An universitar, Data preluării, Sursă. Missing on
 Sheet 3, "About this file" / "Despre acest fișier": what the index means, that it is not an admission
 chance, and that unknown values are unknown, not zero or free.
 
-Look (COMPARE-5). Sheets, columns, values and their order stay as above:
+Look (COMPARE-5, approved by the owner on 2026-12-24). Sheets, columns, values and their order are as above:
 
 - Every sheet starts with one extra row above its header: the UniHub logo as a picture with the
   alternative text "UniHub", and the title "Program comparison" / "Comparație de programe" as text.
   The header is row 2 and the data start in row 3. Rows 1 and 2 stay visible while scrolling, on
-  sheet 1 also the first two columns.
+  sheet 1 also the first three columns, so the name and the index stay beside the facts.
 - Header cells are in the logo's blue family: dark blue for facts and texts, a lighter blue for the
   index and its score parts.
 - Rows are white and very light blue in turn: per program on sheet 1, per program's group of facts on
@@ -491,10 +485,27 @@ Look (COMPARE-5). Sheets, columns, values and their order stay as above:
   says nothing about the match.
 - "Unknown", "Not scored" and "None" are grey italic text everywhere.
 - In sheet 2, the status "Verified" is green and "Not verified" is amber.
+- Every sheet prints on landscape A4, with rows 1 and 2 on each page and, on sheet 1, also the first
+  three columns.
+- Excel must open the file without a repair message: each sheet's XML follows the order of the
+  file format, with no element twice.
 - Colour never replaces text or numbers, and text has a contrast of at least 4.5:1 with its cell.
   There is no red: a low score is not a mistake.
 - Sheet 3 also explains the grey numbers, the grey italic text, and green and amber.
 - No formulas, and nothing loaded from the web.
+
+Best match (COMPARE-7, asked for by the owner on 2026-12-24):
+
+- `createExcelBlob(data, selected?: number[])`; `selected` holds the program IDs in the comparison.
+- Exactly one program on sheet 1 is highlighted: with two or more of the selected programs in the
+  file, the one of them with the best rank; otherwise the one with the best rank in the file. An empty
+  file has none.
+- Its program, index and university cells have a light gold background that no other data cell on
+  sheet 1 has. Its other cells keep the stripes.
+- The program cell has a second line, so that colour is not the only sign: "★ Best match of the
+  programs you compared" / "★ Cea mai bună potrivire dintre programele comparate", or without two selected
+  "★ Best match in your results" / "★ Cea mai bună potrivire din rezultatele tale". The index stays a number.
+- Sheet 3 says that gold marks the best match, which is the highest index and not an admission chance.
 
 Strong and weak point texts:
 
@@ -521,6 +532,10 @@ components with points and maximum, strong and weak points, all ten facts with "
 unknown values are unknown. Romanian text keeps its diacritics. It has as many pages as needed and
 no text runs off a page.
 
+Look (approved by the owner on 2026-12-24): the logo's blue for bars and lines, a dark blue bar with white
+column titles on the first page. Middle values (`neutral`) have a striped grey bar and a grey number, so
+they do not look like a match. Blue shapes may be on every page; the logo is only on the first.
+
 ## Comparison page (COMPARE-3)
 
 Decision: `docs/decisions/0014-comparison-page.md`. This section replaces what "Comparison on the
@@ -533,10 +548,158 @@ export buttons, their messages, and what is never stored.
 - Results (matches, answers, profile token, snapshot) and both selections live in the memory of the
   open site, signed in or not. `/quiz` shows the results again after a visit to any other page.
 - Cleared by "Start over", signing out (which also clears the universities) and a reload. This
-  replaces "used once".
+  replaces "used once". The comparison itself stays longer: see "Results that stay".
 - Clicking the page header's link to the page that is already open scrolls to the top. It does not
   reload the site, so results and selections stay. The same holds for the mobile menu, which closes.
 - For tests, `clearResults()` in `src/lib/keptResults.ts` clears everything.
+
+### Results that stay (COMPARE-6)
+
+Decision: `docs/decisions/0015-results-that-stay.md`. The student takes the full quiz once and can
+compare the programs from it at any time. **What is kept** is the comparison only: `comparison` and
+`snapshot` from the full quiz response. Never the answers, the profile token or free text.
+
+**API**, all with `Authorization: Bearer <access token>` and `Cache-Control: no-store`. 401 as for exports.
+
+| Request | Result |
+| --- | --- |
+| `PUT /api/quiz/latest-results`, body `{"snapshot": "<signed token>"}` | 200 `{"saved_at": "<ISO 8601, UTC, with Z>"}`. Replaces the account's earlier results. 400 `{"detail": "These results are invalid or have expired"}` for a bad snapshot, 422 for unknown fields or a snapshot outside 1 to 1,000,000 characters; neither changes what is saved |
+| `GET /api/quiz/latest-results` | 200 `{"saved_at", "comparison", "snapshot"}`, or all three `null` if nothing is saved, or if the saved `schema_version` is not the current one |
+| `DELETE /api/quiz/latest-results` | 200 `{"deleted": true}`, or `false` if there was nothing |
+
+- One row per account. An account never sees or changes another account's row.
+- `comparison` has the same shape and the same programs as the full quiz response, and `snapshot` is newly
+  signed for 24 hours over the same results, so downloads work later too. Scores are not calculated
+  again: they are what the student saw, also after the catalog changes.
+- Snapshots, results and answers are never logged.
+
+**In the browser**
+
+- The open tab keeps the comparison in `sessionStorage` (key `comparisonResults`), so it survives a
+  reload and is gone when the tab is closed. It is never in `localStorage`, URLs or router state. Unreadable
+  or malformed content is ignored and removed.
+- Signed in, results of a full quiz are saved to the account automatically with `PUT`, once.
+- Results belong to the account that is signed in when the quiz is finished, also if saving them fails.
+  Finished signed out, they belong to nobody until the next login or signup, and then to that account.
+- After opening the site signed in, or after login or signup: results in the tab that belong to this
+  account or to nobody are saved if they are not saved yet. Otherwise the account's results are loaded.
+  Results of another account are dropped, never shown or saved. Until the sign-in is checked, neither tab
+  shows results.
+- Opening the site signed out, or with a sign-in that the server refuses, drops results of an account from the tab. The account keeps what was saved.
+- A new full quiz that is finished while earlier results are being deleted is kept.
+- `/compare` then works without taking the quiz, on any device. While the account is being asked, the
+  Programs tab says "Loading your results…" / "Se încarcă rezultatele tale…" (`role="status"`) and does not ask for the quiz.
+  If loading fails: an `alert` "We could not load your saved results." / "Nu am putut încărca rezultatele salvate." with
+  "Try again" / "Încearcă din nou".
+- "Back to your results" is only there while the quiz results themselves are in memory.
+- A new quick quiz does not remove the comparison. A new full quiz replaces it.
+- Sending feedback empties the quiz as before but keeps the comparison.
+- "Start over" and "Delete these results" clear the tab and also the account's copy. If the server cannot
+  delete it, an `alert` says "We could not delete the results saved in your account. Please try again." /
+  "Nu am putut șterge rezultatele salvate în cont. Te rugăm să încerci din nou." and the results stay
+  on `/compare`, so the student can try again.
+- Signing out clears the tab, not the account. An answer from the server that arrives after signing out
+  is ignored.
+
+**Whose sign-in a tab uses** (COMPARE-9, asked for by the owner on 2026-12-24)
+
+All open tabs share `localStorage`, but each tab shows one student. A tab's student is the one who signed in
+in that tab, or whose sign-in was stored when the tab was opened or reloaded.
+
+- Every request with a sign-in is sent as the tab's student, never as someone who signed in in another tab. This
+  covers quizzes, results, exports, the account page, packages, invoices and generated explanations.
+- The token for a request, from `access_token` in `localStorage`:
+
+| Stored now | The tab sends |
+| --- | --- |
+| Token of the tab's student (same `user_id` in the token), also a newer one | The stored token |
+| Token of someone else, or one that cannot be read | The token that the tab had |
+| Nothing (signed out or expired in another tab) | No token: the request counts as signed out |
+
+- Once a tab has noticed that nothing is stored, at a request or from the browser's `storage` event, it never sends
+  its old token again. Only a newer token of the same student, or signing in in the tab, or a reload ends that.
+  So signing out in one tab signs out the others too, also when someone else signs in right after.
+- A tab that was opened signed out stays signed out until someone signs in in it or it is reloaded.
+- Signing out removes the stored tokens only if they are the tab's student's. Someone else's sign-in in another tab stays.
+- When `/api/auth/me` refuses a token (401), the stored tokens are removed only if the refused one is still stored.
+- When the sign-in cannot be checked (the page is left, no connection, or any other error), the tokens stay stored.
+  The tab counts as signed out until it is reloaded. An account's results in the tab are not shown until then, but
+  they stay in `sessionStorage`, so results that are not saved yet are not lost.
+- `user_id` is read from the token only to compare it. The server alone decides whether a token is valid.
+
+**When the sign-in ends while the tab is open** (COMPARE-9): a 401, or no stored token any more.
+
+- The results in the tab still belong to the same student, and so do those of a full quiz finished afterwards,
+  until the tab is reloaded or someone signs in. Signing in as the same student saves what is not saved.
+- `/compare` then shows the "Signed out" text of the table below for results that are not saved, also after another
+  full quiz. Results that were saved before keep the "Saved" text, which is still true.
+- "Delete these results" does not clear the tab, because the account's copy would come back. The results stay, and an
+  `alert` says "Your sign-in has ended. Sign in again, then delete these results." / "Autentificarea ta a
+  expirat. Autentifică-te din nou, apoi șterge aceste rezultate." with a link "Sign in" / "Autentifică-te" to
+  `/login`. After signing in there, the student returns to `/compare` with focus on the `h1`. This applies
+  whenever the deletion gets a 401. Other failures keep the text with "Please try again".
+- "Start over" empties the quiz as before; the results stay on `/compare` with the same `alert`.
+
+**Every quiz is saved** (owner's decisions of 2026-12-24)
+
+- Every finished quiz, quick or full, is saved to the account's history automatically with
+  `POST /api/quiz/save-attempt`: when the results arrive if the student is signed in, otherwise after
+  login or signup, however the student got there. This is in addition to the comparison.
+- There is no "Save" button any more, no message box, and no `?redirect=quiz-save`. `pendingQuizSave` is no
+  longer written; a leftover one from an earlier visit is removed when the site opens.
+- Signed out, a quick quiz followed by a full quiz are both saved after signing in, the quick one first.
+- The request has `quiz_version`, the version of the quiz that gave the results (0016).
+- Each finished quiz is saved once. Results sent again after "Edit answers" are a new quiz. An unfinished quiz
+  is not saved. After a reload the answers are gone, so then only the comparison can still be saved.
+- After login or signup the existing "Quiz saved!" message appears once, also for two quizzes. If saving
+  fails, the existing warning appears and login still succeeds.
+- The results say what happened, in a `role="status"` element:
+
+| When | English | Romanian |
+| --- | --- | --- |
+| Saved | This quiz is saved in your account. | Acest test este salvat în contul tău. |
+| Signed out | Sign in or create an account and this quiz is saved in it. | Autentifică-te sau creează un cont și acest test se salvează în el. |
+| Saving failed | We could not save this quiz in your account. | Nu am putut salva acest test în contul tău. |
+
+- Signed out, a link "Sign in" / "Autentifică-te" to `/login` follows the text. After a failure a button
+  "Try again" / "Încearcă din nou" follows it; it saves only what is not saved yet. A 401 counts as signed out.
+- "Start over" and "Delete these results" do not remove quizzes from the account's history; "Delete" there does.
+
+**Deleting a saved quiz** (COMPARE-8, asked for by the owner on 2026-12-24)
+
+- On the account page, each quiz under "Test history" and under "AI results" has a button "Delete" / "Șterge".
+  Its accessible name is "Delete: {quiz type}, {date and time}" / "Șterge: {quiz type}, {date and time}", as on the card.
+- It asks first with `window.confirm`: "Delete this quiz and its answers from your account? This cannot be undone." /
+  "Ștergi acest test și răspunsurile lui din cont? Acțiunea nu poate fi anulată." For a full quiz it adds: "The
+  programs saved for comparison stay. You can delete them on the Compare page." / "Programele salvate pentru
+  comparație rămân. Le poți șterge pe pagina Compară."
+- Afterwards the quiz is gone from both tabs and from "Quiz results", a `role="status"` element says "Quiz
+  deleted." / "Testul a fost șters.", and the heading or tab of the list has focus. If it fails, the quiz stays and
+  an `alert` says "We could not delete this quiz. Please try again." / "Nu am putut șterge acest test. Te rugăm să
+  încerci din nou."
+- `DELETE /api/quiz/attempts/{id}` and `DELETE /api/quiz/results/{id}`, with `Authorization: Bearer <access token>`:
+  200 `{"deleted": true}`; 401 as elsewhere; 404 `{"detail": "Quiz not found"}` if it does not exist or belongs
+  to another account, with the same answer for both. `Cache-Control: no-store`.
+- A quick quiz taken while signed in is stored twice: as a result (for "AI results") and as an attempt.
+  Deleting either also deletes the other: the row of the same account with quiz type `initial` and the
+  same answers, the closest in time if there are several. Nothing else is deleted.
+
+**What the student is told** about the comparison, on `/compare` (Programs tab, with results). The quiz's
+results show only the text above:
+
+| When | English | Romanian |
+| --- | --- | --- |
+| Saved in the account | Saved in your account on {date}, so you can compare anytime without taking the quiz again. | Salvate în contul tău pe {date}, ca să poți compara oricând fără să refaci testul. |
+| Signed out, or the sign-in ended before they were saved | These results stay in this tab until you close it. Sign in and they are saved in your account. | Aceste rezultate rămân în această filă până o închizi. Autentifică-te și se salvează în contul tău. |
+| Signed in, saving failed | We could not save these results in your account. They stay in this tab until you close it. | Nu am putut salva aceste rezultate în cont. Rămân în această filă până o închizi. |
+
+On `/compare` a button "Delete these results" / "Șterge aceste rezultate" follows the text. It asks for confirmation
+(`window.confirm`) first: "Delete these results? To compare programs again you would have to take the
+quiz again." / "Ștergi aceste rezultate? Ca să compari din nou programe, ar trebui să refaci testul." Afterwards
+the empty Programs tab is shown and the `h1` has focus.
+
+On the first question of `/quiz`, with a comparison kept: "You already have results." / "Ai deja rezultate." and a
+link "Compare programs" / "Compară programe" to `/compare`.
 
 ### On the quiz results
 
@@ -628,6 +791,8 @@ export buttons, their messages, and what is never stored.
   - The list fills the page: the space left over is shared between the programs, not left at the
     bottom. The notes on how to read the file are at the bottom of the page, above the page number.
     That the index is not an admission chance stays at the top.
+  - With one to three programs the page also lists their strong and weak points and, with one or two, facts,
+    each only if they fit for every program; the program's own page always has all of them. Facts are written as everywhere else, with "Unknown" and "Not verified".
   - No text overlaps other text or leaves the margins, also with long names.
 
 ### Package menu

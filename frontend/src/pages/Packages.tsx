@@ -13,14 +13,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
+import { tabToken } from "@/services/tabSignIn";
 
 const Packages = () => {
   const en = useCopy();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    setIsLoggedIn(!!token);
+    setIsLoggedIn(tabToken() !== null);
   }, []);
 
   return (

@@ -3,9 +3,8 @@
  * (docs/decisions/0006-quiz-ownership.md). Requests are answered by a fake axios
  * adapter, so the tests see exactly what would be sent, without a network.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
-import api, { saveQuizAttempt, submitInitialQuiz } from "./api";
 
 const SUBMISSION = { answers: [{ question_id: "program_duration", answer: "bachelor" }] };
 const MATCHES = { profile_id: 1, match_type: "university", matches: [] };
@@ -17,7 +16,9 @@ const ATTEMPT = {
   matched_universities: ["Example University"],
   quiz_answers: { program_duration: "bachelor" },
 };
-const save = () => saveQuizAttempt(ATTEMPT as unknown as Parameters<typeof saveQuizAttempt>[0]);
+type Api = typeof import("./api");
+let submitInitialQuiz: Api["submitInitialQuiz"];
+let save: () => Promise<unknown>;
 
 type Reply = { status: number; data: unknown } | "network-error";
 let replies: Reply[];
@@ -34,7 +35,16 @@ beforeEach(() => {
   localStorage.clear();
   replies = [];
   sent = [];
-  api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+});
+
+/** Opens a tab, signed in with this token or signed out. */
+async function openTab(token?: string) {
+  if (token) localStorage.setItem("access_token", token);
+  vi.resetModules();
+  const api = await import("./api");
+  submitInitialQuiz = api.submitInitialQuiz;
+  save = () => api.saveQuizAttempt(ATTEMPT as unknown as Parameters<Api["saveQuizAttempt"]>[0]);
+  api.default.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     sent.push({
       url: config.url,
       authorization: config.headers.get("Authorization") ?? undefined,
@@ -49,26 +59,27 @@ beforeEach(() => {
     }
     return response;
   };
-});
+}
 
 describe("submitInitialQuiz", () => {
   const url = "/api/submit/initial";
 
   it("sends the saved access token", async () => {
-    localStorage.setItem("access_token", "synthetic-token");
+    await openTab("synthetic-token");
     replies = [ok(MATCHES)];
     await expect(submitInitialQuiz(SUBMISSION)).resolves.toEqual(MATCHES);
     expect(sent).toEqual([{ url, authorization: "Bearer synthetic-token", body: SUBMISSION }]);
   });
 
   it("sends no Authorization header without a saved token", async () => {
+    await openTab();
     replies = [ok(MATCHES)];
     await submitInitialQuiz(SUBMISSION);
     expect(sent).toEqual([{ url, authorization: undefined, body: SUBMISSION }]);
   });
 
   it("retries once without the token when it is rejected with 401", async () => {
-    localStorage.setItem("access_token", "expired-token");
+    await openTab("expired-token");
     replies = [failure(401, "Could not validate credentials"), ok(MATCHES)];
     await expect(submitInitialQuiz(SUBMISSION)).resolves.toEqual(MATCHES);
     expect(sent).toEqual([
@@ -78,27 +89,28 @@ describe("submitInitialQuiz", () => {
   });
 
   it.each([401, 500])("does not retry again when the anonymous retry fails with %i", async (status) => {
-    localStorage.setItem("access_token", "expired-token");
+    await openTab("expired-token");
     replies = [failure(401, "Could not validate credentials"), failure(status, "retry failed")];
     await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow(reported(status, "retry failed"));
     expect(sent).toHaveLength(2);
   });
 
   it("does not retry a 401 when no token was sent", async () => {
+    await openTab();
     replies = [failure(401, "Not authenticated")];
     await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow("Not authenticated");
     expect(sent).toHaveLength(1);
   });
 
   it.each([403, 422, 500])("does not retry a %i error", async (status) => {
-    localStorage.setItem("access_token", "synthetic-token");
+    await openTab("synthetic-token");
     replies = [failure(status, "synthetic failure")];
     await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow(reported(status, "synthetic failure"));
     expect(sent).toHaveLength(1);
   });
 
   it("does not retry a network error", async () => {
-    localStorage.setItem("access_token", "synthetic-token");
+    await openTab("synthetic-token");
     replies = ["network-error"];
     await expect(submitInitialQuiz(SUBMISSION)).rejects.toMatchObject({ name: "ApiError", status: undefined });
     expect(sent).toHaveLength(1);
@@ -109,20 +121,21 @@ describe("saveQuizAttempt", () => {
   const url = "/api/quiz/save-attempt";
 
   it("sends the saved access token", async () => {
-    localStorage.setItem("access_token", "synthetic-token");
+    await openTab("synthetic-token");
     replies = [ok({ success: true })];
     await save();
     expect(sent).toEqual([{ url, authorization: "Bearer synthetic-token", body: ATTEMPT }]);
   });
 
   it("does not send a made-up token when none is saved", async () => {
+    await openTab();
     replies = [failure(401, "Not authenticated")];
     await expect(save()).rejects.toThrow("Not authenticated");
     expect(sent).toEqual([{ url, authorization: undefined, body: ATTEMPT }]);
   });
 
   it("is never retried anonymously after a 401", async () => {
-    localStorage.setItem("access_token", "expired-token");
+    await openTab("expired-token");
     replies = [failure(401, "Could not validate credentials")];
     await expect(save()).rejects.toThrow("Could not validate credentials");
     expect(sent).toHaveLength(1);

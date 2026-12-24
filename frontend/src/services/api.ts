@@ -20,6 +20,7 @@ import type {
 } from '@/types/quiz';
 import { getCopy, getLanguage } from '@/i18n';
 import { isServerError } from '@/services/errors';
+import { tabToken } from '@/services/tabSignIn';
 
 // Get API base URL from env or rely on Vite proxy via relative paths
 // If VITE_API_BASE_URL is provided (e.g., http://localhost:8084), use it; otherwise use relative URLs and proxy.
@@ -40,9 +41,9 @@ const api = axios.create({
  */
 const languageHeaders = () => ({ 'Accept-Language': getLanguage() });
 
-/** Bearer header for the saved access token, or no header when signed out. */
+/** Bearer header of the student in this tab, or no header when signed out. */
 export const authHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('access_token');
+  const token = tabToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
@@ -183,11 +184,8 @@ export const submitFeedback = async (
  */
 export const getUserQuizResults = async (): Promise<{ quiz_results: SavedQuizResult[] }> => {
   try {
-    const token = localStorage.getItem('access_token');
     const response = await api.get('/api/quiz/results', {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: authHeaders(),
     });
     return response.data;
   } catch (error) {
@@ -200,11 +198,8 @@ export const getUserQuizResults = async (): Promise<{ quiz_results: SavedQuizRes
  */
 export const getUserQuizAttempts = async (): Promise<{ quiz_attempts: SavedQuizAttempt[] }> => {
   try {
-    const token = localStorage.getItem('access_token');
     const response = await api.get('/api/quiz/attempts', {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: authHeaders(),
     });
     return response.data;
   } catch (error) {

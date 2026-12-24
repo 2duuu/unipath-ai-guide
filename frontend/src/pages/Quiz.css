@@ -578,3 +578,25 @@
     transition: none !important;
   }
 }
+
+/* What happens to the results: saved, kept in this tab, or not deleted. */
+.quiz-notice {
+  margin: 1.5rem 0;
+  text-align: center;
+  color: #4b5563;
+}
+
+.quiz-notice a,
+.quiz-notice button {
+  color: #1d5fa8;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.quiz-notice[role='alert'] {
+  padding: 1rem;
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #451a03;
+}

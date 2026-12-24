@@ -65,7 +65,7 @@ if has_feature_access(tier, PackageFeature.UNLIMITED_AI_CHAT):
 - ✅ `PDF_SUMMARY` - Available in DECISION_CLARITY+
 - ✅ `BASIC_QUIZ` - Available in FREE+
 - ✅ `ADVANCED_AI_COMPARISONS` - Available in DECISION_CLARITY+
-- ✅ `UNLIMITED_AI_CHAT` - Available in DECISION_CLARITY+
+- 🕒 `UNLIMITED_AI_CHAT` - Coming soon, in DECISION_CLARITY+
 - ✅ `VIDEO_COUNSELING` - Available in GUIDED_SUPPORT only
 
 ## Database Fields

@@ -58,8 +58,8 @@ async function openProgramResults(page: Page, press = byPointer) {
   await page.goto("/quiz");
   await expect(page.locator(".question-text")).toBeVisible();
   await finishQuiz(page, press);
-  // The second action on the quick quiz's results starts the full quiz.
-  await press(page.locator(".results-actions .action-button").nth(1));
+  // The main action on the quick quiz's results starts the full quiz.
+  await press(page.locator(".results-actions .action-button.primary").last());
   await expect(page.locator(".question-text")).toBeVisible();
   await finishQuiz(page, press);
   await expect(page.locator(".match-card").nth(3)).toBeVisible(); // enough to pass the limit
@@ -96,15 +96,39 @@ async function expectScrollableArticles(page: Page) {
   await expect(articles(page).last()).toBeInViewport();
 }
 
-/** Creates an account through the API and signs the open page in, as a sign-in in another tab does. */
-async function signIn(page: Page) {
+const PASSWORD = "synthetic-password-1";
+async function createAccount(page: Page) {
   const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const response = await page.request.post("/api/auth/register", {
-    data: { username, email: `${username}@example.com`, password: "synthetic-password-1" },
+    data: { username, email: `${username}@example.com`, password: PASSWORD },
   });
   expect(response.ok(), await response.text()).toBe(true);
   const { access_token } = await response.json();
-  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+  return { username, access_token: String(access_token) };
+}
+
+/** Fills in the open login page. */
+async function logIn(page: Page, username: string, press = byPointer) {
+  await expect(page).toHaveURL(/\/login/);
+  for (const [field, value] of [["#username", username], ["#password", PASSWORD]]) {
+    await tabTo(page.locator(field));
+    await page.keyboard.type(value);
+  }
+  await press(page.locator("form button[type=submit]"));
+  await expect(page).not.toHaveURL(/\/login/);
+}
+
+/**
+ * Creates an account and signs in on the comparison page, through the link after a download. The
+ * student is back there afterwards. A sign-in in another tab would not count in this one.
+ */
+async function signIn(page: Page, press = byPointer) {
+  const { username, access_token } = await createAccount(page);
+  await press(page.getByRole("button", { name: /^(Download|Descarcă) Excel$/ }));
+  await press(page.getByRole("alert").getByRole("link", { name: /^(Sign in|Autentifică-te)$/ }));
+  await logIn(page, username, press);
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   return () => claimPackageWith(page, access_token);
 }
 
@@ -126,7 +150,10 @@ const expectNoPageOverflow = async (page: Page) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 });
 
 test("a student compares programs and exports them once the package allows it", async ({ page, isMobile }) => {
@@ -184,13 +211,22 @@ test("a student compares programs and exports them once the package allows it", 
   expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
   const [programs] = readXlsx(workbook.bytes);
   // The first two rows are the title and the header.
-  const rows = programs.rows.slice(2).map(([rank, , university]) => ({ rank: Number(rank), university: String(university) }));
+  const rows = programs.rows.slice(2).map(([rank, program, , university]) => {
+    const [name, mark] = String(program).split("\n");
+    return { rank: Number(rank), name, mark, university: String(university) };
+  });
   // Every matched program with its overall rank, by university: the one with the best match first.
   expect(rows.map(({ rank }) => rank).sort((a, b) => a - b)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
   const best = (university: string) => Math.min(...rows.filter((row) => row.university === university).map(({ rank }) => rank));
   expect(rows).toEqual([...rows].sort((a, b) => best(a.university) - best(b.university) || a.rank - b.rank));
   expect(new Set(rows.map(({ university }) => university)).size).toBeLessThan(rows.length); // some share a university
-  for (const name of names) expect(programs.rows.map((row) => row[1])).toContain(name);
+  for (const name of names) expect(rows.map((row) => row.name)).toContain(name);
+  // Only the best of the three compared programs is marked.
+  const compared = rows.filter(({ name }) => names.slice(0, 3).includes(name));
+  const marked = rows.filter(({ mark }) => mark);
+  expect(marked.map(({ mark }) => mark)).toEqual(["★ Best match of the programs you compared"]);
+  expect(names.slice(0, 3)).toContain(marked[0].name);
+  expect(marked[0].rank).toBe(Math.min(...compared.map(({ rank }) => rank)));
   expect(page.url()).toMatch(/\/compare$/);
 
   // Everything is still there on the results.
@@ -232,7 +268,8 @@ test("a student who creates an account from the downloads keeps the quiz and the
   const saved = await page.request.get("/api/quiz/attempts", { headers: { Authorization: `Bearer ${token}` } });
   expect(saved.ok(), await saved.text()).toBe(true);
   const { quiz_attempts: attempts } = await saved.json();
-  expect(attempts).toHaveLength(1);
+  // Both quizzes, the latest first.
+  expect(attempts.map(({ quiz_type }: { quiz_type: string }) => quiz_type)).toEqual(["extended", "initial"]);
   expect(attempts[0]).toMatchObject({ quiz_type: "extended", main_match: names[1] });
   expect(attempts[0].matched_universities).toHaveLength(shown);
   expect(await page.evaluate(() => localStorage.getItem("pendingQuizSave"))).toBeNull();
@@ -295,7 +332,7 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/compare$/);
 
-  const claimPackage = await signIn(page);
+  const claimPackage = await signIn(page, byKeyboard);
   await claimPackage();
   const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").first();
   const checked = await box.isChecked();
@@ -359,12 +396,157 @@ test("starting over leaves an empty quiz, also after a reload", async ({ page })
     await expect(page.getByRole("link", { name: /^Compare programs/ })).toHaveCount(0);
   };
   await expectEmptyQuiz();
-  const keys = ["pendingQuizSave", "quizStarted", "quizProgress"];
-  expect(await page.evaluate((names) => names.map((name) => localStorage.getItem(name)), keys)).toEqual([null, null, null]);
+  const keys = ["quizStarted", "quizProgress"];
+  expect(await page.evaluate((names) => names.map((name) => localStorage.getItem(name)), keys)).toEqual([null, null]);
   await page.reload();
   await expectEmptyQuiz();
   await page.goto("/compare");
   await expect(page.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signed out, the comparison survives a reload until the student starts over", async ({ page }) => {
+  test.slow();
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await expect(page.locator(".quiz-container")).toContainText("Sign in or create an account and this quiz is saved in it.");
+  await openCompare(page);
+  await page.reload();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("These results stay in this tab until you close it.");
+  await slots(page).first().getByRole("button", { name: "Add a program" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a program" });
+  await picker.getByLabel("Search by name").fill(name);
+  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
+  await expect(articles(page)).toHaveCount(1);
+  await expect(articles(page)).toContainText(name);
+  await expectNoPageOverflow(page);
+  expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain("comparisonResults");
+
+  await page.goto("/quiz");
+  await expect(page.locator(".quiz-container")).toContainText("You already have results.");
+  await finishQuiz(page, byPointer);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.locator(".question-text")).toBeVisible();
+  await page.goto("/compare");
+  await expect(panel).toContainText("Take the full quiz to compare the programs that match you.");
+  await page.reload();
+  await expect(panel).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signed in, the comparison is there on another device without the quiz, until it is deleted", async ({ page, browser }) => {
+  test.slow();
+  const { username, access_token } = await createAccount(page);
+  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await expect(page.locator(".quiz-container")).toContainText("This quiz is saved in your account.");
+  await openCompare(page);
+  await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto("/login");
+  await other.locator("#username").fill(username);
+  await other.locator("#password").fill(PASSWORD);
+  await other.locator("form button[type=submit]").click();
+  await expect(other).not.toHaveURL(/\/login/);
+  await other.goto("/compare");
+  await slots(other).first().getByRole("button", { name: "Add a program" }).click();
+  const picker = other.getByRole("dialog", { name: "Choose a program" });
+  await picker.getByLabel("Search by name").fill(name);
+  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
+  await expect(articles(other)).toContainText(name);
+  // The newly signed results work in a download.
+  await claimPackageWith(other, access_token);
+  const excel = await download(other, other.getByRole("button", { name: "Download Excel" }));
+  expect(readXlsx(excel.bytes)[0].rows.slice(2).map((row) => String(row[1]).split("\n")[0])).toContain(name);
+
+  other.on("dialog", (dialog) => dialog.accept());
+  await other.getByRole("button", { name: "Delete these results" }).click();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+  await other.reload();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+  await context.close();
+});
+
+test("two students in two tabs of one browser each keep their own quiz", async ({ page, context }) => {
+  test.slow();
+  const [first, second] = [await createAccount(page), await createAccount(page)];
+  await page.goto("/login");
+  await logIn(page, first.username);
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+
+  // Meanwhile someone else signs in in another tab.
+  const other = await context.newPage();
+  await other.goto("/login");
+  await logIn(other, second.username);
+  await other.goto("/compare");
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+
+  await finishQuiz(page, byPointer);
+  await page.locator(".results-actions .action-button.primary").last().click();
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, byPointer);
+  await expect(page.locator(".quiz-container")).toContainText("This quiz is saved in your account.");
+  await openCompare(page);
+  await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
+
+  const saved = async (token: string) => {
+    const get = async (path: string) =>
+      (await page.request.get(`/api/quiz/${path}`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const [{ quiz_attempts }, { quiz_results }, { comparison }] = await Promise.all(["attempts", "results", "latest-results"].map(get));
+    return { attempts: quiz_attempts.map((quiz: { quiz_type: string }) => quiz.quiz_type), results: quiz_results.length, hasComparison: comparison !== null };
+  };
+  expect(await saved(second.access_token)).toEqual({ attempts: [], results: 0, hasComparison: false });
+  expect(await saved(first.access_token)).toEqual({ attempts: ["extended", "initial"], results: 1, hasComparison: true });
+
+  // The other tab still belongs to the second student.
+  await other.reload();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signing out in one tab signs out the other, also when someone else signs in right after", async ({ page, context }) => {
+  const [first, second] = [await createAccount(page), await createAccount(page)];
+  await page.goto("/login");
+  await logIn(page, first.username);
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/account");
+  await other.getByRole("button", { name: "Log out" }).click();
+  await expect.poll(() => other.evaluate(() => localStorage.getItem("access_token"))).toBeNull();
+  await other.goto("/login");
+  await logIn(other, second.username);
+
+  await finishQuiz(page, byPointer);
+  await expect(page.locator(".quiz-container")).toContainText("Sign in or create an account and this quiz is saved in it.");
+  for (const { access_token } of [first, second]) {
+    for (const list of ["attempts", "results"]) {
+      const reply = await page.request.get(`/api/quiz/${list}`, { headers: { Authorization: `Bearer ${access_token}` } });
+      expect(await reply.json()).toEqual({ [`quiz_${list}`]: [] });
+    }
+  }
+});
+
+test("leaving a page while the sign-in is being checked does not sign the student out", async ({ page }) => {
+  const { username } = await createAccount(page);
+  await page.goto("/login");
+  await logIn(page, username);
+
+  // The first check never gets an answer, as on a slow connection.
+  let checks = 0;
+  await page.route("**/api/auth/me", async (route) => {
+    checks += 1;
+    if (checks > 1) await route.continue();
+  });
+  await page.goto("/");
+  await expect.poll(() => checks).toBe(1);
+  await page.goto("/account");
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  expect(checks).toBe(2);
+  expect(await page.evaluate(() => localStorage.getItem("access_token"))).not.toBeNull();
 });
 
 test("comparing and exporting work in Romanian", async ({ page }) => {
@@ -508,7 +690,8 @@ test("the logo on the open home page scrolls up", async ({ page, isMobile }) => 
 /** Opens the signed-in student's mobile menu and returns its last link and what the student sees of it. */
 async function openMobileMenu(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
-  await signIn(page);
+  const { access_token } = await createAccount(page);
+  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
   await page.goto("/universities");
   const header = page.getByRole("navigation").first();
   const toggle = header.getByRole("button", { name: "Toggle navigation menu" });

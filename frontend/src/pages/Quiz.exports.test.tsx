@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, visited } from "@/test/quizResults";
+import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, storedLocally, visited } from "@/test/quizResults";
 import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, type Language } from "@/test/comparisonFixtures";
 import type { ComparisonExport } from "@/types/quiz";
 
@@ -78,15 +78,37 @@ describe("choosing the programs in the PDF", () => {
   });
 });
 
+/** COMPARE-7: the file highlights the best of these. */
+it("gives the Excel file the programs in the comparison, not those ticked for the PDF", async () => {
+  signIn();
+  await openResults();
+  add(C, B);
+  await openCompare();
+  fireEvent.click(box(A));
+  fireEvent.click(box(B));
+  click(UI.en.excel);
+  await waitFor(() => expect(downloads).toHaveLength(1));
+  const [data, selected] = builders.excel.mock.calls[0];
+  expect(data).toEqual(REPLY);
+  expect([...(selected ?? [])].sort()).toEqual([B, C].map(({ program_id }) => program_id).sort());
+
+  // The comparison at the time of the download counts.
+  fireEvent.click(comparison().slotButton(0, comparison().named("remove", C)));
+  fireEvent.click(comparison().slotButton(0, comparison().named("remove", B)));
+  await waitFor(() => expect(button("en", "excel")).toBeEnabled());
+  click(UI.en.excel);
+  await waitFor(() => expect(downloads).toHaveLength(2));
+  expect(builders.excel.mock.calls[1][1] ?? []).toEqual([]);
+});
+
 describe.each(LANGUAGES)("exporting in %s", (language) => {
   const { ui, add, expectSelected, openCompare } = comparison(language);
 
   it.each(FORMATS)("downloads the %s from the server's reply, with no personal data in the name", async (format) => {
-    // Signed in from another tab: the token is saved, but the page has no user.
+    signIn(); // before the site opens: a sign-in in another tab does not count here
     await openResults(language);
     add(B, A);
     await openCompare();
-    signIn();
     click(ui[format]);
 
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -192,7 +214,7 @@ it("reports a file that could not be built and lets the student try again", asyn
   expect(button("en", "excel")).toBeEnabled();
 });
 
-it("keeps the snapshot out of URLs and storage", async () => {
+it("keeps the snapshot out of URLs and localStorage", async () => {
   signIn();
   await openResults();
   add(A);
@@ -209,5 +231,5 @@ it("keeps the snapshot out of URLs and storage", async () => {
   expect(address()).toBe("/compare");
   expect(urls.join()).not.toContain(SNAPSHOT);
   expect(stored.slice(writes)).toEqual([]);
-  expect(stored.join()).not.toContain(SNAPSHOT);
+  expect(storedLocally.join()).not.toContain(SNAPSHOT);
 });

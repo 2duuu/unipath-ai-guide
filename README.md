@@ -17,7 +17,8 @@ The project is a full-stack application:
 1. Open the quiz and answer the initial profile questions.
 2. Review university matches based on the submitted profile.
 3. Continue with the extended questionnaire for more specific program matches.
-4. Optionally create an account to save attempts and view results later.
+4. Compare up to three programs. Without an account the results stay in the open tab; with one, every
+   finished quiz and the latest comparison are saved and can be deleted again.
 5. Select a support package or send feedback about the recommendations.
 
 The main user-facing routes are:
@@ -150,6 +151,8 @@ The frontend communicates with the backend through these primary endpoints:
 | `GET` | `/api/quiz/results` | Get the authenticated user's results |
 | `GET` | `/api/quiz/attempts` | Get saved quiz attempts |
 | `POST` | `/api/quiz/save-attempt` | Save a quiz attempt |
+| `DELETE` | `/api/quiz/attempts/{id}`, `/api/quiz/results/{id}` | Delete a saved quiz |
+| `GET`, `PUT`, `DELETE` | `/api/quiz/latest-results` | The account's latest comparison |
 | `GET` | `/api/stats` | Get application statistics |
 
 Interactive API documentation is available at <http://localhost:8084/docs>

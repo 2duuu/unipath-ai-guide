@@ -57,7 +57,7 @@ export function ComparisonExports({ data, selected, snapshot, onSignIn }: {
       } else {
         const result = await requestComparisonExport({ format, snapshot });
         const { createExcelBlob } = await import('@/lib/comparison/excel');
-        download(await createExcelBlob(result), e.excelFile(date));
+        download(await createExcelBlob(result, selected), e.excelFile(date));
       }
       setProgress('done');
     } catch (error) {

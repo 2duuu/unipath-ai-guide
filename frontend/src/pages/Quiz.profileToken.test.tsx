@@ -45,6 +45,7 @@ let stored: string[];
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   sent = [];
   replies = { ...SUCCESS };
   stored = [];
@@ -164,17 +165,17 @@ describe("quiz profile token", () => {
     expect(JSON.stringify([config.params, config.data])).not.toContain("profile_id");
   });
 
-  it("is never stored or put in a URL, even when the quiz is kept until sign-in", async () => {
+  it("is never stored or put in a URL, also when the student leaves the results to sign in", async () => {
     const copy = await renderQuiz();
     await startFullQuiz(copy);
     fireEvent.click(option());
     click(copy.submit);
     await screen.findByText("Synthetic full result");
-    click(copy.saveFull);
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("redirect=quiz-save"));
+    fireEvent.click(await screen.findByRole("link", { name: "Sign in" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/login$/));
 
     expect(requestsTo(SUBMIT)[0].headers.get("X-Quiz-Profile-Token")).toBe(TOKEN);
-    expect(localStorage.getItem("pendingQuizSave")).not.toBeNull();
+    expect(localStorage.getItem("pendingQuizSave")).toBeNull();
     expect(stored.filter((value) => value.includes(TOKEN))).toEqual([]);
     expect(screen.getByTestId("location")).not.toHaveTextContent(TOKEN);
     for (const { url, params } of sent) expect(JSON.stringify([url, params])).not.toContain(TOKEN);
