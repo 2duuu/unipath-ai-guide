@@ -382,7 +382,7 @@ class LatestResultsDB(Base):
 
 class ApplicationDB(Base):
     """A program that a student applies to. Contract: docs/decisions/0021-applications-and-deadlines.md"""
-    __tablename__ = "applications"
+    __tablename__ = "student_applications"
     __table_args__ = (UniqueConstraint("student_profile_id", "program_id"),)
     
     id = Column(Integer, primary_key=True)
@@ -395,11 +395,11 @@ class ApplicationDB(Base):
 
 class ApplicationDateDB(Base):
     """A date that a student added, of an application or personal."""
-    __tablename__ = "application_dates"
+    __tablename__ = "student_application_dates"
     
     id = Column(Integer, primary_key=True)
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
-    application_id = Column(Integer, ForeignKey("applications.id"), index=True)
+    application_id = Column(Integer, ForeignKey("student_applications.id"), index=True)
     title = Column(String, nullable=False)
     date = Column(String, nullable=False)  # YYYY-MM-DD
     time = Column(String)  # HH:MM, together with its time zone
