@@ -207,6 +207,17 @@ describe("after a failed request", () => {
     await waitFor(() => expect(alert).toHaveBeenCalledWith(copy.quiz.feedback.thanks));
   });
 
+  it.each(KINDS)("starts a new quiz when starting over from the %s quiz's results failed once", async (kind) => {
+    const copy = await takeQuiz(kind);
+    await retryAfterFailure(copy, INITIAL, () => click(copy.comparison.startOver));
+    await findQuestion("degree");
+    expect(screen.getByText(copy.quiz.progress(1, idsOf("quick").length))).toBeInTheDocument();
+    await expectNewQuiz(copy);
+    goOn(copy);
+    await findResults(copy, "quick");
+    expect(submitted("quick").at(-1)).toEqual({ quiz_version: 2, answers: {} });
+  });
+
   it("says something general when the server failed, and keeps the answer", async () => {
     const copy = await openV2(["degree"]);
     give(copy, "degree", "master");
