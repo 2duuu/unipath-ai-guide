@@ -317,7 +317,8 @@ for field, duration in (("stem", "bachelor"), ("business", "master"), ("arts_hum
     result[field + ": full quiz"] = matches
 """
 # Digests of the API's responses with unihub.db as the working database. Those of the full
-# quiz were computed again from the weights and reasons in docs/decisions/0011.
+# quiz were computed again from the weights and reasons in docs/decisions/0011, and later from
+# its correction of the interest in courses (COURSE-RATING-1).
 API_DIGESTS = {
     "universities: all": "6adf4472bc74155059cb9f038127f9cb71660edf7179d4159940b7699d66b984",
     "universities: city": "ac927afde8f0cde24b448bc2ae792a18442d797b9986f1e87939dd957c759c1b",
@@ -325,13 +326,13 @@ API_DIGESTS = {
     "universities: search": "43fc2b17689676753293cd1eeccee4ae0c22f92c58955574866b966c88b303de",
     "stem: quick quiz": "407043c212e333df5029f4cc10af572751550796c03f788e943410234bcf6286",
     "stem: full quiz questions": "82e8b3b0c84390b446418278a392bcb6b02eeea21d03087f1fda1d3f14e549e2",
-    "stem: full quiz": "0e94d75ac80242f42bb88f68c8917e0b96346bc98ab823b4315a5c4fd30d6995",
+    "stem: full quiz": "6587806bb14238647fc3f974771d423a1480022476ac87acf06c3963b63ae737",
     "business: quick quiz": "c012fc6456b1c3fca545eb442b6cf0b377069a6b2d0cc6afbb1f31120e4574eb",
     "business: full quiz questions": "6378ac83c16bf7eb18f51288fe5a7c3f7438b5b437433d39c00904b8df2ada22",
-    "business: full quiz": "a8c5eb83c17fee5effaa6b2cb4df596e22decc7511fee29c02877209f84b122e",
+    "business: full quiz": "3e743c67db5f143fb8285b9c5ff989288b20557c251f4369ecf50d94f9585f06",
     "arts_humanities: quick quiz": "6cb36d67c6f143d2324f4d3925fd7cd1e269ae4727c57f76139192be0e397eeb",
     "arts_humanities: full quiz questions": "c583a0379ae3b1cf8d8f8e39e088c1010b8d645473069188d78eb382c4540bc5",
-    "arts_humanities: full quiz": "5ba11e062d9f88f9e257d341b73b7cc9b471e6c27cde27ced44e046a7bb64efb",
+    "arts_humanities: full quiz": "46481e431e13273ea1d753b7f283972ef7b5fac91d6708a306ae754026fe570b",
 }
 
 
