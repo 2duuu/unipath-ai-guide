@@ -14,8 +14,7 @@ This document is the exact contract. Version 1 does not change in any way.
 - **Grades are compared only within the same diploma.** We have no official conversion between
   diplomas, so none is invented.
 - **"More than €25,000" and "no limit"** are one answer, because they have the same effect.
-- **Comparison page, PDF and Excel** do not support version 2 yet (QUIZ-V2-5). Until then its
-  results have no comparison data.
+- **Comparison page, PDF and Excel**: `docs/decisions/0019-quiz-v2-comparison.md`.
 
 ## Question format
 
@@ -267,6 +266,8 @@ Both responses have `profile_id` and these keys. The quick quiz also returns `pr
   "snapshot": null
 }
 ```
+
+The full quiz fills `comparison` and `snapshot`: `docs/decisions/0019-quiz-v2-comparison.md`.
 
 `match_type` is `university` for `POST /api/submit/initial` and `program` for
 `POST /api/submit/extended`. `total` counts universities or programs accordingly.

@@ -78,8 +78,8 @@ In this order, for universities (quick quiz) and programs (full quiz):
 
 ## Actions
 
-- As in version 1: save, full quiz, feedback, start over. No comparison buttons, because `comparison`
-  is null.
+- As in version 1: full quiz, feedback, start over, and every finished quiz is saved without a button (0015),
+  with its version. Comparing: `docs/decisions/0019-quiz-v2-comparison.md`.
 - **Edit answers** is on both results pages. On the quick quiz's page it returns to its first question
   with all answers; the questions are requested again if they are not loaded. If the version has
   changed by then, the quiz starts over with the new questions and without the answers.
