@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import {
-  APPLICATIONS, DATES, HOME_ZONE, TEXT, account, addApplication, addDate, announced, bodies, clock, countdown, deleteApplicationButton,
-  doneControl, errorOf, field, fill, findItem, grouped, hold, item, itemButton, mentions, openForm, openPage, pressAndAnswer, resetClock, signedIn,
+  APPLICATIONS, DATES, HOME_ZONE, TEXT, account, addApplication, addDate, announced, bodies, buttons, clock, countdown, deleteApplicationButton,
+  doneControl, errorOf, field, fill, findItem, grouped, hold, item, itemButton, mentions, openForm, openPage, pressAndAnswer, queryField, resetClock, signedIn,
   submitButton, whatIsLeft,
 } from "@/test/applications";
 import { address, server, stored, textOf, visited } from "@/test/quizResults";
@@ -228,6 +228,22 @@ describe.each(LANGUAGES)("adding and editing a date in %s", (language) => {
     send();
     await waitFor(() => expect(announced()).not.toBe(""));
     expect(field(language, "title")).toHaveValue("Synthetic oral");
+  });
+});
+
+describe.each(LANGUAGES)("an open form in %s", (language) => {
+  const text = TEXT[language];
+
+  it("is not replaced by another one, so that nothing typed is lost", async () => {
+    addDate("Synthetic exam", "2027-01-20");
+    await openPage(language);
+    await findItem(language, "Synthetic exam");
+    await openForm(language, "application");
+    fill(language, { program: "Half typed program" });
+    for (const other of [...buttons(text.addDate), itemButton(language, "Synthetic exam", "edit")]) fireEvent.click(other);
+    await settle();
+    expect(field(language, "program")).toHaveValue("Half typed program");
+    expect(queryField(language, "title")).toBeNull();
   });
 });
 

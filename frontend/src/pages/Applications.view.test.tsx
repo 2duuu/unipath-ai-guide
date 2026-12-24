@@ -1,8 +1,8 @@
 /**
- * Who sees what on "My applications", the month view and the place for document review
+ * Who sees what on "My applications", the month view and the link in the header
  * (docs/decisions/0021-applications-and-deadlines.md, "Page /applications"). Everything is real except HTTP and the clock.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import {
@@ -168,21 +168,17 @@ describe.each(LANGUAGES)("the month view in %s", (language) => {
   });
 });
 
-describe.each(LANGUAGES)("document review in %s", (language) => {
+describe.each(LANGUAGES)("documents in %s", (language) => {
   const text = TEXT[language];
 
-  it("says that it is not available, takes no file and sends nothing", async () => {
+  it("are not on this page", async () => {
     signedIn();
-    const picker = vi.spyOn(HTMLInputElement.prototype, "click");
+    addDate("Synthetic exam", "2027-01-20");
     await openPage(language);
-    await screen.findByRole("heading", { name: text.review });
-    const requests = server.sent.length + server.fetched.length;
-    fireEvent.click(screen.getByRole("button", { name: text.upload }));
-    await waitFor(() => expect(textOf(document.body)).toContain(text.notAvailable));
-    expect(document.querySelector("input[type=file]")).toBeNull();
-    expect(picker).not.toHaveBeenCalled();
-    expect(server.sent.length + server.fetched.length).toBe(requests);
-    expect(address()).toBe("/applications");
+    await findItem(language, "Synthetic exam");
+    expect(screen.queryByRole("heading", { name: text.review })).toBeNull();
+    expect(buttons(text.upload)).toEqual([]);
+    expect(pageText()).not.toContain(text.notAvailable);
   });
 });
 

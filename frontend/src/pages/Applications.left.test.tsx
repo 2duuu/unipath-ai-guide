@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import {
-  TEXT, addApplication, addDate, clock, countdown, findItem, grouped, groups, item, later, mentions, openPage, resetClock, signedIn, whatIsLeft,
+  TEXT, addApplication, addDate, clock, countdown, findItem, grouped, groups, item, later, loose, mentions, openPage, resetClock, signedIn, whatIsLeft,
 } from "@/test/applications";
 import { textOf } from "@/test/quizResults";
 
@@ -214,6 +214,41 @@ describe.each(LANGUAGES)("what is left in %s", (language) => {
     expect(grouped(language, ["Almost there", "Just over"])).toEqual([["overdue", ["Just over"]], ["week", ["Almost there"]]]);
     // It is over, so nothing is left of it.
     expect(whatIsLeft(textOf(item(language, "Just over")), language) ?? "").not.toMatch(/^(In|Peste) /);
+  });
+
+  it("counts a started minute as a whole one, up to the last", async () => {
+    clock("2027-01-10T10:00:30Z");
+    await expectLeft(language, [
+      ["2027-01-10", "12:01", "In 1 minute", "Peste 1 minut"], ["2027-01-10", "13:00", "In 1 hour", "Peste 1 oră"],
+      ["2027-01-11", "12:00", "In 1 day", "Peste 1 zi"],
+    ]);
+  });
+
+  it("says that a time was earlier today, and after midnight that it was yesterday", async () => {
+    clock("2027-01-10T10:00:00Z");
+    addDate("Morning call", "2027-01-10", { time: "09:00" });
+    addDate("Evening call", "2027-01-09", { time: "23:00" });
+    await openPage(language);
+    expect(textOf(await findItem(language, "Morning call"))).toMatch(loose(language, "earlierToday"));
+    expect(whatIsLeft(textOf(item(language, "Evening call")), language)).toBe(language === "en" ? "Yesterday" : "Ieri");
+  });
+
+  it("groups a date with a time by the student's calendar day", async () => {
+    clock("2027-01-10T10:00:00Z");
+    addDate("Last of seven", "2027-01-17", { time: "23:59" });
+    addDate("First after seven", "2027-01-18", { time: "00:01" });
+    addDate("Last of thirty", "2027-02-09", { time: "23:59" });
+    addDate("First after thirty", "2027-02-09", { time: "23:30", time_zone: "Europe/London" }); // 01:30 on the next day
+    await openPage(language);
+    await findItem(language, "Last of seven");
+    expect(grouped(language, ["Last of seven", "First after seven", "Last of thirty", "First after thirty"])).toEqual([
+      ["week", ["Last of seven"]], ["month", ["First after seven", "Last of thirty"]], ["later", ["First after thirty"]],
+    ]);
+  });
+
+  it("counts an hour that the clocks repeat from its first time", async () => {
+    clock("2027-10-31T00:00:00Z"); // 03:00 for the first time; an hour later the clocks go back to 03:00
+    await expectLeft(language, [["2027-10-31", "03:30", "In 30 minutes", "Peste 30 de minute"]]);
   });
 
   it("shows no countdown when everything is done or over", async () => {

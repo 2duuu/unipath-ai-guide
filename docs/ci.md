@@ -114,6 +114,7 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
 - Reset: "Start over" clears answers, results and saved state, also after a reload.
 - My applications: from signed out to an account with the package, an application, a date with its countdown, a reload,
   done and deleted, in English and Romanian, with the keyboard alone on desktop and 360 px wide on mobile.
+- Documents page: the upload button only says that it is not available yet.
 - Universities page: the catalog list, search, and the empty search result.
 
 The selectors use page structure (classes, roles), not visible text, so the same

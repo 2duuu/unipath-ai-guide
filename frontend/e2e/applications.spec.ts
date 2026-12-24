@@ -1,7 +1,7 @@
 /**
  * "My applications" against the real API: from signed out to a deleted application, in both languages
  * (docs/decisions/0021-applications-and-deadlines.md). On desktop the journey uses only the keyboard; on mobile the
- * screen is 360 px wide. All names and dates are invented.
+ * screen is 360 px wide. All names and dates are invented. And the page "Documents", which takes none yet.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import all from "../src/test/applicationsText.json" with { type: "json" };
@@ -168,10 +168,8 @@ for (const language of ["en", "ro"] as const) {
     await expect.poll(() => mentions.count()).toBeGreaterThan(before);
     await noOverflow(page);
 
-    // Document review takes no file.
-    await press(button(own.upload));
-    await expect(page.getByText(own.notAvailable)).toBeVisible();
-    await expect(page.locator("input[type=file]")).toHaveCount(0);
+    // Documents have their own page.
+    await expect(button(own.upload)).toHaveCount(0);
 
     // Done, and it stays done.
     const done = item.getByRole("checkbox").or(item.getByRole("switch")).or(item.getByRole("button", { name: loose("done") })).first();
@@ -203,5 +201,36 @@ for (const language of ["en", "ro"] as const) {
     await noOverflow(page);
     expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toMatch(/Synthetic (Robotics|exam)/);
     expect(problems).toEqual([]);
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
+  test(`the page for documents takes none yet, in ${language}`, async ({ page, isMobile }) => {
+    const own = all[language];
+    const surprises: string[] = [];
+    page.on("filechooser", () => surprises.push("a file dialog"));
+    page.on("dialog", (dialog) => {
+      surprises.push(dialog.message());
+      return dialog.dismiss();
+    });
+    page.on("pageerror", (error) => surprises.push(error.message));
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    await page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);
+    await page.goto("/documents");
+    await expect(page.getByRole("heading", { level: 1, name: own.documents, exact: true })).toBeVisible();
+    await noOverflow(page);
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || request.url().includes("/api/")) surprises.push(request.url());
+    });
+    const upload = page.getByRole("button", { name: own.upload, exact: true });
+    if (isMobile) await upload.click();
+    else {
+      await tabTo(upload);
+      await page.keyboard.press("Enter");
+    }
+    await expect(page.getByText(own.notAvailable)).toBeVisible();
+    await expect(page.locator("input[type=file]")).toHaveCount(0);
+    await noOverflow(page);
+    expect(surprises).toEqual([]);
   });
 }
