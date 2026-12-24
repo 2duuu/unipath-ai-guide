@@ -51,7 +51,7 @@ ATTEMPT = {
     "matched_universities": ["Synthetic University"], "quiz_answers": {"fields_of_interest": ["stem"]},
 }
 # Not integers that name an available version. Like other IDs in the API, only a JSON integer counts.
-UNAVAILABLE = [0, -1, 3, 10**30, 1.5, True, "1", "abc", [1], {}]
+UNAVAILABLE = [0, -1, 3, 10**30, 1.5, True, None, "1", "abc", [1], {}]
 
 
 @pytest.fixture(autouse=True)

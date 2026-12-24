@@ -81,6 +81,44 @@ describe("submitting the quick quiz", () => {
     expect(submitted()).toEqual([2]);
   });
 
+  it.each([[2, 1], [1, 2]])("keeps the version %i questions when the new language has version %i", async (shown, offered) => {
+    server.replies[INITIAL] = questions(shown);
+    await openQuiz();
+    fireEvent.click(option("SECOND"));
+    server.replies[INITIAL] = {
+      quiz_version: offered,
+      questions: [{ id: "other", type: "choice", field: "other", question: "Altă întrebare?", options: ["first_option"] }],
+    };
+    await switchTo("ro");
+    await waitFor(() => expect(server.requests(INITIAL)).toHaveLength(2));
+    await act(async () => {});
+
+    expect(screen.getByText("Synthetic quick?")).toBeInTheDocument();
+    expect(screen.queryByText("Altă întrebare?")).not.toBeInTheDocument();
+    expect(option("SECOND")).toHaveClass("selected");
+    const { getCopy } = await import("@/i18n");
+    click(getCopy().quiz.submit);
+    await screen.findByText("Synthetic quick result");
+    expect(bodies(SUBMIT)).toEqual([{ answers: [{ question_id: "quick", answer: "second_option" }], quiz_version: shown }]);
+  });
+
+  it.each([1, 2])("shows version %i in the language chosen while the first questions were loading", async (version) => {
+    let deliverFirst = (_reply: unknown) => {};
+    server.replies[INITIAL] = new Promise((resolve) => { deliverFirst = resolve; });
+    await openSite("/quiz");
+    await waitFor(() => expect(server.requests(INITIAL)).toHaveLength(1));
+
+    let deliverSecond = (_reply: unknown) => {};
+    server.replies[INITIAL] = new Promise((resolve) => { deliverSecond = resolve; });
+    await switchTo("ro");
+    await waitFor(() => expect(server.requests(INITIAL)).toHaveLength(2));
+    await act(async () => deliverFirst(questions(version)));
+    await screen.findByText("Synthetic quick?");
+    await act(async () => deliverSecond(questions(version, "Întrebare sintetică?")));
+
+    expect(await screen.findByText("Întrebare sintetică?")).toBeInTheDocument();
+  });
+
   it("sends it again when an expired sign-in is retried without the token", async () => {
     localStorage.setItem("access_token", "expired-token");
     const copy = await openQuiz();
