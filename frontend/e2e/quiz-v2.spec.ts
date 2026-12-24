@@ -1,6 +1,6 @@
 /**
  * Version 2 of the quiz from the first question to starting over, against a second real API that has
- * QUIZ_VERSION=2 and invented program data (playwright.config.ts). The site's own proxy leads to
+ * no QUIZ_VERSION, so the default, and invented program data (playwright.config.ts). The site's own proxy leads to
  * version 1, so this file sends the page's API requests to the second one.
  *
  * On desktop the whole journey uses only the keyboard; on mobile the screen is 360 px wide.

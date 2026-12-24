@@ -9,9 +9,12 @@ import {
   PROGRAMS_V2, SNAPSHOT_V2, TEXT_V2, UNIVERSITIES_V2, fullResponseV2, type ProgramV2,
 } from "@/test/comparisonV2";
 import {
-  TAB_KEY, UNIVERSITIES_URL, address, click, comparison, server, statusText, stored, storedLocally, visited, type Copy,
+  TAB_KEY, UNIVERSITIES_URL, address, click, comparison, finishQuickQuiz, openSite, server, statusText, stored, storedLocally, visit,
+  visited, type Copy,
 } from "@/test/quizResults";
-import { card, findQuestion, findResults, forward, openResultsV2, replyWith, response, type V2Result } from "@/test/quizV2";
+import {
+  KINDS, card, findQuestion, findResults, forward, openResultsV2, replyWith, response, startFull, type V2Result,
+} from "@/test/quizV2";
 
 const [A, B, , , U1, U2] = PROGRAMS_V2;
 type Named = Parameters<ReturnType<typeof comparison>["named"]>[1];
@@ -161,6 +164,54 @@ it("forgets the programs and the kept comparison when starting over", async () =
   fireEvent.click(forward(copy));
   await findResults(copy, "quick");
   await waitFor(() => expect(sessionStorage).toHaveLength(0));
+});
+
+describe("starting over and the chosen universities", () => {
+  const { ui, named: nameOf, expectSelected, slotButton } = comparison();
+  const offerUniversities = (universities: University[]) => {
+    server.replies[UNIVERSITIES_URL] = { universities, total: universities.length };
+  };
+  const openUniversities = async () => {
+    await visit("/compare?tab=universities");
+    await waitFor(() => slotButton(2, ui.addUniversity));
+  };
+
+  it.each(KINDS)("clears them on version 2's results of the %s quiz", async (kind) => {
+    offerUniversities(UNIVERSITIES_V2);
+    const [technical, engineering] = UNIVERSITIES_V2; // both are in the quick quiz's results
+    const copy = await openResultsV2("quick");
+    for (const university of [technical, engineering]) click(nameOf("add", university));
+    if (kind === "full") {
+      replyWith("full", results);
+      await startFull(copy, ["class_size"]);
+      fireEvent.click(forward(copy));
+      await findResults(copy, "full");
+    }
+    await openUniversities();
+    expectSelected(technical, engineering);
+    await visit("/quiz");
+    await findResults(copy, kind);
+
+    click(copy.comparison.startOver);
+    await findQuestion("degree");
+    await openUniversities();
+    expectSelected();
+  });
+
+  // Regression guard: version 1's results do not offer universities.
+  it("keeps them on version 1's results", async () => {
+    offerUniversities(UNIVERSITIES_V2);
+    const [technical] = UNIVERSITIES_V2;
+    const copy = await openSite("/universities");
+    fireEvent.click(await screen.findByRole("button", { name: nameOf("add", technical) }));
+    await visit("/quiz");
+    await screen.findByText("Synthetic quick?");
+    await finishQuickQuiz(copy.quiz);
+    click(copy.comparison.startOver);
+    await screen.findByText("Synthetic quick?");
+    await openUniversities();
+    expectSelected(technical);
+  });
 });
 
 it("keeps the comparison only in this tab, without answers, and out of addresses", async () => {

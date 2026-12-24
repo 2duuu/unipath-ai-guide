@@ -296,6 +296,9 @@ describe.each(LANGUAGES)("version 2's programs on the comparison page in %s", (l
     const [program] = comparisonOf(reply).programs;
     await fill(program);
     expect(text(program)).toContain(v2Copy(copy).coverageNone);
+    // What we know about the program is not the reason.
+    expect(text(program)).not.toContain(texts.tooLittle);
+    expect([...article(as(program)).querySelectorAll("p")].filter((each) => !textOf(each))).toEqual([]);
     expect(text(program)).toMatch(index(texts.noScore));
     expect(text(program)).toContain(texts.notRanked);
     expect(text(program)).not.toMatch(ZERO);
@@ -312,6 +315,18 @@ describe.each(LANGUAGES)("version 2's programs on the comparison page in %s", (l
     PROGRAMS_V2.forEach((program, position) =>
       expect(boxes[position]).toHaveAccessibleName(`${program.program_name}, ${program.university_name}`));
     expect(tab("programs")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it.each([
+    { ranked: 1, unranked: 0, hint: { en: "The Excel file has 1 program from your results.", ro: "Fișierul Excel conține 1 program din rezultatele tale." } },
+    { ranked: 29, unranked: 2, hint: { en: "The Excel file has 31 programs from your results.", ro: "Fișierul Excel conține 31 de programe din rezultatele tale." } },
+  ])("counts $ranked ranked and $unranked other programs in the Excel file in correct grammar", async ({ ranked, unranked, hint }) => {
+    const reply = fullResponseV2();
+    reply.total = { ranked, unranked };
+    reply.matches.splice(ranked);
+    reply.unranked.splice(unranked);
+    await open(reply);
+    await waitFor(() => expect(panelText()).toContain(hint[language]));
   });
 
   it("says on the universities tab what the results hold for each university", async () => {

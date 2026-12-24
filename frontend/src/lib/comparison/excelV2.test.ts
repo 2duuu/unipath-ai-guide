@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getCopy, setLanguage } from "@/i18n";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import {
-  BY_UNIVERSITY_V2, FACTS_V2, LISTS, MIDDLE_VALUE, PROGRAMS_V2, RAW_CODE, TEXT_V2, exportV2, goodToKnow, listsOf, valuePattern,
-  withoutPart, type ProgramV2,
+  BY_UNIVERSITY_V2, FACTS_V2, LISTS, MIDDLE_VALUE, PROGRAMS_V2, RAW_CODE, TEXT_V2, comparisonOf, exportV2, goodToKnow, listsOf,
+  unansweredV2, valuePattern, withoutPart, type ProgramV2,
 } from "@/test/comparisonV2";
 import { PARTS, v2Copy } from "@/test/quizV2Copy";
 import { readXlsx, type Cell, type Sheet } from "@/test/readFiles";
@@ -75,6 +75,12 @@ describe.each(LANGUAGES)("version 2's Excel file in %s", (language) => {
       const { known, answered } = program.coverage;
       expect(row[KNOWN]).toBe(`${known} ${{ en: "of", ro: "din" }[language]} ${answered}`);
     });
+  });
+
+  it("has no known criteria when the student answered nothing that counts", async () => {
+    const programs = comparisonOf(unansweredV2()).programs;
+    const [{ rows: cells }] = await create(programs);
+    expect(cells.slice(DATA).map((row) => [row[INDEX], row[KNOWN]])).toEqual(programs.map(() => [text.noScore, text.none]));
   });
 
   it("gives every part its points as a number, and a missing one as text", () => {
