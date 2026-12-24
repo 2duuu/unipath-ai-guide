@@ -1,0 +1,223 @@
+/**
+ * Version 2 of the quiz from the first question to starting over, against a second real API that has
+ * QUIZ_VERSION=2 and invented program data (playwright.config.ts). The site's own proxy leads to
+ * version 1, so this file sends the page's API requests to the second one.
+ *
+ * On desktop the whole journey uses only the keyboard; on mobile the screen is 360 px wide.
+ * Contract: docs/decisions/0018-quiz-v2-pages.md
+ */
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { V2Copy } from "../src/test/quizV2Copy";
+
+const API = "http://127.0.0.1:8085";
+
+interface Question {
+  id: string; type: string; question: string; options: string[]; labels: Record<string, string>;
+  levels?: string[]; range_labels?: Record<string, Record<string, string>>;
+}
+interface Texts {
+  meta: { locale: string };
+  quiz: Record<"previous" | "next" | "submit" | "universityResultsTitle" | "programResultsTitle" | "takeExtended", string> & {
+    title: { initial: string; extended: string };
+    v2: V2Copy;
+  };
+  comparison: { editAnswers: string; startOver: string };
+}
+/** The interface text. The path is a variable, because tsconfig.node.json does not know the "@" imports. */
+async function textsIn(language: string): Promise<Texts> {
+  const dictionary = `../src/i18n/${language}.ts`;
+  return (await import(dictionary))[language];
+}
+
+type Answer = string | string[] | [string, string] | Record<string, string>;
+/** By question ID. Every other question is skipped. */
+const QUICK: Record<string, Answer> = {
+  degree: "bachelor",
+  fields: ["computing_it", "engineering"], // then the second one becomes the main one
+  subjects: ["mathematics", "computer_science"],
+  grades: { diploma: "ro_bac", range: "8_8.99" },
+  budget: "up_to_10000",
+  countries: ["RO", "DE"],
+  languages: { ro: "native", en: "B2" },
+};
+const FULL: Record<string, Answer> = {
+  class_size: "small",
+  specialization: "electrical_electronics",
+  place: "big_city",
+  support: ["scholarship"],
+};
+
+const group = (page: Page, name: string) =>
+  page.getByRole("group", { name, exact: true }).or(page.getByRole("radiogroup", { name, exact: true })).first();
+const noOverflow = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+/** Moves focus with Tab only. */
+async function tabTo(target: Locator) {
+  await expect(target).toBeVisible();
+  for (let presses = 0; presses < 300; presses++) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await target.page().keyboard.press("Tab");
+  }
+  throw new Error(`Tab does not reach ${target}`);
+}
+
+/** How a student operates the page. */
+interface Hands {
+  press(target: Locator): Promise<void>;
+  check(target: Locator): Promise<void>;
+  /** The radio button at this position of its group. */
+  pick(radios: Locator, position: number): Promise<void>;
+  select(target: Locator, position: number): Promise<void>;
+}
+const pointer: Hands = {
+  press: (target) => target.click(),
+  check: (target) => target.check(),
+  pick: (radios, position) => radios.nth(position).check(),
+  select: async (target, position) => void (await target.selectOption({ index: position })),
+};
+const keyboard: Hands = {
+  press: async (target) => {
+    await tabTo(target);
+    await target.page().keyboard.press("Enter");
+  },
+  check: async (target) => {
+    await tabTo(target);
+    await target.page().keyboard.press("Space");
+    await expect(target).toBeChecked();
+  },
+  // Tab reaches a group's checked radio button, or its first one; the arrows move on and choose.
+  pick: async (radios, position) => {
+    const checked = await radios.evaluateAll((all) => all.findIndex((radio) => (radio as HTMLInputElement).checked));
+    const start = Math.max(checked, 0);
+    await tabTo(radios.nth(start));
+    const { keyboard: keys } = radios.page();
+    if (checked < 0) await keys.press("Space");
+    for (let at = start; at < position; at++) await keys.press("ArrowDown");
+    for (let at = start; at > position; at--) await keys.press("ArrowUp");
+    await expect(radios.nth(position)).toBeChecked();
+  },
+  select: async (target, position) => {
+    await tabTo(target);
+    for (let at = 0; at < position; at++) await target.page().keyboard.press("ArrowDown");
+  },
+};
+
+async function answer(page: Page, texts: Texts, hands: Hands, question: Question, value: Answer) {
+  const { type, options, labels, levels, range_labels } = question;
+  const inside = group(page, question.question);
+  const box = (option: string) => inside.getByRole("checkbox", { name: labels[option], exact: true });
+  if (type === "languages") {
+    for (const [language, level] of Object.entries(value)) {
+      const select = inside.getByRole("combobox", { name: labels[language], exact: true });
+      await hands.select(select, levels!.indexOf(level) + 1);
+      await expect.poll(() => select.evaluate((element) => (element as HTMLSelectElement).selectedIndex)).toBe(levels!.indexOf(level) + 1);
+    }
+  } else if (type === "grades") {
+    const { diploma, range } = value as Record<string, string>;
+    const kinds = Object.keys(range_labels!);
+    await hands.pick(inside.getByRole("radio", { name: new RegExp(`^(${kinds.map((kind) => labels[kind]).join("|")})$`) }), options.indexOf(diploma));
+    await hands.pick(group(page, texts.quiz.v2.gradeRange).getByRole("radio"), Object.keys(range_labels![diploma]).indexOf(range));
+  } else if (Array.isArray(value)) {
+    for (const option of value) await hands.check(box(option));
+    if (type === "fields") await hands.pick(group(page, texts.quiz.v2.mainField).getByRole("radio"), 1);
+  } else {
+    await hands.pick(inside.getByRole("radio"), options.indexOf(value as string));
+  }
+}
+
+for (const language of ["en", "ro"]) {
+  test(`version 2 from the first question to starting over, in ${language}`, async ({ page, isMobile }) => {
+    test.setTimeout(180_000);
+    const hands = isMobile ? pointer : keyboard;
+    const texts = await textsIn(language);
+    const { quiz, comparison } = texts;
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (message) => {
+      if (/up_to_10000|8_8\.99|big_city/.test(message.text())) problems.push(message.text());
+    });
+    await page.route("**/api/**", (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      return route.continue({ url: API + pathname + search });
+    });
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/");
+    await page.evaluate((code) => {
+      localStorage.clear();
+      localStorage.setItem("unihub.language", code);
+    }, language);
+
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const heading = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+    /** The questions that the page receives when `act` runs. */
+    const questionsAfter = async (kind: "initial" | "extended", act: () => Promise<unknown>): Promise<Question[]> => {
+      const [reply] = await Promise.all([page.waitForResponse((each) => each.url().endsWith(`/api/questions/${kind}`) && each.ok()), act()]);
+      return (await reply.json()).questions;
+    };
+    /** Answers the questions in `answers`, skips the others and submits. */
+    const finish = async (questions: Question[], answers: Record<string, Answer>) => {
+      expect(questions.map(({ id }) => id)).toEqual(expect.arrayContaining(Object.keys(answers)));
+      for (const [index, question] of questions.entries()) {
+        await expect(group(page, question.question)).toBeVisible();
+        const isLast = index === questions.length - 1;
+        if (question.id in answers) {
+          if (!isLast) await expect(button(quiz.v2.skip)).toBeEnabled();
+          await answer(page, texts, hands, question, answers[question.id]);
+          await expect(button(isLast ? quiz.submit : quiz.next)).toBeEnabled();
+        }
+        await noOverflow(page);
+        await hands.press(page.getByRole("button", { name: new RegExp(`^(${[quiz.v2.skip, quiz.next, quiz.submit].join("|")})$`) }));
+      }
+    };
+    /** The results: explained, marked as invented, ranked, and each with its criteria. */
+    const expectResults = async (title: string) => {
+      await expect(heading(title)).toBeFocused();
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await expect(page.getByText(quiz.v2.scoreMeaning)).toBeVisible();
+      await expect(page.getByText(quiz.v2.sampleNotice)).toBeVisible();
+      const results = page.locator("ol > li").filter({ has: page.getByRole("heading") });
+      expect(await results.count()).toBeGreaterThan(1);
+      const pattern = new RegExp(quiz.v2.score(0).replace("0", "(\\d+)"));
+      const scores = (await results.allInnerTexts()).map((text) => Number(pattern.exec(text)?.[1]));
+      expect(scores.every((score) => score >= 0 && score <= 100)).toBe(true);
+      expect(scores).toEqual([...scores].sort((a, b) => b - a));
+      await expect(results.first().getByRole("table")).toBeHidden();
+      await noOverflow(page);
+      await hands.press(results.first().getByText(quiz.v2.allCriteria, { exact: true }));
+      await expect(results.first().getByRole("table")).toBeVisible();
+      await noOverflow(page);
+    };
+
+    const quick = await questionsAfter("initial", () => page.goto("/quiz"));
+    await finish(quick, QUICK);
+    await expectResults(quiz.universityResultsTitle);
+
+    // Edit: the first answer is still there, and the last question is only reached by going on.
+    await hands.press(button(comparison.editAnswers));
+    await expect(heading(quiz.title.initial)).toBeFocused();
+    const [degree] = quick;
+    await expect(group(page, degree.question).getByRole("radio", { name: degree.labels.bachelor, exact: true })).toBeChecked();
+    for (const question of quick) {
+      await expect(group(page, question.question)).toBeVisible();
+      await hands.press(page.getByRole("button", { name: new RegExp(`^(${[quiz.v2.skip, quiz.next, quiz.submit].join("|")})$`) }));
+    }
+    await expect(heading(quiz.universityResultsTitle)).toBeFocused();
+
+    const full = await questionsAfter("extended", () => hands.press(button(quiz.takeExtended)));
+    await expect(heading(quiz.title.extended)).toBeFocused();
+    await finish(full, FULL);
+    await expectResults(quiz.programResultsTitle);
+    expect(new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash).toBe("/quiz");
+
+    await hands.press(button(comparison.startOver));
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      const radios = group(page, degree.question).getByRole("radio");
+      await expect(radios.first()).toBeVisible();
+      for (const radio of await radios.all()) await expect(radio).not.toBeChecked();
+      expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["unihub.language"]);
+    }
+    expect(problems).toEqual([]);
+  });
+}
