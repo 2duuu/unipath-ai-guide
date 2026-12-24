@@ -55,8 +55,10 @@ def get_full_questions(db: Session, profile: StudentProfileDB, language: str) ->
     catalog = load_catalog(db)
     courses: Dict[str, int] = {}  # by name, because the same course twice would look like a mistake
     for result in rank_programs(answers, catalog.programs).results[:RATED_PROGRAMS]:
-        new = [(id, name) for id, name in result.program.courses if name not in courses]
-        courses.update((name, id) for id, name in new[:COURSES_PER_PROGRAM])
+        limit = len(courses) + COURSES_PER_PROGRAM
+        for id, name in result.program.courses:
+            if len(courses) < limit:
+                courses.setdefault(name, id)
     return full_questions(
         language, main_field(answers), catalog.cities, [(id, name) for name, id in courses.items()])
 

@@ -39,7 +39,8 @@ Questions have the version 1 keys (`id`, `question`, `type`, `field`, `options`,
 
 **Invalid answers.** An unknown question ID, unknown option, too many options, repeated option, an
 exclusive option with others, a `main` that is not among `options`, or the wrong shape is a 422 that
-names the question ID, never the answer. Nothing is stored. With one field, `main` may be missing;
+names the question ID, never the answer. Nothing is stored. A malformed request, in either
+version, gets FastAPI's 422 without the values it sent. With one field, `main` may be missing;
 with several it is required. Version 1 keeps ignoring invalid answers.
 
 **Details**
@@ -130,7 +131,7 @@ one already asked is replaced by the program's next one, because it would look l
 ## Program data
 
 A new catalog table `program_details` holds one value per row: `program_id`, `name`, `value` (JSON),
-`basis` (`official`, `editorial` or `sample`), `source_url`, `excerpt`, `retrieved_at`,
+`basis` (`official` or `editorial`; a row with any other basis is ignored), `source_url`, `excerpt`, `retrieved_at`,
 `academic_year`. One row per program and name. **No row means unknown.** Existing tables stay as they
 are, so version 1 keeps working. `python -m scripts.tag_programs` writes the editorial tags.
 

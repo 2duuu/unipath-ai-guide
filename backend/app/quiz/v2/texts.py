@@ -33,14 +33,14 @@ TEXTS = {
         "arts_design": ("Arts and design", "Arte și design"),
         "other": ("Something else", "Altceva"),
     }),
-    "subjects": (("Which school subjects do you enjoy most? Choose up to 3.",
-                  "Ce materii îți plac cel mai mult la școală? Alege cel mult 3."), {
+    "subjects": (("Which school subjects would you enjoy studying for years? Choose up to 3.",
+                  "Ce materii ți-ar plăcea să studiezi ani la rând? Alege cel mult 3."), {
         "mathematics": ("Mathematics", "Matematică"),
         "physics": ("Physics", "Fizică"),
         "chemistry": ("Chemistry", "Chimie"),
         "biology": ("Biology", "Biologie"),
         "computer_science": ("Computer science", "Informatică"),
-        "native_language": ("Native language and literature", "Limba și literatura maternă"),
+        "native_language": ("Native language and literature", "Limba maternă și literatura"),
         "foreign_languages": ("Foreign languages", "Limbi străine"),
         "history": ("History", "Istorie"),
         "geography": ("Geography", "Geografie"),
@@ -66,7 +66,7 @@ TEXTS = {
         "outdoors_nature": ("Being outdoors, with nature or animals", "Să fiu în aer liber, în natură sau cu animale"),
     }),
     "career_goal": (("What would you like to do after graduating?", "Ce ți-ar plăcea să faci după absolvire?"), {
-        "research_academia": ("Research or teach at a university", "Cercetare sau predare la universitate"),
+        "research_academia": ("Research or teach at a university", "Să fac cercetare sau să predau la universitate"),
         "industry": ("Work for a company", "Să lucrez într-o companie"),
         "entrepreneurship": ("Start my own business", "Să îmi deschid propria afacere"),
         "public_sector": ("Work in public service", "Să lucrez în sectorul public", "For the state or a non-profit",
@@ -153,13 +153,13 @@ TEXTS = {
         "maybe": ("Maybe", "Poate"),
         "no_home": ("No, in my home country", "Nu, în țara mea"),
     }),
-    "combine_fields": (("Would you like to combine your main field with another? Choose up to 2.",
-                        "Ai vrea să combini domeniul tău principal cu altul? Alege cel mult 2."), {
+    "combine_fields": (("Would you like to combine different fields? Choose up to 2.",
+                        "Ai vrea să combini mai multe domenii? Alege cel mult 2."), {
         "with_business": ("With business", "Cu afaceri"),
         "with_technology": ("With technology", "Cu tehnologie"),
         "with_sciences": ("With sciences", "Cu științe"),
         "with_humanities_social": ("With humanities or social sciences", "Cu științe umaniste sau sociale"),
-        "no": ("No, only my main field", "Nu, doar domeniul principal"),
+        "no": ("No, only one field", "Nu, un singur domeniu"),
     }),
     "place": (("What kind of place would you like to live in?", "În ce fel de loc ți-ar plăcea să locuiești?"), {
         "big_city": ("Big city", "Oraș mare", "500,000 people or more", "Cel puțin 500.000 de locuitori"),
@@ -170,14 +170,14 @@ TEXTS = {
         "no_preference": NO_PREFERENCE,
     }),
     "support": (("What support would you need? Choose all that apply.",
-                 "De ce sprijin ai avea nevoie? Alege tot ce se potrivește."), {
+                 "De ce sprijin ai avea nevoie? Alege toate variantele potrivite."), {
         "state_funded": ("A state-funded place", "Un loc la buget"),
         "scholarship": ("A scholarship", "O bursă"),
         "dorm": ("A place in a dorm", "Un loc la cămin"),
         "none": ("None of these", "Niciunul dintre acestea"),
     }),
     "deal_breakers": (("Would any of these rule a program out? Choose all that apply.",
-                       "Ai exclude un program din vreunul dintre aceste motive? Alege tot ce se potrivește."), {
+                       "Ai exclude un program din vreunul dintre aceste motive? Alege toate variantele potrivite."), {
         "over_budget": ("It costs more than my budget", "Costă mai mult decât bugetul meu"),
         "other_country": ("It is not in a country I chose", "Nu este într-o țară aleasă de mine"),
         "entrance_exam": ("It has an entrance exam", "Are examen de admitere"),
@@ -188,7 +188,7 @@ TEXTS = {
                      "Din ce grup de cetățenie faci parte? Contează doar pentru taxa care ți se aplică."), {
         "eu_eea": ("EU or EEA", "UE sau SEE", "The EU, Iceland, Liechtenstein or Norway",
                    "UE, Islanda, Liechtenstein sau Norvegia"),
-        "swiss": ("Swiss", "Elveția"),
+        "swiss": ("Switzerland", "Elveția"),
         "other": ("Another country", "Altă țară"),
         "not_sure": ("I'd rather not say", "Prefer să nu spun"),
     }),
@@ -241,7 +241,7 @@ TEXTS = {
         "general_law": ("General law", "Drept general"),
         "european_international_law": ("European and international law", "Drept european și internațional"),
         "public_administration": ("Public administration", "Administrație publică"),
-        "primary_preschool": ("Preschool and primary school", "Preșcolar și primar"),
+        "primary_preschool": ("Preschool and primary school", "Învățământ preșcolar și primar"),
         "subject_teaching": ("Teaching a school subject", "Predarea unei materii"),
         "special_education": ("Special education", "Psihopedagogie specială"),
         "architecture": ("Architecture", "Arhitectură"),
@@ -279,7 +279,7 @@ TEXTS = {
                          "Preferi știința teoretică sau cea aplicată?"), {
         "pure_theory": ("Pure theory", "Teorie pură", "Abstract ideas and proofs", "Idei abstracte și demonstrații"),
         "mostly_theory": ("Mostly theory", "Mai mult teorie", "With some applications", "Cu unele aplicații"),
-        "balanced": ("Balanced", "Echilibrat", "Theory and practice in equal parts",
+        "balanced": ("Balanced", "Echilibrată", "Theory and practice in equal parts",
                      "Teorie și practică în egală măsură"),
         "applied_science": ("Applied science", "Știință aplicată", "Solving problems from real life",
                             "Să rezolv probleme din viața reală"),
@@ -303,16 +303,16 @@ TEXTS = {
         "highly_creative": ("Very creative", "Foarte creativă"),
     }),
     "market": (("Which markets would you like to work with?", "Cu ce piețe ți-ar plăcea să lucrezi?"), {
-        "global": ("Global", "Global", "Companies active around the world", "Companii active în toată lumea"),
-        "regional": ("Regional", "Regional", "Several countries, for example in Europe",
+        "global": ("Global", "Globale", "Companies active around the world", "Companii active în toată lumea"),
+        "regional": ("Regional", "Regionale", "Several countries, for example in Europe",
                      "Mai multe țări, de exemplu din Europa"),
-        "local": ("Local", "Local", "One country or city", "O singură țară sau un singur oraș"),
+        "local": ("Local", "Locale", "One country or city", "O singură țară sau un singur oraș"),
     }),
     "patient_contact": (("How much contact with patients would you like?",
                          "Cât contact cu pacienții ți-ar plăcea?"), {
         "high": ("A lot", "Mult", "Caring for patients every day", "Să îngrijesc pacienți în fiecare zi"),
-        "moderate": ("Some", "Moderat", "Occasional contact, for example as a pharmacist",
-                     "Contact ocazional, de exemplu ca farmacist"),
+        "moderate": ("Some", "Moderat", "Occasional contact, for example in a pharmacy",
+                     "Contact ocazional, de exemplu într-o farmacie"),
         "low": ("Little", "Puțin", "Mostly research or laboratory work", "Mai ales cercetare sau laborator"),
         "variable": ("It can vary", "Poate varia", "It depends on the job", "Depinde de locul de muncă"),
     }),

@@ -21,6 +21,7 @@ from app.quiz.v2.questions import (
 
 logger = logging.getLogger(__name__)
 
+REAL = ("official", "editorial")
 SAMPLE_SETTING = "QUIZ_SAMPLE_DATA"
 SAMPLE_PATH = BASE_DIR / "data" / "sample_program_details.json"
 
@@ -180,7 +181,9 @@ def load_catalog(db: Session) -> Catalog:
     courses, details = defaultdict(list), defaultdict(dict)
     for id, program_id, name in db.query(CourseDB.id, CourseDB.program_id, CourseDB.name).order_by(CourseDB.id):
         courses[program_id].append((id, name))
-    for program_id, name, value in db.query(ProgramDetailDB.program_id, ProgramDetailDB.name, ProgramDetailDB.value):
+    stored = db.query(ProgramDetailDB.program_id, ProgramDetailDB.name, ProgramDetailDB.value)
+    # Sample values never count as real ones, even if they get into the catalog.
+    for program_id, name, value in stored.filter(ProgramDetailDB.basis.in_(REAL)):
         details[program_id][name] = value
     samples = defaultdict(dict)
     for (program_id, name), value in sample_details().items():

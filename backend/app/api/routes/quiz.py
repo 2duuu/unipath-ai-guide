@@ -163,9 +163,11 @@ async def save_quiz_attempt(
 
 def _invalid_answer(error: InvalidAnswer) -> HTTPException:
     """Names the question only: the answer is private."""
+    # The ID comes from the request and may hold characters that no response can.
+    question_id = error.question_id.encode("utf-8", "replace").decode()
     return HTTPException(
         status_code=422,
-        detail={"message": "This answer is not valid", "question_id": error.question_id},
+        detail={"message": "This answer is not valid", "question_id": question_id},
         headers=NO_STORE,
     )
 
