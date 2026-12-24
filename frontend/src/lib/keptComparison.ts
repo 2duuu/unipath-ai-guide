@@ -72,6 +72,11 @@ const update = (change: Partial<State>) => store.set({ ...store.get(), ...change
 
 function keep(kept: KeptComparison | null) {
   writeTab(kept);
+  show(kept);
+}
+
+/** Only on the page, without changing what the tab stores. */
+function show(kept: KeptComparison | null) {
   update({ kept, ...idle });
   programSelection.keepOnly((kept?.comparison.programs ?? []).map((program) => program.program_id));
 }
@@ -148,8 +153,8 @@ export function connectAccount(id: number): void {
 export function openedSignedOut(isUnchecked: boolean): void {
   const { kept } = store.get();
   if (!kept || kept.account === null) return;
-  keep(null);
-  if (isUnchecked) writeTab(kept);
+  if (isUnchecked) show(null);
+  else keep(null);
 }
 
 /** Clear the tab. The account keeps its copy. */
