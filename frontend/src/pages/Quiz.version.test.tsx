@@ -5,15 +5,15 @@
  * The backend offers version 2 here, so a fixed or missing version cannot pass.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
-  USER, address, click, comparison, expectPath, finishFullQuiz, finishQuickQuiz, openSite, option, server, visit, visited, type Copy,
+  UI, USER, address, click, comparison, expectPath, finishFullQuiz, finishQuickQuiz, followHeaderLogIn, openSite, option, quizPageSays,
+  server, visit, visited, type Copy,
 } from "@/test/quizResults";
 
 const INITIAL = "/api/questions/initial";
 const SUBMIT = "/api/submit/initial";
 const SAVE = "/api/quiz/save-attempt";
-const PENDING = "pendingQuizSave";
 
 const questions = (version: number, text = "Synthetic quick?") => ({
   quiz_version: version,
@@ -39,14 +39,14 @@ const switchTo = async (language: "en" | "ro") => {
   await act(async () => setLanguage(language));
 };
 
-/** From the sign-in page. */
-async function signIn(copy: Copy) {
+/** From the sign-in page, until this many waiting quizzes are saved. */
+async function signIn(copy: Copy, quizzes: number) {
   await expectPath("/login");
   for (const [id, value] of [["username", USER.username], ["password", "synthetic-pass-1"]]) {
     fireEvent.change(document.getElementById(id)!, { target: { value } });
   }
   click(copy.auth.login.submit);
-  await waitFor(() => expect(server.requests(SAVE)).toHaveLength(1));
+  await waitFor(() => expect(server.requests(SAVE)).toHaveLength(quizzes));
 }
 
 describe("submitting the quick quiz", () => {
@@ -141,31 +141,42 @@ describe("submitting the quick quiz", () => {
 });
 
 describe("saving a quiz", () => {
+  // The full quiz follows the quick one, and both are saved, the quick one first.
   const TYPES = [
-    { type: "quick", button: "saveQuick", finish: finishQuickQuiz },
-    { type: "full", button: "saveFull", finish: async (copy: Copy["quiz"]) => {
+    { type: "quick", quizzes: 1, finish: finishQuickQuiz },
+    { type: "full", quizzes: 2, finish: async (copy: Copy["quiz"]) => {
       await finishQuickQuiz(copy);
       await finishFullQuiz(copy);
     } },
   ] as const;
+  const CASES = TYPES.flatMap((each) => [1, 2].map((version) => ({ ...each, version, other: 3 - version })));
+  const expectSaved = (version: number, quizzes: number) => {
+    expect(saved()).toEqual(Array(quizzes).fill(version));
+    expect(bodies(SAVE).map(({ quiz_type }) => quiz_type)).toEqual(["initial", "extended"].slice(0, quizzes));
+  };
 
-  it.each(TYPES)("sends the version with the $type quiz of a signed-in student", async ({ button, finish }) => {
+  it.each(CASES)("sends version $version with the $type quiz of a signed-in student, once", async ({ version, quizzes, finish }) => {
     localStorage.setItem("access_token", "synthetic-token");
+    server.replies[INITIAL] = questions(version);
     const copy = await openQuiz();
     await finish(copy.quiz);
-    click(copy.quiz[button]);
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(copy.quiz.savedAlert));
-    expect(saved()).toEqual([2]);
+    await waitFor(() => expect(server.requests(SAVE)).toHaveLength(quizzes));
+    await quizPageSays(UI.en.quizSaved);
+    expectSaved(version, quizzes);
   });
 
-  it.each(TYPES)("keeps the version of the $type quiz through signing in", async ({ button, finish }) => {
+  it.each(CASES)("keeps version $version of the $type quiz through signing in", async ({ version, other, quizzes, finish }) => {
+    server.replies[INITIAL] = questions(version);
     const copy = await openQuiz();
     await finish(copy.quiz);
     // The page must not ask again, or fall back to what new quizzes use now.
-    server.replies[INITIAL] = questions(1);
-    click(copy.quiz[button]);
-    await signIn(copy);
-    expect(saved()).toEqual([2]);
+    server.replies[INITIAL] = questions(other);
+    expect(saved()).toEqual([]);
+    await followHeaderLogIn(copy);
+    await signIn(copy, quizzes);
+    await expectPath("/quiz");
+    await quizPageSays(UI.en.quizSaved);
+    expectSaved(version, quizzes);
   });
 
   it("keeps the version when the student signs in for a download on the comparison page", async () => {
@@ -177,43 +188,37 @@ describe("saving a quiz", () => {
     await openCompare();
     click(ui.excel);
     fireEvent.click(within(await screen.findByRole("alert")).getByRole("link", { name: ui.signIn }));
-    await signIn(copy);
-    expect(saved()).toEqual([2]);
-  });
-
-  it("keeps the version of a stored quiz through a reload", async () => {
-    const copy = await openQuiz();
-    await finishQuickQuiz(copy.quiz);
-    click(copy.quiz.saveQuick);
-    await expectPath("/login");
-    server.replies[INITIAL] = questions(1);
-    cleanup();
-    await signIn(await openSite("/login?redirect=quiz-save"));
-    expect(saved()).toEqual([2]);
+    await signIn(copy, 2);
+    expectSaved(2, 2);
   });
 
   it("keeps the version with results that the student comes back to", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     localStorage.setItem("access_token", "synthetic-token");
+    server.failures[SAVE] = { status: 500 };
     const copy = await openQuiz();
     await finishQuickQuiz(copy.quiz);
+    await quizPageSays(UI.en.quizNotSaved);
     server.replies[INITIAL] = questions(1);
     await visit("/contact");
     await visit("/quiz");
     await screen.findByText("Synthetic quick result");
-    click(copy.quiz.saveQuick);
-    await waitFor(() => expect(saved()).toEqual([2]));
+    server.failures = {};
+    click(UI.en.tryAgain);
+    await quizPageSays(UI.en.quizSaved);
+    expect(server.accepted.filter(({ url }) => url === SAVE).map((config) => JSON.parse(config.data).quiz_version)).toEqual([2]);
   });
 
-  it("saves a stored quiz without a version as version 1", async () => {
-    localStorage.setItem(PENDING, JSON.stringify({
-      quizType: "initial", answers: { quick: "first_option" }, profileId: 1, timestamp: Date.now(),
-      matches: [{ university_name: "Example University", match_score: 80, match_type: "target" }],
-    }));
-    const copy = await openSite("/login?redirect=quiz-save");
-    await signIn(copy);
-    // The backend reads a missing version as 1 too.
-    expect(saved().map((version) => version ?? 1)).toEqual([1]);
-    expect(localStorage.getItem(PENDING)).toBeNull();
+  it("saves each quiz with its own version when the version changed between them", async () => {
+    localStorage.setItem("access_token", "synthetic-token");
+    const copy = await openQuiz();
+    await finishQuickQuiz(copy.quiz);
+    await quizPageSays(UI.en.quizSaved);
+    server.replies[INITIAL] = questions(1);
+    click(copy.comparison.startOver);
+    await screen.findByText("Synthetic quick?");
+    await finishQuickQuiz(copy.quiz);
+    await waitFor(() => expect(saved()).toEqual([2, 1]));
   });
 });
 
@@ -221,8 +226,8 @@ it("never puts the version in an address", async () => {
   const copy = await openQuiz();
   await finishQuickQuiz(copy.quiz);
   await finishFullQuiz(copy.quiz);
-  click(copy.quiz.saveFull);
-  await signIn(copy);
+  await followHeaderLogIn(copy);
+  await signIn(copy, 2);
   expect(submitted()).toEqual([2]); // the version was in use
   const addresses = [address(), ...visited, ...server.fetched, ...server.sent.map(({ url, params }) => JSON.stringify([url, params]))];
   expect(addresses.filter((each) => /version/i.test(each))).toEqual([]);

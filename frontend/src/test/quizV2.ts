@@ -17,6 +17,7 @@ export const SUBMIT_QUICK = "/api/submit/initial";
 export const EXTENDED = "/api/questions/extended";
 export const SUBMIT_FULL = "/api/submit/extended";
 export const SAVE = "/api/quiz/save-attempt";
+/** Where an earlier version of the site kept a quiz that waited for a sign-in. Nothing may write it now. */
 export const PENDING = "pendingQuizSave";
 
 export interface V2Question {
@@ -256,14 +257,14 @@ export async function switchTo(language: Language) {
   return getCopy();
 }
 
-/** From the sign-in page, until the waiting quiz is saved. */
-export async function signIn(copy: Copy) {
+/** From the sign-in page, until this many waiting quizzes are saved. */
+export async function signIn(copy: Copy, quizzes = 1) {
   await expectPath("/login");
   for (const [id, value] of [["username", USER.username], ["password", "synthetic-pass-1"]]) {
     fireEvent.change(document.getElementById(id)!, { target: { value } });
   }
   click(copy.auth.login.submit);
-  await waitFor(() => expect(server.requests(SAVE)).toHaveLength(1));
+  await waitFor(() => expect(server.requests(SAVE)).toHaveLength(quizzes));
 }
 
 // --- Results ---

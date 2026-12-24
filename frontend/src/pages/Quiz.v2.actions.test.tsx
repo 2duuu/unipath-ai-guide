@@ -5,7 +5,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
-import { address, click, expectPath, finishQuickQuiz, openSite, option, server, stored, visit, visited } from "@/test/quizResults";
+import {
+  UI, address, click, expectPath, finishQuickQuiz, followHeaderLogIn, openSite, option, quizPageSays, server, stored, visit, visited,
+} from "@/test/quizResults";
 import {
   EXTENDED, FULL_ANSWERS, INITIAL, KINDS, PENDING, PRIVATE_TEXT, QUICK_ANSWERS, SAVE, SUBMIT_FULL, SUBMIT_QUICK, answersOf, card, complete,
   expectAnswer, findQuestion, findResults, give, goBack, goOn, nameOf, offer, openResultsV2, openV2, pageText, queryGroup, question,
@@ -16,7 +18,12 @@ import { connectionError, v2Copy } from "@/test/quizV2Copy";
 type Copy = Awaited<ReturnType<typeof takeQuiz>>;
 const idsOf = (kind: Kind) => Object.keys(answersOf(kind));
 const submitUrl = (kind: Kind) => (kind === "quick" ? SUBMIT_QUICK : SUBMIT_FULL);
-const saveButton = (copy: Copy, kind: Kind) => (kind === "quick" ? copy.quiz.saveQuick : copy.quiz.saveFull);
+/** The full quiz follows the quick one, and both are saved. */
+const quizzesUpTo = (kind: Kind): Kind[] => (kind === "quick" ? ["quick"] : ["quick", "full"]);
+const logIn = async (copy: Copy, kind: Kind) => {
+  await followHeaderLogIn(copy);
+  await signIn(copy, quizzesUpTo(kind).length);
+};
 const edit = (copy: Copy) => click(copy.comparison.editAnswers);
 const title = (copy: Copy, kind: Kind) => screen.getByRole("heading", { level: 1, name: copy.quiz.title[kind === "quick" ? "initial" : "extended"] });
 
@@ -344,48 +351,54 @@ describe("editing after the quiz version changed", () => {
 });
 
 describe.each(KINDS)("saving the %s quiz", (kind) => {
-  const attempt = () => {
-    const { matches } = response(kind);
+  const attempt = (of: Kind) => {
+    const { matches } = response(of);
     return {
-      quiz_type: kind === "quick" ? "initial" : "extended",
-      num_questions: idsOf(kind).length,
+      quiz_type: of === "quick" ? "initial" : "extended",
+      num_questions: idsOf(of).length,
       main_match: nameOf(matches[0]),
       score_percentage: matches[0].match_score,
       matched_universities: matches.map((match) => match.university_name),
-      quiz_answers: sameAnswers(answersOf(kind)),
+      quiz_answers: sameAnswers(answersOf(of)),
       quiz_version: 2,
     };
   };
+  const attempts = quizzesUpTo(kind).map(attempt);
 
-  it("sends the ranked results of a signed-in student", async () => {
+  it("sends the ranked results of a signed-in student, once", async () => {
     localStorage.setItem("access_token", "synthetic-token");
-    const copy = await takeQuiz(kind);
-    click(saveButton(copy, kind));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(copy.quiz.savedAlert));
-    expect(saved()).toEqual([attempt()]);
-    expect(localStorage.getItem(PENDING)).toBeNull();
+    await takeQuiz(kind);
+    await waitFor(() => expect(saved()).toHaveLength(attempts.length));
+    await quizPageSays(UI.en.quizSaved);
+    await leaveAndReturn();
+    await quizPageSays(UI.en.quizSaved);
+    expect(saved()).toEqual(attempts);
+    expect(alert).not.toHaveBeenCalled();
+    expect(stored.join()).not.toContain(PENDING);
   });
 
   it("sends the same after signing in, once", async () => {
     const copy = await takeQuiz(kind);
-    click(saveButton(copy, kind));
-    await expectPath("/login");
-    expect(address()).toBe("/login?redirect=quiz-save");
+    await quizPageSays(UI.en.quizSignedOut);
+    await followHeaderLogIn(copy);
+    expect(address()).toBe("/login");
     expect(saved()).toEqual([]);
-    await signIn(copy);
-    expect(saved()).toEqual([attempt()]);
-    await waitFor(() => expect(localStorage.getItem(PENDING)).toBeNull());
+    await signIn(copy, attempts.length);
+    await expectPath("/quiz");
+    await quizPageSays(UI.en.quizSaved);
+    expect(saved()).toEqual(attempts);
+    expect(stored.join()).not.toContain(PENDING);
   });
 
   it.each(["signed in", "signing in"])("sends no match and the score 0 without ranked results (%s)", async (way) => {
     if (way === "signed in") localStorage.setItem("access_token", "synthetic-token");
     const copy = await openResultsV2(kind, { ...response(kind), matches: [] });
-    click(saveButton(copy, kind));
-    if (way === "signed in") await waitFor(() => expect(saved()).toHaveLength(1));
-    else await signIn(copy);
-    expect(saved()).toEqual([{
-      ...attempt(), num_questions: 0, main_match: copy.quiz.noMatch, score_percentage: 0, matched_universities: [], quiz_answers: {},
-    }]);
+    if (way === "signing in") await logIn(copy, kind);
+    await quizPageSays(UI.en.quizSaved);
+    const skipped = { num_questions: 0, quiz_answers: {} };
+    expect(saved()).toEqual(attempts.map((each, index) => (index < attempts.length - 1
+      ? { ...each, ...skipped } // the quick quiz before it has ranked results
+      : { ...each, ...skipped, main_match: copy.quiz.noMatch, score_percentage: 0, matched_universities: [] })));
   });
 });
 
@@ -401,21 +414,21 @@ describe.each(KINDS)("coming back to the %s quiz's results", (kind) => {
     expect(pageText()).toBe(before);
     expect(server.sent).toHaveLength(requests);
 
-    click(saveButton(copy, kind));
-    await signIn(copy);
-    await waitFor(() => expect(window.location.pathname).not.toBe("/login"));
-    await visit("/quiz");
+    await logIn(copy, kind);
+    await expectPath("/quiz");
     await findResults(copy, kind);
-    expect(pageText()).toContain(before); // next to the message that the quiz was saved
+    await quizPageSays(UI.en.quizSaved);
+    const signedOut = `${UI.en.quizSignedOut} ${UI.en.signIn}`;
+    expect(before).toContain(signedOut);
+    expect(pageText()).toContain(before.replace(signedOut, UI.en.quizSaved)); // next to the message after signing in
   });
 });
 
 describe.each(KINDS)("starting over from the %s quiz's results", (kind) => {
   it("clears the answers, results and browser storage, also after a reload", async () => {
     const copy = await takeQuiz(kind);
-    click(saveButton(copy, kind)); // leaves the copy that waits for a sign-in
-    await expectPath("/login");
-    expect(localStorage.getItem(PENDING)).not.toBeNull();
+    await followHeaderLogIn(copy); // the quiz waits for a sign-in, in the page's memory only
+    expect(stored.join()).not.toContain(PENDING);
     await visit("/quiz");
     await findResults(copy, kind);
 
@@ -512,10 +525,11 @@ describe.each(KINDS)("an answer that the backend refuses in the %s quiz", (kind)
 it.each(KINDS)("has the %s quiz's actions, and none for comparing", async (kind) => {
   const copy = await openResultsV2(kind);
   const names = [
-    saveButton(copy, kind), ...(kind === "quick" ? [copy.quiz.takeExtended] : []), copy.quiz.giveFeedback, copy.comparison.editAnswers,
+    ...(kind === "quick" ? [copy.quiz.takeExtended] : []), copy.quiz.giveFeedback, copy.comparison.editAnswers,
     copy.comparison.startOver,
   ];
   for (const name of names) expect(screen.getByRole("button", { name })).toBeEnabled();
+  expect(screen.queryAllByRole("button", { name: /save|profile/i })).toEqual([]);
   expect(screen.queryAllByRole("button", { name: (name) => name.includes(copy.comparison.add) })).toEqual([]);
   expect([...document.querySelectorAll("a[href='/compare']")].filter((link) => !link.closest("nav, footer"))).toEqual([]);
 

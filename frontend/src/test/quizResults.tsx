@@ -276,10 +276,12 @@ export async function followHeaderLogIn(copy: Copy) {
 export const QUICK_ATTEMPT = {
   quiz_type: "initial", num_questions: 1, main_match: "Example University", score_percentage: 80,
   matched_universities: ["Example University"], quiz_answers: { quick: "first_option" },
+  quiz_version: 1,
 };
 export const FULL_ATTEMPT = {
   quiz_type: "extended", num_questions: 1, main_match: SHOWN[0].program_name, score_percentage: SHOWN[0].match_score,
   matched_universities: SHOWN.map((program) => program.university_name), quiz_answers: { full: "first_option" },
+  quiz_version: 1,
 };
 /** The quizzes in the account's history, in the order they were saved. */
 export const saved = () => server.accepted.filter(({ url }) => url === SAVE).map((config) => JSON.parse(config.data));
