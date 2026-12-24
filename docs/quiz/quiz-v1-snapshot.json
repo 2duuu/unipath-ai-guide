@@ -1,0 +1,2450 @@
+{
+ "quiz_version": 1,
+ "source_commit": "3839cf9",
+ "quick_quiz": [
+  {
+   "id": "program_duration",
+   "type": "choice",
+   "field": "program_duration",
+   "options": [
+    "bachelor",
+    "master",
+    "doctoral"
+   ],
+   "question": {
+    "en": "What type of degree program are you interested in?",
+    "ro": "Ce tip de program de studii te interesează?"
+   },
+   "labels": {
+    "en": {
+     "bachelor": "bachelor",
+     "master": "master",
+     "doctoral": "doctoral"
+    },
+    "ro": {
+     "bachelor": "licență",
+     "master": "master",
+     "doctoral": "doctorat"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "bachelor": "Bachelor's degree (3-4 years, undergraduate)",
+     "master": "Master's degree (1-2 years, graduate)",
+     "doctoral": "Doctoral degree / PhD (3-5+ years, research-focused)"
+    },
+    "ro": {
+     "bachelor": "Studii de licență (3-4 ani, primul ciclu universitar)",
+     "master": "Studii de master (1-2 ani, după licență)",
+     "doctoral": "Studii doctorale / doctorat (3-5+ ani, orientat spre cercetare)"
+    }
+   }
+  },
+  {
+   "id": "fields_of_interest",
+   "type": "multiple_choice",
+   "field": "fields_of_interest",
+   "options": [
+    "stem",
+    "business",
+    "arts_humanities",
+    "social_sciences",
+    "health_medical",
+    "engineering",
+    "law",
+    "education",
+    "other"
+   ],
+   "question": {
+    "en": "What fields are you interested in? (You can select multiple)",
+    "ro": "Ce domenii te interesează? (Poți alege mai multe)"
+   },
+   "labels": {
+    "en": {
+     "stem": "stem",
+     "business": "business",
+     "arts_humanities": "arts humanities",
+     "social_sciences": "social sciences",
+     "health_medical": "health medical",
+     "engineering": "engineering",
+     "law": "law",
+     "education": "education",
+     "other": "other"
+    },
+    "ro": {
+     "stem": "STEM",
+     "business": "afaceri",
+     "arts_humanities": "arte și științe umaniste",
+     "social_sciences": "științe sociale",
+     "health_medical": "sănătate și medicină",
+     "engineering": "inginerie",
+     "law": "drept",
+     "education": "educație",
+     "other": "altceva"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "stem": "STEM (Science, Technology, Engineering, Mathematics)",
+     "business": "Business & Management",
+     "arts_humanities": "Arts & Humanities",
+     "social_sciences": "Social Sciences",
+     "health_medical": "Health & Medical",
+     "engineering": "Engineering",
+     "law": "Law",
+     "education": "Education",
+     "other": "Other"
+    },
+    "ro": {
+     "stem": "STEM (științe, tehnologie, inginerie, matematică)",
+     "business": "Afaceri și management",
+     "arts_humanities": "Arte și științe umaniste",
+     "social_sciences": "Științe sociale",
+     "health_medical": "Sănătate și medicină",
+     "engineering": "Inginerie",
+     "law": "Drept",
+     "education": "Educație",
+     "other": "Altceva"
+    }
+   }
+  },
+  {
+   "id": "career_focus",
+   "type": "choice",
+   "field": "career_focus",
+   "options": [
+    "research_academia",
+    "industry",
+    "entrepreneurship",
+    "public_sector",
+    "undecided"
+   ],
+   "question": {
+    "en": "What do you want to do after graduation?",
+    "ro": "Ce vrei să faci după absolvire?"
+   },
+   "labels": {
+    "en": {
+     "research_academia": "research academia",
+     "industry": "industry",
+     "entrepreneurship": "entrepreneurship",
+     "public_sector": "public sector",
+     "undecided": "undecided"
+    },
+    "ro": {
+     "research_academia": "cercetare și mediul academic",
+     "industry": "industrie",
+     "entrepreneurship": "antreprenoriat",
+     "public_sector": "sectorul public",
+     "undecided": "încă nu știu"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "research_academia": "Pursue PhD, become a researcher or professor",
+     "industry": "Work in established companies",
+     "entrepreneurship": "Start my own business or join a startup",
+     "public_sector": "Work in government or non-profit organizations",
+     "undecided": "Still exploring options"
+    },
+    "ro": {
+     "research_academia": "Să urmez un doctorat, să devin cercetător sau profesor universitar",
+     "industry": "Să lucrez în companii consacrate",
+     "entrepreneurship": "Să îmi deschid propria afacere sau să mă alătur unui startup",
+     "public_sector": "Să lucrez în administrația publică sau în organizații non-profit",
+     "undecided": "Încă îmi explorez opțiunile"
+    }
+   }
+  },
+  {
+   "id": "learning_style",
+   "type": "choice",
+   "field": "learning_style",
+   "options": [
+    "theoretical",
+    "practical",
+    "balanced",
+    "lab_experimental"
+   ],
+   "question": {
+    "en": "How do you learn best?",
+    "ro": "Cum preferi să înveți?"
+   },
+   "labels": {
+    "en": {
+     "theoretical": "theoretical",
+     "practical": "practical",
+     "balanced": "balanced",
+     "lab_experimental": "lab experimental"
+    },
+    "ro": {
+     "theoretical": "teoretic",
+     "practical": "practic",
+     "balanced": "echilibrat",
+     "lab_experimental": "laborator și experimente"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "theoretical": "I prefer understanding concepts deeply through lectures and reading",
+     "practical": "I learn by doing projects and hands-on work",
+     "balanced": "I like a mix of theory and practice",
+     "lab_experimental": "I prefer laboratory work and experiments"
+    },
+    "ro": {
+     "theoretical": "Prefer să înțeleg conceptele în profunzime, prin cursuri și lectură",
+     "practical": "Învăț făcând proiecte și activități practice",
+     "balanced": "Îmi place un amestec de teorie și practică",
+     "lab_experimental": "Prefer munca de laborator și experimentele"
+    }
+   }
+  },
+  {
+   "id": "academic_level",
+   "type": "choice",
+   "field": "academic_level",
+   "options": [
+    "excellent",
+    "good",
+    "average",
+    "below_average"
+   ],
+   "question": {
+    "en": "How would you describe your academic performance?",
+    "ro": "Cum ți-ai descrie rezultatele școlare?"
+   },
+   "labels": {
+    "en": {
+     "excellent": "excellent",
+     "good": "good",
+     "average": "average",
+     "below_average": "below average"
+    },
+    "ro": {
+     "excellent": "excelente",
+     "good": "bune",
+     "average": "medii",
+     "below_average": "sub medie"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "excellent": "Excellent academic performance (GPA: 3.7-4.0)",
+     "good": "Good academic performance (GPA: 3.3-3.6)",
+     "average": "Average academic performance (GPA: 2.7-3.2)",
+     "below_average": "Below average academic performance (GPA: 2.0-2.6)"
+    },
+    "ro": {
+     "excellent": "Rezultate școlare excelente (GPA: 3.7-4.0)",
+     "good": "Rezultate școlare bune (GPA: 3.3-3.6)",
+     "average": "Rezultate școlare medii (GPA: 2.7-3.2)",
+     "below_average": "Rezultate școlare sub medie (GPA: 2.0-2.6)"
+    }
+   }
+  },
+  {
+   "id": "budget_level",
+   "type": "choice",
+   "field": "budget_level",
+   "options": [
+    "low",
+    "medium",
+    "high",
+    "no_limit"
+   ],
+   "question": {
+    "en": "Which of these best describes your study budget?",
+    "ro": "Care variantă descrie cel mai bine bugetul tău pentru studii?"
+   },
+   "labels": {
+    "en": {
+     "low": "low",
+     "medium": "medium",
+     "high": "high",
+     "no_limit": "no limit"
+    },
+    "ro": {
+     "low": "redus",
+     "medium": "mediu",
+     "high": "ridicat",
+     "no_limit": "fără limită"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "low": "Low budget (~€2,700/year)",
+     "medium": "Medium budget (~€5,400/year)",
+     "high": "High budget (~€11,000+/year)",
+     "no_limit": "No specific budget limit"
+    },
+    "ro": {
+     "low": "Buget redus (~2.700 €/an)",
+     "medium": "Buget mediu (~5.400 €/an)",
+     "high": "Buget ridicat (~11.000+ €/an)",
+     "no_limit": "Nicio limită anume de buget"
+    }
+   }
+  },
+  {
+   "id": "location_preference",
+   "type": "choice",
+   "field": "location_preference",
+   "options": [
+    "romania",
+    "europe_abroad",
+    "outside_europe",
+    "no_preference"
+   ],
+   "question": {
+    "en": "Where do you want to study?",
+    "ro": "Unde vrei să studiezi?"
+   },
+   "labels": {
+    "en": {
+     "romania": "romania",
+     "europe_abroad": "europe abroad",
+     "outside_europe": "outside europe",
+     "no_preference": "no preference"
+    },
+    "ro": {
+     "romania": "România",
+     "europe_abroad": "în Europa, în străinătate",
+     "outside_europe": "în afara Europei",
+     "no_preference": "nicio preferință"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "romania": "Romania",
+     "europe_abroad": "Europe (abroad) - Other European countries outside Romania",
+     "outside_europe": "Outside of Europe (e.g., USA, Canada, Asia, etc.)",
+     "no_preference": "No preference - I'm open to studying anywhere"
+    },
+    "ro": {
+     "romania": "România",
+     "europe_abroad": "Europa (în străinătate) - alte țări europene, în afara României",
+     "outside_europe": "În afara Europei (de exemplu SUA, Canada, Asia etc.)",
+     "no_preference": "Nicio preferință - sunt deschis să studiez oriunde"
+    }
+   }
+  },
+  {
+   "id": "language_preference",
+   "type": "choice",
+   "field": "language_preference",
+   "options": [
+    "english_only",
+    "romanian_only",
+    "either",
+    "multilingual"
+   ],
+   "question": {
+    "en": "What language of instruction do you prefer?",
+    "ro": "În ce limbă preferi să se predea?"
+   },
+   "labels": {
+    "en": {
+     "english_only": "english only",
+     "romanian_only": "romanian only",
+     "either": "either",
+     "multilingual": "multilingual"
+    },
+    "ro": {
+     "english_only": "doar engleză",
+     "romanian_only": "doar română",
+     "either": "engleză sau română",
+     "multilingual": "mai multe limbi"
+    }
+   },
+   "descriptions": {
+    "en": {
+     "english_only": "English only - All courses in English",
+     "romanian_only": "Romanian only - All courses in Romanian",
+     "either": "Either English or Romanian - I'm comfortable with both",
+     "multilingual": "Multilingual - Interested in programs with English + French/German"
+    },
+    "ro": {
+     "english_only": "Doar engleză - toate cursurile în limba engleză",
+     "romanian_only": "Doar română - toate cursurile în limba română",
+     "either": "Engleză sau română - mă descurc în ambele",
+     "multilingual": "Mai multe limbi - mă interesează programe în engleză + franceză/germană"
+    }
+   }
+  }
+ ],
+ "full_quiz_by_main_field": {
+  "stem": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "stem_focus",
+    "type": "choice",
+    "field": "specialization",
+    "options": [
+     "computer_science",
+     "data_science",
+     "mathematics_statistics",
+     "physics",
+     "chemistry_biochemistry",
+     "environmental_science"
+    ],
+    "question": {
+     "en": "Which STEM field interests you most?",
+     "ro": "Care domeniu STEM te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {
+      "computer_science": "computer science",
+      "data_science": "data science",
+      "mathematics_statistics": "mathematics statistics",
+      "physics": "physics",
+      "chemistry_biochemistry": "chemistry biochemistry",
+      "environmental_science": "environmental science"
+     },
+     "ro": {
+      "computer_science": "informatică",
+      "data_science": "știința datelor",
+      "mathematics_statistics": "matematică și statistică",
+      "physics": "fizică",
+      "chemistry_biochemistry": "chimie și biochimie",
+      "environmental_science": "științele mediului"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "computer_science": "Computer Science & Software Development",
+      "data_science": "Data Science & Analytics",
+      "mathematics_statistics": "Mathematics & Statistics",
+      "physics": "Physics & Applied Sciences",
+      "chemistry_biochemistry": "Chemistry & Biochemistry",
+      "environmental_science": "Environmental Science"
+     },
+     "ro": {
+      "computer_science": "Informatică și dezvoltare software",
+      "data_science": "Știința și analiza datelor",
+      "mathematics_statistics": "Matematică și statistică",
+      "physics": "Fizică și științe aplicate",
+      "chemistry_biochemistry": "Chimie și biochimie",
+      "environmental_science": "Științele mediului"
+     }
+    }
+   },
+   {
+    "id": "stem_theory_practice",
+    "type": "choice",
+    "field": "theory_practice_balance",
+    "options": [
+     "pure_theory",
+     "mostly_theory",
+     "balanced",
+     "applied_science",
+     "industry_applications"
+    ],
+    "question": {
+     "en": "Do you prefer theoretical or applied science?",
+     "ro": "Preferi știința teoretică sau cea aplicată?"
+    },
+    "labels": {
+     "en": {
+      "pure_theory": "pure theory",
+      "mostly_theory": "mostly theory",
+      "balanced": "balanced",
+      "applied_science": "applied science",
+      "industry_applications": "industry applications"
+     },
+     "ro": {
+      "pure_theory": "teorie pură",
+      "mostly_theory": "mai mult teorie",
+      "balanced": "echilibrat",
+      "applied_science": "știință aplicată",
+      "industry_applications": "aplicații în industrie"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "pure_theory": "Pure Theory - Abstract concepts, proofs, fundamental research",
+      "mostly_theory": "Mostly Theory - Some applications",
+      "balanced": "Balanced - Theory with practical applications",
+      "applied_science": "Applied Science - Real-world problem solving",
+      "industry_applications": "Industry Applications - Immediate practical use"
+     },
+     "ro": {
+      "pure_theory": "Teorie pură - concepte abstracte, demonstrații, cercetare fundamentală",
+      "mostly_theory": "Mai mult teorie - cu unele aplicații",
+      "balanced": "Echilibrat - teorie cu aplicații practice",
+      "applied_science": "Știință aplicată - rezolvarea unor probleme reale",
+      "industry_applications": "Aplicații în industrie - utilizare practică imediată"
+     }
+    }
+   },
+   {
+    "id": "stem_interdisciplinary",
+    "type": "multiple_choice",
+    "field": "interdisciplinary",
+    "options": [
+     "stem_business",
+     "multiple_stem",
+     "stem_humanities",
+     "no_interdisciplinary"
+    ],
+    "max_selections": 3,
+    "question": {
+     "en": "Are you interested in interdisciplinary programs? (Select all that apply)",
+     "ro": "Te interesează programele interdisciplinare? (Alege tot ce se potrivește)"
+    },
+    "labels": {
+     "en": {
+      "stem_business": "stem business",
+      "multiple_stem": "multiple stem",
+      "stem_humanities": "stem humanities",
+      "no_interdisciplinary": "no interdisciplinary"
+     },
+     "ro": {
+      "stem_business": "STEM și afaceri",
+      "multiple_stem": "mai multe domenii STEM",
+      "stem_humanities": "STEM și științe umaniste",
+      "no_interdisciplinary": "nu, un singur domeniu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "stem_business": "Yes - STEM with business (e.g., tech entrepreneurship)",
+      "multiple_stem": "Yes - Multiple STEM fields (e.g., bioinformatics, computational physics)",
+      "stem_humanities": "Yes - STEM with humanities/social sciences",
+      "no_interdisciplinary": "No - I prefer to focus deeply on one field"
+     },
+     "ro": {
+      "stem_business": "Da - STEM combinat cu afaceri (de exemplu antreprenoriat în tehnologie)",
+      "multiple_stem": "Da - mai multe domenii STEM (de exemplu bioinformatică, fizică computațională)",
+      "stem_humanities": "Da - STEM combinat cu științe umaniste sau sociale",
+      "no_interdisciplinary": "Nu - prefer să mă concentrez în profunzime pe un singur domeniu"
+     }
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "business": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "bus_specialization",
+    "type": "choice",
+    "field": "specialization",
+    "options": [
+     "finance_banking",
+     "marketing_brand",
+     "management_leadership",
+     "entrepreneurship",
+     "international_business",
+     "hr_organizational"
+    ],
+    "question": {
+     "en": "Which business area interests you most?",
+     "ro": "Care domeniu din afaceri te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {
+      "finance_banking": "finance banking",
+      "marketing_brand": "marketing brand",
+      "management_leadership": "management leadership",
+      "entrepreneurship": "entrepreneurship",
+      "international_business": "international business",
+      "hr_organizational": "hr organizational"
+     },
+     "ro": {
+      "finance_banking": "finanțe și bănci",
+      "marketing_brand": "marketing",
+      "management_leadership": "management și leadership",
+      "entrepreneurship": "antreprenoriat",
+      "international_business": "afaceri internaționale",
+      "hr_organizational": "resurse umane"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "finance_banking": "Finance & Banking",
+      "marketing_brand": "Marketing & Brand Management",
+      "management_leadership": "Management & Leadership",
+      "entrepreneurship": "Entrepreneurship & Startups",
+      "international_business": "International Business & Trade",
+      "hr_organizational": "Human Resources & Organizational Development"
+     },
+     "ro": {
+      "finance_banking": "Finanțe și bănci",
+      "marketing_brand": "Marketing și managementul brandului",
+      "management_leadership": "Management și leadership",
+      "entrepreneurship": "Antreprenoriat și startupuri",
+      "international_business": "Afaceri și comerț internațional",
+      "hr_organizational": "Resurse umane și dezvoltare organizațională"
+     }
+    }
+   },
+   {
+    "id": "bus_environment",
+    "type": "choice",
+    "field": "business_environment",
+    "options": [
+     "corporate",
+     "startup",
+     "consulting",
+     "family_business",
+     "social_enterprise"
+    ],
+    "question": {
+     "en": "What type of business environment do you prefer?",
+     "ro": "În ce tip de mediu de afaceri preferi să lucrezi?"
+    },
+    "labels": {
+     "en": {
+      "corporate": "corporate",
+      "startup": "startup",
+      "consulting": "consulting",
+      "family_business": "family business",
+      "social_enterprise": "social enterprise"
+     },
+     "ro": {
+      "corporate": "corporație",
+      "startup": "startup",
+      "consulting": "consultanță",
+      "family_business": "afacere de familie",
+      "social_enterprise": "întreprindere socială"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "corporate": "Corporate - Large established companies (Fortune 500)",
+      "startup": "Startup - Fast-paced, innovative small companies",
+      "consulting": "Consulting - Advisory and strategy work",
+      "family_business": "Family Business - Traditional business structures",
+      "social_enterprise": "Social Enterprise - Business with social impact"
+     },
+     "ro": {
+      "corporate": "Corporație - companii mari și consacrate (Fortune 500)",
+      "startup": "Startup - companii mici, inovatoare, cu ritm alert",
+      "consulting": "Consultanță - activități de consiliere și strategie",
+      "family_business": "Afacere de familie - structuri tradiționale de afaceri",
+      "social_enterprise": "Întreprindere socială - afaceri cu impact social"
+     }
+    }
+   },
+   {
+    "id": "bus_work_style",
+    "type": "choice",
+    "field": "work_style",
+    "options": [
+     "highly_analytical",
+     "more_analytical",
+     "balanced",
+     "more_creative",
+     "highly_creative"
+    ],
+    "question": {
+     "en": "Do you prefer analytical or creative work?",
+     "ro": "Preferi munca analitică sau cea creativă?"
+    },
+    "labels": {
+     "en": {
+      "highly_analytical": "highly analytical",
+      "more_analytical": "more analytical",
+      "balanced": "balanced",
+      "more_creative": "more creative",
+      "highly_creative": "highly creative"
+     },
+     "ro": {
+      "highly_analytical": "foarte analitică",
+      "more_analytical": "mai mult analitică",
+      "balanced": "echilibrată",
+      "more_creative": "mai mult creativă",
+      "highly_creative": "foarte creativă"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "highly_analytical": "Highly Analytical - Data, numbers, financial modeling",
+      "more_analytical": "More Analytical - Mix with some creativity",
+      "balanced": "Balanced - Equal parts analysis and creativity",
+      "more_creative": "More Creative - Strategy, marketing, innovation",
+      "highly_creative": "Highly Creative - Brand building, design thinking"
+     },
+     "ro": {
+      "highly_analytical": "Foarte analitică - date, cifre, modelare financiară",
+      "more_analytical": "Mai mult analitică - cu puțină creativitate",
+      "balanced": "Echilibrată - în egală măsură analiză și creativitate",
+      "more_creative": "Mai mult creativă - strategie, marketing, inovație",
+      "highly_creative": "Foarte creativă - construirea brandului, design thinking"
+     }
+    }
+   },
+   {
+    "id": "bus_geographic",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "global",
+     "regional",
+     "local",
+     "undecided"
+    ],
+    "question": {
+     "en": "Are you interested in international business?",
+     "ro": "Te interesează afacerile internaționale?"
+    },
+    "labels": {
+     "en": {
+      "global": "global",
+      "regional": "regional",
+      "local": "local",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "global": "global",
+      "regional": "regional",
+      "local": "local",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "global": "Yes - I want to work globally/multinational companies",
+      "regional": "Regional - Focus on Eastern Europe/EU markets",
+      "local": "Local - Primarily Romanian market",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "global": "Da - vreau să lucrez la nivel global sau în companii multinaționale",
+      "regional": "Regional - cu accent pe piețele din Europa de Est și UE",
+      "local": "Local - în principal piața din România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "arts_humanities": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "arts_specialization",
+    "type": "choice",
+    "field": "specialization",
+    "options": [
+     "literature_languages",
+     "history_philosophy",
+     "visual_arts",
+     "performing_arts",
+     "cultural_studies",
+     "communications_media"
+    ],
+    "question": {
+     "en": "Which area of arts/humanities interests you most?",
+     "ro": "Care domeniu din arte și științe umaniste te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {
+      "literature_languages": "literature languages",
+      "history_philosophy": "history philosophy",
+      "visual_arts": "visual arts",
+      "performing_arts": "performing arts",
+      "cultural_studies": "cultural studies",
+      "communications_media": "communications media"
+     },
+     "ro": {
+      "literature_languages": "literatură și limbi străine",
+      "history_philosophy": "istorie și filosofie",
+      "visual_arts": "arte vizuale",
+      "performing_arts": "arte ale spectacolului",
+      "cultural_studies": "studii culturale",
+      "communications_media": "comunicare și media"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "literature_languages": "Literature & Languages",
+      "history_philosophy": "History & Philosophy",
+      "visual_arts": "Visual Arts & Design",
+      "performing_arts": "Performing Arts (Music, Theater, Dance)",
+      "cultural_studies": "Cultural Studies",
+      "communications_media": "Communications & Media"
+     },
+     "ro": {
+      "literature_languages": "Literatură și limbi străine",
+      "history_philosophy": "Istorie și filosofie",
+      "visual_arts": "Arte vizuale și design",
+      "performing_arts": "Arte ale spectacolului (muzică, teatru, dans)",
+      "cultural_studies": "Studii culturale",
+      "communications_media": "Comunicare și media"
+     }
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "social_sciences": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "social_specialization",
+    "type": "choice",
+    "field": "specialization",
+    "options": [
+     "psychology",
+     "sociology",
+     "political_science",
+     "economics",
+     "anthropology",
+     "international_relations"
+    ],
+    "question": {
+     "en": "Which social science field interests you most?",
+     "ro": "Care domeniu din științele sociale te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {
+      "psychology": "psychology",
+      "sociology": "sociology",
+      "political_science": "political science",
+      "economics": "economics",
+      "anthropology": "anthropology",
+      "international_relations": "international relations"
+     },
+     "ro": {
+      "psychology": "psihologie",
+      "sociology": "sociologie",
+      "political_science": "științe politice",
+      "economics": "economie",
+      "anthropology": "antropologie",
+      "international_relations": "relații internaționale"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "psychology": "Psychology",
+      "sociology": "Sociology",
+      "political_science": "Political Science",
+      "economics": "Economics",
+      "anthropology": "Anthropology",
+      "international_relations": "International Relations"
+     },
+     "ro": {
+      "psychology": "Psihologie",
+      "sociology": "Sociologie",
+      "political_science": "Științe politice",
+      "economics": "Economie",
+      "anthropology": "Antropologie",
+      "international_relations": "Relații internaționale"
+     }
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "health_medical": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "med_specialization",
+    "type": "choice",
+    "field": "specialization",
+    "options": [
+     "medicine",
+     "dental_medicine",
+     "pharmacy",
+     "nursing_healthcare_mgmt",
+     "biomedical_research",
+     "public_health"
+    ],
+    "question": {
+     "en": "Which healthcare field interests you?",
+     "ro": "Care domeniu din sănătate te interesează?"
+    },
+    "labels": {
+     "en": {
+      "medicine": "medicine",
+      "dental_medicine": "dental medicine",
+      "pharmacy": "pharmacy",
+      "nursing_healthcare_mgmt": "nursing healthcare mgmt",
+      "biomedical_research": "biomedical research",
+      "public_health": "public health"
+     },
+     "ro": {
+      "medicine": "medicină",
+      "dental_medicine": "medicină dentară",
+      "pharmacy": "farmacie",
+      "nursing_healthcare_mgmt": "asistență medicală și management sanitar",
+      "biomedical_research": "cercetare biomedicală",
+      "public_health": "sănătate publică"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "medicine": "Medicine (General Medicine, MD)",
+      "dental_medicine": "Dental Medicine",
+      "pharmacy": "Pharmacy & Pharmaceutical Sciences",
+      "nursing_healthcare_mgmt": "Nursing & Healthcare Management",
+      "biomedical_research": "Biomedical Sciences & Research",
+      "public_health": "Public Health & Epidemiology"
+     },
+     "ro": {
+      "medicine": "Medicină (medicină generală)",
+      "dental_medicine": "Medicină dentară",
+      "pharmacy": "Farmacie și științe farmaceutice",
+      "nursing_healthcare_mgmt": "Asistență medicală și management sanitar",
+      "biomedical_research": "Științe biomedicale și cercetare",
+      "public_health": "Sănătate publică și epidemiologie"
+     }
+    }
+   },
+   {
+    "id": "med_patient_interaction",
+    "type": "choice",
+    "field": "patient_interaction_level",
+    "options": [
+     "high",
+     "moderate",
+     "low",
+     "variable"
+    ],
+    "question": {
+     "en": "How much patient interaction do you want in your career?",
+     "ro": "Cât de mult contact cu pacienții îți dorești în carieră?"
+    },
+    "labels": {
+     "en": {
+      "high": "high",
+      "moderate": "moderate",
+      "low": "low",
+      "variable": "variable"
+     },
+     "ro": {
+      "high": "mult",
+      "moderate": "moderat",
+      "low": "puțin",
+      "variable": "variabil"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "high": "High - Direct patient care (clinician, dentist, nurse)",
+      "moderate": "Moderate - Some patient contact (pharmacist, specialist)",
+      "low": "Low - Mostly research and lab work",
+      "variable": "Variable - Depends on career path chosen"
+     },
+     "ro": {
+      "high": "Mult - îngrijire directă a pacienților (medic, medic dentist, asistent medical)",
+      "moderate": "Moderat - contact ocazional cu pacienții (farmacist, specialist)",
+      "low": "Puțin - mai ales cercetare și muncă de laborator",
+      "variable": "Variabil - depinde de drumul profesional ales"
+     }
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "engineering": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "eng_specialization",
+    "type": "choice",
+    "field": "specialization",
+    "options": [
+     "software_computer",
+     "mechanical",
+     "electrical_electronics",
+     "civil_construction",
+     "chemical_materials",
+     "aerospace_transportation"
+    ],
+    "question": {
+     "en": "Which engineering area interests you most?",
+     "ro": "Care domeniu din inginerie te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {
+      "software_computer": "software computer",
+      "mechanical": "mechanical",
+      "electrical_electronics": "electrical electronics",
+      "civil_construction": "civil construction",
+      "chemical_materials": "chemical materials",
+      "aerospace_transportation": "aerospace transportation"
+     },
+     "ro": {
+      "software_computer": "software și calculatoare",
+      "mechanical": "inginerie mecanică",
+      "electrical_electronics": "inginerie electrică și electronică",
+      "civil_construction": "construcții",
+      "chemical_materials": "inginerie chimică și a materialelor",
+      "aerospace_transportation": "aerospațială și transporturi"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "software_computer": "Software Engineering & Computer Engineering",
+      "mechanical": "Mechanical Engineering (automotive, robotics, manufacturing)",
+      "electrical_electronics": "Electrical & Electronics Engineering",
+      "civil_construction": "Civil & Construction Engineering",
+      "chemical_materials": "Chemical & Materials Engineering",
+      "aerospace_transportation": "Aerospace & Transportation Engineering"
+     },
+     "ro": {
+      "software_computer": "Ingineria software și a calculatoarelor",
+      "mechanical": "Inginerie mecanică (auto, robotică, producție)",
+      "electrical_electronics": "Inginerie electrică și electronică",
+      "civil_construction": "Inginerie civilă și construcții",
+      "chemical_materials": "Inginerie chimică și a materialelor",
+      "aerospace_transportation": "Inginerie aerospațială și a transporturilor"
+     }
+    }
+   },
+   {
+    "id": "software_focus",
+    "type": "multiple_choice",
+    "field": "sub_specialization",
+    "options": [
+     "ai_ml",
+     "cybersecurity",
+     "web_mobile",
+     "embedded_iot",
+     "data_science",
+     "cloud_devops"
+    ],
+    "conditional": {
+     "specialization": "software_computer"
+    },
+    "max_selections": 2,
+    "question": {
+     "en": "Within software/computer engineering, what excites you? (Select up to 2)",
+     "ro": "Din ingineria software și a calculatoarelor, ce te entuziasmează? (Alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "ai_ml": "ai ml",
+      "cybersecurity": "cybersecurity",
+      "web_mobile": "web mobile",
+      "embedded_iot": "embedded iot",
+      "data_science": "data science",
+      "cloud_devops": "cloud devops"
+     },
+     "ro": {
+      "ai_ml": "inteligență artificială",
+      "cybersecurity": "securitate cibernetică",
+      "web_mobile": "web și mobil",
+      "embedded_iot": "sisteme încorporate și IoT",
+      "data_science": "știința datelor",
+      "cloud_devops": "cloud și DevOps"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "ai_ml": "Artificial Intelligence & Machine Learning",
+      "cybersecurity": "Cybersecurity & Network Security",
+      "web_mobile": "Web/Mobile App Development",
+      "embedded_iot": "Embedded Systems & IoT",
+      "data_science": "Data Science & Big Data",
+      "cloud_devops": "Cloud Computing & DevOps"
+     },
+     "ro": {
+      "ai_ml": "Inteligență artificială și învățare automată",
+      "cybersecurity": "Securitate cibernetică și securitatea rețelelor",
+      "web_mobile": "Dezvoltarea de aplicații web și mobile",
+      "embedded_iot": "Sisteme încorporate și IoT",
+      "data_science": "Știința datelor și big data",
+      "cloud_devops": "Cloud computing și DevOps"
+     }
+    }
+   },
+   {
+    "id": "eng_work_type",
+    "type": "choice",
+    "field": "work_type",
+    "options": [
+     "design_innovation",
+     "analysis_optimization",
+     "research_development",
+     "implementation_production"
+    ],
+    "question": {
+     "en": "What type of engineering work appeals to you?",
+     "ro": "Ce tip de muncă în inginerie ți se potrivește?"
+    },
+    "labels": {
+     "en": {
+      "design_innovation": "design innovation",
+      "analysis_optimization": "analysis optimization",
+      "research_development": "research development",
+      "implementation_production": "implementation production"
+     },
+     "ro": {
+      "design_innovation": "proiectare și inovație",
+      "analysis_optimization": "analiză și optimizare",
+      "research_development": "cercetare și dezvoltare",
+      "implementation_production": "implementare și producție"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "design_innovation": "Design & Innovation - Creating new solutions",
+      "analysis_optimization": "Analysis & Optimization - Improving existing systems",
+      "research_development": "Research & Development - Exploring cutting-edge technology",
+      "implementation_production": "Implementation & Production - Building real products"
+     },
+     "ro": {
+      "design_innovation": "Proiectare și inovație - crearea de soluții noi",
+      "analysis_optimization": "Analiză și optimizare - îmbunătățirea sistemelor existente",
+      "research_development": "Cercetare și dezvoltare - explorarea tehnologiilor de vârf",
+      "implementation_production": "Implementare și producție - construirea de produse reale"
+     }
+    }
+   },
+   {
+    "id": "eng_industry",
+    "type": "multiple_choice",
+    "field": "industry_interests",
+    "options": [
+     "technology_software",
+     "automotive_transportation",
+     "energy_sustainability",
+     "manufacturing_industry4",
+     "healthcare_medtech",
+     "undecided"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which industry would you like to work in? (Select up to 2)",
+     "ro": "În ce industrie ți-ar plăcea să lucrezi? (Alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "technology_software": "technology software",
+      "automotive_transportation": "automotive transportation",
+      "energy_sustainability": "energy sustainability",
+      "manufacturing_industry4": "manufacturing industry4",
+      "healthcare_medtech": "healthcare medtech",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "technology_software": "tehnologie și software",
+      "automotive_transportation": "auto și transporturi",
+      "energy_sustainability": "energie și sustenabilitate",
+      "manufacturing_industry4": "producție și Industria 4.0",
+      "healthcare_medtech": "sănătate și tehnologie medicală",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "technology_software": "Technology & Software",
+      "automotive_transportation": "Automotive & Transportation",
+      "energy_sustainability": "Energy & Sustainability",
+      "manufacturing_industry4": "Manufacturing & Industry 4.0",
+      "healthcare_medtech": "Healthcare & Medical Technology",
+      "undecided": "Undecided/Multiple interests"
+     },
+     "ro": {
+      "technology_software": "Tehnologie și software",
+      "automotive_transportation": "Industria auto și transporturi",
+      "energy_sustainability": "Energie și sustenabilitate",
+      "manufacturing_industry4": "Producție și Industria 4.0",
+      "healthcare_medtech": "Sănătate și tehnologie medicală",
+      "undecided": "Încă nu știu / mai multe interese"
+     }
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "law": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "generic_focus",
+    "type": "text",
+    "field": "specialization",
+    "question": {
+     "en": "What aspect of your field interests you most?",
+     "ro": "Ce aspect al domeniului tău te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {},
+     "ro": {}
+    },
+    "descriptions": {
+     "en": {},
+     "ro": {}
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "education": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "generic_focus",
+    "type": "text",
+    "field": "specialization",
+    "question": {
+     "en": "What aspect of your field interests you most?",
+     "ro": "Ce aspect al domeniului tău te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {},
+     "ro": {}
+    },
+    "descriptions": {
+     "en": {},
+     "ro": {}
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ],
+  "other": [
+   {
+    "id": "teaching_format",
+    "type": "multiple_choice",
+    "field": "teaching_preferences",
+    "options": [
+     "traditional_lectures",
+     "interactive_seminars",
+     "project_based",
+     "self_paced",
+     "case_studies"
+    ],
+    "max_selections": 2,
+    "question": {
+     "en": "Which teaching format appeals to you most? (You can select up to 2)",
+     "ro": "Ce mod de predare ți se potrivește cel mai mult? (Poți alege cel mult 2)"
+    },
+    "labels": {
+     "en": {
+      "traditional_lectures": "traditional lectures",
+      "interactive_seminars": "interactive seminars",
+      "project_based": "project based",
+      "self_paced": "self paced",
+      "case_studies": "case studies"
+     },
+     "ro": {
+      "traditional_lectures": "cursuri clasice",
+      "interactive_seminars": "seminare interactive",
+      "project_based": "învățare prin proiecte",
+      "self_paced": "în ritm propriu",
+      "case_studies": "studii de caz"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "traditional_lectures": "Traditional lectures with note-taking",
+      "interactive_seminars": "Interactive seminars and discussions",
+      "project_based": "Project-based learning with team work",
+      "self_paced": "Self-paced online/hybrid learning",
+      "case_studies": "Case studies and real-world problem solving"
+     },
+     "ro": {
+      "traditional_lectures": "Cursuri clasice, cu luat notițe",
+      "interactive_seminars": "Seminare interactive și discuții",
+      "project_based": "Învățare prin proiecte, în echipă",
+      "self_paced": "Învățare în ritm propriu, online sau hibrid",
+      "case_studies": "Studii de caz și rezolvarea unor probleme reale"
+     }
+    }
+   },
+   {
+    "id": "class_size",
+    "type": "choice",
+    "field": "class_size_preference",
+    "options": [
+     "small",
+     "medium",
+     "large",
+     "no_preference"
+    ],
+    "question": {
+     "en": "What class size do you prefer?",
+     "ro": "Ce mărime a grupei preferi?"
+    },
+    "labels": {
+     "en": {
+      "small": "small",
+      "medium": "medium",
+      "large": "large",
+      "no_preference": "no preference"
+     },
+     "ro": {
+      "small": "mică",
+      "medium": "medie",
+      "large": "mare",
+      "no_preference": "nicio preferință"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "small": "Small (under 30 students) - More personalized attention",
+      "medium": "Medium (30-100 students) - Balanced interaction",
+      "large": "Large (100+ students) - More diverse perspectives",
+      "no_preference": "No preference - Doesn't matter to me"
+     },
+     "ro": {
+      "small": "Mică (sub 30 de studenți) - mai multă atenție individuală",
+      "medium": "Medie (30-100 de studenți) - interacțiune echilibrată",
+      "large": "Mare (peste 100 de studenți) - perspective mai variate",
+      "no_preference": "Nicio preferință - nu contează pentru mine"
+     }
+    }
+   },
+   {
+    "id": "generic_focus",
+    "type": "text",
+    "field": "specialization",
+    "question": {
+     "en": "What aspect of your field interests you most?",
+     "ro": "Ce aspect al domeniului tău te interesează cel mai mult?"
+    },
+    "labels": {
+     "en": {},
+     "ro": {}
+    },
+    "descriptions": {
+     "en": {},
+     "ro": {}
+    }
+   },
+   {
+    "id": "international_plans",
+    "type": "choice",
+    "field": "geographic_focus",
+    "options": [
+     "yes_abroad",
+     "maybe",
+     "no_romania",
+     "undecided"
+    ],
+    "question": {
+     "en": "Do you plan to work internationally after graduation?",
+     "ro": "Plănuiești să lucrezi în străinătate după absolvire?"
+    },
+    "labels": {
+     "en": {
+      "yes_abroad": "yes abroad",
+      "maybe": "maybe",
+      "no_romania": "no romania",
+      "undecided": "undecided"
+     },
+     "ro": {
+      "yes_abroad": "da, în străinătate",
+      "maybe": "poate",
+      "no_romania": "nu, rămân în România",
+      "undecided": "încă nu știu"
+     }
+    },
+    "descriptions": {
+     "en": {
+      "yes_abroad": "Yes - I want to work abroad (EU/USA/etc.)",
+      "maybe": "Maybe - I'm open to it",
+      "no_romania": "No - I plan to stay in Romania",
+      "undecided": "Undecided"
+     },
+     "ro": {
+      "yes_abroad": "Da - vreau să lucrez în străinătate (UE, SUA etc.)",
+      "maybe": "Poate - sunt deschis la această variantă",
+      "no_romania": "Nu - plănuiesc să rămân în România",
+      "undecided": "Încă nu știu"
+     }
+    }
+   }
+  ]
+ },
+ "course_rating_template": {
+  "id": "course_interest_{course_id}",
+  "type": "choice",
+  "field": "course_preferences",
+  "options": [
+   "high",
+   "medium",
+   "low",
+   "none"
+  ],
+  "question": {
+   "en": "Rate your interest in this course:\n\n\"{course}\" - Part of \"{program}\" program\n{university} - {city}\n",
+   "ro": "Cât de mult te interesează acest curs?\n\n\"{course}\" - parte din programul \"{program}\"\n{university} - {city}\n"
+  },
+  "labels": {
+   "en": {
+    "high": "high",
+    "medium": "medium",
+    "low": "low",
+    "none": "none"
+   },
+   "ro": {
+    "high": "mult",
+    "medium": "moderat",
+    "low": "puțin",
+    "none": "deloc"
+   }
+  },
+  "descriptions": {
+   "en": {
+    "high": "High - Very interested, would definitely apply",
+    "medium": "Medium - Somewhat interested",
+    "low": "Low - Slight interest",
+    "none": "None - Not interested"
+   },
+   "ro": {
+    "high": "Mult - Mă interesează foarte mult, aș aplica sigur",
+    "medium": "Moderat - Mă interesează într-o oarecare măsură",
+    "low": "Puțin - Mă interesează puțin",
+    "none": "Deloc - Nu mă interesează"
+   }
+  }
+ }
+}
