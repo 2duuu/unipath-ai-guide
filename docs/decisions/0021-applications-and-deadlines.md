@@ -1,0 +1,83 @@
+# 0021: Applications and own deadlines
+
+Status: accepted. Step APPLY-1 of the [design](../applications/applications-design.md), which the owner approved.
+
+## Data
+
+- **Application:** `id`, `program_id` (number or null), `program_name`, `university_name`, `created_at`. The names are stored too, because
+  the catalog can change and because a program can be typed in.
+- **Date:** `id`, `application_id` (null for a personal date), `title`, `date` ("YYYY-MM-DD"), `time` ("HH:MM", 24 hours, or null),
+  `time_zone` (an IANA name, or null), `note` (or null), `done`, and `source` = "student", `source_url` = null and `academic_year` = null,
+  which are for official dates later.
+- A time and its time zone come together or not at all.
+
+## API
+
+All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of another account is a 404, like a missing one.
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `GET /api/applications` | | `{"can_edit", "applications": [...], "dates": [...]}`; applications by creation, dates by date, then those without a time, then by time, then ID |
+| `POST /api/applications` | `{"program_id"}` or `{"program_name", "university_name"}` | 201 and the application |
+| `PUT /api/applications/{id}` | `{"program_name", "university_name"}` | the application; only for typed ones, otherwise 409 |
+| `DELETE /api/applications/{id}` | | `{"deleted": true}`; its dates go too |
+| `POST /api/application-dates` | `{"application_id", "title", "date", "time", "time_zone", "note"}` | 201 and the date, not done |
+| `PUT /api/application-dates/{id}` | the same and `"done"` | the date |
+| `DELETE /api/application-dates/{id}` | | `{"deleted": true}` |
+
+- **Package:** creating and changing need the feature `deadline_timeline` (403 "Your package does not include this feature"). Reading and
+  deleting always work, because the data is the student's. `can_edit` says whether the package includes it.
+- With `program_id` the server takes the names from the catalog; an unknown one is a 404. The same `program_id` twice in one
+  account is a 409. Both kinds of body at once, or neither, is a 422.
+- Text is trimmed. Names and titles: 1 to 200 characters. Note: up to 1000; empty becomes null. Control characters other than a line
+  break in the note are refused. Dates from 2000-01-01 to 2100-12-31 that exist. Unknown fields are refused. All are 422 and, as in
+  the quiz, no answer or log repeats what the student wrote.
+- At most 50 applications and 500 dates per account; one more is a 409.
+- Existing databases get the new tables at startup and keep everything else.
+
+## Page `/applications`
+
+"My applications" / "Candidaturile mele". The header links to it for signed-in students, on desktop and mobile.
+
+- **Signed out:** what the page is for and a link to sign in, after which the student comes back here.
+- **Package without the feature:** what it is for and a link to the packages. Existing entries are shown, without add, edit or done, but can be deleted.
+- **Countdown:** the first unfinished date that is not over, large, with title, program, date and what is left. With nothing left to
+  come it is not shown. With no dates at all, an empty state explains how to start.
+- **What is left:** a date without a time lasts until the end of that day where the student is: "Today", "Tomorrow", "In {n} days"; afterwards
+  "Yesterday" or "{n} days ago". With a time, the moment is exact in its time zone: from 24 hours on "In {d} days and {h} hours", below
+  that "In {h} hours and {m} minutes", below an hour "In {m} minutes". It is updated at least every minute without announcing each change
+  to screen readers. A time in another zone than the student's shows both.
+- **List:** groups "Overdue", "Next 7 days", "Next 30 days", "Later" and "Done"; empty ones are left out. Each date has its title, program,
+  date in the language's format, what is left (not when done), note, and the label "Added by you".
+- **Month view:** a month with previous, next and "Today"; days with dates are marked not by colour alone, and choosing a day lists its dates. On
+  phones it comes after the list.
+- **Forms:** add an application (program and university), add and edit a date (application or "Personal", title, date, optional time with time
+  zone, preset to the student's own, note). Errors are next to their field, focus goes to the first one, and a failed request keeps
+  what was typed. Deleting an application asks first and says how many dates go with it.
+- **Document review:** a section with the button "Upload a document". It opens no file dialog and says: "Not available yet. Document
+  review will come in a later version. Please do not send us documents for now."
+- **"Add to my applications: {program}, {university}"** on every program of version 2's full results and of the comparison, only when the
+  account may edit. Afterwards it says that the program is there and links to the page.
+- Never: a proposed date, a required document or a statement about the university that the student did not enter.
+
+| English | Romanian |
+| --- | --- |
+| My applications | Candidaturile mele |
+| Add an application | Adaugă o candidatură |
+| Add a date | Adaugă o dată |
+| Today, Tomorrow, Yesterday | Astăzi, Mâine, Ieri |
+| In {n} days / {n} days ago | Peste {n} zile / Acum {n} zile |
+| Overdue, Next 7 days, Next 30 days, Later, Done | Depășite, Următoarele 7 zile, Următoarele 30 de zile, Mai târziu, Finalizate |
+| Personal | Personal |
+| Added by you | Adăugat de tine |
+| Document review | Verificarea documentelor |
+| Upload a document | Încarcă un document |
+| Not available yet. Document review will come in a later version. Please do not send us documents for now. | Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată. |
+| Add to my applications | Adaugă la candidaturile mele |
+
+Numbers use the right plural in both languages ("In 1 hour and 5 minutes", "Peste 21 de zile").
+
+## Privacy
+
+Titles, notes and names never appear in URLs, browser storage, logs or analytics. The page keeps them in memory and forgets them at sign-out,
+also when an answer arrives after it.

@@ -1,6 +1,6 @@
 # Deadline calendar and application help: design
 
-Status: **proposed**. Waiting for the owner's approval of the decisions at the end. Nothing here is implemented.
+Status: **approved by the owner on 2026-12-24**, with the answers under "Decisions". Step APPLY-1 is in progress.
 
 The owner wants these before collecting university data. So everything must be useful with dates and
 documents that the student enters, and take official data later without a rebuild.
@@ -18,9 +18,12 @@ from the results, the comparison or the catalog, or typed in, so that any progra
 - Dates of an application: a name ("Online registration", "Exam", "Documents"), a date, an optional time with its
   time zone, a note, and done or not done. Personal dates without a program are possible too.
 - An overview: overdue, the next 7 days, the next 30 days, later. A month view next to it. On phones, the list comes first.
-- **Reminders without e-mail:** upcoming dates are shown on the page and in the account, and a calendar file (`.ics`) with
-  reminders can be added to Google, Apple or Outlook calendars. It needs no service and costs nothing. A downloaded
-  file does not follow later changes, and the page says so.
+- **Countdown:** the next unfinished date is shown large, with the days, hours and minutes left. Every other date says how long is left.
+- **Notifications on the site:** a bell in the header with the number of dates that need attention, and a list of them on every page.
+  The student chooses how early: 7, 3 or 1 day before.
+- **Calendar file (`.ics`)** with reminders for Google, Apple or Outlook, because notifications on the site only reach a student who
+  opens it. It costs nothing. A downloaded file does not follow later changes, and the page says so.
+- **E-mail** is future work, not part of the MVP.
 - **Where a date comes from is always visible:** "Added by you" now, "Official" with a source link and academic year once data is
   collected. The site never proposes a date without a source.
 - If an official date changes later, the student sees the old and the new one. Their own dates are never overwritten.
@@ -36,24 +39,39 @@ from the results, the comparison or the catalog, or typed in, so that any progra
 ### 3. CV and letters
 
 - **CV:** a guided form (education, projects, activities, languages, skills) with tips and a preview, as PDF.
-- **Motivation letter:** guiding questions first (why this program, which experience shows it, what next), then an editor with a
-  separate version per application, as PDF.
+- **Motivation letter, section by section:** opening, why this field, experiences, why this program, what next. In each section the
+  student first answers questions about themselves, sees which of their own answers belong there, and then writes the text.
+  It is a process of self-discovery; the letter is its result. There is a separate version per application, as PDF.
 - **Recommendation letter:** the teacher writes it. The student gets help with choosing whom to ask, a polite request, and a
   fact sheet for the teacher. The site never writes a letter in a teacher's name.
 - **Checks that need no AI:** missing parts, too short or too long for a limit that the student enters, placeholders left in,
   and the name of another university from their applications.
-- **AI feedback, optional:** comments on clarity, structure, concrete examples and link to the program. It asks questions and points to
-  sentences. It does not write the letter, invent experiences or predict admission. Without a provider the rest still works.
+- **AI guide, optional:** it asks the next useful question ("What did you do when that failed?"), comments on clarity, structure and
+  concrete examples, and can suggest a better formulation for a phrase that the student wrote. A suggestion is short, says why
+  it is better, and is never inserted by itself: the student rewrites the phrase. It never writes a sentence, section or letter
+  from nothing, never invents experiences and never predicts admission. Without a provider, fixed questions and the checks still work.
+
+#### Letters that read as the student's own
+
+The owner wants letters to pass AI detectors. The way to that is a letter that the student really wrote:
+
+- The site has no "write it for me", and suggestions stay at the level of a phrase.
+- A check points to general sentences that could stand in anyone's letter, and asks for a detail that only the student knows.
+- The writing history (answers, drafts, dates) stays in the account and can be downloaded. If somebody doubts the letter, it shows how it was written.
+
+There are no tricks to mislead detectors, such as rewording generated text until it passes. Detectors also make mistakes in both
+directions, so the site **never promises** that a letter passes. Letters are not sent to an outside detector: that would share
+personal texts, and would need its own decision.
 
 ### 4. Document review
 
 - First: the CV and letters written on the site, with the checks and feedback above.
 - Uploading files comes later and needs its own decision, because diplomas and identity documents are sensitive and need safe
-  storage. Until then the site does not ask for them.
+  storage. The page already has a place for it, which says that it is not available yet and takes no files.
 
 ## Privacy
 
-- Only the student's account can open its applications, dates and texts. All can be deleted, one by one and with the account.
+- Only the student's account can open its applications, dates and texts. All can be deleted.
 - The form for a CV does not ask for a birth date, a photo, an address or an identity number.
 - Texts go to an AI provider only when the student presses the button, after a notice about what is sent. Name and contact details
   are left out. Texts are not kept in logs, and usage counts are stored without content.
@@ -65,18 +83,17 @@ Each one is usable alone and follows the test-first workflow.
 
 | Step | Result |
 | --- | --- |
-| APPLY-1 | Applications and own deadlines, the page with list and month view, "Add to my applications" on results and comparison |
-| APPLY-2 | Calendar file with reminders, upcoming dates in the account |
+| APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
+| APPLY-2 | Notifications on the site and the calendar file |
 | APPLY-3 | Document checklist |
-| APPLY-4 | CV and motivation letter with the checks and PDF, help with recommendation letters |
-| APPLY-5 | Optional AI feedback |
+| APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
+| APPLY-5 | Optional AI guide: questions, feedback and formulations |
 | Later | Collected official deadlines and documents, e-mail reminders, uploads |
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-24)
 
-1. **Which package?** Proposed: the calendar, checklist, CV and letters in Application Prep, as the packages page says.
-   Packages can be claimed for free while testing. The alternative is own deadlines free for everyone.
-2. **Reminders.** Proposed: the page and the calendar file now; e-mail once the site is hosted, because it needs an e-mail
-   service and a server that is always on.
-3. **AI and texts.** Proposed: feedback only; the student writes the text.
-4. **Uploads.** Proposed: none for now.
+1. **Package:** Application Prep and higher, as the packages page says.
+2. **Reminders:** a countdown and notifications on the site now; e-mail in the future.
+3. **AI and texts:** the AI does not write. It asks the right questions, guides section by section, suggests better formulations and gives feedback.
+   Letters should pass AI detectors; see "Letters that read as the student's own".
+4. **Uploads:** not now. The page has the place for them and says that they are not available yet.

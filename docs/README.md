@@ -17,7 +17,7 @@ All project documentation lives in this folder. Start with
 
 ## Applications
 
-- [`applications/applications-design.md`](applications/applications-design.md): proposed deadline calendar and application help
+- [`applications/applications-design.md`](applications/applications-design.md): design of the deadline calendar and application help
 
 ## Backend
 
