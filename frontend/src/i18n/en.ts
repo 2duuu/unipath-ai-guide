@@ -795,6 +795,7 @@ export const en = {
       delete: "Delete these results",
       confirmDelete: "Delete these results? To compare programs again you would have to take the quiz again.",
       deleteFailed: "We could not delete the results saved in your account. Please try again.",
+      deleteSignIn: "Your sign-in has ended. Sign in again, then delete these results.",
       already: "You already have results.",
       compare: "Compare programs",
     },

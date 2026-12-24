@@ -18,7 +18,7 @@ export interface KeptResults {
   profileToken: string | null;
 }
 
-/** Why the student went to sign in. It decides where they go next. */
+/** Why the student went to sign in. It decides where they go next: from the downloads, and to delete results, to /compare. */
 export type SignInReason = 'downloads' | null;
 
 const results = createStore<KeptResults | null>(null);

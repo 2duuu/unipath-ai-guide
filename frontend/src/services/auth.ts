@@ -1,5 +1,6 @@
 import { getCopy } from '@/i18n';
 import { responseError } from '@/services/errors';
+import { hasTabSignIn, refuseTabToken, signInTab, signOutTab, tabToken } from '@/services/tabSignIn';
 
 // Prefer env-configured backend base; otherwise use Vite proxy via relative /api
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
@@ -66,15 +67,6 @@ const waitMinutes = (response: Response): number | null => {
 };
 
 class AuthService {
-  private accessToken: string | null = null;
-  private refreshToken: string | null = null;
-
-  constructor() {
-    // Load tokens from localStorage on initialization
-    this.accessToken = localStorage.getItem('access_token');
-    this.refreshToken = localStorage.getItem('refresh_token');
-  }
-
   async register(data: RegisterRequest): Promise<AuthResponse> {
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
@@ -89,7 +81,7 @@ class AuthService {
     }
 
     const authData: AuthResponse = await response.json();
-    this.setTokens(authData.access_token, authData.refresh_token);
+    signInTab(authData.access_token, authData.refresh_token);
     return authData;
   }
 
@@ -110,12 +102,14 @@ class AuthService {
     }
 
     const authData: AuthResponse = await response.json();
-    this.setTokens(authData.access_token, authData.refresh_token);
+    signInTab(authData.access_token, authData.refresh_token);
     return authData;
   }
 
   async getCurrentUser(): Promise<User | null> {
-    if (!this.accessToken) {
+    const token = tabToken();
+    if (!token) {
+      signOutTab(); // signed out in another tab while this one was opening
       return null;
     }
 
@@ -123,44 +117,30 @@ class AuthService {
       const response = await fetch(`${API_BASE_URL}/auth/me`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${this.accessToken}`,
+          'Authorization': `Bearer ${token}`,
         },
       });
 
       if (!response.ok) {
         // Token might be expired
-        this.logout();
+        refuseTabToken(token);
         return null;
       }
 
       return await response.json();
     } catch (error) {
       console.error('Failed to get current user:', error);
-      this.logout();
+      refuseTabToken(token);
       return null;
     }
   }
 
   logout(): void {
-    this.accessToken = null;
-    this.refreshToken = null;
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
+    signOutTab();
   }
 
   isAuthenticated(): boolean {
-    return this.accessToken !== null;
-  }
-
-  getAccessToken(): string | null {
-    return this.accessToken;
-  }
-
-  private setTokens(accessToken: string, refreshToken: string): void {
-    this.accessToken = accessToken;
-    this.refreshToken = refreshToken;
-    localStorage.setItem('access_token', accessToken);
-    localStorage.setItem('refresh_token', refreshToken);
+    return hasTabSignIn();
   }
 }
 

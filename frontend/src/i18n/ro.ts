@@ -802,6 +802,7 @@ export const ro: Copy = {
       delete: "Șterge aceste rezultate",
       confirmDelete: "Ștergi aceste rezultate? Ca să compari din nou programe, ar trebui să refaci testul.",
       deleteFailed: "Nu am putut șterge rezultatele salvate în cont. Te rugăm să încerci din nou.",
+      deleteSignIn: "Autentificarea ta a expirat. Autentifică-te din nou, apoi șterge aceste rezultate.",
       already: "Ai deja rezultate.",
       compare: "Compară programe",
     },

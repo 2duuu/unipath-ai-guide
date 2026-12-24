@@ -4,6 +4,7 @@
 
 import { PackageInfo, PackageTier } from '@/lib/packages';
 import { responseError } from '@/services/errors';
+import { tabToken } from '@/services/tabSignIn';
 
 // Same rule as api.ts: relative URLs (and the proxy) when VITE_API_BASE_URL is unset.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
@@ -24,7 +25,7 @@ export interface ClaimPackageResponse {
  * Get current user's package information
  */
 export async function getPackageInfo(): Promise<PackageInfo> {
-  const token = localStorage.getItem('access_token');
+  const token = tabToken();
   if (!token) {
     throw new Error('Not authenticated');
   }
@@ -48,7 +49,7 @@ export async function getPackageInfo(): Promise<PackageInfo> {
  * Claim a package for free (testing - DECISION_CLARITY is free)
  */
 export async function claimPackage(packageTier: PackageTier): Promise<ClaimPackageResponse> {
-  const token = localStorage.getItem('access_token');
+  const token = tabToken();
   if (!token) {
     throw new Error('Not authenticated');
   }
@@ -73,7 +74,7 @@ export async function claimPackage(packageTier: PackageTier): Promise<ClaimPacka
  * Upgrade user's package tier
  */
 export async function upgradePackage(packageTier: PackageTier): Promise<void> {
-  const token = localStorage.getItem('access_token');
+  const token = tabToken();
   if (!token) {
     throw new Error('Not authenticated');
   }
@@ -96,7 +97,7 @@ export async function upgradePackage(packageTier: PackageTier): Promise<void> {
  * Download PDF summary of recommendations
  */
 export async function downloadRecommendationsPDF(): Promise<Blob> {
-  const token = localStorage.getItem('access_token');
+  const token = tabToken();
   if (!token) {
     throw new Error('Not authenticated');
   }

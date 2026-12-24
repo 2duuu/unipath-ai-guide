@@ -26,8 +26,8 @@ interface State {
   /** The account is asked for results and there are none to show yet. */
   loading: boolean;
   deleting: boolean;
-  /** `signIn`: not saved, because the sign-in has ended. */
-  failed: 'load' | 'save' | 'signIn' | 'delete' | null;
+  /** `signIn`, `deleteSignIn`: not saved or not deleted, because the sign-in has ended. */
+  failed: 'load' | 'save' | 'signIn' | 'delete' | 'deleteSignIn' | null;
 }
 
 function readTab(): KeptComparison | null {
@@ -61,7 +61,7 @@ function writeTab(kept: KeptComparison | null) {
 
 const idle = { loading: false, deleting: false, failed: null } as const;
 const store = createStore<State>({ kept: readTab(), ...idle });
-/** The signed-in account. */
+/** The account of the student in this tab, also after the sign-in has ended. */
 let account: number | null = null;
 /** Changes when someone signs in or out, so that late answers for the person before are ignored. */
 let session = 0;
@@ -82,6 +82,8 @@ const inOrder = <T>(task: () => Promise<T>): Promise<T> => {
   return result;
 };
 
+const signInEnded = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 /** Save the results in this tab to the account, unless newer ones have replaced them. */
 const save = () => {
   const { kept } = store.get();
@@ -97,9 +99,7 @@ const save = () => {
       update({ kept: saved, failed: null });
     } catch (error) {
       if (!isCurrent()) return;
-      const hasEnded = error instanceof ApiError && error.status === 401;
-      if (hasEnded) account = null;
-      update({ failed: hasEnded ? 'signIn' : 'save' });
+      update({ failed: signInEnded(error) ? 'signIn' : 'save' });
     }
   });
 };
@@ -129,6 +129,7 @@ export function keepComparison(comparison: ComparisonData, snapshot: string): vo
 export function connectAccount(id: number): void {
   session += 1;
   account = id;
+  update(idle);
   const { kept } = store.get();
   const isTheirs = kept && (kept.account === null || kept.account === id);
   if (kept && !isTheirs) keep(null);
@@ -161,8 +162,9 @@ export async function deleteComparison(): Promise<boolean> {
     update({ deleting: true, failed: null });
     try {
       await inOrder(deleteLatestResults);
-    } catch {
-      if (session === own) update({ deleting: false, ...(isSame() ? { failed: 'delete' } : {}) });
+    } catch (error) {
+      const failure = signInEnded(error) ? 'deleteSignIn' : 'delete';
+      if (session === own) update({ deleting: false, ...(isSame() ? { failed: failure } : {}) });
       return false;
     }
     if (session !== own) return true;

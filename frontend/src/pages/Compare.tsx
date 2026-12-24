@@ -61,11 +61,17 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
       <p>{c.intro.programs(MAX_COMPARED)} {c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
       <div className="comparison-kept">
         <p className="comparison-small">
-          {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user && failed !== 'signIn' ? '' : c.kept.inTab}
+          {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user && failed !== 'signIn' && failed !== 'deleteSignIn' ? '' : c.kept.inTab}
         </p>
         <button type="button" className="comparison-quiet" aria-disabled={deleting} onClick={() => void remove()}>{c.kept.delete}</button>
       </div>
       {failed === 'delete' && <p role="alert" className="comparison-limit">{c.kept.deleteFailed}</p>}
+      {failed === 'deleteSignIn' && (
+        <p role="alert" className="comparison-limit">
+          {c.kept.deleteSignIn}{' '}
+          <Link to={ROUTES.login} onClick={() => setSignInReason('downloads')}>{c.exports.signIn}</Link>
+        </p>
+      )}
       <SelectionStatus selection={programSelection} />
       <Slots selection={programSelection} choices={data.programs.map(programChoice)} />
       {programs.length === 0 ? (
