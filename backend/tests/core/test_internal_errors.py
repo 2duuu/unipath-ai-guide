@@ -263,6 +263,7 @@ def test_failure_at_any_statement_is_hidden_and_leaves_no_partial_data(site, nam
 
 
 def test_failing_quick_quiz_questions_are_hidden(site, monkeypatch):
+    monkeypatch.setenv("QUIZ_VERSION", "1")  # the version that asks these questions
     monkeypatch.setattr(InterviewSystem, "get_interview_questions", _fail)
     response = site.client.get("/api/questions/initial", headers=ORIGIN)
     site.assert_hidden(response, "GET", "/api/questions/initial", "SyntheticFailure")

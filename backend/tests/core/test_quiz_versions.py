@@ -1,6 +1,7 @@
 """Several quiz versions can exist, and every student keeps the version they started with.
 
-Contract: docs/decisions/0016-quiz-versions.md, rules 1 to 5. Existing databases (rule 6) are
+Contract: docs/decisions/0016-quiz-versions.md, rules 1 to 5, and docs/decisions/0020-quiz-v2-default.md,
+which makes version 2 the one that new quizzes use. Existing databases (rule 6) are
 in test_quiz_version_columns.py and explanations (rule 7) in tests/llm/.
 """
 import json
@@ -86,7 +87,7 @@ def client(database):
 
 @pytest.fixture
 def second(monkeypatch):
-    """The synthetic version is available, and new quizzes still use version 1."""
+    """The synthetic version is available, and no setting names it."""
     register_second_version(monkeypatch)
 
 
@@ -147,7 +148,8 @@ def test_version_1_is_still_todays_quiz():
 # --- 1. The setting ---
 
 
-@pytest.mark.parametrize("value, version", [(None, 1), ("", 1), ("1", 1), (str(SECOND), SECOND)])
+@pytest.mark.parametrize("value, version", [
+    (None, 2), ("", 2), (" ", 2), ("\t\n ", 2), ("1", 1), ("2", 2), (str(SECOND), SECOND)])
 def test_setting_decides_the_version_of_a_new_quiz(second, monkeypatch, value, version):
     from app.quiz.versions import default_quiz_version
 
@@ -181,20 +183,23 @@ def test_the_backend_does_not_start_with_an_unavailable_version(backend, value):
     assert SETTING in run.output and "1" in run.output.split(SETTING)[-1]
 
 
-@pytest.mark.parametrize("value", [None, "", "1"])
-def test_the_backend_starts_with_an_available_version(backend, value):
+@pytest.mark.parametrize("value, version", [(None, 2), ("", 2), ("  ", 2), ("1", 1), ("2", 2)])
+def test_the_backend_starts_with_an_available_version(backend, value, version):
     body = backend.start_ok("result = client.get('/api/questions/initial').json()", QUIZ_VERSION=value)
-    assert body.get("quiz_version") == 1
+    assert body.get("quiz_version") == version
 
 
 # --- 2. Quick quiz questions ---
 
 
+@pytest.mark.parametrize("setting, version", [(None, 2), ("", 2), (" ", 2), ("1", 1)])
 @pytest.mark.parametrize("language", ["en", "ro"])
-def test_questions_name_their_version(client, language):
+def test_questions_name_their_version(client, monkeypatch, language, setting, version):
+    if setting is not None:
+        monkeypatch.setenv(SETTING, setting)
     body = _ok(client.get(QUICK, headers={"Accept-Language": language}))
     assert set(body) == {"questions", "quiz_version"}
-    assert body["quiz_version"] == 1 and type(body["quiz_version"]) is int
+    assert body["quiz_version"] == version and type(body["quiz_version"]) is int
 
 
 def test_a_new_quiz_follows_the_setting_without_a_restart(client, second, monkeypatch):
@@ -241,6 +246,27 @@ def test_submitting_an_unavailable_version_stores_nothing(client, database, owne
     assert database.rows() == before
 
 
+@pytest.mark.parametrize("given", [{}, {"quiz_version": 1}], ids=["missing", "version-1"])
+def test_version_1_begun_before_the_new_default_finishes_as_version_1(client, owner, monkeypatch, given):
+    """The page of a student who is in the middle of the quiz, or one older than the versions."""
+    monkeypatch.setenv(SETTING, "1")
+    asked = _ids(_ok(client.get(QUICK)))
+    assert "fields_of_interest" in asked
+    monkeypatch.delenv(SETTING)
+
+    quick = _ok(_submit(client, FIRST_ANSWERS, owner, **given))
+    assert "scoring_version" not in quick  # only version 2's results have it
+    assert _claims(quick["profile_token"])["quiz_version"] == 1
+    headers = {HEADER: quick["profile_token"]}
+    assert "stem_focus" in _ids(_ok(client.get(FULL, headers=headers)))
+    full = _ok(client.post(SUBMIT_FULL, headers=headers, json={"answers": []}))
+    assert (full["comparison"]["schema_version"], full["comparison"]["scoring_version"]) == ("1", "full-quiz-3")
+    _ok(client.post(SAVE, json={**ATTEMPT, **given}, headers=owner))
+    for path, key in ((RESULTS, "quiz_results"), (ATTEMPTS, "quiz_attempts")):
+        [saved] = _ok(client.get(path, headers=owner))[key]
+        assert saved["quiz_version"] == 1
+
+
 # --- 4. The quiz profile token ---
 
 
@@ -251,7 +277,7 @@ def test_the_token_carries_the_version(client, second, version, answers):
     assert claims["quiz_version"] == version and type(claims["quiz_version"]) is int
 
 
-@pytest.mark.parametrize("setting", ["1", str(SECOND)])
+@pytest.mark.parametrize("setting", ["", "1", str(SECOND)])
 @pytest.mark.parametrize("claim, version", [({}, 1), ({"quiz_version": 1}, 1), ({"quiz_version": SECOND}, SECOND)],
                          ids=["no-version", "version-1", "second-version"])
 def test_the_full_quiz_uses_only_the_tokens_version(client, second, monkeypatch, claim, version, setting):
@@ -312,8 +338,9 @@ def test_saved_results_keep_and_return_their_version(client, second, owner):
         assert [row.quiz_version for row in db.query(QuizResultDB).order_by(QuizResultDB.id)] == [1, SECOND, 1]
 
 
-def test_saved_attempts_keep_and_return_their_version(client, second, owner, monkeypatch):
-    monkeypatch.setenv(SETTING, str(SECOND))  # must not decide the version of an attempt without one
+@pytest.mark.parametrize("setting", ["", str(SECOND)])
+def test_saved_attempts_keep_and_return_their_version(client, second, owner, monkeypatch, setting):
+    monkeypatch.setenv(SETTING, setting)  # must not decide the version of an attempt without one
     for given in ({"quiz_version": 1}, {"quiz_version": SECOND}, {}):
         _ok(client.post(SAVE, json={**ATTEMPT, **given}, headers=owner))
     saved = _ok(client.get(ATTEMPTS, headers=owner))["quiz_attempts"]
@@ -356,7 +383,8 @@ FIELDS = ["stem", "business", "arts_humanities", "social_sciences", "health_medi
 
 
 @pytest.mark.parametrize("language", ["en", "ro"])
-def test_version_1_still_asks_the_questions_of_its_backup(client, language):
+def test_version_1_still_asks_the_questions_of_its_backup(client, monkeypatch, language):
+    monkeypatch.setenv(SETTING, "1")
     backup = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     accept = {"Accept-Language": language}
     assert _ok(client.get(QUICK, headers=accept))["questions"] == [_localized(q, language) for q in backup["quick_quiz"]]

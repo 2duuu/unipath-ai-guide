@@ -312,8 +312,9 @@ def test_a_missing_sample_file_stops_the_start_only_when_it_is_needed(tmp_path):
     copy.start_ok()
 
 
-def test_production_starts_without_sample_data(sample_backend):
-    results = sample_backend.start_ok(SAMPLE_SCRIPT, QUIZ_SAMPLE_DATA="false", APP_ENV="production")
+@pytest.mark.parametrize("setting", [None, "false"])
+def test_production_starts_without_sample_data(sample_backend, setting):
+    results = sample_backend.start_ok(SAMPLE_SCRIPT, QUIZ_SAMPLE_DATA=setting, APP_ENV="production")
     assert results["2"] == [False, None]
 
 

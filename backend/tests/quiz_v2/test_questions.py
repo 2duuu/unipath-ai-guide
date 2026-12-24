@@ -102,13 +102,15 @@ def catalog(database):
 # --- Which versions exist ---
 
 
-def test_versions_1_and_2_exist_and_1_is_the_default(client):
+def test_versions_1_and_2_exist_and_2_is_the_default(client):
+    """docs/decisions/0020-quiz-v2-default.md"""
     from app.quiz.versions import QUIZZES, default_quiz_version
 
     assert list(QUIZZES) == [1, 2]
     assert (QUIZZES[1].explainable, QUIZZES[2].explainable) == (True, False)
-    assert default_quiz_version() == 1
-    assert _quick_questions(client)["quiz_version"] == 1
+    assert default_quiz_version() == 2
+    body = _quick_questions(client)
+    assert (body["quiz_version"], [question["id"] for question in body["questions"]]) == (2, list(QUICK))
 
 
 # --- Quick quiz ---
