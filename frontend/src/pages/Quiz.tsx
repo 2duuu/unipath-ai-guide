@@ -111,7 +111,7 @@ export default function Quiz() {
       .then((data) => {
         if (cancelled || data.questions.length === 0) return;
         // New quizzes may use another version by now. These answers belong to the one on screen.
-        if ('quiz_version' in data) {
+        if (data.quiz_version !== undefined) {
           if (data.quiz_version !== (shownVersion.current ?? data.quiz_version)) return;
           shownVersion.current = data.quiz_version;
         }

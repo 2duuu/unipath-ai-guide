@@ -172,6 +172,8 @@ export interface InitialSubmitResponse {
 
 export interface ExtendedQuizResponse {
   questions: Question[];
+  /** The full quiz's version is in the profile token. */
+  quiz_version?: undefined;
 }
 
 export interface ExtendedSubmitRequest {
