@@ -125,22 +125,27 @@ function zones(...more: string[]): string[] {
   return [...new Set([...(supportedValuesOf?.('timeZone') ?? []), 'UTC', ...more])].sort();
 }
 
-const WITHOUT_ERRORS = { title: false, date: false, time: false };
+const WITHOUT_ERRORS = { title: false, date: false, time: false, zone: false };
+/** What a browser says when it cannot tell the time zone. */
+const UNKNOWN_ZONE = 'Etc/Unknown';
 
 /** For a new date, or to change this one. */
 export function DateForm({ entry, applications, ...closing }: Closing & { entry: ApplicationDate | null; applications: Application[] }) {
   const copy = useCopy();
   const { form, personal } = copy.applications;
-  const [values, setValues] = useState(() => ({
+  const [typed, setValues] = useState(() => ({
     application: String(entry?.application_id ?? ''),
     title: entry?.title ?? '',
     date: entry?.date ?? '',
     time: entry?.time ?? '',
-    zone: entry?.time_zone ?? ownZone(),
+    zone: entry?.time_zone ?? (ownZone() === UNKNOWN_ZONE ? '' : ownZone()),
     note: entry?.note ?? '',
   }));
+  // Another tab may have deleted the chosen application.
+  const isThere = applications.some(({ id }) => String(id) === typed.application);
+  const values = { ...typed, application: isThere ? typed.application : '' };
   const [wrong, setWrong] = useState(WITHOUT_ERRORS);
-  const [zoneNames] = useState(() => zones(ownZone(), values.zone));
+  const [zoneNames] = useState(() => zones(values.zone).filter((name) => name !== UNKNOWN_ZONE));
   const timeRef = useRef<HTMLInputElement>(null);
 
   const field = (name: keyof typeof values) => ({
@@ -153,6 +158,7 @@ export function DateForm({ entry, applications, ...closing }: Closing & { entry:
       title: !clean(values.title),
       date: !(values.date >= '2000-01-01' && values.date <= '2100-12-31'),
       time: timeRef.current?.validity.badInput ?? false, // only a part of it was typed
+      zone: Boolean(values.time) && !values.zone,
     };
     setWrong(found);
     return !Object.values(found).includes(true);
@@ -192,7 +198,7 @@ export function DateForm({ entry, applications, ...closing }: Closing & { entry:
           {(props) => <input {...props} {...field('time')} ref={timeRef} type="time" />}
         </Field>
         {values.time && (
-          <Field label={form.zone}>
+          <Field label={form.zone} error={error('zone')}>
             {(props) => (
               <select {...props} {...field('zone')}>
                 {zoneNames.map((name) => <option key={name} value={name}>{name.replace(/_/g, ' ')}</option>)}

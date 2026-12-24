@@ -1303,6 +1303,7 @@ export const en = {
         title: "Enter a title.",
         date: "Enter a date between 2000 and 2100.",
         time: "Enter the whole time, or leave it empty.",
+        zone: "Choose a time zone.",
       },
     },
     saved: "Saved.",

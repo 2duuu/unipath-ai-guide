@@ -308,6 +308,10 @@
   width: auto;
 }
 
+.applications-calendar .rdp th {
+  color: var(--muted-text);
+}
+
 .applications-calendar .rdp td {
   height: 2.75rem;
   background: none;
@@ -389,4 +393,8 @@
 
 .compared-summary .add-application a {
   color: white;
+}
+
+.compared-summary .add-application :is(a, button):focus-visible {
+  outline-color: white;
 }

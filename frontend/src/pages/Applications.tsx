@@ -37,10 +37,11 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
   const isSending = useRef(false);
 
   useEffect(() => {
-    const element = nextFocus.current && document.getElementById(nextFocus.current);
-    if (!element) return;
+    if (!nextFocus.current) return;
+    // The entry can be gone, deleted in another tab.
+    const element = document.getElementById(nextFocus.current) ?? document.getElementById(HEADING);
     nextFocus.current = null;
-    element.focus();
+    element?.focus();
   });
 
   const nameOf = namesOf(applications, copy);

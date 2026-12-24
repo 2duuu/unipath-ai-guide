@@ -238,7 +238,7 @@ const Navbar = () => {
                 <Link to={ROUTES.account}>
                   <Button variant="ghost" size="sm" className="gap-2">
                     <User className="w-4 h-4" />
-                    {user?.username || en.nav.myAccount}
+                    <span className="max-w-32 truncate">{user?.username || en.nav.myAccount}</span>
                   </Button>
                 </Link>
                 <Link to={ROUTES.quiz}>

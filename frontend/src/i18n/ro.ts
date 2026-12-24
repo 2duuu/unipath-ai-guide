@@ -1306,6 +1306,7 @@ export const ro: Copy = {
         title: "Completează titlul.",
         date: "Completează o dată între 2000 și 2100.",
         time: "Completează ora întreagă sau las-o goală.",
+        zone: "Alege un fus orar.",
       },
     },
     saved: "Salvat.",
