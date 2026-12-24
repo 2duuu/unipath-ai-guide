@@ -74,6 +74,8 @@ function printing(setups: PrintSetup[], names: string[]): Feature<File | Blob | 
             const setup = `${margins}<pageSetup paperSize="9" orientation="landscape" ${size}/><headerFooter><oddFooter>&amp;R&amp;P / &amp;N</oddFooter></headerFooter>`
               + (breaks ? `<colBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map((id) => `<brk id="${id}" max="1048575" man="1"/>`).join('')}</colBreaks>` : '');
             return content
+              // The library writes its own margins for a landscape sheet, and Excel rejects a file that has them twice.
+              .replace(/<pageMargins[^>]*\/>/, '')
               .replace(/<pageSetup[^>]*\/>/, setup)
               .replace(/(<worksheet[^>]*>)/, breaks ? '$1' : '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
           },
