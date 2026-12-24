@@ -1,4 +1,4 @@
-"""What a student may send for applications and dates. Contract: docs/decisions/0021-applications-and-deadlines.md"""
+"""What a student may send for applications and dates. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022"""
 import re
 import unicodedata
 from datetime import date
@@ -50,6 +50,12 @@ def _zone(name: str) -> str:
     return name
 
 
+def _reminder_days(days: int) -> int:
+    if days not in (7, 3, 1):
+        raise ValueError("Must be 7, 3 or 1")
+    return days
+
+
 Id = Annotated[StrictInt, Field(ge=1, le=MAX_ID)]
 Line = Annotated[StrictStr, AfterValidator(_line)]
 
@@ -95,3 +101,7 @@ class NewDate(_Request):
 class ChangedDate(NewDate):
     """Replaces the whole date. `done` is required, so that a change never reopens a date by accident."""
     done: StrictBool
+
+
+class Settings(_Request):
+    reminder_days: Annotated[StrictInt, AfterValidator(_reminder_days)]

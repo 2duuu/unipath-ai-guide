@@ -1,4 +1,4 @@
-"""A student's applications and their own dates. Contract: docs/decisions/0021-applications-and-deadlines.md"""
+"""A student's applications and their own dates. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022"""
 from datetime import datetime
 from typing import Annotated, Iterator
 
@@ -6,16 +6,18 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.application_schemas import MAX_ID, ChangedDate, NewApplication, NewDate, TypedApplication
+from app.api.application_schemas import MAX_ID, ChangedDate, NewApplication, NewDate, Settings, TypedApplication
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.core.packages import PackageFeature, has_feature_access
-from app.db.database import ApplicationDateDB, ApplicationDB, ProgramDB, SessionLocal, UniversityDB
+from app.db.database import ApplicationDateDB, ApplicationDB, ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
 
 MAX_APPLICATIONS = 50
 MAX_DATES = 500
+DEFAULT_REMINDER_DAYS = 7
 
 APPLICATIONS = "/api/applications"
 DATES = "/api/application-dates"
+SETTINGS = "/api/application-settings"
 EntryId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 
@@ -77,11 +79,20 @@ def _date(entry: ApplicationDateDB) -> dict:
 def list_applications(db: Database, account_id: int = Depends(get_account_id)):
     applications = db.query(ApplicationDB).filter(ApplicationDB.student_profile_id == account_id).order_by(ApplicationDB.id)
     dates = db.query(ApplicationDateDB).filter(ApplicationDateDB.student_profile_id == account_id)
+    reminder_days = db.query(StudentProfileDB.reminder_days).filter(StudentProfileDB.id == account_id).scalar()
     return {
         "can_edit": _can_edit(account_id),
         "applications": [_application(entry) for entry in applications],
         "dates": [_date(entry) for entry in sorted(dates, key=lambda each: (each.date, each.time or "", each.id))],
+        "reminder_days": reminder_days or DEFAULT_REMINDER_DAYS,
     }
+
+
+@router.put(SETTINGS)
+def change_settings(request: Settings, db: Database, account_id: int = Depends(get_editor_id)):
+    db.query(StudentProfileDB).filter(StudentProfileDB.id == account_id).update({"reminder_days": request.reminder_days})
+    db.commit()
+    return {"reminder_days": request.reminder_days}
 
 
 @router.post(APPLICATIONS, status_code=201)

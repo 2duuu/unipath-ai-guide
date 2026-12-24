@@ -186,11 +186,12 @@ def _create_missing_tables():
 
 
 def _add_missing_columns():
-    """Older databases lack these columns (docs/decisions/0016 and 0017)."""
+    """Older databases lack these columns (docs/decisions/0016, 0017 and 0022)."""
     for table, column, kind in (
         (QuizResultDB.__tablename__, "quiz_version", "INTEGER"),
         (SavedQuizAttemptDB.__tablename__, "quiz_version", "INTEGER"),
         (StudentProfileDB.__tablename__, "quiz_answers", "JSON"),
+        (StudentProfileDB.__tablename__, "reminder_days", "INTEGER"),
     ):
         if _has_column(table, column):
             continue
@@ -261,6 +262,7 @@ class StudentProfileDB(Base):
     
     # Answers of a quiz of version 2, by question ID; version 1 uses the columns above
     quiz_answers = Column(JSON)
+    reminder_days = Column(Integer)  # how early to remind of a date; empty until the student chooses
     
     # Matching results (stored for feedback)
     matched_universities = Column(JSON)  # List of matched university IDs
