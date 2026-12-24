@@ -105,8 +105,14 @@ for (const language of ["en", "ro"] as const) {
     // The quick quiz is under "AI results" too. The failure first, with the keyboard.
     await page.goto("/account");
     const tab = (index: number) => page.getByRole("tab").nth(index);
+    /** With the keyboard: on a phone the tabs are wider than the screen, where Playwright cannot tap them. */
+    const openTab = async (index: number) => {
+      await tab(index).focus();
+      await page.keyboard.press("Enter");
+      await expect(tab(index)).toHaveAttribute("aria-selected", "true");
+    };
     const button = (type: string) => page.getByRole("tabpanel").getByRole("button", { name: new RegExp(`^${t.delete}: ${type}, `) });
-    await tab(2).click();
+    await openTab(2);
     await expectReadable(button(t.quick), { fits: false });
     const messages: string[] = [];
     let accept = true;
@@ -134,9 +140,9 @@ for (const language of ["en", "ro"] as const) {
     await expect(button(t.quick)).toHaveCount(0);
     expect(await history("attempts")).toEqual(["extended"]);
     expect(await history("results")).toEqual([]);
-    await tab(1).click();
+    await openTab(1);
     await expect(button(t.quick)).toHaveCount(0);
-    await tab(2).click();
+    await openTab(2);
     await button(t.full).click();
     await expect(button(t.full)).toHaveCount(0);
     expect(messages.at(-1)).toContain(t.comparisonStays);
