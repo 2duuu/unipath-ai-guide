@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   SUBMIT, address, click, comparison, finishFullQuiz, finishQuickQuiz, openQuiz, openResults, option, server, statusText, stored,
+  storedLocally,
   textOf, visited,
 } from "@/test/quizResults";
 import {
@@ -151,7 +152,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
     const copy = await openResults(language);
     add(A, B);
     const kept = { access_token: "synthetic-access", refresh_token: "synthetic-refresh", "unihub.language": language };
-    const cleared = ["pendingQuizSave", "quizStarted", "quizProgress"];
+    const cleared = ["quizStarted", "quizProgress"];
     for (const [key, value] of Object.entries(kept)) localStorage.setItem(key, value);
     for (const key of cleared) localStorage.setItem(key, "synthetic");
 
@@ -173,7 +174,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
     const copy = await openQuiz(language);
     await finishQuickQuiz(copy);
     expect(screen.queryByRole("link", { name: new RegExp(ui.comparePrograms) })).not.toBeInTheDocument();
-    for (const key of ["pendingQuizSave", "quizStarted", "quizProgress"]) localStorage.setItem(key, "synthetic");
+    for (const key of ["quizStarted", "quizProgress"]) localStorage.setItem(key, "synthetic");
     localStorage.setItem("access_token", "synthetic-access");
 
     click(ui.reset);
@@ -300,7 +301,7 @@ it("shows the existing notice when the quiz session expired while editing", asyn
   expectAdded(SHOWN);
 });
 
-it("writes nothing about the comparison to storage, cookies or URLs", async () => {
+it("writes nothing about the selection to storage, and nothing about the comparison to localStorage, cookies or URLs", async () => {
   await openResults();
   const [writes, requests, addresses] = [stored.length, server.sent.length, visited.length];
   add(A, B, C, D);
@@ -308,7 +309,7 @@ it("writes nothing about the comparison to storage, cookies or URLs", async () =
   fireEvent.click(cardButton("remove", B));
 
   expect(stored.slice(writes)).toEqual([]);
-  expect(stored.join()).not.toContain(SNAPSHOT);
+  expect(storedLocally.join()).not.toContain(SNAPSHOT);
   expect(document.cookie).toBe("");
   expect(server.sent.slice(requests)).toEqual([]);
   expect(visited.slice(addresses)).toEqual([]);

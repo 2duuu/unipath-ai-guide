@@ -58,8 +58,8 @@ async function openProgramResults(page: Page, press = byPointer) {
   await page.goto("/quiz");
   await expect(page.locator(".question-text")).toBeVisible();
   await finishQuiz(page, press);
-  // The second action on the quick quiz's results starts the full quiz.
-  await press(page.locator(".results-actions .action-button").nth(1));
+  // The main action on the quick quiz's results starts the full quiz.
+  await press(page.locator(".results-actions .action-button.primary").last());
   await expect(page.locator(".question-text")).toBeVisible();
   await finishQuiz(page, press);
   await expect(page.locator(".match-card").nth(3)).toBeVisible(); // enough to pass the limit
@@ -96,14 +96,20 @@ async function expectScrollableArticles(page: Page) {
   await expect(articles(page).last()).toBeInViewport();
 }
 
-/** Creates an account through the API and signs the open page in, as a sign-in in another tab does. */
-async function signIn(page: Page) {
+const PASSWORD = "synthetic-password-1";
+async function createAccount(page: Page) {
   const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const response = await page.request.post("/api/auth/register", {
-    data: { username, email: `${username}@example.com`, password: "synthetic-password-1" },
+    data: { username, email: `${username}@example.com`, password: PASSWORD },
   });
   expect(response.ok(), await response.text()).toBe(true);
   const { access_token } = await response.json();
+  return { username, access_token: String(access_token) };
+}
+
+/** Creates an account through the API and signs the open page in, as a sign-in in another tab does. */
+async function signIn(page: Page) {
+  const { access_token } = await createAccount(page);
   await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
   return () => claimPackageWith(page, access_token);
 }
@@ -126,7 +132,10 @@ const expectNoPageOverflow = async (page: Page) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 });
 
 test("a student compares programs and exports them once the package allows it", async ({ page, isMobile }) => {
@@ -241,7 +250,8 @@ test("a student who creates an account from the downloads keeps the quiz and the
   const saved = await page.request.get("/api/quiz/attempts", { headers: { Authorization: `Bearer ${token}` } });
   expect(saved.ok(), await saved.text()).toBe(true);
   const { quiz_attempts: attempts } = await saved.json();
-  expect(attempts).toHaveLength(1);
+  // Both quizzes, the latest first.
+  expect(attempts.map(({ quiz_type }: { quiz_type: string }) => quiz_type)).toEqual(["extended", "initial"]);
   expect(attempts[0]).toMatchObject({ quiz_type: "extended", main_match: names[1] });
   expect(attempts[0].matched_universities).toHaveLength(shown);
   expect(await page.evaluate(() => localStorage.getItem("pendingQuizSave"))).toBeNull();
@@ -368,12 +378,77 @@ test("starting over leaves an empty quiz, also after a reload", async ({ page })
     await expect(page.getByRole("link", { name: /^Compare programs/ })).toHaveCount(0);
   };
   await expectEmptyQuiz();
-  const keys = ["pendingQuizSave", "quizStarted", "quizProgress"];
-  expect(await page.evaluate((names) => names.map((name) => localStorage.getItem(name)), keys)).toEqual([null, null, null]);
+  const keys = ["quizStarted", "quizProgress"];
+  expect(await page.evaluate((names) => names.map((name) => localStorage.getItem(name)), keys)).toEqual([null, null]);
   await page.reload();
   await expectEmptyQuiz();
   await page.goto("/compare");
   await expect(page.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signed out, the comparison survives a reload until the student starts over", async ({ page }) => {
+  test.slow();
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await expect(page.locator(".quiz-container")).toContainText("Sign in or create an account and this quiz is saved in it.");
+  await openCompare(page);
+  await page.reload();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("These results stay in this tab until you close it.");
+  await slots(page).first().getByRole("button", { name: "Add a program" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a program" });
+  await picker.getByLabel("Search by name").fill(name);
+  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
+  await expect(articles(page)).toHaveCount(1);
+  await expect(articles(page)).toContainText(name);
+  await expectNoPageOverflow(page);
+  expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain("comparisonResults");
+
+  await page.goto("/quiz");
+  await expect(page.locator(".quiz-container")).toContainText("You already have results.");
+  await finishQuiz(page, byPointer);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.locator(".question-text")).toBeVisible();
+  await page.goto("/compare");
+  await expect(panel).toContainText("Take the full quiz to compare the programs that match you.");
+  await page.reload();
+  await expect(panel).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signed in, the comparison is there on another device without the quiz, until it is deleted", async ({ page, browser }) => {
+  test.slow();
+  const { username, access_token } = await createAccount(page);
+  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await expect(page.locator(".quiz-container")).toContainText("This quiz is saved in your account.");
+  await openCompare(page);
+  await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto("/login");
+  await other.locator("#username").fill(username);
+  await other.locator("#password").fill(PASSWORD);
+  await other.locator("form button[type=submit]").click();
+  await expect(other).not.toHaveURL(/\/login/);
+  await other.goto("/compare");
+  await slots(other).first().getByRole("button", { name: "Add a program" }).click();
+  const picker = other.getByRole("dialog", { name: "Choose a program" });
+  await picker.getByLabel("Search by name").fill(name);
+  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
+  await expect(articles(other)).toContainText(name);
+  // The newly signed results work in a download.
+  await claimPackageWith(other, access_token);
+  const excel = await download(other, other.getByRole("button", { name: "Download Excel" }));
+  expect(readXlsx(excel.bytes)[0].rows.slice(2).map((row) => String(row[1]).split("\n")[0])).toContain(name);
+
+  other.on("dialog", (dialog) => dialog.accept());
+  await other.getByRole("button", { name: "Delete these results" }).click();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+  await other.reload();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+  await context.close();
 });
 
 test("comparing and exporting work in Romanian", async ({ page }) => {

@@ -3,10 +3,10 @@
  * Only HTTP is fake.
  */
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import type { ComparisonProgram } from "@/types/quiz";
-import { UNIVERSITIES, fullQuizResponse, type Language, type University } from "./comparisonFixtures";
+import { SHOWN, UNIVERSITIES, fullQuizResponse, type Language, type University } from "./comparisonFixtures";
 import romanian from "./romanian.json";
 
 /** Visible strings that docs/contracts.md fixes. */
@@ -28,12 +28,33 @@ export const UI = {
     noMatchHere: "None of the programs in your results is at this university.",
     quizForMatches: "Take the full quiz to see your matches here.", tryAgain: "Try again",
     exportFeature: "Program comparison as PDF and Excel",
+    loadingResults: "Loading your results…", loadFailed: "We could not load your saved results.",
+    deleteFailed: "We could not delete the results saved in your account. Please try again.",
+    savedOn: "Saved in your account on {date}, so you can compare anytime without taking the quiz again.",
+    inThisTab: "These results stay in this tab until you close it. Sign in and they are saved in your account.",
+    notSaved: "We could not save these results in your account. They stay in this tab until you close it.",
+    delete: "Delete these results",
+    confirmDelete: "Delete these results? To compare programs again you would have to take the quiz again.",
+    alreadyResults: "You already have results.",
+    quizSaved: "This quiz is saved in your account.",
+    quizSignedOut: "Sign in or create an account and this quiz is saved in it.",
+    quizNotSaved: "We could not save this quiz in your account.",
   },
   ro: romanian.ui,
 };
 
 export const SUBMIT = "/api/submit/extended";
 export const EXPORT = "/api/exports/comparison";
+export const SAVE = "/api/quiz/save-attempt";
+/** The comparison that the account keeps (docs/contracts.md, "Results that stay"). */
+export const LATEST = "/api/quiz/latest-results";
+export const SAVED_AT = "2026-12-20T10:00:00Z";
+export const FRESH_SNAPSHOT = "fresh.snapshot.token";
+/** Where the open tab keeps the comparison. */
+export const TAB_KEY = "comparisonResults";
+/** What GET answers for an account with these results. */
+export const savedResults = ({ comparison } = fullQuizResponse()) => ({ saved_at: SAVED_AT, comparison, snapshot: FRESH_SNAPSHOT });
+const NO_RESULTS = { saved_at: null, comparison: null, snapshot: null };
 export const UNIVERSITIES_URL = "/api/universities";
 export const PACKAGE_INFO = "/api/user/package-info";
 export const USER = { id: 7, username: "synthetic", email: "synthetic@example.com", name: "Synthetic", is_verified: false };
@@ -44,19 +65,28 @@ const question = (id: string) => ({
   id, type: "choice", field: id, question: `Synthetic ${id}?`, options: ["first_option", "second_option"],
 });
 
+type Failure = { status?: number; detail?: string };
+
 export const server = {
   /** Requests of the API client. */
   sent: [] as InternalAxiosRequestConfig[],
+  /** Those of them that did not fail. */
+  accepted: [] as InternalAxiosRequestConfig[],
+  /** The comparison saved in the account, or null. PUT and DELETE change it. */
+  account: null as ReturnType<typeof savedResults> | null,
   /** Addresses requested with fetch. */
   fetched: [] as string[],
-  /** Reply per path; a promise delays it. */
+  /** Reply per path, or per method and path such as "PUT /api/x". A promise delays it, and a function makes it. */
   replies: {} as Record<string, unknown>,
-  /** Without a status the connection fails. */
-  failures: {} as Record<string, { status?: number; detail?: string }>,
-  requests: (url: string) => server.sent.filter((config) => config.url === url),
+  /** By the same keys. Without a status the connection fails. A function decides per request. */
+  failures: {} as Record<string, Failure | ((config: InternalAxiosRequestConfig) => Failure | undefined)>,
+  requests: (url: string, method?: string) =>
+    server.sent.filter((config) => config.url === url && (!method || config.method?.toUpperCase() === method)),
 };
 /** Every key and value written to localStorage or sessionStorage. */
 export const stored: string[] = [];
+/** The same for localStorage alone. */
+export const storedLocally: string[] = [];
 /** Every address and history state the student went through. */
 export const visited: string[] = [];
 /** Signs out as the account page does. */
@@ -75,8 +105,11 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   stored.length = 0;
+  storedLocally.length = 0;
   visited.length = 0;
   server.sent = [];
+  server.accepted = [];
+  server.account = null;
   server.fetched = [];
   server.failures = {};
   server.replies = {
@@ -100,8 +133,20 @@ beforeEach(() => {
     "/api/user/invoices": { invoices: [] },
     "/api/quiz/results": { quiz_results: [] },
     "/api/quiz/attempts": { quiz_attempts: [] },
+    [SAVE]: { success: true, message: "Synthetic message", attempt_id: 1 },
+    [`GET ${LATEST}`]: () => server.account ?? NO_RESULTS,
+    [`PUT ${LATEST}`]: () => {
+      server.account = savedResults(server.replies[SUBMIT] as ReturnType<typeof fullQuizResponse>);
+      return { saved_at: SAVED_AT };
+    },
+    [`DELETE ${LATEST}`]: () => {
+      const deleted = server.account !== null;
+      server.account = null;
+      return { deleted };
+    },
   };
   vi.stubGlobal("alert", vi.fn());
+  vi.stubGlobal("confirm", vi.fn(() => true));
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("IntersectionObserver", NoopObserver);
   vi.stubGlobal("ResizeObserver", NoopObserver);
@@ -109,7 +154,7 @@ beforeEach(() => {
     const url = input instanceof Request ? input.url : String(input);
     server.fetched.push(url);
     const { pathname } = new URL(url, window.location.href);
-    const failure = server.failures[pathname];
+    const failure = server.failures[pathname] as Failure | undefined;
     if (failure && failure.status === undefined) throw new TypeError("Failed to fetch");
     if (failure) return Response.json({ detail: failure.detail ?? "Synthetic detail" }, { status: failure.status });
     if (!(pathname in server.replies)) throw new Error(`unexpected fetch: ${url}`);
@@ -119,6 +164,7 @@ beforeEach(() => {
   const setItem = Storage.prototype.setItem;
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
     stored.push(`${key}=${value}`);
+    if (this === localStorage) storedLocally.push(`${key}=${value}`);
     setItem.call(this, key, value);
   });
   for (const method of ["pushState", "replaceState"] as const) {
@@ -140,9 +186,17 @@ export function fakeServer(api: AxiosInstance) {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     server.sent.push(config);
     const url = config.url ?? "";
-    const failure = server.failures[url];
-    const reply = { status: 200, data: await server.replies[url], statusText: "", headers: {}, config };
-    if (!failure) return reply;
+    const key = `${config.method?.toUpperCase()} ${url}`;
+    const found = server.failures[key] ?? server.failures[url];
+    const failure = typeof found === "function" ? found(config) : found;
+    const answer = server.replies[key] ?? server.replies[url];
+    // A failed request changes nothing in the account.
+    const data = await (typeof answer === "function" ? (failure ? undefined : answer()) : answer);
+    const reply = { status: 200, data, statusText: "", headers: {}, config };
+    if (!failure) {
+      server.accepted.push(config);
+      return reply;
+    }
     if (failure.status === undefined) throw new AxiosError("Network Error", "ERR_NETWORK", config);
     const response = { ...reply, status: failure.status, data: { detail: failure.detail ?? "Synthetic detail" } };
     throw new AxiosError(`Status ${failure.status}`, undefined, config, null, response);
@@ -169,6 +223,12 @@ export async function openSite(path: string, language: Language = "en") {
 }
 export type Copy = Awaited<ReturnType<typeof openSite>>;
 
+/** As a reload of the tab, or opening another address in it: only storage and the server stay. */
+export async function reload(path: string, language: Language = "en") {
+  cleanup();
+  return openSite(path, language);
+}
+
 /** The current address, without the origin. */
 export const address = () => window.location.pathname + window.location.search + window.location.hash;
 /** Waits for a page; the address may have a query, as /login has after "Save". */
@@ -185,6 +245,39 @@ export const visit = (to: string | number) => act(async () => {
   window.history.go(to);
   await arrived;
 });
+
+const fill = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
+export const WAYS = ["login", "signup"] as const;
+export type Way = (typeof WAYS)[number];
+/** From the sign-in page, completes sign-in, or signup through the link there. */
+export async function authenticate(copy: Copy, way: Way) {
+  if (way === "signup") {
+    fireEvent.click(screen.getByRole("link", { name: copy.auth.login.signUp }));
+    await expectPath("/signup");
+    fill("email", USER.email);
+    fill("confirmPassword", "synthetic-pass-1");
+  }
+  fill("username", USER.username);
+  fill("password", "synthetic-pass-1");
+  fireEvent.click(screen.getByRole("button", { name: copy.auth[way].submit }));
+}
+/** Opens the sign-in page through the page header. */
+export async function followHeaderLogIn(copy: Copy) {
+  fireEvent.click(screen.getByRole("link", { name: copy.nav.logIn }));
+  await expectPath("/login");
+}
+
+/** What the account must receive for the quizzes of `openResults`. */
+export const QUICK_ATTEMPT = {
+  quiz_type: "initial", num_questions: 1, main_match: "Example University", score_percentage: 80,
+  matched_universities: ["Example University"], quiz_answers: { quick: "first_option" },
+};
+export const FULL_ATTEMPT = {
+  quiz_type: "extended", num_questions: 1, main_match: SHOWN[0].program_name, score_percentage: SHOWN[0].match_score,
+  matched_universities: SHOWN.map((program) => program.university_name), quiz_answers: { full: "first_option" },
+};
+/** The quizzes in the account's history, in the order they were saved. */
+export const saved = () => server.accepted.filter(({ url }) => url === SAVE).map((config) => JSON.parse(config.data));
 
 /** Opens the quiz and returns its copy. */
 export async function openQuiz(language: Language = "en") {

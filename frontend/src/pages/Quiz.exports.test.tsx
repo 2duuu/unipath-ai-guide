@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, visited } from "@/test/quizResults";
+import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, storedLocally, visited } from "@/test/quizResults";
 import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, type Language } from "@/test/comparisonFixtures";
 import type { ComparisonExport } from "@/types/quiz";
 
@@ -215,7 +215,7 @@ it("reports a file that could not be built and lets the student try again", asyn
   expect(button("en", "excel")).toBeEnabled();
 });
 
-it("keeps the snapshot out of URLs and storage", async () => {
+it("keeps the snapshot out of URLs and localStorage", async () => {
   signIn();
   await openResults();
   add(A);
@@ -232,5 +232,5 @@ it("keeps the snapshot out of URLs and storage", async () => {
   expect(address()).toBe("/compare");
   expect(urls.join()).not.toContain(SNAPSHOT);
   expect(stored.slice(writes)).toEqual([]);
-  expect(stored.join()).not.toContain(SNAPSHOT);
+  expect(storedLocally.join()).not.toContain(SNAPSHOT);
 });

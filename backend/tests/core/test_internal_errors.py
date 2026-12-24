@@ -30,7 +30,7 @@ from app.db.database import (
 from app.llm.config import LLMSettings, get_llm_settings
 from app.main import app
 from app.quiz.initial import InterviewSystem
-from tests.core.quiz_profile_tokens import profile_headers
+from tests.core.quiz_profile_tokens import profile_headers, signed_token
 from tests.core.synthetic_backend import ObservedApp, temporary_database
 
 SECRET = "synthetic_secret_7c41"
@@ -80,6 +80,12 @@ ENDPOINTS = {
     "explain-results": ("POST", "/api/llm/explain-results", SIGNED_IN, {"quiz_result_id": RESULT_ID}),
     "comparison-export": ("POST", "/api/exports/comparison", SIGNED_IN,
                           {"format": "pdf", "snapshot": SECRET, "program_ids": [1]}),
+    "save-latest-results": ("PUT", "/api/quiz/latest-results", SIGNED_IN, {"snapshot": signed_token({
+        "type": "results_snapshot",
+        "results": {"schema_version": "1", "scoring_version": "full-quiz-2", "programs": []},
+    })}),
+    "latest-results": ("GET", "/api/quiz/latest-results", SIGNED_IN, None),
+    "delete-latest-results": ("DELETE", "/api/quiz/latest-results", SIGNED_IN, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 

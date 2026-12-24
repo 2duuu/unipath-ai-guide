@@ -57,6 +57,7 @@ const QUESTIONS = {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   getInitialQuestions.mockReset();
   submitInitialQuiz.mockReset();
 });
