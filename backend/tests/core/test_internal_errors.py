@@ -37,7 +37,7 @@ from tests.core.synthetic_backend import ObservedApp, temporary_database
 SECRET = "synthetic_secret_7c41"
 HIDDEN = {"detail": "Something went wrong. Please try again."}
 ORIGIN = {"Origin": "http://localhost:3000"}
-ACCOUNT_ID, PROFILE_ID, RESULT_ID = 987654321, 876543219, 765432198
+ACCOUNT_ID, PROFILE_ID, RESULT_ID, APPLICANT_ID = 987654321, 876543219, 765432198, 654321987
 USERNAME, PASSWORD = "synthetic_owner", "synthetic-password-1"
 
 QUICK_ANSWERS = [
@@ -56,7 +56,14 @@ UPGRADE = {
     "matched_universities": [], "quiz_answers": {},
 }
 
-SIGNED_IN, QUIZ = "signed-in", "quiz-profile"
+APPLICATION = {"program_name": SECRET, "university_name": SECRET}
+OWN_DATE = {
+    "application_id": 1, "title": SECRET, "date": "2027-03-01", "time": "09:30", "time_zone": "Europe/Bucharest",
+    "note": SECRET,
+}
+
+# The applicant's package includes applications; they have application 1, with date 1.
+SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
 # Name: method, path, who sends it, body
 ENDPOINTS = {
     "stats": ("GET", "/api/stats", None, None),
@@ -90,6 +97,14 @@ ENDPOINTS = {
     # The account has both copies of one quick quiz, so each request deletes two rows.
     "delete-attempt": ("DELETE", f"/api/quiz/attempts/{RESULT_ID}", SIGNED_IN, None),
     "delete-result": ("DELETE", f"/api/quiz/results/{RESULT_ID}", SIGNED_IN, None),
+    "applications": ("GET", "/api/applications", APPLICANT, None),
+    "add-application": ("POST", "/api/applications", APPLICANT, APPLICATION),
+    "add-catalog-application": ("POST", "/api/applications", APPLICANT, {"program_id": 1}),
+    "change-application": ("PUT", "/api/applications/1", APPLICANT, {**APPLICATION, "program_name": f"{SECRET} new"}),
+    "delete-application": ("DELETE", "/api/applications/1", APPLICANT, None),
+    "add-date": ("POST", "/api/application-dates", APPLICANT, OWN_DATE),
+    "change-date": ("PUT", "/api/application-dates/1", APPLICANT, {**OWN_DATE, "note": None, "done": True}),
+    "delete-date": ("DELETE", "/api/application-dates/1", APPLICANT, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
@@ -121,6 +136,7 @@ class Site:
             None: {},
             SIGNED_IN: {"Authorization": f"Bearer {security.create_access_token({'user_id': ACCOUNT_ID})}"},
             QUIZ: profile_headers(PROFILE_ID),
+            APPLICANT: {"Authorization": f"Bearer {security.create_access_token({'user_id': APPLICANT_ID})}"},
         }
         with SessionLocal() as db:
             db.add_all([
@@ -140,6 +156,10 @@ class Site:
                     package_tier="decision_clarity",
                 ),
                 StudentProfileDB(
+                    id=APPLICANT_ID, username="synthetic_applicant", email="applicant@example.com",
+                    package_tier="application_prep",
+                ),
+                StudentProfileDB(
                     id=PROFILE_ID, name="Anonymous", gpa=3.4, fields_of_interest=["stem"],
                     program_duration="bachelor", location_preference="romania",
                 ),
@@ -155,6 +175,8 @@ class Site:
                 ),
             ])
             db.commit()
+        self.send("add-application")
+        self.send("add-date")
         self.caplog.clear()
 
     def send(self, name):
@@ -187,7 +209,7 @@ class Site:
 
 def _assert_private(text):
     private = [SECRET, USERNAME, PASSWORD, "owner@example.com", "computer_science", "SELECT", "INSERT", "eyJ"]
-    for value in [*private, str(ACCOUNT_ID), str(PROFILE_ID), str(RESULT_ID)]:
+    for value in [*private, str(ACCOUNT_ID), str(PROFILE_ID), str(RESULT_ID), str(APPLICANT_ID)]:
         assert value not in text, f"{value!r} was logged"
 
 
