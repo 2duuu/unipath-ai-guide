@@ -129,7 +129,8 @@ export function keepComparison(comparison: ComparisonData, snapshot: string): vo
 export function connectAccount(id: number): void {
   session += 1;
   account = id;
-  update(idle);
+  // Results can still wait in the tab after a sign-in that could not be checked.
+  update({ kept: store.get().kept ?? readTab(), ...idle });
   const { kept } = store.get();
   const isTheirs = kept && (kept.account === null || kept.account === id);
   if (kept && !isTheirs) keep(null);
