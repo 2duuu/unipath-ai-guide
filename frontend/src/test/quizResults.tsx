@@ -39,6 +39,7 @@ export const UI = {
     quizSaved: "This quiz is saved in your account.",
     quizSignedOut: "Sign in or create an account and this quiz is saved in it.",
     quizNotSaved: "We could not save this quiz in your account.",
+    deleteAfterSignIn: "Your sign-in has ended. Sign in again, then delete these results.",
   },
   ro: romanian.ui,
 };
@@ -76,6 +77,8 @@ export const server = {
   account: null as ReturnType<typeof savedResults> | null,
   /** Addresses requested with fetch. */
   fetched: [] as string[],
+  /** The Authorization headers of those requests. */
+  fetchedAs: [] as (string | null)[],
   /** Reply per path, or per method and path such as "PUT /api/x". A promise delays it, and a function makes it. */
   replies: {} as Record<string, unknown>,
   /** By the same keys. Without a status the connection fails. A function decides per request. */
@@ -111,6 +114,7 @@ beforeEach(() => {
   server.accepted = [];
   server.account = null;
   server.fetched = [];
+  server.fetchedAs = [];
   server.failures = {};
   server.replies = {
     "/api/questions/initial": { questions: [question("quick")] },
@@ -150,9 +154,10 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("IntersectionObserver", NoopObserver);
   vi.stubGlobal("ResizeObserver", NoopObserver);
-  vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+  vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     server.fetched.push(url);
+    server.fetchedAs.push(new Headers(input instanceof Request ? input.headers : init?.headers).get("Authorization"));
     const { pathname } = new URL(url, window.location.href);
     const failure = server.failures[pathname] as Failure | undefined;
     if (failure && failure.status === undefined) throw new TypeError("Failed to fetch");

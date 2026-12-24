@@ -105,11 +105,10 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
   const { ui, add, expectSelected, openCompare } = comparison(language);
 
   it.each(FORMATS)("downloads the %s from the server's reply, with no personal data in the name", async (format) => {
-    // Signed in from another tab: the token is saved, but the page has no user.
+    signIn(); // before the site opens: a sign-in in another tab does not count here
     await openResults(language);
     add(B, A);
     await openCompare();
-    signIn();
     click(ui[format]);
 
     await waitFor(() => expect(downloads).toHaveLength(1));

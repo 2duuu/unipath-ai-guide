@@ -107,10 +107,28 @@ async function createAccount(page: Page) {
   return { username, access_token: String(access_token) };
 }
 
-/** Creates an account through the API and signs the open page in, as a sign-in in another tab does. */
-async function signIn(page: Page) {
-  const { access_token } = await createAccount(page);
-  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+/** Fills in the open login page. */
+async function logIn(page: Page, username: string, press = byPointer) {
+  await expect(page).toHaveURL(/\/login/);
+  for (const [field, value] of [["#username", username], ["#password", PASSWORD]]) {
+    await tabTo(page.locator(field));
+    await page.keyboard.type(value);
+  }
+  await press(page.locator("form button[type=submit]"));
+  await expect(page).not.toHaveURL(/\/login/);
+}
+
+/**
+ * Creates an account and signs in on the comparison page, through the link after a download. The
+ * student is back there afterwards. A sign-in in another tab would not count in this one.
+ */
+async function signIn(page: Page, press = byPointer) {
+  const { username, access_token } = await createAccount(page);
+  await press(page.getByRole("button", { name: /^(Download|Descarcă) Excel$/ }));
+  await press(page.getByRole("alert").getByRole("link", { name: /^(Sign in|Autentifică-te)$/ }));
+  await logIn(page, username, press);
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   return () => claimPackageWith(page, access_token);
 }
 
@@ -314,7 +332,7 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/compare$/);
 
-  const claimPackage = await signIn(page);
+  const claimPackage = await signIn(page, byKeyboard);
   await claimPackage();
   const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").first();
   const checked = await box.isChecked();
@@ -449,6 +467,43 @@ test("signed in, the comparison is there on another device without the quiz, unt
   await other.reload();
   await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
   await context.close();
+});
+
+test("two students in two tabs of one browser each keep their own quiz", async ({ page, context }) => {
+  test.slow();
+  const [first, second] = [await createAccount(page), await createAccount(page)];
+  await page.goto("/login");
+  await logIn(page, first.username);
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+
+  // Meanwhile someone else signs in in another tab.
+  const other = await context.newPage();
+  await other.goto("/login");
+  await logIn(other, second.username);
+  await other.goto("/compare");
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+
+  await finishQuiz(page, byPointer);
+  await page.locator(".results-actions .action-button.primary").last().click();
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, byPointer);
+  await expect(page.locator(".quiz-container")).toContainText("This quiz is saved in your account.");
+  await openCompare(page);
+  await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
+
+  const saved = async (token: string) => {
+    const get = async (path: string) =>
+      (await page.request.get(`/api/quiz/${path}`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const [{ quiz_attempts }, { quiz_results }, { comparison }] = await Promise.all(["attempts", "results", "latest-results"].map(get));
+    return { attempts: quiz_attempts.map((quiz: { quiz_type: string }) => quiz.quiz_type), results: quiz_results.length, hasComparison: comparison !== null };
+  };
+  expect(await saved(second.access_token)).toEqual({ attempts: [], results: 0, hasComparison: false });
+  expect(await saved(first.access_token)).toEqual({ attempts: ["extended", "initial"], results: 1, hasComparison: true });
+
+  // The other tab still belongs to the second student.
+  await other.reload();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
 });
 
 test("comparing and exporting work in Romanian", async ({ page }) => {
@@ -592,7 +647,8 @@ test("the logo on the open home page scrolls up", async ({ page, isMobile }) => 
 /** Opens the signed-in student's mobile menu and returns its last link and what the student sees of it. */
 async function openMobileMenu(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
-  await signIn(page);
+  const { access_token } = await createAccount(page);
+  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
   await page.goto("/universities");
   const header = page.getByRole("navigation").first();
   const toggle = header.getByRole("button", { name: "Toggle navigation menu" });
