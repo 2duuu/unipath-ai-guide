@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { openedSignedOut } from '@/lib/keptComparison';
 import { clearResults, signedInAs } from '@/lib/keptResults';
 import { authService, User, LoginRequest, RegisterRequest } from '@/services/auth';
@@ -29,6 +29,8 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Someone signed in or out in this tab, so the answer about the stored sign-in is too late. */
+  const hasChanged = useRef(false);
 
   useEffect(() => {
     // Earlier versions kept a quiz here for a later sign-in.
@@ -38,6 +40,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       try {
         if (authService.isAuthenticated()) {
           const currentUser = await authService.getCurrentUser();
+          if (hasChanged.current) return;
           if (currentUser) signedInAs(currentUser.id);
           setUser(currentUser);
         }
@@ -54,6 +57,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = async (data: LoginRequest) => {
     const response = await authService.login(data);
+    hasChanged.current = true;
     signedInAs(response.user.id);
     setUser(response.user);
     return response.user;
@@ -61,12 +65,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const register = async (data: RegisterRequest) => {
     const response = await authService.register(data);
+    hasChanged.current = true;
     signedInAs(response.user.id);
     setUser(response.user);
     return response.user;
   };
 
   const logout = () => {
+    hasChanged.current = true;
     authService.logout();
     // The next person on this computer must not get this student's quiz.
     clearResults();

@@ -67,8 +67,8 @@ export function signOutTab(): void {
   own = null;
 }
 
-/** The server did not accept this token. A newer one from another tab stays. */
+/** The server did not accept this token. A newer one, from another tab or a sign-in meanwhile, stays. */
 export function refuseTabToken(token: string): void {
   if (stored() === token) removeStored();
-  own = null;
+  if (own === token) own = null;
 }

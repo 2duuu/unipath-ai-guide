@@ -156,18 +156,26 @@ export function disconnectAccount(): void {
 /** Delete the results in the tab and in the account. False if the server could not. */
 export async function deleteComparison(): Promise<boolean> {
   const own = session;
+  const student = account;
   const { kept, failed } = store.get();
   const isSame = () => store.get().kept?.snapshot === kept?.snapshot;
   if (account !== null && (kept || failed === 'load')) {
     update({ deleting: true, failed: null });
     try {
-      await inOrder(deleteLatestResults);
+      await inOrder(async () => {
+        // It may have waited. The next student's results are not to be deleted.
+        if (account === student) await deleteLatestResults();
+      });
     } catch (error) {
       const failure = signInEnded(error) ? 'deleteSignIn' : 'delete';
       if (session === own) update({ deleting: false, ...(isSame() ? { failed: failure } : {}) });
       return false;
     }
-    if (session !== own) return true;
+    if (session !== own) {
+      // The same student signed in again meanwhile: what the tab says is saved may be gone.
+      if (account === student && store.get().kept?.savedAt) await loadComparison();
+      return true;
+    }
     // A new full quiz was finished meanwhile. Saving it comes after the deletion.
     if (!isSame()) {
       update({ deleting: false });
