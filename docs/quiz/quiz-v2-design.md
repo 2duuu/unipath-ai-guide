@@ -16,6 +16,9 @@ The score stays a preference match from 0 to 100. It is never a chance of admiss
 
 ## Quick quiz: 11 questions
 
+It recommends **universities**, each ranked by its best matching program. The full quiz recommends
+**programs** (owner's decision, 2026-12-24).
+
 Every question has "I'm not sure", which counts as unanswered and never lowers a score.
 
 | # | Question | Romanian | Answers | Change |
@@ -58,12 +61,13 @@ These are preferences. They are never described as a personality or learner type
 | What class size do you prefer? | Same as version 1 | Kept, real data only |
 | Do you want to work abroad after graduating? | Same as version 1 | Kept |
 | Would you like to combine different fields? | Same choices, worded for every field | Kept, now for all fields |
-| What kind of place would you like to live in? | Big city, medium city, small town, specific cities, close to home, no preference | **New** |
+| What kind of place would you like to live in? | Big city, medium city, small town, specific cities (for example close to home), no preference | **New** |
 | What support would you need? | State-funded place, scholarship, dorm, none | **New** |
 | Are any of these deal-breakers? | See "Filters" | **New** |
 | Citizenship group | EU/EEA, Swiss, other, prefer not to say | **New**, optional |
 
-"Close to home" asks for the nearest large city, never an address. Citizenship group is used only
+"Close to home" is answered by choosing specific cities, because the catalog has no distances (approved
+by the owner on 2026-12-24). Citizenship group is used only
 to choose the right tuition fee and requirements, never to score the student.
 
 ### By main field
