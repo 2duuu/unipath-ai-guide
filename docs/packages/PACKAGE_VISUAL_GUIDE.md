@@ -85,7 +85,7 @@
 │ Trade-off Analysis   │  ❌  │    ✅    │    ✅    │      ✅        │
 │ Admission Prob.      │  ❌  │    ✅    │    ✅    │      ✅        │
 │ 📄 PDF DOWNLOAD      │  ❌  │    ✅    │    ✅    │      ✅        │
-│ Unlimited AI Chat    │  ❌  │    ✅    │    ✅    │      ✅        │
+│ AI chat (coming soon)│  ❌  │    ✅    │    ✅    │      ✅        │
 │ Application Strategy │  ❌  │    ❌    │    ✅    │      ✅        │
 │ Deadline Timeline    │  ❌  │    ❌    │    ✅    │      ✅        │
 │ Letter Training      │  ❌  │    ❌    │    ✅    │      ✅        │
