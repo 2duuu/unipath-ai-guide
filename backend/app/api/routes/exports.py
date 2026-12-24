@@ -1,26 +1,12 @@
 """Data for the paid PDF and Excel exports. Contract: docs/contracts.md."""
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app.api.dependencies import NO_STORE, get_account_id
+from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.api.schemas import ComparisonExportRequest
-from app.core.packages import PackageFeature, PackageTier, has_feature_access
+from app.core.packages import PackageFeature, has_feature_access
 from app.core.security import verify_results_snapshot
-from app.db.database import SessionLocal, StudentProfileDB
 
 router = APIRouter()
-
-
-def _package_of(account_id: int) -> PackageTier:
-    """The account's package now; an unrecognised one counts as free."""
-    db = SessionLocal()
-    try:
-        tier = db.query(StudentProfileDB.package_tier).filter(StudentProfileDB.id == account_id).scalar()
-    finally:
-        db.close()
-    try:
-        return PackageTier(tier or PackageTier.FREE)
-    except ValueError:
-        return PackageTier.FREE
 
 
 @router.post("/api/exports/comparison")
@@ -28,7 +14,7 @@ def export_comparison(
     request: ComparisonExportRequest, response: Response, account_id: int = Depends(get_account_id)
 ):
     """Return the signed results as export data, if the account's package includes exports."""
-    if not has_feature_access(_package_of(account_id), PackageFeature.COMPARISON_EXPORT):
+    if not has_feature_access(package_of(account_id), PackageFeature.COMPARISON_EXPORT):
         raise HTTPException(403, "Your package does not include this feature", headers=NO_STORE)
 
     results = verify_results_snapshot(request.snapshot)

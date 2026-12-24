@@ -1,7 +1,7 @@
 """
 Database configuration and models for UniHub with SQLite/SQLAlchemy.
 """
-from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text
+from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
@@ -378,6 +378,34 @@ class LatestResultsDB(Base):
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), primary_key=True, autoincrement=False)
     results = Column(JSON, nullable=False)  # the content of a results snapshot
     saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class ApplicationDB(Base):
+    """A program that a student applies to. Contract: docs/decisions/0021-applications-and-deadlines.md"""
+    __tablename__ = "applications"
+    __table_args__ = (UniqueConstraint("student_profile_id", "program_id"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    program_id = Column(Integer)  # empty if typed in; no foreign key, because the catalog can drop a program
+    program_name = Column(String, nullable=False)
+    university_name = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class ApplicationDateDB(Base):
+    """A date that a student added, of an application or personal."""
+    __tablename__ = "application_dates"
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    application_id = Column(Integer, ForeignKey("applications.id"), index=True)
+    title = Column(String, nullable=False)
+    date = Column(String, nullable=False)  # YYYY-MM-DD
+    time = Column(String)  # HH:MM, together with its time zone
+    time_zone = Column(String)
+    note = Column(Text)
+    done = Column(Boolean, nullable=False, default=False)
 
 
 class LLMUsageDB(Base):

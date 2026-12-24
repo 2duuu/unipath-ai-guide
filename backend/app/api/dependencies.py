@@ -8,6 +8,7 @@ from typing import Optional, Tuple, Union
 from fastapi import Depends, Header, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordBearer
 
+from app.core.packages import PackageTier
 from app.core.security import get_current_user_id, read_quiz_profile_token
 from app.db.database import SessionLocal, StudentProfileDB
 from app.quiz.versions import QUIZZES, CriteriaQuiz, QuizVersion, is_available
@@ -37,6 +38,19 @@ def get_account_id(user_id: int = Depends(get_current_user_id)) -> int:
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user_id
+
+
+def package_of(account_id: int) -> PackageTier:
+    """The account's package now; an unrecognised one counts as free."""
+    db = SessionLocal()
+    try:
+        tier = db.query(StudentProfileDB.package_tier).filter(StudentProfileDB.id == account_id).scalar()
+    finally:
+        db.close()
+    try:
+        return PackageTier(tier or PackageTier.FREE)
+    except ValueError:
+        return PackageTier.FREE
 
 
 async def get_optional_account_id(token: Optional[str] = Depends(_optional_token)) -> Optional[int]:

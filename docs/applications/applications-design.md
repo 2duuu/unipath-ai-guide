@@ -75,7 +75,12 @@ What it shows:
 - **The detector's estimate**, if one is connected: a percentage with the sentence "This is an estimate and can be wrong, also for
   text that you wrote yourself." It is never called proof, a pass or a guarantee, and never blocks the student or is shown to others.
 
-A detector is an outside service, so it needs: the owner's choice after a test with English texts that
+**First choice: a free open-source model on our own server.** Letters then never leave the site, and nothing has to be bought. Such models
+are usually less accurate than paid services and need more memory. Steps: check the licences and pick two or three, measure them on
+English letters that Romanian students wrote and on AI-written ones, connect the best one behind the student's consent, and
+look at paid services only if none is good enough.
+
+An outside service would need: the owner's choice after a test with English texts that
 Romanian students wrote, because detectors wrongly flag people who write in a second language more often; the student's consent before
 each check, with name and contact details left out; a provider that does not keep the texts; and a budget. Until then, steps 1 to 3 work
 with the site's own checks and the AI guide, without a percentage.

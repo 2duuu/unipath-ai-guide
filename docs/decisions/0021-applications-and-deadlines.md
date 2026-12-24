@@ -25,12 +25,15 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of 
 | `PUT /api/application-dates/{id}` | the same and `"done"` | the date |
 | `DELETE /api/application-dates/{id}` | | `{"deleted": true}` |
 
+- `application_id`, `time`, `time_zone` and `note` may be left out, which means null. A change replaces the whole date and must have
+  `done`, so that it never reopens a date by accident; a new date cannot have it.
+- Dates on one day are ordered by the written time, also when their time zones differ. `created_at` is UTC and ends in "Z".
 - **Package:** creating and changing need the feature `deadline_timeline` (403 "Your package does not include this feature"). Reading and
   deleting always work, because the data is the student's. `can_edit` says whether the package includes it.
-- With `program_id` the server takes the names from the catalog; an unknown one is a 404. The same `program_id` twice in one
-  account is a 409. Both kinds of body at once, or neither, is a 422.
+- With `program_id` the server takes the names from the catalog (`name`, the one that results show); an unknown one is a 404. The same `program_id` twice in one
+  account is a 409; typed names may repeat. Both kinds of body at once, or neither, is a 422.
 - Text is trimmed. Names and titles: 1 to 200 characters. Note: up to 1000; empty becomes null. Control characters other than a line
-  break in the note are refused. Dates from 2000-01-01 to 2100-12-31 that exist. Unknown fields are refused. All are 422 and, as in
+  break in the note are refused, tabs too; `\r\n` becomes `\n`. Dates from 2000-01-01 to 2100-12-31 that exist. Unknown fields are refused. All are 422 and, as in
   the quiz, no answer or log repeats what the student wrote.
 - At most 50 applications and 500 dates per account; one more is a 409.
 - Existing databases get the new tables at startup and keep everything else.
