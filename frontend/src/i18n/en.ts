@@ -64,7 +64,7 @@ export const en = {
     [PackageFeature.TRADEOFF_ANALYSIS]: "Trade-off analysis",
     [PackageFeature.REQUIREMENTS_FIT_CHECK]: "Requirements & fit check",
     [PackageFeature.PDF_SUMMARY]: "PDF report download",
-    [PackageFeature.UNLIMITED_AI_CHAT]: "Unlimited AI chat",
+    [PackageFeature.UNLIMITED_AI_CHAT]: "AI guidance chat (coming soon)",
     [PackageFeature.APPLICATION_STRATEGY]: "Application strategy guide",
     [PackageFeature.DEADLINE_TIMELINE]: "Deadline calendar",
     [PackageFeature.MOTIVATION_LETTER_TRAINING]: "Motivation letter training",
@@ -210,7 +210,7 @@ export const en = {
           "Risk & uncertainty overview",
           "Requirements & fit check: your stated situation compared with verified, published admission requirements",
           "Parent-friendly written summary (PDF)",
-          "Unlimited chat with an AI model trained in academic advising",
+          "AI guidance chat (coming soon)",
         ],
         note: "Ethical note: UniHub never predicts admission chances. The fit check only compares your situation with published requirements.",
       },
@@ -252,7 +252,7 @@ export const en = {
         "Trade-off analysis (cost, competitiveness)",
         "Requirements & fit check (based on verified, published requirements)",
         "PDF summary for parents",
-        "Unlimited chat with a specialised AI",
+        "AI guidance chat (coming soon)",
       ],
       [PackageTier.APPLICATION_PREP]: [
         "Everything in Decision & Clarity",
@@ -322,7 +322,7 @@ export const en = {
         "Trade-off analysis",
         "Requirements & fit check",
         "PDF summary download",
-        "Unlimited AI chat",
+        "AI guidance chat (coming soon)",
       ],
       [PackageTier.APPLICATION_PREP]: [
         "Everything in Choose Confidently",
@@ -488,7 +488,7 @@ export const en = {
         "Trade-off analysis",
         "Requirements & Fit Check",
         "PDF summary download",
-        "Unlimited AI chat",
+        "AI guidance chat (coming soon)",
       ],
       [PackageTier.APPLICATION_PREP]: [
         "Everything in Decision & Clarity",
@@ -689,7 +689,7 @@ export const en = {
       "Advanced AI comparisons",
       "PDF report downloads",
       "University compatibility analysis",
-      "Unlimited AI chat",
+      "AI guidance chat (coming soon)",
     ],
     confirmCancel: "Yes, cancel Premium",
     mockAppointments: [

@@ -72,7 +72,7 @@ export const ro: Copy = {
     [PackageFeature.TRADEOFF_ANALYSIS]: "Analiza compromisurilor",
     [PackageFeature.REQUIREMENTS_FIT_CHECK]: "Verificarea cerințelor și a potrivirii",
     [PackageFeature.PDF_SUMMARY]: "Descărcarea raportului PDF",
-    [PackageFeature.UNLIMITED_AI_CHAT]: "Chat AI nelimitat",
+    [PackageFeature.UNLIMITED_AI_CHAT]: "Chat de orientare cu AI (în curând)",
     [PackageFeature.APPLICATION_STRATEGY]: "Ghid de strategie pentru aplicare",
     [PackageFeature.DEADLINE_TIMELINE]: "Calendarul termenelor",
     [PackageFeature.MOTIVATION_LETTER_TRAINING]: "Pregătire pentru scrisoarea de motivație",
@@ -218,7 +218,7 @@ export const ro: Copy = {
           "Prezentarea riscurilor și a incertitudinilor",
           "Verificarea cerințelor și a potrivirii: situația declarată de tine comparată cu cerințele de admitere verificate și publicate",
           "Rezumat scris pe înțelesul părinților (PDF)",
-          "Chat nelimitat cu un model AI antrenat în consiliere academică",
+          "Chat de orientare cu AI (în curând)",
         ],
         note: "Notă etică: UniHub nu prezice niciodată șansele de admitere. Verificarea potrivirii doar compară situația ta cu cerințele publicate.",
       },
@@ -260,7 +260,7 @@ export const ro: Copy = {
         "Analiza compromisurilor (cost, competitivitate)",
         "Verificarea cerințelor și a potrivirii (pe baza cerințelor verificate și publicate)",
         "Rezumat PDF pentru părinți",
-        "Chat nelimitat cu un AI specializat",
+        "Chat de orientare cu AI (în curând)",
       ],
       [PackageTier.APPLICATION_PREP]: [
         "Tot ce include Decision & Clarity",
@@ -330,7 +330,7 @@ export const ro: Copy = {
         "Analiza compromisurilor",
         "Verificarea cerințelor și a potrivirii",
         "Descărcarea rezumatului PDF",
-        "Chat AI nelimitat",
+        "Chat de orientare cu AI (în curând)",
       ],
       [PackageTier.APPLICATION_PREP]: [
         "Tot ce include Choose Confidently",
@@ -496,7 +496,7 @@ export const ro: Copy = {
         "Analiza compromisurilor",
         "Verificarea cerințelor și a potrivirii",
         "Descărcarea rezumatului PDF",
-        "Chat AI nelimitat",
+        "Chat de orientare cu AI (în curând)",
       ],
       [PackageTier.APPLICATION_PREP]: [
         "Tot ce include Decision & Clarity",
@@ -697,7 +697,7 @@ export const ro: Copy = {
       "Comparații AI avansate",
       "Descărcarea rapoartelor PDF",
       "Analiza compatibilității cu universitățile",
-      "Chat AI nelimitat",
+      "Chat de orientare cu AI (în curând)",
     ],
     confirmCancel: "Da, anulează Premium",
     mockAppointments: [

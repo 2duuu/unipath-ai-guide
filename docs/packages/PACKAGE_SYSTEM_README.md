@@ -17,7 +17,7 @@ UniPath AI Guide now has a complete package-based access control system that gat
 - Trade-off Analysis
 - Admission Probability
 - **PDF Summary Download** ⭐
-- Unlimited AI Chat
+- AI guidance chat (coming soon)
 
 ### 3. **APPLICATION_PREP** (Prepare to Apply - €121)
 - All DECISION_CLARITY features +
