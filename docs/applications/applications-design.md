@@ -114,7 +114,7 @@ Each one is usable alone and follows the test-first workflow.
 | Step | Result |
 | --- | --- |
 | APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
-| APPLY-2 | Notifications on the site and the calendar file |
+| APPLY-2 | Notifications on the site and the calendar file. Contract: [0022](../decisions/0022-reminders-and-calendar-file.md) |
 | APPLY-3 | Document checklist |
 | APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
