@@ -103,11 +103,27 @@ def test_the_required_level(student, own, required, stays):
     assert _filtered(body) == ({} if stays else {"languages": (1, 1)})
 
 
-def test_an_unknown_required_level_is_a_notice(student):
-    add_university(1, program(1, KNOWN))
-    body = student.full({**ART, "languages": ENGLISH_B2})
-    assert only(body)["notices"] == ["language_level_unknown"]
+@pytest.mark.parametrize("own, language, notices", [
+    ("B1", "English", ["language_level_unknown"]), ("C1", "English", ["language_level_unknown"]),
+    ("C2", "English", []), ("native", "English", []),  # no required level could be too high
+    ("B1", None, ["language_unknown"]), ("native", None, ["language_unknown"]),
+    ("B1", "Klingon", ["language_unknown"]),  # a name that is not in the fixed list
+])
+def test_an_unknown_language_or_level_is_one_notice(student, own, language, notices):
+    add_university(1, program(1, KNOWN, language=language))
+    body = student.full({**ART, "languages": [{"language": "en", "level": own}]})
+    assert only(body)["notices"] == notices
     assert body["filtered"] == []
+
+
+@pytest.mark.parametrize("name, code", [
+    ("English", "en"), ("Romanian", "ro"), ("German", "de"), ("French", "fr"), ("Hungarian", "hu"), ("Spanish", "es"),
+    ("Italian", "it"), ("Dutch", "nl")])
+def test_language_names_become_codes(student, name, code):
+    add_university(1, program(1, {**KNOWN, "language_level": "B2"}, language=name))
+    results = {own: _left(student.full({**ART, "languages": [{"language": own, "level": "C1"}]}))
+               for own in (code, "ro" if code == "en" else "en")}
+    assert list(results.values()) == [[1], []]
 
 
 @pytest.mark.parametrize("languages, stays", [
@@ -136,6 +152,20 @@ def test_the_catalogs_capital_letters_do_not_change_the_degree(student):
     """One program in today's catalog is stored as "Bachelor"."""
     add_university(1, program(1, KNOWN, degree_level="Bachelor"))
     assert _left(student.full({**ART, "degree": "bachelor"})) == [1]
+
+
+@pytest.mark.parametrize("degree, stays", [("doctorate", [1, 2, 3]), ("master", [4])])
+def test_phd_is_a_doctorate(student, degree, stays):
+    add_university(1, *[program(number, KNOWN, degree_level=level)
+                        for number, level in enumerate(("phd", "PhD", "doctorate", "master"), start=1)])
+    assert _left(student.full({**ART, "degree": degree})) == stays
+
+
+def test_a_country_that_is_not_in_the_fixed_list_is_unknown(student):
+    add_university(1, program(1, KNOWN), country="Atlantis")
+    body = student.full({**ART, "countries": ["RO"]}, {"deal_breakers": ["other_country"]})
+    assert only(body)["notices"] == ["country_unknown"]
+    assert part(only(body), "country")["status"] == "unknown"
 
 
 @pytest.mark.parametrize("citizenship, stays", [("eu_eea", True), ("other", False), (None, True)])

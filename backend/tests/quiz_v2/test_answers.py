@@ -9,7 +9,7 @@ import pytest
 
 from app.db.database import SessionLocal, StudentProfileDB
 from tests.quiz_v2.contract import BY_FIELD, FULL, QUICK
-from tests.quiz_v2.helpers import add_university, ok, only, program
+from tests.quiz_v2.helpers import SUBMIT_FULL, SUBMIT_QUICK, add_university, ok, only, part, program
 
 PRIVATE = "zz_private_answer"
 FOUR_SUBJECTS = ["mathematics", "physics", "chemistry", "biology"]
@@ -21,7 +21,7 @@ def catalog(database):
     add_university(1, program(1, {
         "quiz_field": "engineering", "subjects": ["mathematics"], "activities": ["writing"],
         "career_goals": ["industry"], "theory_practice": "balanced",
-    }, courses=[1, 2]))
+    }, courses=[1, 2, 3]))
 
 
 def _leaked(response, answer, question_id):
@@ -102,7 +102,8 @@ FULL_INVALID = [
     ("place", ["big_city"]),
     ("place", {"kind": PRIVATE}),
     ("place", {"cities": ["Iasi"]}),
-    ("place", {"kind": "cities"}),
+    ("place", {"kind": "big_city", "cities": ["Iasi"]}),
+    ("place", {"kind": "no_preference", "cities": ["Iasi"]}),
     ("place", {"kind": "cities", "cities": "Iasi"}),
     ("place", {"kind": "cities", "cities": [PRIVATE]}),
     ("place", {"kind": "cities", "cities": ["Iasi", "Iasi"]}),
@@ -113,6 +114,7 @@ FULL_INVALID = [
     ("specialization", "psychology"),  # another main field's option
     ("course_interest_1", PRIVATE),
     ("course_interest_1", ["high"]),
+    ("course_interest_1", "not_sure"),  # a skipped rating is left out
 ]
 
 
@@ -160,11 +162,42 @@ def test_an_unknown_quick_question_is_refused(student, database, question_id):
     _assert_refused(student.submit_quick({question_id: PRIVATE}), question_id, PRIVATE, database, before)
 
 
-@pytest.mark.parametrize("question_id", ["made_up_question", "eng_work_type", "course_interest_abc", "course_interest_"])
-def test_an_unknown_full_question_is_refused(student, database, question_id):
+@pytest.mark.parametrize("question_id, answer", [
+    ("made_up_question", PRIVATE), ("eng_work_type", "design_innovation"), ("course_interest_abc", "medium"),
+    ("course_interest_", "medium"), ("course_interest_999", "medium"),  # not in the catalog
+    ("course_interest_" + "9" * 30, "medium"),
+    ("budget", "up_to_5000"), ("subjects", ["mathematics"]),  # the quick quiz's
+    ("patient_contact", "moderate"), ("theory_practice", "balanced"), ("interest_text", PRIVATE),  # other main fields
+], ids=_case_id)
+def test_an_unknown_full_question_is_refused(student, database, question_id, answer):
+    """The answers would be valid for the question they belong to."""
     headers = student.start({"fields": {"options": ["engineering"]}})
     before = database.rows()
-    _assert_refused(student.submit_full(headers, {question_id: PRIVATE}), question_id, PRIVATE, database, before)
+    _assert_refused(student.submit_full(headers, {question_id: answer}), question_id, answer, database, before)
+
+
+@pytest.mark.parametrize("question_id, answer", [("specialization", "mechanical"), ("work_setting", "office")])
+def test_without_a_main_field_its_questions_are_unknown(student, database, question_id, answer):
+    headers = student.start({})
+    before = database.rows()
+    _assert_refused(student.submit_full(headers, {question_id: answer}), question_id, answer, database, before)
+
+
+@pytest.mark.parametrize("second", ["medium", "large"], ids=["same-answer", "another-answer"])
+def test_the_same_full_question_twice_is_refused(client, student, database, second):
+    headers = student.start({})
+    before = database.rows()
+    answers = [{"question_id": "class_size", "answer": answer} for answer in ("medium", second)]
+    response = client.post(SUBMIT_FULL, headers=headers, json={"answers": answers})
+    _assert_refused(response, "class_size", ["medium", second], database, before)
+
+
+@pytest.mark.parametrize("second", ["industry", "public_sector"], ids=["same-answer", "another-answer"])
+def test_the_same_quick_question_twice_is_refused(client, database, second):
+    before = database.rows()
+    answers = [{"question_id": "career_goal", "answer": answer} for answer in ("industry", second)]
+    response = client.post(SUBMIT_QUICK, json={"answers": answers, "quiz_version": 2})
+    _assert_refused(response, "career_goal", ["industry", second], database, before)
 
 
 def test_version_1_still_ignores_invalid_answers(client):
@@ -217,6 +250,15 @@ def test_other_valid_quick_answers(student, question_id, answer):
     student.quick({question_id: answer})
 
 
+def test_a_course_that_was_not_asked_can_be_rated(student):
+    """The best programs may have changed since the questions were fetched."""
+    quick = {"fields": {"options": ["engineering"]}}
+    asked = [question["id"] for question in student.full_questions(quick)]
+    assert "course_interest_2" in asked and "course_interest_3" not in asked
+    result = only(student.full(quick, {"course_interest_3": "high"}))
+    assert part(result, "courses")["points"] == 10
+
+
 # --- Skipped answers ---
 
 
@@ -226,6 +268,12 @@ def _skipped_forms(questions):
         yield name, []
         if kind in ("choice", "multiple_choice"):
             yield name, "not_sure" if kind == "choice" else ["not_sure"]
+        if kind == "fields":
+            yield name, {"options": []}
+        if kind == "place":
+            yield from ((name, {"kind": "cities"}), (name, {"kind": "cities", "cities": []}))
+        if kind == "text":
+            yield from ((name, ""), (name, " \n\t "))
 
 
 def _without_profile(body):
@@ -253,11 +301,14 @@ def test_a_skipped_quick_answer_is_like_a_missing_one(student, scored_program, q
     assert _without_profile(body) == _without_profile(student.quick(others))
 
 
-@pytest.mark.parametrize("question_id, skipped", _skipped_forms({**FULL, "interest_text": ("text",)}), ids=_case_id)
+@pytest.mark.parametrize("question_id, skipped", _skipped_forms(
+    {**FULL, "interest_text": ("text",), "course_interest_1": ("choice of a rating",)}), ids=_case_id)
 def test_a_skipped_full_answer_is_like_a_missing_one(student, scored_program, question_id, skipped):
     quick = {"subjects": ["history"], "career_goal": "industry"}
     body = student.full(quick, {question_id: skipped})
     assert _without_profile(body) == _without_profile(student.full(quick))
+    with SessionLocal() as db:
+        assert db.get(StudentProfileDB, body["profile_id"]).quiz_answers == quick  # nothing for the skipped one
 
 
 # --- Privacy ---
@@ -265,11 +316,11 @@ def test_a_skipped_full_answer_is_like_a_missing_one(student, scored_program, qu
 
 def test_the_text_is_stored_and_never_scored(student):
     quick = {"fields": {"options": ["other"]}, "budget": "up_to_5000"}
-    with_text = student.full(quick, {"interest_text": "I like synthetic beekeeping"})
+    with_text = student.full(quick, {"interest_text": "  I like synthetic beekeeping\n"})
     assert _without_profile(with_text) == _without_profile(student.full(quick))
     with SessionLocal() as db:
         stored = db.get(StudentProfileDB, with_text["profile_id"]).quiz_answers
-    assert stored["interest_text"] == "I like synthetic beekeeping"
+    assert stored["interest_text"] == "I like synthetic beekeeping"  # trimmed
 
 
 def test_no_answer_is_logged_or_printed(student, caplog, capfd):

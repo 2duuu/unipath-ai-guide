@@ -63,7 +63,7 @@ TUITION = {"tuition_eur": {"eu_eea": 1000}}
 
 # Name: the part that needs it, answers of both quizzes, other known values, wrong values
 WRONG = {
-    "subjects": ("subjects", {"subjects": ["art"]}, {}, {}, ["art", ["alchemy"], {"art": True}, 3]),
+    "subjects": ("subjects", {"subjects": ["art"]}, {}, {}, ["art", ["alchemy"], ["art", "alchemy"], ["art", 3], {"art": True}, 3]),
     "activities": ("activities", {"activities": ["writing"]}, {}, {}, ["writing", ["reading"]]),
     "career_goals": ("career_goal", {"career_goal": "industry"}, {}, {}, ["industry", ["fame"]]),
     "combines": ("combine_fields", {}, {"combine_fields": ["with_business"]}, {}, ["with_business", ["no"]]),
@@ -217,19 +217,23 @@ def test_the_sample_file_is_well_formed():
 
 SAMPLE_CATALOG = {
     "universities": [catalog_university(1, "Synthetic Alpha")],
-    "programs": [catalog_program(n, 1, f"Program {n}", degree_level="bachelor", language="English") for n in (1, 2, 3)],
+    "programs": [catalog_program(n, 1, f"Program {n}", degree_level="bachelor", language="English") for n in (1, 2, 3, 4)],
     "courses": [], "admission_criteria": [],
     "program_details": [
-        *[detail(number, "quiz_field", "engineering") for number in (1, 2, 3)],
+        *[detail(number, "quiz_field", "engineering") for number in (1, 2, 3, 4)],
         detail(1, "dorm", False, basis="official"), detail(1, "scholarship", True, basis="official"),
         detail(3, "dorm", True, basis="official"), detail(3, "scholarship", True, basis="official"),
+        detail(4, "dorm", "yes", basis="official"), detail(4, "scholarship", True, basis="official"),
     ],
 }
-# Program 1 has a real value for the dorm, program 2 only invented ones, and program 3 none.
+# Program 1 has a real value instead of its invented one, program 2 only invented ones, program 3 one
+# that no answer uses, and program 4 a real value of the wrong form, which stays unknown.
 SAMPLE_ROWS = [
     {"program_id": 1, "name": "dorm", "value": True},
     {"program_id": 2, "name": "dorm", "value": True},
     {"program_id": 2, "name": "scholarship", "value": False},
+    {"program_id": 3, "name": "class_size", "value": "small"},
+    {"program_id": 4, "name": "dorm", "value": False},
 ]
 SAMPLE_SCRIPT = f"""
 quick = client.post({SUBMIT_QUICK!r}, json={{
@@ -241,6 +245,9 @@ assert full.status_code == 200, full.text
 result = {{match["program_id"]: [match["sample_data"], next(c["points"] for c in match["components"] if c["id"] == "support")]
           for match in full.json()["matches"]}}
 """
+# Points for the support; program 4 is scored by its scholarship alone.
+OFF = {"1": [False, 2], "2": [False, None], "3": [False, 4], "4": [False, 4]}
+ON = {"1": [False, 2], "2": [True, 2], "3": [True, 4], "4": [False, 4]}
 
 
 @pytest.fixture(scope="module")
@@ -251,16 +258,17 @@ def sample_backend(tmp_path_factory):
     return copy
 
 
-@pytest.mark.parametrize("setting", [None, "", "false"])
+@pytest.mark.parametrize("setting", [None, "", "  ", "false", " False "])
 def test_sample_data_is_off_by_default(sample_backend, setting):
     results = sample_backend.start_ok(SAMPLE_SCRIPT, QUIZ_SAMPLE_DATA=setting)
-    assert results == {"1": [False, 2], "2": [False, None], "3": [False, 4]}
+    assert results == OFF
 
 
-def test_sample_data_is_marked_and_a_real_value_wins(sample_backend):
+@pytest.mark.parametrize("setting", ["true", " TRUE "])
+def test_sample_data_is_marked_and_a_real_value_wins(sample_backend, setting):
     before = catalog_rows(sample_backend.catalog)
-    results = sample_backend.start_ok(SAMPLE_SCRIPT, QUIZ_SAMPLE_DATA="true")
-    assert results == {"1": [False, 2], "2": [True, 2], "3": [False, 4]}
+    results = sample_backend.start_ok(SAMPLE_SCRIPT, QUIZ_SAMPLE_DATA=setting)
+    assert results == ON
     # Neither database holds invented values afterwards.
     assert catalog_rows(sample_backend.catalog) == before
     assert catalog_rows(sample_backend.database) == before
@@ -272,6 +280,22 @@ def test_production_does_not_start_with_sample_data(sample_backend, environment)
     run = sample_backend.start(QUIZ_SAMPLE_DATA="true", APP_ENV=environment)
     assert not run.started
     assert "QUIZ_SAMPLE_DATA" in run.output
+
+
+@pytest.mark.parametrize("setting", ["1", "yes", "on", "tru"])
+def test_any_other_setting_stops_the_start(sample_backend, setting):
+    run = sample_backend.start(QUIZ_SAMPLE_DATA=setting)
+    assert not run.started
+    assert "QUIZ_SAMPLE_DATA" in run.output
+
+
+def test_a_missing_sample_file_stops_the_start_only_when_it_is_needed(tmp_path):
+    copy = BackendCopy(tmp_path)
+    write_catalog(copy.catalog, SAMPLE_CATALOG)
+    run = copy.start(QUIZ_SAMPLE_DATA="true")
+    assert not run.started
+    assert SAMPLE_FILE.name in run.output
+    copy.start_ok()
 
 
 def test_production_starts_without_sample_data(sample_backend):

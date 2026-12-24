@@ -87,7 +87,9 @@ def test_rating_another_programs_course_does_not_count(student):
     ("two-of-three", 2 / 3, "subjects", ["art", "music", "history"], {"subjects": ["music", "sport", "art"]}),
     ("none", 0, "subjects", ["history"], {"subjects": ["music"]}),
     ("subjects-unknown", UNKNOWN, "subjects", ["history"], {}),
+    ("no-subjects-is-known", 0, "subjects", ["history"], {"subjects": []}),
     ("subjects-not-asked", NOT_ASKED, "subjects", None, {"subjects": ["music"]}),
+    ("no-activities-is-known", 0, "activities", ["writing"], {"activities": []}),
     ("half-the-activities", 0.5, "activities", ["writing", "experimenting"], {"activities": ["writing"]}),
     ("one-of-three-activities", 1 / 3, "activities", ["writing", "experimenting", "outdoors_nature"],
      {"activities": ["outdoors_nature", "helping_caring"]}),
@@ -291,7 +293,8 @@ def test_support(student, needed, details, expected):
 
 
 @pytest.mark.parametrize("countries, country, expected", [
-    (["DE", "RO"], "Romania", 1), (["DE"], "Romania", 0), (["DE"], "Germany", 1),
+    (["DE", "RO"], "Romania", 1), (["DE"], "Romania", 0), (["DE"], "Germany", 1), (["AT"], "Austria", 1),
+    (["HU"], "Hungary", 1), (["NL"], "Netherlands", 1), (["CH"], "Switzerland", 1), (["GB"], "United Kingdom", 1),
     (["RO"], None, UNKNOWN), (["anywhere"], "Romania", NOT_ASKED), (["anywhere"], None, NOT_ASKED),
     (None, "Romania", NOT_ASKED),
 ])
@@ -409,7 +412,8 @@ def test_the_design_documents_example(student):
 
 
 def test_the_shape_of_a_full_quiz_response(student):
-    add_university(1, program(1, EXAMPLE_DETAILS), name="Synthetic University", city="Iasi", country="Romania")
+    details = program(1, EXAMPLE_DETAILS, language="English, Romanian")
+    add_university(1, details, name="Synthetic University", city="Iasi", country="Romania")
     body = student.full(EXAMPLE_QUICK, EXAMPLE_FULL)
     assert set(body) == {
         "profile_id", "match_type", "scoring_version", "matches", "unranked", "total", "filtered", "comparison", "snapshot"}
@@ -421,9 +425,9 @@ def test_the_shape_of_a_full_quiz_response(student):
     assert [(c["id"], c["group"]) for c in result["components"]] == [(name, group) for name, group, _ in PARTS]
     assert all(set(c) == {"id", "group", "points", "max_points", "status"} for c in result["components"])
     assert {key: result[key] for key in ("program_id", "program_name", "university_name", "degree_level",
-                                         "duration_years", "field", "rank", "notices", "sample_data")} == {
+                                         "duration_years", "language", "field", "rank", "notices", "sample_data")} == {
         "program_id": 1, "program_name": "Program 1", "university_name": "Synthetic University",
-        "degree_level": "bachelor", "duration_years": 3, "field": "computing_it", "rank": 1, "notices": [],
+        "degree_level": "bachelor", "duration_years": 3, "language": "English, Romanian", "field": "computing_it", "rank": 1, "notices": [],
         "sample_data": False,
     }
     assert "Iasi" in result["university_location"] and "Romania" in result["university_location"]
