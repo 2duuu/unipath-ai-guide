@@ -609,16 +609,20 @@ in that tab, or whose sign-in was stored when the tab was opened or reloaded.
 | Token of someone else, or one that cannot be read | The token that the tab had |
 | Nothing (signed out or expired in another tab) | No token: the request counts as signed out |
 
+- Once a tab has noticed that nothing is stored, at a request or from the browser's `storage` event, it never sends
+  its old token again. Only a newer token of the same student, or signing in in the tab, or a reload ends that.
+  So signing out in one tab signs out the others too, also when someone else signs in right after.
 - A tab that was opened signed out stays signed out until someone signs in in it or it is reloaded.
-- Signing out, or finding that the sign-in has expired, removes the stored tokens only if they are the tab's
-  student's. Someone else's sign-in in another tab stays.
+- Signing out removes the stored tokens only if they are the tab's student's. Someone else's sign-in in another tab stays.
+- When `/api/auth/me` refuses a token, the stored tokens are removed only if the refused one is still stored.
 - `user_id` is read from the token only to compare it. The server alone decides whether a token is valid.
 
 **When the sign-in ends while the tab is open** (COMPARE-9): a 401, or no stored token any more.
 
 - The results in the tab still belong to the same student, and so do those of a full quiz finished afterwards,
   until the tab is reloaded or someone signs in. Signing in as the same student saves what is not saved.
-- `/compare` then shows the "Signed out" text of the table below, also after another full quiz.
+- `/compare` then shows the "Signed out" text of the table below for results that are not saved, also after another
+  full quiz. Results that were saved before keep the "Saved" text, which is still true.
 - "Delete these results" does not clear the tab, because the account's copy would come back. The results stay, and an
   `alert` says "Your sign-in has ended. Sign in again, then delete these results." / "Autentificarea ta a
   expirat. Autentifică-te din nou, apoi șterge aceste rezultate." with a link "Sign in" / "Autentifică-te" to
@@ -675,7 +679,7 @@ results show only the text above:
 | When | English | Romanian |
 | --- | --- | --- |
 | Saved in the account | Saved in your account on {date}, so you can compare anytime without taking the quiz again. | Salvate în contul tău pe {date}, ca să poți compara oricând fără să refaci testul. |
-| Signed out, or the sign-in has ended | These results stay in this tab until you close it. Sign in and they are saved in your account. | Aceste rezultate rămân în această filă până o închizi. Autentifică-te și se salvează în contul tău. |
+| Signed out, or the sign-in ended before they were saved | These results stay in this tab until you close it. Sign in and they are saved in your account. | Aceste rezultate rămân în această filă până o închizi. Autentifică-te și se salvează în contul tău. |
 | Signed in, saving failed | We could not save these results in your account. They stay in this tab until you close it. | Nu am putut salva aceste rezultate în cont. Rămân în această filă până o închizi. |
 
 On `/compare` a button "Delete these results" / "Șterge aceste rezultate" follows the text. It asks for confirmation
