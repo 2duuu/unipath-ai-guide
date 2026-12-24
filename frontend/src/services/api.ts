@@ -9,9 +9,11 @@ import type {
   InitialQuizResponse,
   InitialSubmitRequest,
   InitialSubmitResponse,
+  InitialCriteriaResponse,
   ExtendedQuizResponse,
   ExtendedSubmitRequest,
   ExtendedSubmitResponse,
+  ExtendedCriteriaResponse,
   FeedbackRequest,
   FeedbackResponse,
   StatsResponse,
@@ -53,7 +55,8 @@ const isUnauthorized = (error: unknown): boolean =>
 
 /** An error response from the API, with its HTTP status if there was a response. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status?: number) {
+  /** `questionId`: the question whose answer was refused (quiz version 2). */
+  constructor(message: string, readonly status?: number, readonly questionId?: string) {
     super(message);
     this.name = 'ApiError';
   }
@@ -62,11 +65,19 @@ export class ApiError extends Error {
 // Error handling helper
 export const handleApiError = (error: unknown): never => {
   if (axios.isAxiosError(error)) {
-    const axiosError = error as AxiosError<{ detail: string }>;
+    const axiosError = error as AxiosError<{ detail: string | { question_id?: string } }>;
     const status = axiosError.response?.status;
+    const detail = axiosError.response?.data?.detail;
+    if (!isServerError(status) && detail && typeof detail === 'object') {
+      // Not text for students. A refused answer names its question.
+      const isRefused = typeof detail.question_id === 'string';
+      throw new ApiError(
+        isRefused ? getCopy().quiz.v2.invalidAnswer : getCopy().common.genericError, status, detail.question_id,
+      );
+    }
     const message = isServerError(status)
       ? getCopy().common.genericError
-      : axiosError.response?.data?.detail || axiosError.message || 'An error occurred';
+      : (detail as string) || axiosError.message || 'An error occurred';
     throw new ApiError(message, status);
   }
   throw new Error('An unexpected error occurred');
@@ -104,9 +115,9 @@ export const getInitialQuestions = async (): Promise<InitialQuizResponse> => {
  */
 export const submitInitialQuiz = async (
   data: InitialSubmitRequest
-): Promise<InitialSubmitResponse> => {
+): Promise<InitialSubmitResponse | InitialCriteriaResponse> => {
   const submit = (headers: Record<string, string>) =>
-    api.post<InitialSubmitResponse>('/api/submit/initial', data, { headers });
+    api.post<InitialSubmitResponse | InitialCriteriaResponse>('/api/submit/initial', data, { headers });
   const headers = authHeaders();
   try {
     const response = await submit(headers).catch((error) => {
@@ -140,9 +151,9 @@ export const getExtendedQuestions = async (profileToken: string): Promise<Extend
 export const submitExtendedQuiz = async (
   data: ExtendedSubmitRequest,
   profileToken: string
-): Promise<ExtendedSubmitResponse> => {
+): Promise<ExtendedSubmitResponse | ExtendedCriteriaResponse> => {
   try {
-    const response = await api.post<ExtendedSubmitResponse>('/api/submit/extended', data, {
+    const response = await api.post<ExtendedSubmitResponse | ExtendedCriteriaResponse>('/api/submit/extended', data, {
       headers: profileHeaders(profileToken),
     });
     return response.data;

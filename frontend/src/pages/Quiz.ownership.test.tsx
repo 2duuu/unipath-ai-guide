@@ -43,7 +43,7 @@ const SUCCESS: Record<string, unknown> = {
   "/api/questions/initial": { questions: [QUESTION] },
   "/api/questions/extended": { questions: [QUESTION] },
   [SUBMIT]: { profile_id: 1, profile_token: "synthetic-profile-token", match_type: "university", matches: [UNIVERSITY_MATCH] },
-  "/api/submit/extended": { match_type: "program", comparison: { schema_version: "1", scoring_version: "full-quiz-2", total: 0, programs: [] }, snapshot: "synthetic.snapshot", matches: [PROGRAM_MATCH] },
+  "/api/submit/extended": { match_type: "program", comparison: { schema_version: "1", scoring_version: "full-quiz-3", total: 0, programs: [] }, snapshot: "synthetic.snapshot", matches: [PROGRAM_MATCH] },
   [SAVE]: { success: true },
   // This quiz has no programs to compare, so the account has no comparison.
   "/api/quiz/latest-results": { saved_at: null, comparison: null, snapshot: null },

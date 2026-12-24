@@ -11,6 +11,7 @@ import { Slots } from '@/components/comparison/Slots';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, programSelection, universitySelection, useSelection } from '@/lib/comparison/selection';
+import { comparisonView } from '@/lib/comparison/view';
 import { useAuth } from '@/contexts/AuthContext';
 import { deleteComparison, loadComparison, useComparison } from '@/lib/keptComparison';
 import { clearQuizResults, programChoice, setSignInReason, useKeptResults } from '@/lib/keptResults';
@@ -48,6 +49,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   const programs = selected
     .map(({ id }) => data.programs.find((program) => program.program_id === id))
     .filter(Boolean);
+  const view = comparisonView(copy, data);
   const remove = async () => {
     if (deleting || !window.confirm(c.kept.confirmDelete)) return;
     if (!(await deleteComparison())) return;
@@ -58,7 +60,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   return (
     <>
       {quizResults && <p className="comparison-back"><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>}
-      <p>{c.intro.programs(MAX_COMPARED)} {c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
+      <p>{c.intro.programs(MAX_COMPARED)} {view.scoreMeaning} <strong>{c.notAdmission}</strong></p>
       <div className="comparison-kept">
         <p className="comparison-small">
           {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user && failed !== 'signIn' && failed !== 'deleteSignIn' ? '' : c.kept.inTab}
@@ -72,6 +74,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
           <Link to={ROUTES.login} onClick={() => setSignInReason('downloads')}>{c.exports.signIn}</Link>
         </p>
       )}
+      {view.pageNotice && <p className="comparison-invented">{view.pageNotice}</p>}
       <SelectionStatus selection={programSelection} />
       <Slots selection={programSelection} choices={data.programs.map(programChoice)} />
       {programs.length === 0 ? (
@@ -79,14 +82,15 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
       ) : (
         <>
           <div className="compared-programs" role="group" aria-label={c.listLabel.programs} tabIndex={0}>
-            {programs.map((program) => <ComparedProgram key={program.program_id} program={program} results={data} />)}
+            {programs.map((program) => <ComparedProgram key={program.program_id} program={program} view={view} />)}
           </div>
-          <p className="comparison-small">{c.factsNote} {c.about.unknown} {c.rounded}</p>
+          <p className="comparison-small">{view.pageNotes.join(' ')}</p>
         </>
       )}
       <ComparisonExports
         key={kept.snapshot}
         data={data}
+        excelHint={view.excelHint}
         selected={selected.map(({ id }) => id)}
         snapshot={kept.snapshot}
         onSignIn={() => setSignInReason('downloads')}

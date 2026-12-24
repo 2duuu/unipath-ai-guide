@@ -94,7 +94,7 @@ CASES = {
     "courses: only another program's course rated": case("courses", 8, NEUTRAL, "no_data", full={course(99): "high"}),
     "courses: none rated": case("courses", 8, NEUTRAL, "no_answer", courses=2),
     "courses: one high of two": case(
-        "courses", 8, SCORED, courses=2, full={course(1): "high"}, strengths=[("course_interest", {"count": 1})]),
+        "courses", 16, SCORED, courses=2, full={course(1): "high"}, strengths=[("course_interest", {"count": 1})]),
     "courses: two high and one none": case(
         "courses", 32 / 3, SCORED, courses=3, full={course(1): "none", course(2): "high", course(3): "high"},
         strengths=[("course_interest", {"count": 2})]),
@@ -338,7 +338,7 @@ def test_response_describes_the_shown_programs_and_counts_all(twelve_programs):
     assert set(body) == {"profile_id", "match_type", "matches", "comparison", "snapshot"}
     comparison = body["comparison"]
     assert set(comparison) == {"schema_version", "scoring_version", "total", "programs"}
-    assert (comparison["schema_version"], comparison["scoring_version"]) == ("1", "full-quiz-2")
+    assert (comparison["schema_version"], comparison["scoring_version"]) == ("1", "full-quiz-3")
     assert comparison["total"] == 12
     assert len(body["matches"]) == 10
 
@@ -370,7 +370,7 @@ def test_no_matches(site):
     body = submit_full_quiz(site, {"fields_of_interest": ["other"]})
     assert body["matches"] == []
     assert body["comparison"] == {
-        "schema_version": "1", "scoring_version": "full-quiz-2", "total": 0, "programs": []}
+        "schema_version": "1", "scoring_version": "full-quiz-3", "total": 0, "programs": []}
     assert snapshot_claims(body["snapshot"])["type"] == "results_snapshot"
 
 

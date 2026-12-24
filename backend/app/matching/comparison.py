@@ -12,7 +12,7 @@ from app.domain.models import ExtendedUserProfile, UserProfile
 
 SCHEMA_VERSION = "1"
 # Changes whenever the weights or rules of docs/decisions/0011 change.
-SCORING_VERSION = "full-quiz-2"
+SCORING_VERSION = "full-quiz-3"
 
 MAX_POINTS = {
     "field": 25, "academic": 18, "courses": 16, "study_preferences": 15, "budget": 6,
@@ -133,7 +133,7 @@ def _strong_and_weak_points(
     return strengths, weaknesses
 
 
-def _fact(value: Any = None) -> Dict[str, Any]:
+def catalog_fact(value: Any = None) -> Dict[str, Any]:
     """A catalog value without a recorded source. Blank, zero and missing are all unknown."""
     if isinstance(value, str):
         value = value.strip()
@@ -147,45 +147,45 @@ def _fact(value: Any = None) -> Dict[str, Any]:
     }
 
 
-def _ownership(university: UniversityDB) -> Dict[str, Any]:
-    ownership = (university.type or "").strip().lower()
-    return _fact(ownership if ownership in ("public", "private") else None)
+def ownership_fact(stored: Optional[str]) -> Dict[str, Any]:
+    ownership = (stored or "").strip().lower()
+    return catalog_fact(ownership if ownership in ("public", "private") else None)
 
 
 def describe_university(university: UniversityDB) -> Dict[str, Any]:
     """A university's facts for a comparison. It has no score, rank or acceptance rate."""
     return {
         "facts": {
-            "city": _fact(university.city),
-            "ownership": _ownership(university),
-            "student_count": _fact(university.student_count),
-            "founded_year": _fact(university.founded_year),
+            "city": catalog_fact(university.city),
+            "ownership": ownership_fact(university.type),
+            "student_count": catalog_fact(university.student_count),
+            "founded_year": catalog_fact(university.founded_year),
             # Nearly every record holds the same value, so it is a placeholder (decision 0014).
-            "teaching_languages": _fact(),
-            "tuition_annual_eur": _fact(),
+            "teaching_languages": catalog_fact(),
+            "tuition_annual_eur": catalog_fact(),
         },
-        "official_url": _web_address(university.website),
+        "official_url": web_address(university.website),
     }
 
 
 def _facts(program: ProgramDB, university: UniversityDB) -> Dict[str, Any]:
     return {
-        "city": _fact(university.city),
-        "degree_level": _fact((program.degree_level or "").lower()),
-        "duration_years": _fact(program.duration_years),
-        "teaching_language": _fact(program.language),
+        "city": catalog_fact(university.city),
+        "degree_level": catalog_fact((program.degree_level or "").lower()),
+        "duration_years": catalog_fact(program.duration_years),
+        "teaching_language": catalog_fact(program.language),
         # Time-sensitive, and the catalog records no source or academic year (decision 0013).
-        "tuition_annual_eur": _fact(),
+        "tuition_annual_eur": catalog_fact(),
         # The catalog has no such fields.
-        "accommodation_monthly_eur": _fact(),
-        "faculty": _fact(),
-        "ownership": _ownership(university),
-        "university_type": _fact(),
-        "theory_practice_balance": _fact(program.theory_practice_balance),
+        "accommodation_monthly_eur": catalog_fact(),
+        "faculty": catalog_fact(),
+        "ownership": ownership_fact(university.type),
+        "university_type": catalog_fact(),
+        "theory_practice_balance": catalog_fact(program.theory_practice_balance),
     }
 
 
-def _web_address(url: Optional[str]) -> Optional[str]:
+def web_address(url: Optional[str]) -> Optional[str]:
     try:
         parts = urlsplit((url or "").strip())
     except ValueError:
@@ -220,5 +220,5 @@ def describe_program(
         "strengths": strengths,
         "weaknesses": weaknesses,
         "facts": _facts(program, university),
-        "official_url": _web_address(university.website),
+        "official_url": web_address(university.website),
     }

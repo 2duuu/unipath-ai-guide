@@ -17,6 +17,7 @@ from app.db.database import (
     CatalogStateDB,
     CourseDB,
     ProgramDB,
+    ProgramDetailDB,
     UniversityDB,
 )
 
@@ -24,7 +25,7 @@ CATALOG_PATH = BASE_DIR / "data" / "catalog.db"
 
 # Referenced tables come first
 CATALOG_TABLES = [
-    model.__table__ for model in (UniversityDB, ProgramDB, CourseDB, AdmissionCriteriaDB)
+    model.__table__ for model in (UniversityDB, ProgramDB, CourseDB, AdmissionCriteriaDB, ProgramDetailDB)
 ]
 STATE = CatalogStateDB.__table__
 STATE_ID = 1

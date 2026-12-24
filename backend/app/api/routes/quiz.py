@@ -2,7 +2,7 @@
 from contextlib import closing
 from datetime import datetime
 
-from typing import Annotated, Optional
+from typing import Annotated, Optional, Union
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response
 
@@ -10,12 +10,15 @@ from app.api.dependencies import (
     NO_STORE,
     get_account_id,
     get_optional_account_id,
+    get_quiz,
     get_quiz_profile_id,
 )
 from app.api.schemas import (
+    CriteriaMatchResponse,
     ExtendedQuizSubmission,
     FeedbackRequest,
     FullQuizResponse,
+    InitialCriteriaMatchResponse,
     InitialMatchResponse,
     InitialQuizSubmission,
     QuestionResponse,
@@ -46,11 +49,12 @@ from app.domain.models import (
     UserProfile,
 )
 from app.matching.comparison import SCHEMA_VERSION, SCORING_VERSION
-from app.matching.engine import MatchingEngine
-from app.matching.refined_engine import RefinedMatchingEngine
-from app.quiz.extended import ExtendedInterviewSystem
-from app.quiz.initial import InterviewSystem
 from app.quiz.translations import localize_questions, resolve_language
+from app.quiz.v2 import questions as v2_questions
+from app.quiz.v2 import service as v2
+from app.quiz.v2.answers import InvalidAnswer
+from app.quiz.v2.comparison import SCHEMA_VERSION as V2_SCHEMA_VERSION
+from app.quiz.versions import QUIZZES, CriteriaQuiz, QuizVersion, default_quiz_version
 
 router = APIRouter()
 
@@ -62,6 +66,8 @@ SHOWN_PROGRAMS = 10
 
 def shown_comparison(results: dict) -> dict:
     """The part of a snapshot's results that the site shows."""
+    if results["schema_version"] == V2_SCHEMA_VERSION:
+        return v2.shown_comparison(results)
     programs = results["programs"]
     return {
         "schema_version": results["schema_version"],
@@ -90,6 +96,7 @@ async def get_user_quiz_results(user_id: int = Depends(get_current_user_id)):
                 {
                     "id": result.id,
                     "quiz_type": result.quiz_type,
+                    "quiz_version": result.quiz_version or 1,
                     "main_match_field": result.main_match_field,
                     "compatibility_score": result.compatibility_score,
                     "description": result.description,
@@ -119,6 +126,7 @@ async def get_user_quiz_attempts(user_id: int = Depends(get_current_user_id)):
                     "id": attempt.id,
                     "quiz_label": attempt.quiz_label,
                     "quiz_type": attempt.quiz_type,
+                    "quiz_version": attempt.quiz_version or 1,
                     "num_questions": attempt.num_questions,
                     "main_match": attempt.main_match,
                     "score_percentage": attempt.score_percentage,
@@ -147,6 +155,7 @@ async def save_quiz_attempt(
             student_profile_id=account_id,
             quiz_label=label,
             quiz_type=request.quiz_type,
+            quiz_version=request.quiz_version,
             num_questions=request.num_questions,
             main_match=request.main_match,
             score_percentage=request.score_percentage,
@@ -166,6 +175,17 @@ async def save_quiz_attempt(
         }
     finally:
         db.close()
+
+
+def _invalid_answer(error: InvalidAnswer) -> HTTPException:
+    """Names the question only: the answer is private."""
+    # The ID comes from the request and may hold characters that no response can.
+    question_id = error.question_id.encode("utf-8", "replace").decode()
+    return HTTPException(
+        status_code=422,
+        detail={"message": "This answer is not valid", "question_id": question_id},
+        headers=NO_STORE,
+    )
 
 
 def _delete_saved_quiz(table, other_table, quiz_id: int, account_id: int) -> None:
@@ -219,13 +239,17 @@ def _set_language_headers(response: Response, language: str) -> None:
 async def get_initial_questions(response: Response, accept_language: Optional[str] = Header(None)):
     """Get initial quiz questions in the language from the Accept-Language header."""
     language = resolve_language(accept_language)
-    interview = InterviewSystem()
-    questions = localize_questions(interview.get_interview_questions(), language)
+    quiz_version = default_quiz_version()
+    quiz = QUIZZES[quiz_version]
+    if isinstance(quiz, CriteriaQuiz):
+        questions = v2_questions.quick_questions(language)
+    else:
+        questions = localize_questions(quiz.initial_interview().get_interview_questions(), language)
     _set_language_headers(response, language)
-    return {"questions": questions}
+    return {"questions": questions, "quiz_version": quiz_version}
 
 
-@router.post("/api/submit/initial", response_model=InitialMatchResponse)
+@router.post("/api/submit/initial", response_model=Union[InitialCriteriaMatchResponse, InitialMatchResponse])
 async def submit_initial_quiz(
     submission: InitialQuizSubmission,
     response: Response,
@@ -236,9 +260,21 @@ async def submit_initial_quiz(
     Returns profile_id, a token for the full quiz and feedback, and university matches.
     If user is authenticated, saves quiz result to database.
     """
+    quiz = QUIZZES[submission.quiz_version]
+    if isinstance(quiz, CriteriaQuiz):
+        with SessionLocal() as db:
+            try:
+                body = v2.submit_quick(db, _given(submission), account_id)
+            except InvalidAnswer as error:
+                raise _invalid_answer(error) from None
+            db.commit()
+        response.headers.update(NO_STORE)
+        token = create_quiz_profile_token(body["profile_id"], submission.quiz_version)
+        return {**body, "profile_token": token}
+
     db = SessionLocal()
     try:
-        interview = InterviewSystem()
+        interview = quiz.initial_interview()
         
         # Process each answer
         for answer in submission.answers:
@@ -253,7 +289,7 @@ async def submit_initial_quiz(
         profile = interview.get_profile()
         
         # Get university matches - top 3 only
-        with closing(MatchingEngine()) as matcher:
+        with closing(quiz.university_engine()) as matcher:
             matches = matcher.find_matches(profile, limit=3)
         
         # Extract university names for DB storage
@@ -268,6 +304,7 @@ async def submit_initial_quiz(
             quiz_result = QuizResultDB(
                 student_profile_id=account_id,
                 quiz_type="initial",
+                quiz_version=submission.quiz_version,
                 main_match_field=main_match.university.name if main_match else "N/A",
                 compatibility_score=main_match.match_score if main_match else 0,
                 description=main_match.reasoning if main_match else "No matches found",
@@ -285,7 +322,7 @@ async def submit_initial_quiz(
         
         return {
             "profile_id": profile_id,
-            "profile_token": create_quiz_profile_token(profile_id),
+            "profile_token": create_quiz_profile_token(profile_id, submission.quiz_version),
             "match_type": "university",
             "matches": serialized_matches
         }
@@ -293,22 +330,32 @@ async def submit_initial_quiz(
         db.close()
 
 
+def _given(submission: Union[InitialQuizSubmission, ExtendedQuizSubmission]) -> list:
+    return [(answer.question_id, answer.answer) for answer in submission.answers]
+
+
 @router.get("/api/questions/extended")
 async def get_extended_questions(
     response: Response,
     profile_id: int = Depends(get_quiz_profile_id),
+    quiz: Union[QuizVersion, CriteriaQuiz] = Depends(get_quiz),
     accept_language: Optional[str] = Header(None),
 ):
     """
     Get extended quiz questions (12-13 questions).
     Note: The extended questions adapt based on the user's initial profile.
     """
+    language = resolve_language(accept_language)
+    _set_language_headers(response, language)
+    
     # Load profile from database
     db = SessionLocal()
     try:
         student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
         if not student:
             raise HTTPException(status_code=404, detail="Profile not found")
+        if isinstance(quiz, CriteriaQuiz):
+            return {"questions": v2.get_full_questions(db, student, language)}
         
         # Reconstruct UserProfile
         profile = UserProfile()
@@ -333,20 +380,20 @@ async def get_extended_questions(
         db.close()
     
     # Initialize extended interview
-    with closing(ExtendedInterviewSystem(profile)) as extended:
+    with closing(quiz.extended_interview(profile)) as extended:
         # Get extended questions and course interest questions
         extended_questions = extended.get_extended_questions()
         course_questions = extended.get_course_interest_questions(max_courses=10)
     all_questions = extended_questions + course_questions
 
-    language = resolve_language(accept_language)
-    _set_language_headers(response, language)
     return {"questions": localize_questions(all_questions, language)}
 
 
-@router.post("/api/submit/extended", response_model=FullQuizResponse)
+@router.post("/api/submit/extended", response_model=Union[CriteriaMatchResponse, FullQuizResponse])
 async def submit_extended_quiz(
-    submission: ExtendedQuizSubmission, profile_id: int = Depends(get_quiz_profile_id)
+    submission: ExtendedQuizSubmission,
+    profile_id: int = Depends(get_quiz_profile_id),
+    quiz: Union[QuizVersion, CriteriaQuiz] = Depends(get_quiz),
 ):
     """
     Submit extended quiz answers and get refined program matches.
@@ -359,6 +406,13 @@ async def submit_extended_quiz(
         student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
         if not student:
             raise HTTPException(status_code=404, detail="Profile not found")
+        if isinstance(quiz, CriteriaQuiz):
+            try:
+                body = v2.submit_full(db, student, _given(submission))
+            except InvalidAnswer as error:
+                raise _invalid_answer(error) from None
+            db.commit()
+            return body
         
         # Reconstruct UserProfile
         profile = UserProfile()
@@ -390,7 +444,7 @@ async def submit_extended_quiz(
         db.close()
     
     # Initialize extended interview with existing profile
-    with closing(ExtendedInterviewSystem(profile)) as extended:
+    with closing(quiz.extended_interview(profile)) as extended:
         # Process extended answers
         for answer in submission.answers:
             # Format answer based on type - convert arrays to comma-separated strings
@@ -405,7 +459,7 @@ async def submit_extended_quiz(
     refined_profile = extended.extended_profile
     
     # Get program-level matches
-    with closing(RefinedMatchingEngine()) as matcher:
+    with closing(quiz.program_engine()) as matcher:
         matches = matcher.find_program_matches(profile, refined_profile, limit=None)
     
     programs = serialize_comparison_programs(matches)

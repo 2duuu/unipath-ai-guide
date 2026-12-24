@@ -7,15 +7,18 @@ import { programSelection, universitySelection, type Choice } from '@/lib/compar
 import { dropFinishedQuizzes } from '@/lib/finishedQuizzes';
 import { connectAccount, disconnectAccount } from '@/lib/keptComparison';
 import { createStore, useStore } from '@/lib/store';
-import type { AnswerValue, ComparisonProgram, Match } from '@/types/quiz';
+import type { AnswerValue, ComparisonProgram, CriteriaResults, Match } from '@/types/quiz';
 
 export interface KeptResults {
   step: 'results' | 'program-results';
   matchType: 'university' | 'program';
   matches: Match[];
+  /** Version 2's results. `matches` is empty then. */
+  criteria?: CriteriaResults | null;
   answers: Record<string, AnswerValue>;
   profileId: number | null;
   profileToken: string | null;
+  quizVersion: number;
 }
 
 /** Why the student went to sign in. It decides where they go next: from the downloads, and to delete results, to /compare. */

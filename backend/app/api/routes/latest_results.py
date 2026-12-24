@@ -10,6 +10,7 @@ from app.api.schemas import SaveResultsRequest
 from app.core.security import create_results_snapshot, verify_results_snapshot
 from app.db.database import LatestResultsDB, SessionLocal
 from app.matching.comparison import SCHEMA_VERSION
+from app.quiz.v2.comparison import SCHEMA_VERSION as V2_SCHEMA_VERSION
 
 router = APIRouter()
 URL = "/api/quiz/latest-results"
@@ -48,7 +49,7 @@ def load_latest_results(response: Response, account_id: int = Depends(get_accoun
     finally:
         db.close()
     response.headers.update(NO_STORE)
-    if saved is None or saved.results.get("schema_version") != SCHEMA_VERSION:
+    if saved is None or saved.results.get("schema_version") not in (SCHEMA_VERSION, V2_SCHEMA_VERSION):
         return {"saved_at": None, "comparison": None, "snapshot": None}
     return {
         "saved_at": saved.saved_at,

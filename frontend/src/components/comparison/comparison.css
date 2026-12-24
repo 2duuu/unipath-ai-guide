@@ -354,7 +354,8 @@
 
 .compared-program {
   display: grid;
-  grid-row: 1 / span 25;
+  /* The summary, the breakdown with its title, the lists, and the facts with their title and link. */
+  grid-row: 1 / span calc(var(--parts) + var(--lists) + var(--facts) + 4);
   grid-template-rows: subgrid;
   min-width: 0;
   overflow: hidden;
@@ -377,20 +378,20 @@
 }
 
 .compared-breakdown {
-  grid-row: span 10;
+  grid-row: span calc(var(--parts) + 1);
 }
 
 .breakdown {
-  grid-row: span 9;
+  grid-row: span var(--parts);
 }
 
 .compared-program > .compared-fact-list {
-  grid-row: span 12;
+  grid-row: span calc(var(--facts) + 2);
   padding-bottom: 1rem;
 }
 
 .compared-facts {
-  grid-row: span 10;
+  grid-row: span var(--facts);
 }
 
 .compared-program.compared-university-card {
@@ -487,7 +488,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A middle value, not a real comparison. */
+/* A middle value or no points, not a real comparison. */
 .breakdown-label strong:not(.scored) {
   font-weight: 400;
   color: var(--muted-text);
@@ -513,6 +514,33 @@
 
 .comparison .breakdown-note {
   margin: 0.25rem 0 0;
+}
+
+/* Invented values, for trying the quiz. */
+.comparison-invented {
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #451a03;
+}
+
+.compared-tag {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
+  background: #fff3cd;
+  color: #5c4300;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fact-source {
+  flex-basis: 100%;
+  font-weight: 400;
+  font-size: 0.875rem;
 }
 
 .comparison-points {

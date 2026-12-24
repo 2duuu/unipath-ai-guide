@@ -23,6 +23,14 @@ export function FactList({ title, keys, facts, website }: {
               {isKnown(facts[key]) && (
                 <> <span className={`fact-status ${facts[key].status}`}>{statusText(copy, facts[key])}</span></>
               )}
+              {facts[key].source_url && (
+                <span className="fact-source">
+                  {facts[key].academic_year}{' '}
+                  <a href={facts[key].source_url} target="_blank" rel="noopener noreferrer" aria-label={c.criteria.sourceOf(c.facts[key])}>
+                    {c.criteria.source}
+                  </a>
+                </span>
+              )}
             </dd>
           </div>
         ))}

@@ -40,8 +40,10 @@ def test_programs_belong_to_their_university(catalog, programs, university_id, u
 
 
 def _rest_of_catalog(connection):
-    """Every table as stored, including columns that the app does not use."""
-    schema = [tuple(row) for row in connection.execute("SELECT type, name, sql FROM sqlite_master ORDER BY name")]
+    """Every table as stored, including columns that the app does not use. `program_details` was
+    added later, for quiz version 2, and has its own tests in tests/quiz_v2/test_program_data.py."""
+    schema = [tuple(row) for row in connection.execute(
+        "SELECT type, name, sql FROM sqlite_master WHERE tbl_name != 'program_details' ORDER BY name")]
     rows = {
         name: [dict(row) for row in connection.execute(f'SELECT * FROM "{name}" ORDER BY id')]
         for kind, name, _ in schema if kind == "table"

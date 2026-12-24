@@ -10,6 +10,11 @@ All project documentation lives in this folder. Start with
 - [`decisions/`](decisions/): design decisions
 - [`tasks/llm-foundation.md`](tasks/llm-foundation.md): agent task for the LLM integration foundation
 
+## Quiz
+
+- [`quiz/quiz-v2-design.md`](quiz/quiz-v2-design.md): design of the current quiz and its scoring
+- [`quiz/quiz-v1-backup.md`](quiz/quiz-v1-backup.md): the first quiz, and how to return to it
+
 ## Backend
 
 - [`backend/QUICK_REFERENCE.txt`](backend/QUICK_REFERENCE.txt)

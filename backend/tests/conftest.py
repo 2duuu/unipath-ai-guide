@@ -17,4 +17,11 @@ from pathlib import Path
 _WORKER = os.environ.get("PYTEST_XDIST_WORKER")
 _PREFIX = f"{_WORKER}_" if _WORKER else ""
 TEST_DB_PATH = Path(__file__).resolve().parents[1] / "data" / f"{_PREFIX}test_unihub.db"
+
+# A file left by an earlier run can have an older schema, which create_all never changes. Only
+# this process's own test databases are removed, by name, before anything opens them.
+for _name in ("test_unihub.db", "test_initial_quiz.db"):
+    for _suffix in ("", "-journal", "-wal", "-shm"):
+        TEST_DB_PATH.with_name(f"{_PREFIX}{_name}{_suffix}").unlink(missing_ok=True)
+
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"

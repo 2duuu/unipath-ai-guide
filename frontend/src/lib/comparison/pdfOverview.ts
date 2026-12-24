@@ -5,8 +5,9 @@
 import type jsPDF from 'jspdf';
 import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
-import { ACCENT, BOTTOM, FONT, INK, lineHeight, MARGIN, MUTED, NAVY, PAGE, TRACK, WIDTH, type Writer } from './pdfWriter';
-import { byUniversity, FACTS, factText, isKnown, pointTexts, statusText } from './text';
+import { ACCENT, BOTTOM, FONT, INK, lineHeight, MARGIN, MUTED, NAVY, PAGE, TRACK, WARNING, WIDTH, type Writer } from './pdfWriter';
+import { byUniversity, factText, isKnown, statusText } from './text';
+import type { View } from './view';
 
 const BRAND = '#2b8cee';
 const RIGHT = PAGE.width - MARGIN;
@@ -88,22 +89,22 @@ const rowHeights = (blocks: Block[], size: number) =>
 
 type Details = 'facts' | 'points' | 'none';
 
-function blocksOf(out: Writer, program: ComparisonProgram, count: number, details: Details, size: number): Block[] {
+function blocksOf(out: Writer, view: View, program: ComparisonProgram, count: number, details: Details, size: number): Block[] {
   if (details === 'none') return [];
   const copy = getCopy();
   const c = copy.comparison;
   const list = (title: string, items: string[]): Block =>
     ({ title, lines: items.flatMap((item) => out.lines(item, { size, width: COLUMN })) });
   const points = (title: string, texts: string[]) => list(title, texts.length ? texts.map((text) => `• ${text}`) : [c.none]);
-  const facts = count === 1 ? FACTS : KEY_FACTS;
+  const facts = count === 1 ? view.facts : KEY_FACTS;
   const half = Math.ceil(facts.length / 2);
   const fact = (key: string) => {
     const value = program.facts[key];
     return `${c.facts[key]}: ${factText(copy, key, value)}${isKnown(value) ? ` (${statusText(copy, value)})` : ''}`;
   };
   return [
-    points(c.strengths, pointTexts(copy, program.strengths)),
-    points(c.weaknesses, pointTexts(copy, program.weaknesses)),
+    // What fits and what does not. What is unknown is on the program's own page.
+    ...view.lists(program).slice(0, 2).map(({ title, items }) => points(title, items)),
     ...(details === 'points' ? [] : [
       list(c.factsTitle, facts.slice(0, half).map(fact)), list('', facts.slice(half).map(fact)),
     ]),
@@ -111,7 +112,7 @@ function blocksOf(out: Writer, program: ComparisonProgram, count: number, detail
 }
 
 /** The programs at the largest size that fits `space` mm, or null if none does. */
-function fit(out: Writer, programs: ComparisonProgram[], space: number) {
+function fit(out: Writer, view: View, programs: ComparisonProgram[], space: number) {
   const count = programs.length;
   const readable = [20, 20, 18][count - 1] ?? 14;
   const possible: Details[] = [
@@ -134,7 +135,7 @@ function fit(out: Writer, programs: ComparisonProgram[], space: number) {
         return {
           program, university, namesHeight, nameLines: name.length,
           headHeight: Math.max(namesHeight, lineHeight(sizes.index) + lineHeight(sizes.rank)),
-          blocks: blocksOf(out, program, count, details, sizes.body),
+          blocks: blocksOf(out, view, program, count, details, sizes.body),
         };
       });
       if (entries.some(({ nameLines }) => nameLines > maxLines)) continue;
@@ -169,10 +170,9 @@ function drawBlocks(out: Writer, blocks: Block[], blockRows: number[], size: num
   });
 }
 
-function drawEntries(out: Writer, fitted: NonNullable<ReturnType<typeof fit>>, total: number) {
+function drawEntries(out: Writer, fitted: NonNullable<ReturnType<typeof fit>>, view: View) {
   const { pdf } = out;
   const { sizes, entries, blockRows, lastRows, blocksHeight, gap } = fitted;
-  const c = getCopy().comparison;
   entries.forEach(({ program, university, namesHeight, headHeight, blocks }, position) => {
     // Programs without a line between them are at the same university.
     if (position > 0 && university.length) {
@@ -192,11 +192,11 @@ function drawEntries(out: Writer, fitted: NonNullable<ReturnType<typeof fit>>, t
     pdf.setFont(FONT, 'bold');
     pdf.setFontSize(sizes.index);
     pdf.setTextColor(ACCENT);
-    put(String(Math.round(program.match_score)), resultTop + lineHeight(sizes.index) * 0.75);
+    put(program.match_score === null ? '–' : view.index(program), resultTop + lineHeight(sizes.index) * 0.75);
     pdf.setFont(FONT, 'normal');
     pdf.setFontSize(sizes.rank);
     pdf.setTextColor(INK);
-    put(c.rank(program.rank, total), resultTop + lineHeight(sizes.index) + lineHeight(sizes.rank) * 0.75);
+    put(view.place(program), resultTop + lineHeight(sizes.index) + lineHeight(sizes.rank) * 0.75);
 
     out.y = top + headHeight;
     drawBlocks(out, blocks, position === entries.length - 1 ? lastRows : blockRows, sizes.body);
@@ -222,20 +222,21 @@ function drawColumnTitles(out: Writer) {
   out.space(height);
 }
 
-export function drawOverview(out: Writer, data: ComparisonExport) {
+export function drawOverview(out: Writer, data: ComparisonExport, view: View) {
   const c = getCopy().comparison;
   drawLogo(out.pdf, MARGIN, MARGIN, 12);
   out.y = MARGIN + 12 + 7;
   out.text(c.pdf.title, { size: 20, bold: true });
   out.space(1);
-  out.text(c.scoreMeaning, { size: 9.8 });
+  out.text(view.scoreMeaning, { size: 9.8 });
   out.text(c.notAdmission, { size: 9.8, bold: true });
+  if (view.fileNotice) out.text(view.fileNotice, { size: 9.8, bold: true, color: WARNING });
   out.space(4);
   const listTop = out.y;
 
   // The notes on how to read the file, at the bottom.
   const note = { size: 8.5, color: MUTED };
-  const notes = [c.about.unknown, c.about.unverified, c.about.points, c.rounded];
+  const notes = view.pdfNotes;
   const notesHeight = notes.reduce((sum, text) => sum + out.lines(text, note).length * lineHeight(note.size) + 1, 0);
   const notesTop = BOTTOM - notesHeight;
   out.y = notesTop;
@@ -250,10 +251,10 @@ export function drawOverview(out: Writer, data: ComparisonExport) {
   while (rest.length) {
     drawColumnTitles(out);
     let count = Math.min(rest.length, MAX_ON_PAGE);
-    let fitted = fit(out, rest.slice(0, count), end - out.y);
+    let fitted = fit(out, view, rest.slice(0, count), end - out.y);
     // One program always fits.
-    while (!fitted && count > 1) fitted = fit(out, rest.slice(0, --count), end - out.y);
-    if (fitted) drawEntries(out, fitted, data.total);
+    while (!fitted && count > 1) fitted = fit(out, view, rest.slice(0, --count), end - out.y);
+    if (fitted) drawEntries(out, fitted, view);
     rest = rest.slice(count);
     if (rest.length) {
       out.newPage();

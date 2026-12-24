@@ -1,4 +1,4 @@
-"""Hides unexpected errors from clients and logs them without personal data.
+"""Error responses without personal data or internals, and logging of unexpected errors.
 
 See docs/decisions/0009-login-limits-and-errors.md.
 """
@@ -6,6 +6,9 @@ import logging
 import traceback
 from pathlib import Path
 
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 logger = logging.getLogger(__name__)
@@ -56,3 +59,9 @@ class HideUnexpectedErrors:
                     {"detail": "Something went wrong. Please try again."}, status_code=500
                 )
                 await response(scope, receive, send)
+
+
+async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
+    """FastAPI's 422, without the values from the request, which can be answers or passwords."""
+    details = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+    return JSONResponse({"detail": jsonable_encoder(details)}, status_code=422)

@@ -1,11 +1,10 @@
 /** The chosen programs as a PDF, in the current interface language. */
 import { getCopy } from '@/i18n';
-import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
+import type { ComparisonExport } from '@/types/quiz';
 import { drawOverview } from './pdfOverview';
-import { ACCENT, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, PAGE, TRACK, WIDTH, Writer } from './pdfWriter';
-import {
-  byUniversity, componentName, componentScore, FACTS, factText, isKnown, noteText, pointTexts, statusText,
-} from './text';
+import { ACCENT, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, PAGE, TRACK, WARNING, WIDTH, Writer } from './pdfWriter';
+import { byUniversity, factText, isKnown, statusText } from './text';
+import { comparisonView } from './view';
 
 export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
   const copy = getCopy();
@@ -13,31 +12,34 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
   const programs = byUniversity(data.programs);
   const pdf = createDocument(`UniHub - ${c.pdf.title}`);
   const out = new Writer(pdf);
-  const index = (program: ComparisonProgram) => String(Math.round(program.match_score));
+  const view = comparisonView(copy, data);
 
-  drawOverview(out, data);
+  drawOverview(out, data, view);
 
   for (const program of programs) {
     out.newPage();
     out.text(program.program_name, { size: 17, bold: true });
     out.text(program.university_name, { size: 11, color: MUTED });
+    if (view.tag(program)) out.text(view.tag(program), { size: 9.5, bold: true, color: WARNING });
     out.space(3);
-    out.text(`${c.scoreLabel}: ${index(program)}`, { size: 13, bold: true, color: ACCENT });
-    out.text(`${c.rankLabel}: ${c.rank(program.rank, data.total)}. ${c.notAdmission}`, { size: 9.5 });
+    out.text(`${c.scoreLabel}: ${view.index(program)}`, { size: 13, bold: true, color: ACCENT });
+    out.text(`${c.rankLabel}: ${view.place(program)}. ${c.notAdmission}`, { size: 9.5 });
+    if (view.coverage(program)) out.text(view.coverage(program), { size: 9.5 });
 
     out.heading(c.breakdown);
-    for (const component of program.components) {
-      const note = noteText(copy, component);
+    const parts = view.parts(program);
+    if (!parts.length) out.text(c.none);
+    for (const { name, score, status, points, max, note } of parts) {
       out.ensure(lineHeight(9.5) * 2 + 4);
-      const isMiddle = component.status !== 'scored';
-      out.row(componentName(copy, component), componentScore(copy, component), 60, { bold: !isMiddle, color: isMiddle ? MUTED : INK });
+      const isMiddle = status !== 'scored';
+      out.row(name, score, 60, { bold: !isMiddle, color: isMiddle ? MUTED : INK });
       // The bar repeats the number next to the name.
       const x = MARGIN + 90;
       const width = WIDTH - 90;
       const y = out.y - lineHeight(9.5) + 0.3;
       pdf.setFillColor(TRACK);
       pdf.rect(x, y, width, 2.6, 'F');
-      const share = component.status === 'not_scored' ? 0 : component.points / component.max_points;
+      const share = points === null ? 0 : points / max;
       if (share > 0) {
         const length = width * Math.min(1, share);
         pdf.setFillColor(isMiddle ? '#c9d8ea' : ACCENT);
@@ -51,18 +53,21 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
       out.space(note ? 1.8 : 0.8);
     }
 
-    for (const [title, points] of [[c.strengths, program.strengths], [c.weaknesses, program.weaknesses]] as const) {
+    // Version 1 has a note at each part instead.
+    const care = view.care(program);
+    for (const { title, items } of [...view.lists(program), ...(view.isCriteria && care.items.length ? [care] : [])]) {
       out.heading(title);
-      const texts = pointTexts(copy, points);
-      if (!texts.length) out.text(c.none);
-      for (const value of texts) out.text(`• ${value}`);
+      if (!items.length) out.text(c.none);
+      for (const value of items) out.text(`• ${value}`);
     }
 
     out.heading(c.factsTitle);
-    for (const key of FACTS) {
+    for (const key of view.facts) {
       const fact = program.facts[key];
       const value = factText(copy, key, fact);
-      out.row(c.facts[key], isKnown(fact) ? `${value} (${statusText(copy, fact)})` : value, 80, isKnown(fact) ? {} : { color: MUTED });
+      const status = [statusText(copy, fact), fact?.academic_year].filter(Boolean);
+      const source = fact?.source_url ? `\n${c.criteria.source}: ${fact.source_url}` : '';
+      out.row(c.facts[key], isKnown(fact) ? `${value} (${status.join(', ')})${source}` : value, 80, isKnown(fact) ? {} : { color: MUTED });
     }
     out.row(c.website, program.official_url ?? c.unknown, 80);
   }

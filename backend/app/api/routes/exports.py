@@ -36,7 +36,6 @@ def export_comparison(
         raise HTTPException(400, "These results are invalid or have expired", headers=NO_STORE)
 
     programs = results["programs"]
-    total = len(programs)
     if request.program_ids is not None:
         chosen = set(request.program_ids)
         programs = [program for program in programs if program["program_id"] in chosen]
@@ -44,10 +43,5 @@ def export_comparison(
             raise HTTPException(404, "Program not found in these results", headers=NO_STORE)
 
     response.headers.update(NO_STORE)
-    return {
-        "schema_version": results["schema_version"],
-        "scoring_version": results["scoring_version"],
-        "format": request.format,
-        "total": total,
-        "programs": programs,
-    }
+    # Version 1's snapshots have no total, because they hold every program.
+    return {"total": len(results["programs"]), **results, "format": request.format, "programs": programs}

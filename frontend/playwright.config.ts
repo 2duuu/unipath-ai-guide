@@ -3,7 +3,8 @@
  *
  * The API starts with an empty temporary database and copies the catalog from
  * backend/data/catalog.db into it, as on a first start. The journeys never
- * write to a local working database. Start everything with:
+ * write to a local working database. The first API offers version 1 of the quiz. A
+ * second one offers the default, version 2, with invented program data; only e2e/quiz-v2.spec.ts uses it. Start everything with:
  *   npm run test:e2e
  * (needs the backend's Python dependencies: pip install -r backend/requirements.txt)
  */
@@ -15,9 +16,22 @@ import { defineConfig, devices } from "@playwright/test";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const backendDir = path.resolve(here, "../backend");
-const database = path.join(mkdtempSync(path.join(tmpdir(), "unihub-e2e-")), "app.db");
+const databases = mkdtempSync(path.join(tmpdir(), "unihub-e2e-"));
 
 const python = process.env.PYTHON ?? "python3";
+
+// The servers get this process's environment too. The second API must show what happens without the setting.
+delete process.env.QUIZ_VERSION;
+
+/** The real API with its own empty database. */
+const api = (port: number, env: Record<string, string>) => ({
+  command: `${python} -m uvicorn app.main:app --host 127.0.0.1 --port ${port}`,
+  cwd: backendDir,
+  env: { DATABASE_URL: `sqlite:///${path.join(databases, `${port}.db`)}`, ...env },
+  url: `http://127.0.0.1:${port}/api/universities`,
+  reuseExistingServer: false,
+  timeout: 60_000,
+});
 
 export default defineConfig({
   testDir: "./e2e",
@@ -36,14 +50,8 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [
-    {
-      command: `${python} -m uvicorn app.main:app --host 127.0.0.1 --port 8084`,
-      cwd: backendDir,
-      env: { DATABASE_URL: `sqlite:///${database}` },
-      url: "http://127.0.0.1:8084/api/universities",
-      reuseExistingServer: false,
-      timeout: 60_000,
-    },
+    api(8084, { QUIZ_VERSION: "1" }),
+    api(8085, { QUIZ_SAMPLE_DATA: "true" }),
     {
       command: "npx vite build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
       url: "http://127.0.0.1:4173",

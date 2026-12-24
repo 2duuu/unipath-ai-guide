@@ -112,7 +112,7 @@ describe("submitInitialQuiz", () => {
   it("does not retry a network error", async () => {
     await openTab("synthetic-token");
     replies = ["network-error"];
-    await expect(submitInitialQuiz(SUBMISSION)).rejects.toThrow("Network Error");
+    await expect(submitInitialQuiz(SUBMISSION)).rejects.toMatchObject({ name: "ApiError", status: undefined });
     expect(sent).toHaveLength(1);
   });
 });

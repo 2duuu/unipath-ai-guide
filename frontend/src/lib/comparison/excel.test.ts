@@ -123,7 +123,7 @@ describe.each(LANGUAGES)("Excel file in %s", (language) => {
         const { value } = facts[key];
         const shown = cell(index, column(name));
         if (value === null) expect(shown).toBe(text.unknown);
-        else if (words[value]) expect(shown).toMatch(words[value]);
+        else if (words[String(value)]) expect(shown).toMatch(words[String(value)]);
         else expect(shown).toBe(value);
       };
       known("city", "City");

@@ -5,12 +5,14 @@
 import { createStore, useStore } from '@/lib/store';
 import { getCopy } from '@/i18n';
 import { ApiError, authHeaders, saveQuizAttempt } from '@/services/api';
-import { matchListName, type AnswerValue, type Match } from '@/types/quiz';
+import { matchListName, type AnswerValue, type SavedMatch } from '@/types/quiz';
 
 export interface FinishedQuiz {
   type: 'initial' | 'extended';
   answers: Record<string, AnswerValue>;
-  matches: Match[];
+  matches: SavedMatch[];
+  /** The version of the quiz. */
+  version: number;
 }
 
 export type SavingState = 'none' | 'saving' | 'saved' | 'signedOut' | 'failed';
@@ -20,15 +22,16 @@ const state = createStore<SavingState>('none');
 let waiting: FinishedQuiz[] = [];
 let running: Promise<void> | null = null;
 
-function send({ type, answers, matches }: FinishedQuiz) {
+function send({ type, answers, matches, version }: FinishedQuiz) {
   const [best] = matches;
   return saveQuizAttempt({
     quiz_type: type,
     num_questions: Object.keys(answers).length,
-    main_match: !best ? getCopy().quiz.noMatch : 'program_name' in best ? best.program_name : best.university_name,
+    main_match: !best ? getCopy().quiz.noMatch : best.program_name ?? best.university_name,
     score_percentage: best?.match_score ?? 0,
     matched_universities: matches.map(matchListName),
     quiz_answers: answers,
+    quiz_version: version,
   });
 }
 

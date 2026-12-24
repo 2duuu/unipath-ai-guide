@@ -19,6 +19,8 @@ export const ACCENT = '#1d5fa8';
 /** Behind white text, as the header rows of the Excel file. */
 export const NAVY = '#1f3a5f';
 export const TRACK = '#dfe6f0';
+/** For invented values. */
+export const WARNING = '#7a4500';
 
 export interface TextStyle {
   size?: number;

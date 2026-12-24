@@ -1,7 +1,21 @@
 """Request and response models for the HTTP API."""
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt, model_validator, validator
+from pydantic import (
+    AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StrictInt, model_validator, validator,
+)
+
+from app.quiz.versions import is_available
+
+
+def _available_quiz_version(version: int) -> int:
+    if not is_available(version):
+        raise ValueError("This quiz version is not available")
+    return version
+
+
+# Defaults to 1 where it is used: requests from before the quiz versions have none.
+AvailableQuizVersion = Annotated[StrictInt, AfterValidator(_available_quiz_version)]
 
 
 class AnswerRequest(BaseModel):
@@ -11,6 +25,7 @@ class AnswerRequest(BaseModel):
 
 class InitialQuizSubmission(BaseModel):
     answers: List[AnswerRequest]
+    quiz_version: AvailableQuizVersion = 1
 
 
 class ExtendedQuizSubmission(BaseModel):
@@ -30,6 +45,7 @@ class SaveQuizAttemptRequest(BaseModel):
     score_percentage: float
     matched_universities: List[str]
     quiz_answers: Dict[str, Any]
+    quiz_version: AvailableQuizVersion = 1
 
 
 class ClaimPackageRequest(BaseModel):
@@ -46,6 +62,7 @@ class UpgradePackageRequest(BaseModel):
 
 class QuestionResponse(BaseModel):
     questions: List[Dict[str, Any]]
+    quiz_version: int
 
 
 class MatchResponse(BaseModel):
@@ -63,6 +80,22 @@ class FullQuizResponse(MatchResponse):
     comparison: Dict[str, Any]
     # Signed; holds every matched program. Exports send it back.
     snapshot: str
+
+
+class CriteriaMatchResponse(MatchResponse):
+    """Version 2's results (docs/decisions/0017), in both quizzes."""
+    scoring_version: str
+    unranked: List[Dict[str, Any]]
+    total: Dict[str, int]
+    filtered: List[Dict[str, Any]]
+    # Only in the full quiz (docs/decisions/0019)
+    comparison: Optional[Dict[str, Any]]
+    snapshot: Optional[str]
+
+
+class InitialCriteriaMatchResponse(CriteriaMatchResponse):
+    profile_token: str
+    without_programs: int
 
 
 ProgramId = Annotated[StrictInt, Field(ge=1, le=2**63 - 1)]

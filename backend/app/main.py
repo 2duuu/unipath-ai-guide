@@ -4,13 +4,18 @@ FastAPI application entry point for the UniHub backend.
 Run with:  uvicorn app.main:app --port 8084   (from the backend/ directory)
 """
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.errors import HideUnexpectedErrors
+from app.api.errors import HideUnexpectedErrors, invalid_request
 from app.api.routes import auth, exports, latest_results, llm, packages, quiz, system, universities
 from app.db.database import init_db
+from app.quiz.v2.data import sample_details
+from app.quiz.versions import default_quiz_version
 
 app = FastAPI(title="UniHub API", version="1.0.0")
+
+app.add_exception_handler(RequestValidationError, invalid_request)
 
 # Added before CORS, so CORS is outside it and its headers are on error responses too
 app.add_middleware(HideUnexpectedErrors)
@@ -28,6 +33,8 @@ app.add_middleware(
 # Initialize database on startup
 @app.on_event("startup")
 async def startup_event():
+    default_quiz_version()  # an unavailable QUIZ_VERSION must stop the start
+    sample_details()  # and so must sample data that is misused
     init_db()
 
 

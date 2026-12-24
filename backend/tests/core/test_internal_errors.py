@@ -263,6 +263,7 @@ def test_failure_at_any_statement_is_hidden_and_leaves_no_partial_data(site, nam
 
 
 def test_failing_quick_quiz_questions_are_hidden(site, monkeypatch):
+    monkeypatch.setenv("QUIZ_VERSION", "1")  # the version that asks these questions
     monkeypatch.setattr(InterviewSystem, "get_interview_questions", _fail)
     response = site.client.get("/api/questions/initial", headers=ORIGIN)
     site.assert_hidden(response, "GET", "/api/questions/initial", "SyntheticFailure")
@@ -336,6 +337,27 @@ def test_server_output_has_one_line_and_no_traceback(tmp_path):
     _assert_private(text)
     assert "Traceback" not in text and "Exception in ASGI" not in text
     assert len([line for line in text.splitlines() if "OperationalError" in line]) == 1, text
+
+
+# --- Refused requests ---
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"password": "synthetic-no-digits"}, "Password must contain at least one number"),
+    ({"email": None}, "Input should be a valid string"),
+    ({"email": "missing"}, "Field required"),
+], ids=["weak-password", "invalid-email", "missing-email"])
+def test_a_refused_sign_up_does_not_repeat_the_password(site, change, message):
+    """The sign-up page shows `msg`, so the reason has to stay."""
+    body = {"username": "synthetic_new", "email": "new@example.com", "password": PASSWORD, **change}
+    if body["email"] == "missing":
+        del body["email"]  # then the default error would repeat the whole body
+    response = site.client.post("/api/auth/register", json=body)
+    assert response.status_code == 422
+    assert body["password"] not in response.text
+    [problem] = response.json()["detail"]
+    assert set(problem) == {"type", "loc", "msg"}
+    assert message in problem["msg"]
 
 
 # --- Not errors ---

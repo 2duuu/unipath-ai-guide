@@ -571,6 +571,14 @@
   margin-bottom: 1rem;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .quiz-container *,
+  .quiz-container *:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 /* What happens to the results: saved, kept in this tab, or not deleted. */
 .quiz-notice {
   margin: 1.5rem 0;

@@ -180,7 +180,7 @@ export const TOTAL = 21;
 export const SNAPSHOT = "synthetic.snapshot.token";
 
 export const exportOf = (format: "pdf" | "xlsx", programs: ComparisonProgram[] = PROGRAMS): ComparisonExport =>
-  ({ schema_version: "1", scoring_version: "full-quiz-2", format, total: programs.length, programs }) as ComparisonExport;
+  ({ schema_version: "1", scoring_version: "full-quiz-3", format, total: programs.length, programs }) as ComparisonExport;
 
 /** The same program as an entry of `matches`. */
 export const matchOf = (entry: ComparisonProgram): ProgramMatch => ({
@@ -204,7 +204,7 @@ export const fullQuizResponse = (programs = SHOWN, total = TOTAL, snapshot = SNA
   profile_id: 1,
   match_type: "program",
   matches: programs.map(matchOf),
-  comparison: { schema_version: "1", scoring_version: "full-quiz-2", total, programs },
+  comparison: { schema_version: "1", scoring_version: "full-quiz-3", total, programs },
   snapshot,
 });
 

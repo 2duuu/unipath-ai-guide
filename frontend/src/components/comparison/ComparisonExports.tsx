@@ -28,8 +28,9 @@ function download(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function ComparisonExports({ data, selected, snapshot, onSignIn }: {
+export function ComparisonExports({ data, excelHint, selected, snapshot, onSignIn }: {
   data: ComparisonData;
+  excelHint: string;
   selected: number[];
   snapshot: string;
   onSignIn: () => void;
@@ -90,7 +91,7 @@ export function ComparisonExports({ data, selected, snapshot, onSignIn }: {
         </button>
       </div>
       <div>
-        <p>{e.excelHint(data.total)}</p>
+        <p>{excelHint}</p>
         <button type="button" className="action-button primary" disabled={busy} onClick={() => exportFile('xlsx')}>
           {e.excel}
         </button>

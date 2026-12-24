@@ -237,7 +237,8 @@ def test_extended_system_builds_course_questions_with_the_shared_helper():
 # --- API ------------------------------------------------------------------
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setenv("QUIZ_VERSION", "1")  # these are version 1's questions
     from app.api.routes import quiz
 
     app = FastAPI()

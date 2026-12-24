@@ -1,5 +1,9 @@
 # API contracts
 
+
+Quiz version 2 (questions, answers, program data, scoring and responses) has its own contract:
+[`docs/decisions/0017-quiz-v2-questions-and-scoring.md`](decisions/0017-quiz-v2-questions-and-scoring.md).
+
 ## Explain my results (schema version 1)
 
 Explains one saved quiz result. It never changes scores, ranking or eligibility.
@@ -23,9 +27,10 @@ Unknown body fields are rejected (422), so a client cannot send its own scores.
 | 401 | Missing or invalid access token | `{"detail": "..."}` |
 | 403 | The user's package lacks `ranked_recommendations`; an unrecognised package counts as free | `{"detail": "Your package does not include this feature"}` |
 | 404 | The result does not exist **or belongs to someone else** (same body) | `{"detail": "Quiz result not found"}` |
+| 409 | The result is from a quiz version that has no explanation, or that is no longer available (`docs/decisions/0016-quiz-versions.md`) | `{"detail": "This result cannot be explained"}` |
 | 422 | Invalid body, including an ID below 1 or above 2^63 - 1 | FastAPI validation error |
 
-Order of checks: 401, 422, 403, 404. Provider problems and an exhausted budget are not
+Order of checks: 401, 422, 403, 404, 409. Provider problems and an exhausted budget are not
 errors: they return 200 with a deterministic explanation and a `fallback_reason`.
 
 ### Response
@@ -192,6 +197,8 @@ These names are fixed so tests can be written before the code.
 
 Rationale: `docs/decisions/0013-program-comparison.md`.
 
+Quiz version 2 returns schema version 2: `docs/decisions/0019-quiz-v2-comparison.md`.
+
 ### Full quiz response
 
 `POST /api/submit/extended` keeps its fields and adds the ones below. The request is unchanged.
@@ -203,7 +210,7 @@ Rationale: `docs/decisions/0013-program-comparison.md`.
   "matches": ["the 10 best programs, as before, except that tuition_annual is null"],
   "comparison": {
     "schema_version": "1",
-    "scoring_version": "full-quiz-2",
+    "scoring_version": "full-quiz-3",
     "total": 21,
     "programs": ["one ComparisonProgram per entry in matches, same order"]
   },
@@ -328,7 +335,7 @@ Checks run in that order. 200, 400, 403 and 404 have `Cache-Control: no-store`. 
 snapshot, is never logged.
 
 ```json
-{ "schema_version": "1", "scoring_version": "full-quiz-2", "format": "pdf", "total": 21, "programs": [] }
+{ "schema_version": "1", "scoring_version": "full-quiz-3", "format": "pdf", "total": 21, "programs": [] }
 ```
 
 `programs` holds ComparisonProgram entries by rank: the chosen ones for `pdf`, all for `xlsx`.
@@ -641,6 +648,7 @@ in that tab, or whose sign-in was stored when the tab was opened or reloaded.
 - There is no "Save" button any more, no message box, and no `?redirect=quiz-save`. `pendingQuizSave` is no
   longer written; a leftover one from an earlier visit is removed when the site opens.
 - Signed out, a quick quiz followed by a full quiz are both saved after signing in, the quick one first.
+- The request has `quiz_version`, the version of the quiz that gave the results (0016).
 - Each finished quiz is saved once. Results sent again after "Edit answers" are a new quiz. An unfinished quiz
   is not saved. After a reload the answers are gone, so then only the comparison can still be saved.
 - After login or signup the existing "Quiz saved!" message appears once, also for two quizzes. If saving

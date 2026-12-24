@@ -94,8 +94,9 @@ cd ../backend
 python -m pytest -n auto   # or plain `python -m pytest` for a serial run
 ```
 
-`npm run test:e2e` starts the API on port 8084 and the built site on port 4173 by
-itself. The API uses an empty temporary database and copies the catalog into it
+`npm run test:e2e` starts the API with quiz version 1 (`QUIZ_VERSION=1`) on port 8084, a second one with
+the default, version 2, and invented program data on port 8085 (for `e2e/quiz-v2.spec.ts` only), and the built site on port 4173 by
+itself. Each API uses an empty temporary database and copies the catalog into it
 from `backend/data/catalog.db`, so the journeys never change the catalog or a local database. The first time, run
 `npx playwright install chromium`.
 

@@ -1,6 +1,7 @@
 /** One university in a comparison: catalog facts and the student's own matches there. */
 import { useCopy } from '@/i18n';
-import { UNIVERSITY_FACTS, valueLabel } from '@/lib/comparison/text';
+import { byRank, UNIVERSITY_FACTS, valueLabel } from '@/lib/comparison/text';
+import { isCriteriaComparison } from '@/lib/comparison/view';
 import type { University } from '@/services/universities';
 import type { ComparisonData } from '@/types/quiz';
 import { FactList } from './FactList';
@@ -14,10 +15,9 @@ export function ComparedUniversity({ university, results: kept }: {
   const c = copy.comparison;
   const headingId = `compared-university-${university.id}`;
   const results = kept === 'loading' ? null : kept;
-  const matches = (results?.programs ?? [])
-    .filter((program) => program.university_id === university.id)
-    .sort((a, b) => a.rank - b.rank);
-  const fields = [...new Set(matches.map(({ field }) => valueLabel(copy, 'field', field)))];
+  const matches = byRank((results?.programs ?? []).filter((program) => program.university_id === university.id));
+  const fieldNames = results && isCriteriaComparison(results) ? 'quiz_field' : 'field';
+  const fields = [...new Set(matches.flatMap(({ field }) => (field ? [valueLabel(copy, fieldNames, field)] : [])))];
 
   return (
     <article className="compared-program compared-university-card" aria-labelledby={headingId}>
@@ -29,8 +29,11 @@ export function ComparedUniversity({ university, results: kept }: {
         {matches.length ? (
           <>
             <p>{c.universities.count(matches.length)}</p>
-            <p>{c.universities.best(matches[0].program_name, matches[0].rank, results.total)}</p>
-            <p>{c.universities.fields(fields.join(', '))}</p>
+            <p>
+              {matches[0].rank === null
+                ? c.criteria.noneScored : c.universities.best(matches[0].program_name, matches[0].rank, results.total)}
+            </p>
+            {fields.length > 0 && <p>{c.universities.fields(fields.join(', '))}</p>}
           </>
         ) : (
           <p>{kept === 'loading' ? c.kept.loading : results ? c.universities.noMatches : c.universities.noResults}</p>

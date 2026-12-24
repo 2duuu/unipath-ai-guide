@@ -20,7 +20,10 @@ from app.db.database import Base
 
 BACKEND = Path(__file__).resolve().parents[2]
 CATALOG = BACKEND / "data" / "catalog.db"
-CATALOG_TABLES = ("universities", "programs", "courses", "admission_criteria")
+# The tables from before quiz version 2, whose reviewed content does not change (0017).
+FIRST_TABLES = ("universities", "programs", "courses", "admission_criteria")
+# `program_details` is listed from the moment the app has it.
+CATALOG_TABLES = tuple(name for name in (*FIRST_TABLES, "program_details") if name in Base.metadata.tables)
 STATE_TABLE = "catalog_state"
 STUDENT_TABLES = tuple(sorted(set(Base.metadata.tables) - {*CATALOG_TABLES, STATE_TABLE}))
 
@@ -111,13 +114,14 @@ def _plain(table, column, value):
     return json.loads(value) if is_json and value is not None else value
 
 
-def catalog_rows(path):
+def catalog_rows(path, tables=CATALOG_TABLES):
     """The catalog in a database file, limited to the columns the app has."""
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as connection:
         result = {}
-        for table in CATALOG_TABLES:
+        for table in tables:
             columns = sorted(Base.metadata.tables[table].columns.keys())
-            rows = connection.execute(f"SELECT {', '.join(columns)} FROM {table} ORDER BY id")
+            order = "program_id, name" if table == "program_details" else "id"
+            rows = connection.execute(f"SELECT {', '.join(columns)} FROM {table} ORDER BY {order}")
             result[table] = [{c: _plain(table, c, v) for c, v in zip(columns, row)} for row in rows]
         return result
 
@@ -151,6 +155,10 @@ def program(id, university_id, name, **values):
     return {"id": id, "university_id": university_id, "name": name, "field": "stem", **values}
 
 
+def detail(program_id, name, value, **values):
+    return {"program_id": program_id, "name": name, "value": value, "basis": "editorial", **values}
+
+
 OLD_CATALOG = {
     "universities": [
         university(3, "Synthetic Alpha", languages_offered=["Română", "English"], notable_features=[]),
@@ -166,6 +174,12 @@ OLD_CATALOG = {
         {"id": 6, "program_id": 9, "name": "Beta course"},
     ],
     "admission_criteria": [{"id": 2, "university_id": 7, "requires_admission_exam": 1, "required_documents": ["ID"]}],
+    "program_details": [
+        detail(4, "quiz_field", "engineering"),
+        detail(4, "tuition_eur", {"eu_eea": 1000}, basis="official", source_url="https://example.test/fees",
+               excerpt="Synthetic: 1000 EUR", retrieved_at="2026-12-01", academic_year="2026-2027"),
+        detail(9, "specializations", ["software", "ai_data"]),
+    ],
 }
 # Beta is gone with everything it had, two names swapped places, and there are new rows.
 NEW_CATALOG = {
@@ -177,6 +191,7 @@ NEW_CATALOG = {
     "programs": [program(4, 20, "Moved program"), program(30, 3, "New program", teaching_format=["project_based"])],
     "courses": [{"id": 5, "program_id": 30, "name": "Alpha course", "year_of_study": 2}],
     "admission_criteria": [{"id": 8, "university_id": 20, "min_ielts_score": 6.5}],
+    "program_details": [detail(4, "quiz_field", "law"), detail(30, "dorm", False, basis="official")],
 }
 
 
@@ -185,13 +200,15 @@ def write_catalog(path, catalog):
     path.unlink(missing_ok=True)
     with closing(sqlite3.connect(path)) as connection:
         for table, rows in catalog.items():
+            if table not in CATALOG_TABLES:
+                continue
+            model = Base.metadata.tables[table]
             columns = [
-                f"{c.name} {'INTEGER PRIMARY KEY' if c.primary_key else c.type.compile()}"
-                for c in Base.metadata.tables[table].columns
+                f"{c.name} {'INTEGER PRIMARY KEY' if c.name == 'id' else c.type.compile()}" for c in model.columns
             ]
             connection.execute(f"CREATE TABLE {table} ({', '.join(columns)})")
             for row in rows:
-                values = [json.dumps(v) if isinstance(v, list) else v for v in row.values()]
+                values = [json.dumps(v) if isinstance(model.columns[c].type, JSON) else v for c, v in row.items()]
                 connection.execute(
                     f"INSERT INTO {table} ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", values
                 )

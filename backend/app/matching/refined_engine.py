@@ -457,7 +457,8 @@ class RefinedMatchingEngine:
         program: ProgramDB
     ) -> Tuple[float, Optional[Reason]]:
         """
-        Score program based on course ratings.
+        Score program based on course ratings: the average over its rated courses.
+        Unrated courses are ignored, because the quiz asks about at most two per program.
         Returns normalized score (0.0-1.0) and an explanation reason (or None).
         """
         # Get all courses for this program
@@ -467,40 +468,38 @@ class RefinedMatchingEngine:
             # No courses in database, give partial credit
             return (0.5, None)
         
-        total_courses = len(courses)
-        if total_courses == 0:
-            return (0.5, None)
-        
         # Count course ratings
         high_count = 0
         medium_count = 0
         low_count = 0
-        rated_courses = []
+        rated_count = 0
+        high_course = None
         
         for course in courses:
             if course.id in extended_profile.course_preferences:
                 interest_level = extended_profile.course_preferences[course.id]
-                rated_courses.append(course.name)
+                rated_count += 1
                 
                 if interest_level == "high":
                     high_count += 1
+                    high_course = course.name
                 elif interest_level == "medium":
                     medium_count += 1
                 elif interest_level == "low":
                     low_count += 1
         
-        if not rated_courses:
+        if not rated_count:
             # No courses rated for this program
             return (0.5, None)
         
         # Weighted scoring: high=1.0, medium=0.6, low=0.3, none=0.0
-        weighted_score = (high_count * 1.0 + medium_count * 0.6 + low_count * 0.3) / total_courses
+        weighted_score = (high_count * 1.0 + medium_count * 0.6 + low_count * 0.3) / rated_count
         
         # Build the explanation reason
         reason: Optional[Reason] = None
         if high_count > 0:
             if high_count == 1:
-                reason = ("high_interest_course", {"course": rated_courses[0]})
+                reason = ("high_interest_course", {"course": high_course})
             else:
                 reason = ("high_interest_courses", {"count": high_count})
         elif medium_count > 0:
