@@ -6,9 +6,9 @@ This document is the exact contract. Version 1 does not change in any way.
 
 ## Choices made while writing the contract
 
-- **The quick quiz of version 2 ranks programs**, with the same scoring as the full quiz and fewer
-  criteria. Only 9 of 89 universities in the catalog have programs, and one scoring for both
-  quizzes avoids two answers to the same question.
+- **The quick quiz recommends universities and the full quiz programs** (owner's decision,
+  2026-12-24). Both use the same scoring: a university is ranked by its best matching program, so
+  the two quizzes cannot contradict each other. See "Universities in the quick quiz".
 - **"Close to home" is answered with "specific cities".** A distance needs coordinates that the
   catalog does not have.
 - **Grades are compared only within the same diploma.** We have no official conversion between
@@ -191,6 +191,19 @@ is not ranked. If nothing was answered, no program is ranked.
 
 **Order.** Score, then `known` divided by `answered`, then the lower program ID.
 
+## Universities in the quick quiz
+
+- All programs are filtered and scored as above, with the quick quiz's answers.
+- A university's score, coverage, components, grades and notices are those of its best program: the
+  first of its ranked programs in the order above. Universities are ordered like programs, with the
+  university ID as the last criterion.
+- A better best program is all that counts. The number of matching programs is shown, but does not
+  change the score, so a large university has no advantage.
+- A university whose remaining programs are all unranked is unranked, represented by the first of them.
+- A university whose programs were all filtered out is not listed.
+- A university without any program in the catalog cannot be compared. It is never listed as a bad
+  match; the response only counts these universities.
+
 ## Filters
 
 Only a known value removes a program. Unknown ones stay, with a notice.
@@ -211,26 +224,37 @@ if one of them fits.
 
 ## Responses
 
-`POST /api/submit/initial` and `POST /api/submit/extended` with version 2 return `profile_id`,
-`match_type: "program"`, for the quick quiz also `profile_token`, and:
+Both responses have `profile_id` and these keys. The quick quiz also returns `profile_token`.
 
 ```json
 {
+  "match_type": "university",
   "scoring_version": "quiz-v2-1",
-  "matches": ["the 10 best ranked programs"],
-  "unranked": ["up to 10 programs without enough information, by coverage, then ID"],
+  "matches": ["the best ranked universities (at most 5) or programs (at most 10)"],
+  "unranked": ["up to 10 without enough information, by coverage, then ID"],
   "total": { "ranked": 12, "unranked": 3 },
+  "without_programs": 80,
   "filtered": [{ "filter": "languages", "removed": 4, "only": 2 }],
   "comparison": null,
   "snapshot": null
 }
 ```
 
+`match_type` is `university` for `POST /api/submit/initial` and `program` for
+`POST /api/submit/extended`. `total` counts universities or programs accordingly.
+`without_programs` is the number of universities without any program in the catalog; the full quiz
+does not return it. `filtered` counts programs in both.
+
 `filtered` lists filters that removed something, in the table's order. `removed` counts every program
 the filter would remove, and `only` those that no other filter removes, so the page can say what
 relaxing one would bring back.
 
-Each program: `program_id`, `program_name`, `university_name`, `university_location`, `degree_level`,
+**Each university** (quick quiz): `university_id`, `university_name`, `university_location`,
+`matching_programs` (how many of its programs passed the filters), `best_program` (`program_id`,
+`program_name`, `degree_level`, `field`), and from that program `rank`, `match_score`, `coverage`,
+`components`, `grades`, `notices` and `sample_data`, as described below. `rank` is the university's.
+
+**Each program** (full quiz): `program_id`, `program_name`, `university_name`, `university_location`, `degree_level`,
 `duration_years`, `language`, `field` (the `quiz_field`), `rank` and `match_score` (both `null` when
 unranked), `coverage`, `components` (all 16 parts in the table's order: `id`, `group`, `points`,
 `max_points` including the multiplier, `status` `scored`, `unknown` or `not_asked`; `points` is `null`
