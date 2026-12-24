@@ -180,6 +180,7 @@ whom it applies to. Values that are not published stay unknown.
 | Internships, exchanges, international placements | Career |
 | Tuition by fee status, scholarships, state-funded places, dorms | Cost, filters |
 | City, country, city population, living costs by city (separate source) | Cost, location |
+| Rent, deposit, meal plan, fees, transport, local taxes, visa, insurance: full list in [cost data and estimates](../applications/cost-data-and-estimates.md) | Cost calculator; estimates **not in the score** |
 | Published grade level by diploma type, entrance exam | Grades, filters |
 | Required documents by applicant type, deadlines | Checklist and calendar, **not the score** |
 
