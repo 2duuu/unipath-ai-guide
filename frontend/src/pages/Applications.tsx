@@ -153,19 +153,6 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
   );
 }
 
-/** The place for a later feature. It takes no file. */
-function DocumentReview() {
-  const t = useCopy().applications.review;
-  const [isAsked, setIsAsked] = useState(false);
-  return (
-    <section className="applications-box" aria-labelledby="applications-review">
-      <h2 id="applications-review">{t.title}</h2>
-      <button type="button" className="applications-button" onClick={() => setIsAsked(true)}>{t.upload}</button>
-      <p role="status">{isAsked && t.notAvailable}</p>
-    </section>
-  );
-}
-
 function Account() {
   const copy = useCopy();
   const t = copy.applications;
@@ -182,7 +169,6 @@ function Account() {
       )}
       {!entries && !failure && <p role="status">{t.loading}</p>}
       {entries && <MyEntries entries={entries} />}
-      <DocumentReview />
     </>
   );
 }

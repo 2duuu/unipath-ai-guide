@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Columns3, Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
+import { Columns3, FileText, Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPackageInfo } from "@/services/packages";
@@ -119,6 +119,9 @@ const Navbar = () => {
         case PackageFeature.DEADLINE_TIMELINE:
           navigate(ROUTES.applications);
           break;
+        case PackageFeature.DOCUMENT_CHECKS:
+          navigate(ROUTES.documents);
+          break;
         default:
           navigate(ROUTES.packages);
       }
@@ -192,6 +195,12 @@ const Navbar = () => {
                         <Link to={ROUTES.compare} className="flex items-start gap-3 py-3 cursor-pointer">
                           <Columns3 aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
                           <span className="text-sm flex-1">{en.nav.comparePrograms}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to={ROUTES.documents} className="flex items-start gap-3 py-3 cursor-pointer">
+                          <FileText aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
+                          <span className="text-sm flex-1">{en.documents.title}</span>
                         </Link>
                       </DropdownMenuItem>
                       <div className="max-h-[400px] overflow-y-auto">
@@ -309,6 +318,12 @@ const Navbar = () => {
                       <Button variant="outline" className="w-full gap-2">
                         <Columns3 aria-hidden="true" className="w-4 h-4" />
                         {en.nav.comparePrograms}
+                      </Button>
+                    </Link>
+                    <Link to={ROUTES.documents} onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" className="w-full gap-2">
+                        <FileText aria-hidden="true" className="w-4 h-4" />
+                        {en.documents.title}
                       </Button>
                     </Link>
                     <Link to={ROUTES.account} onClick={() => setIsOpen(false)}>

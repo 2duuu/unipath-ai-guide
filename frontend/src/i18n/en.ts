@@ -1324,15 +1324,18 @@ export const en = {
       day: (day: string, dates: number) => (dates === 0 ? day : `${day}, ${dates === 1 ? "1 date" : `${dates} dates`}`),
       none: "No dates on this day.",
     },
-    review: {
-      title: "Document review",
-      upload: "Upload a document",
-      notAvailable: "Not available yet. Document review will come in a later version. Please do not send us documents for now.",
-    },
     add: {
       button: "Add to my applications",
       added: "This program is in your list:",
     },
+  },
+
+  documents: {
+    title: "Documents",
+    intro: "This is the place for your documents. Help with your CV and your motivation letter will come here in a later version.",
+    review: "Document review",
+    upload: "Upload a document",
+    notAvailable: "Not available yet. Document review will come in a later version. Please do not send us documents for now.",
   },
 
   notFound: {

@@ -1327,15 +1327,18 @@ export const ro: Copy = {
       day: (day: string, dates: number) => (dates === 0 ? day : `${day}, ${count(dates, "dată", "date")}`),
       none: "Nicio dată în această zi.",
     },
-    review: {
-      title: "Verificarea documentelor",
-      upload: "Încarcă un document",
-      notAvailable: "Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată.",
-    },
     add: {
       button: "Adaugă la candidaturile mele",
       added: "Acest program este în lista ta:",
     },
+  },
+
+  documents: {
+    title: "Documente",
+    intro: "Aici va fi locul documentelor tale. Ajutorul pentru CV și scrisoarea de motivație va veni aici într-o versiune viitoare.",
+    review: "Verificarea documentelor",
+    upload: "Încarcă un document",
+    notAvailable: "Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată.",
   },
 
   notFound: {
