@@ -1,5 +1,6 @@
 /**
  * The page "My applications" on the real site (docs/decisions/0021-applications-and-deadlines.md). Only HTTP is fake.
+ * For the bell and the calendar file (0022) see reminders.ts too.
  *
  * applicationsText.json holds the strings that the contract fixes. Under "loose" are patterns for names that it
  * leaves open; the tests match those by role and pattern only. All names and dates are invented.
@@ -18,6 +19,7 @@ export const loose = (language: Language, name: Loose) => new RegExp(TEXT[langua
 
 export const APPLICATIONS = "/api/applications";
 export const DATES = "/api/application-dates";
+export const SETTINGS = "/api/application-settings";
 export const HOME_ZONE = "Europe/Bucharest";
 
 export interface Application {
@@ -30,8 +32,9 @@ export interface OwnDate {
 
 // --- The server ---
 
+export type Days = 7 | 3 | 1;
 /** What the account holds. The requests change it as the contract says. */
-export const account = { canEdit: true, applications: [] as Application[], dates: [] as OwnDate[] };
+export const account = { canEdit: true, reminderDays: 7 as Days, applications: [] as Application[], dates: [] as OwnDate[] };
 let lastId = 100;
 /** Programs that the catalog knows, for `program_id`. */
 const catalog = new Map<number, { program_name: string; university_name: string }>();
@@ -78,7 +81,7 @@ export function signedIn({ canEdit = true, userId = USER.id } = {}) {
   emptyAccount(canEdit);
 }
 export function emptyAccount(canEdit = true) {
-  Object.assign(account, { canEdit, applications: [], dates: [] });
+  Object.assign(account, { canEdit, reminderDays: 7, applications: [], dates: [] });
   server.replies[PACKAGE_INFO] = canEdit
     ? packageInfo("application_prep", ["basic_quiz", "comparison_export", "deadline_timeline"]) : packageInfo("free", ["basic_quiz"]);
   server.replies[`GET ${APPLICATIONS}`] = () => structuredClone({
@@ -86,7 +89,12 @@ export function emptyAccount(canEdit = true) {
     applications: account.applications,
     dates: [...account.dates].sort((a, b) =>
       a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.id - b.id),
+    reminder_days: account.reminderDays,
   });
+  server.replies[`PUT ${SETTINGS}`] = () => {
+    account.reminderDays = body().reminder_days;
+    return { reminder_days: account.reminderDays };
+  };
   server.replies[`POST ${APPLICATIONS}`] = () => {
     const { program_id = null, ...names } = trimmed(body()) as Partial<Application>;
     return structuredClone(addApplication({ program_id, ...names, ...(program_id === null ? {} : catalog.get(program_id)) }));

@@ -72,6 +72,7 @@ class Student:
 
     def overview(self):
         answer = self._answer(200, "GET", APPLICATIONS)
+        answer.pop("reminder_days", None)  # test_reminder_settings.py
         assert set(answer) == {"can_edit", "applications", "dates"}
         return answer
 

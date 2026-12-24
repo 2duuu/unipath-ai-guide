@@ -22,7 +22,17 @@
     },
     "months": { "november2026": "November 2026", "january2027": "January 2027", "february2027": "February 2027" },
     "january": "Jan\\p{L}*\\.?",
-    "dates": { "one": "\\b1 date\\b", "three": "\\b3 dates\\b", "twenty": "\\b20 dates\\b" }
+    "dates": { "one": "\\b1 date\\b", "three": "\\b3 dates\\b", "twenty": "\\b20 dates\\b" },
+    "reminders": {
+      "title": "Reminders",
+      "names": { "0": "Reminders: none", "1": "Reminders: 1 date", "3": "Reminders: 3 dates", "20": "Reminders: 20 dates" },
+      "none": { "7": "Nothing needs your attention in the next 7 days.", "3": "Nothing needs your attention in the next 3 days.", "1": "Nothing needs your attention in the next day." },
+      "remindMe": "Remind me",
+      "choices": { "7": "7 days before", "3": "3 days before", "1": "1 day before" },
+      "onlyHere": "You see reminders only here on the site. For reminders on your phone, download the calendar file on the page My applications.",
+      "download": "Download calendar file",
+      "downloadHint": "The file does not follow later changes: download it again after you change something. Some calendars use their own reminder settings."
+    }
   },
   "ro": {
     "title": "Candidaturile mele",
@@ -47,6 +57,16 @@
     },
     "months": { "november2026": "noiembrie 2026", "january2027": "ianuarie 2027", "february2027": "februarie 2027" },
     "january": "ian\\p{L}*\\.?",
-    "dates": { "one": "(?<!\\d)(1|o) dat[aă](?!\\p{L})", "three": "\\b3 date\\b", "twenty": "\\b20 de date\\b" }
+    "dates": { "one": "(?<!\\d)(1|o) dat[aă](?!\\p{L})", "three": "\\b3 date\\b", "twenty": "\\b20 de date\\b" },
+    "reminders": {
+      "title": "Mementouri",
+      "names": { "0": "Mementouri: niciunul", "1": "Mementouri: 1 dată", "3": "Mementouri: 3 date", "20": "Mementouri: 20 de date" },
+      "none": { "7": "Nimic nu necesită atenția ta în următoarele 7 zile.", "3": "Nimic nu necesită atenția ta în următoarele 3 zile.", "1": "Nimic nu necesită atenția ta în următoarea zi." },
+      "remindMe": "Amintește-mi",
+      "choices": { "7": "Cu 7 zile înainte", "3": "Cu 3 zile înainte", "1": "Cu 1 zi înainte" },
+      "onlyHere": "Vezi mementourile doar aici, pe site. Pentru mementouri pe telefon, descarcă fișierul de calendar din pagina Candidaturile mele.",
+      "download": "Descarcă fișierul de calendar",
+      "downloadHint": "Fișierul nu preia modificările ulterioare: descarcă-l din nou după ce schimbi ceva. Unele calendare folosesc propriile setări de mementouri."
+    }
   }
 }

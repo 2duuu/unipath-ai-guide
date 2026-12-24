@@ -105,6 +105,7 @@ ENDPOINTS = {
     "add-date": ("POST", "/api/application-dates", APPLICANT, OWN_DATE),
     "change-date": ("PUT", "/api/application-dates/1", APPLICANT, {**OWN_DATE, "note": None, "done": True}),
     "delete-date": ("DELETE", "/api/application-dates/1", APPLICANT, None),
+    "change-reminders": ("PUT", "/api/application-settings", APPLICANT, {"reminder_days": 3}),  # the account has 7
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
