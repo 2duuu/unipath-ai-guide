@@ -29,6 +29,8 @@ class PackageFeature(str, Enum):
     # Never an admission probability or prediction.
     REQUIREMENTS_FIT_CHECK = "requirements_fit_check"
     PDF_SUMMARY = "pdf_summary"  # THIS IS THE KEY FEATURE
+    # Program comparison as PDF, and all matched programs as Excel.
+    COMPARISON_EXPORT = "comparison_export"
     UNLIMITED_AI_CHAT = "unlimited_ai_chat"
     
     # Package 2 - Application Preparation
@@ -63,6 +65,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.TRADEOFF_ANALYSIS,
         PackageFeature.REQUIREMENTS_FIT_CHECK,
         PackageFeature.PDF_SUMMARY,
+        PackageFeature.COMPARISON_EXPORT,
         PackageFeature.UNLIMITED_AI_CHAT,
     },
     PackageTier.APPLICATION_PREP: {
@@ -74,6 +77,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.TRADEOFF_ANALYSIS,
         PackageFeature.REQUIREMENTS_FIT_CHECK,
         PackageFeature.PDF_SUMMARY,
+        PackageFeature.COMPARISON_EXPORT,
         PackageFeature.UNLIMITED_AI_CHAT,
         # Plus package 2 features
         PackageFeature.APPLICATION_STRATEGY,
@@ -91,6 +95,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.TRADEOFF_ANALYSIS,
         PackageFeature.REQUIREMENTS_FIT_CHECK,
         PackageFeature.PDF_SUMMARY,
+        PackageFeature.COMPARISON_EXPORT,
         PackageFeature.UNLIMITED_AI_CHAT,
         PackageFeature.APPLICATION_STRATEGY,
         PackageFeature.DEADLINE_TIMELINE,

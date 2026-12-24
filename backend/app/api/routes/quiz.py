@@ -15,14 +15,22 @@ from app.api.dependencies import (
 from app.api.schemas import (
     ExtendedQuizSubmission,
     FeedbackRequest,
+    FullQuizResponse,
     InitialMatchResponse,
     InitialQuizSubmission,
-    MatchResponse,
     QuestionResponse,
     SaveQuizAttemptRequest,
 )
-from app.api.serializers import serialize_program_match, serialize_university_match
-from app.core.security import create_quiz_profile_token, get_current_user_id
+from app.api.serializers import (
+    serialize_comparison_programs,
+    serialize_program_match,
+    serialize_university_match,
+)
+from app.core.security import (
+    create_quiz_profile_token,
+    create_results_snapshot,
+    get_current_user_id,
+)
 from app.db.database import (
     QuizResultDB,
     SavedQuizAttemptDB,
@@ -37,6 +45,7 @@ from app.domain.models import (
     LocationPreference,
     UserProfile,
 )
+from app.matching.comparison import SCHEMA_VERSION, SCORING_VERSION
 from app.matching.engine import MatchingEngine
 from app.matching.refined_engine import RefinedMatchingEngine
 from app.quiz.extended import ExtendedInterviewSystem
@@ -44,6 +53,9 @@ from app.quiz.initial import InterviewSystem
 from app.quiz.translations import localize_questions, resolve_language
 
 router = APIRouter()
+
+# Programs shown on the full quiz's results page; paid exports hold all of them.
+SHOWN_PROGRAMS = 10
 
 
 def quiz_attempt_label(quiz_type: str) -> str:
@@ -277,13 +289,14 @@ async def get_extended_questions(
     return {"questions": localize_questions(all_questions, language)}
 
 
-@router.post("/api/submit/extended", response_model=MatchResponse)
+@router.post("/api/submit/extended", response_model=FullQuizResponse)
 async def submit_extended_quiz(
     submission: ExtendedQuizSubmission, profile_id: int = Depends(get_quiz_profile_id)
 ):
     """
     Submit extended quiz answers and get refined program matches.
-    Returns profile_id and list of program matches.
+    Returns the best program matches, their comparison data and a signed snapshot of all
+    matches for exports (docs/contracts.md).
     """
     # Load profile from database
     db = SessionLocal()
@@ -338,15 +351,17 @@ async def submit_extended_quiz(
     
     # Get program-level matches
     with closing(RefinedMatchingEngine()) as matcher:
-        matches = matcher.find_program_matches(profile, refined_profile, limit=10)
+        matches = matcher.find_program_matches(profile, refined_profile, limit=None)
     
-    # Serialize matches
-    serialized_matches = [serialize_program_match(m) for m in matches]
+    programs = serialize_comparison_programs(matches)
+    versions = {"schema_version": SCHEMA_VERSION, "scoring_version": SCORING_VERSION}
     
     return {
         "profile_id": profile_id,
         "match_type": "program",
-        "matches": serialized_matches
+        "matches": [serialize_program_match(m) for m in matches[:SHOWN_PROGRAMS]],
+        "comparison": {**versions, "total": len(programs), "programs": programs[:SHOWN_PROGRAMS]},
+        "snapshot": create_results_snapshot({**versions, "programs": programs}),
     }
 
 

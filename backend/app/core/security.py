@@ -55,6 +55,7 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 REFRESH_TOKEN_EXPIRE_DAYS = 7
 QUIZ_PROFILE_TOKEN_EXPIRE_HOURS = 24
+RESULTS_SNAPSHOT_EXPIRE_HOURS = 24
 
 # Password hashing context - using argon2 for Python 3.14 compatibility
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
@@ -187,6 +188,28 @@ def verify_quiz_profile_token(token: str) -> Optional[int]:
     if payload.get("type") != "quiz_profile" or type(profile_id) is not int:
         return None
     return profile_id
+
+
+def create_results_snapshot(results: dict) -> str:
+    """Sign full quiz results so an export can prove what the student saw (docs/decisions/0013).
+
+    Signed, not encrypted: never put answers or IDs of people in it.
+    """
+    expire = datetime.utcnow() + timedelta(hours=RESULTS_SNAPSHOT_EXPIRE_HOURS)
+    claims = {"type": "results_snapshot", "results": results, "exp": expire}
+    return jwt.encode(claims, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def verify_results_snapshot(token: str) -> Optional[dict]:
+    """The results in a valid snapshot, None otherwise."""
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp"]})
+    except (InvalidTokenError, UnicodeEncodeError):
+        return None
+    results = payload.get("results")
+    if payload.get("type") != "results_snapshot" or not isinstance(results, dict):
+        return None
+    return results
 
 
 def generate_password_reset_token(email: str) -> str:

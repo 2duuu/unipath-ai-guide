@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { getPackageInfo } from "@/services/packages";
 import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
+import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from "@/components/comparison/controls";
+import { universitySelection, useSelection } from "@/lib/comparison/selection";
+import { getUniversities, type University } from "@/services/universities";
 import { useCopy, useLanguage } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -18,26 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-interface University {
-  id: number;
-  name: string;
-  name_en: string;
-  city: string;
-  country: string;
-  description: string;
-  /** Description per interface language ({ en, ro }); may be missing. */
-  description_translations?: Record<string, string>;
-  tuition_annual_eur: number | null;
-  tuition_annual_ron: number | null;
-  acceptance_rate: number | null;
-  student_count: number | null;
-  type: string;
-  programs_count: number;
-  program_fields: string[];
-  website: string;
-  national_rank: number | null;
-}
 
 /** Filter value meaning "no filter". Kept separate from the visible label. */
 const ALL = "__all__";
@@ -62,17 +45,15 @@ const Faculties = () => {
   const [packageLoading, setPackageLoading] = useState(true);
   const [showLockedDialog, setShowLockedDialog] = useState(false);
 
+  const { selected: compared } = useSelection(universitySelection);
+  useEffect(() => universitySelection.quiet(), []);
+
   // Fetch universities from API
   useEffect(() => {
     const fetchUniversities = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/universities');
-        if (!response.ok) {
-          throw new Error('Failed to fetch universities');
-        }
-        const data = await response.json();
-        setUniversities(data.universities || []);
+        setUniversities(await getUniversities());
         setLoadFailed(false);
       } catch (err) {
         console.error('Error fetching universities:', err);
@@ -296,6 +277,10 @@ const Faculties = () => {
                     )}
 
                     <div className="flex flex-col gap-2">
+                      <CompareButton
+                        selection={universitySelection}
+                        choice={{ id: university.id, name: university.name, label: university.name }}
+                      />
                       <Button 
                         variant="outline" 
                         className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
@@ -341,6 +326,12 @@ const Faculties = () => {
           )}
         </div>
       </section>
+
+      <div className="comparison-bar">
+        <SelectionStatus selection={universitySelection} />
+        <LimitMessage selection={universitySelection} />
+        {compared.length > 0 && <CompareLink selection={universitySelection} />}
+      </div>
 
       {/* University Details Modal */}
       {selectedUniversity && (

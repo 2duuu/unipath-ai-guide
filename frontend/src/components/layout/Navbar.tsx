@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
+import { Columns3, Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPackageInfo } from "@/services/packages";
@@ -37,12 +37,11 @@ const Navbar = () => {
   const { isAuthenticated, user } = useAuth();
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
 
-  const handleNavClick = (href: string, e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (location.pathname === href) {
-      e.preventDefault();
-      window.scrollTo(0, 0);
-      window.location.reload();
-    }
+  /** A link to the open page scrolls to the top. A reload would drop quiz results and comparisons. */
+  const scrollOnSamePage = (e: React.MouseEvent) => {
+    const link = (e.target as Element).closest('a');
+    const opensNewTab = e.ctrlKey || e.metaKey || e.shiftKey;
+    if (link?.pathname === location.pathname && !opensNewTab) window.scrollTo(0, 0);
   };
 
   useEffect(() => {
@@ -110,6 +109,9 @@ const Navbar = () => {
         case PackageFeature.UNIVERSITY_RECOMMENDATIONS:
           navigate(ROUTES.universities);
           break;
+        case PackageFeature.COMPARISON_EXPORT:
+          navigate(ROUTES.compare);
+          break;
         default:
           navigate(ROUTES.packages);
       }
@@ -118,6 +120,7 @@ const Navbar = () => {
 
   return (
     <motion.nav
+      onClick={scrollOnSamePage}
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
@@ -145,7 +148,6 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 to={link.href}
-                onClick={(e) => handleNavClick(link.href, e)}
                 className="px-4 py-2 text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
               >
                 {link.label}
@@ -179,6 +181,12 @@ const Navbar = () => {
                         )}
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link to={ROUTES.compare} className="flex items-start gap-3 py-3 cursor-pointer">
+                          <Columns3 aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
+                          <span className="text-sm flex-1">{en.nav.comparePrograms}</span>
+                        </Link>
+                      </DropdownMenuItem>
                       <div className="max-h-[400px] overflow-y-auto">
                         {ALL_FEATURES.map((feature) => {
                           const isUnlocked = hasFeature(packageInfo, feature);
@@ -261,7 +269,8 @@ const Navbar = () => {
             transition={{ duration: 0.2 }}
             className="md:hidden glass border-t border-border/50"
           >
-            <div className="container mx-auto px-4 py-4 space-y-2">
+            {/* As tall as the screen allows below the header (4rem and borders), then it scrolls. */}
+            <div className="container mx-auto px-4 py-4 space-y-2 max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain">
               <div className="px-4 py-2">
                 <LanguageSwitcher />
               </div>
@@ -269,10 +278,7 @@ const Navbar = () => {
                 <Link
                   key={link.href}
                   to={link.href}
-                  onClick={(e) => {
-                    handleNavClick(link.href, e);
-                    setIsOpen(false);
-                  }}
+                  onClick={() => setIsOpen(false)}
                   className="block px-4 py-3 text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
                 >
                   {link.label}
@@ -292,6 +298,12 @@ const Navbar = () => {
                         </Button>
                       </Link>
                     )}
+                    <Link to={ROUTES.compare} onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" className="w-full gap-2">
+                        <Columns3 aria-hidden="true" className="w-4 h-4" />
+                        {en.nav.comparePrograms}
+                      </Button>
+                    </Link>
                     <Link to={ROUTES.account} onClick={() => setIsOpen(false)}>
                       <Button variant="outline" className="w-full gap-2">
                         <User className="w-4 h-4" />

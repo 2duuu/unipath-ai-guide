@@ -1,0 +1,99 @@
+{
+  "components": {
+    "field": "Domenii de interes",
+    "academic": "Note",
+    "courses": "Interes pentru cursuri",
+    "study_preferences": "Preferințe de studiu",
+    "budget": "Buget",
+    "learning_style": "Stil de învățare",
+    "interdisciplinary": "Interese interdisciplinare",
+    "international": "Planuri internaționale",
+    "location": "Locație"
+  },
+  "text": {
+    "unknown": "Necunoscut",
+    "notVerified": "Neverificat",
+    "notScored": "Nepunctat",
+    "none": "Niciunul"
+  },
+  "closeness": {
+    "best": "Cea mai bună potrivire",
+    "under": "La mai puțin de 1 punct sub cea mai bună potrivire",
+    "one": "La aproximativ 1 punct sub cea mai bună potrivire"
+  },
+  "points": {
+    "field_interest": "Se potrivește cu interesul tău pentru {label}",
+    "course_interest": "Te interesează mult {n} dintre cursurile sale",
+    "course_low_interest": "Ai arătat puțin interes pentru cursurile sale",
+    "study_preferences": "Se potrivește cu majoritatea preferințelor tale de studiu și carieră",
+    "study_style": "Se potrivește cu preferința ta pentru {label}",
+    "study_style_mismatch": "S-ar putea să nu se potrivească cu felul în care preferi să studiezi",
+    "interdisciplinary": "Se potrivește cu interesele tale interdisciplinare",
+    "interdisciplinary_mismatch": "Legătură slabă cu interesele tale interdisciplinare",
+    "international": "Se potrivește cu planurile tale internaționale",
+    "international_mismatch": "S-ar putea să nu se potrivească cu planurile tale internaționale",
+    "location": "Se află în regiunea preferată",
+    "location_mismatch": "În afara regiunii preferate"
+  },
+  "program": {
+    "name": "Științe și țesături: învățare în câmp",
+    "university": "Universitatea Exemplu Țărănești",
+    "city": "Mănăștur-Test"
+  },
+  "ui": {
+    "add": "Adaugă la comparație",
+    "remove": "Elimină din comparație",
+    "empty": "Nu ai adăugat încă niciun program.",
+    "score": "Indice de potrivire cu preferințele",
+    "noChance": "Nu este o șansă de admitere.",
+    "limit": "Poți compara cel mult 3 programe.",
+    "replace": "Înlocuiește",
+    "keep": "Păstrează selecția",
+    "edit": "Modifică răspunsurile",
+    "reset": "Ia-o de la capăt",
+    "pdf": "Descarcă PDF",
+    "excel": "Descarcă Excel",
+    "of": "din",
+    "group": "Programe în PDF",
+    "signIn": "Autentifică-te",
+    "signInHint": "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate.",
+    "packages": "Vezi pachetele",
+    "heading": "Compară",
+    "programs": "Programe",
+    "universities": "Universități",
+    "takeQuiz": "Fă testul complet ca să compari programele care ți se potrivesc.",
+    "goToQuiz": "Mergi la test",
+    "backToResults": "Înapoi la rezultate",
+    "comparePrograms": "Compară programe",
+    "compareUniversities": "Compară universități",
+    "selection": "Selecția ta",
+    "addProgram": "Adaugă un program",
+    "addUniversity": "Adaugă o universitate",
+    "change": "Schimbă",
+    "chooseProgram": "Alege un program",
+    "chooseUniversity": "Alege o universitate",
+    "search": "Caută după nume",
+    "nothingFound": "Nimic nu se potrivește căutării.",
+    "limitUniversities": "Poți compara cel mult 3 universități.",
+    "yourMatches": "Potrivirile tale",
+    "matchesHere": "dintre programele din rezultatele tale",
+    "bestMatch": "Cea mai bună potrivire",
+    "noMatchHere": "Niciun program din rezultatele tale nu este la această universitate.",
+    "quizForMatches": "Fă testul complet ca să vezi aici potrivirile tale.",
+    "tryAgain": "Încearcă din nou",
+    "exportFeature": "Comparația programelor în PDF și Excel"
+  },
+  "universityFacts": {
+    "city": "Oraș",
+    "ownership": "Publică sau privată",
+    "student_count": "Studenți",
+    "founded_year": "Anul înființării",
+    "teaching_languages": "Limbi de predare",
+    "tuition_annual_eur": "Taxă pe an (EUR)"
+  },
+  "ownership": {
+    "public": "Publică",
+    "private": "Privată"
+  },
+  "university": "Șoimi Exemplu"
+}

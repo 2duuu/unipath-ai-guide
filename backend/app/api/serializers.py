@@ -1,5 +1,5 @@
 """Convert matching-engine results into JSON-serializable dicts."""
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from app.domain.models import ProgramMatch, UniversityMatch
 
@@ -31,7 +31,8 @@ def serialize_program_match(match: ProgramMatch) -> Dict[str, Any]:
         "degree_level": match.degree_level,
         "duration_years": match.duration_years,
         "language": match.language,
-        "tuition_annual": match.tuition_annual,
+        # Not shown until the catalog records where it comes from (docs/decisions/0013).
+        "tuition_annual": None,
         "match_score": match.match_score,
         "match_type": match.match_type,
         "reasoning": match.reasoning,
@@ -40,3 +41,11 @@ def serialize_program_match(match: ProgramMatch) -> Dict[str, Any]:
         "field": match.field,
     }
 
+
+
+def serialize_comparison_programs(matches: List[ProgramMatch]) -> List[Dict[str, Any]]:
+    """ComparisonProgram entries (docs/contracts.md) for all results, best first."""
+    return [
+        {"rank": rank, "match_score": match.match_score, **match.comparison}
+        for rank, match in enumerate(matches, start=1)
+    ]
