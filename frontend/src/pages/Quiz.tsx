@@ -392,6 +392,8 @@ export default function Quiz() {
   const startOver = () => {
     dropFinishedQuizzes();
     programSelection.clear();
+    // Version 2's results offer universities too.
+    if (criteria) universitySelection.clear();
     void deleteComparison();
     restartQuiz();
   };

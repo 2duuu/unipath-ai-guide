@@ -109,7 +109,11 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
     factColumns: CRITERIA_FACTS,
     index: (program) => (program.match_score === null ? own.noScore : wholeIndex(program)),
     place: ({ rank }) => (rank === null ? own.notRanked : c.rank(rank, data.total)),
-    closeness: (program) => (program.rank === null ? own.tooLittle : closenessText(copy, program, data.programs[0].match_score)),
+    closeness: (program) => {
+      if (program.rank !== null) return closenessText(copy, program, data.programs[0].match_score);
+      // Without answers there is nothing to score. The program's data is not the reason.
+      return program.coverage.answered ? own.tooLittle : '';
+    },
     coverage: ({ coverage: { known, answered } }) => (answered ? texts.coverage(known, answered) : texts.coverageNone),
     parts: ({ components }) => components.filter(({ id }) => asked.has(id)).map(({ id, status, points, max_points: max }) => ({
       id,

@@ -45,6 +45,7 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
   const care = view.care(program);
   const tag = view.tag(program);
   const coverage = view.coverage(program);
+  const closeness = view.closeness(program);
   // The same for every program, so that their rows line up.
   const rows = {
     '--parts': Math.max(1, parts.length), '--lists': lists.length + (view.isCriteria ? 1 : 0), '--facts': view.facts.length,
@@ -68,7 +69,7 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
           </div>
         </dl>
         {coverage && <p className="compared-closeness">{coverage}</p>}
-        <p className="compared-closeness">{view.closeness(program)}</p>
+        {closeness && <p className="compared-closeness">{closeness}</p>}
       </div>
       <div className="compared-breakdown">
         <h4>{c.breakdown}</h4>
