@@ -578,7 +578,7 @@ compare the programs from it at any time. **What is kept** is the comparison onl
   account or to nobody are saved if they are not saved yet. Otherwise the account's results are loaded.
   Results of another account are dropped, never shown or saved. Until the sign-in is checked, neither tab
   shows results.
-- Opening the site signed out drops results of an account from the tab. The account keeps what was saved.
+- Opening the site signed out, or with a sign-in that the server refuses, drops results of an account from the tab. The account keeps what was saved.
 - A new full quiz that is finished while earlier results are being deleted is kept.
 - `/compare` then works without taking the quiz, on any device. While the account is being asked, the
   Programs tab says "Loading your results…" / "Se încarcă rezultatele tale…" (`role="status"`) and does not ask for the quiz.
@@ -614,7 +614,10 @@ in that tab, or whose sign-in was stored when the tab was opened or reloaded.
   So signing out in one tab signs out the others too, also when someone else signs in right after.
 - A tab that was opened signed out stays signed out until someone signs in in it or it is reloaded.
 - Signing out removes the stored tokens only if they are the tab's student's. Someone else's sign-in in another tab stays.
-- When `/api/auth/me` refuses a token, the stored tokens are removed only if the refused one is still stored.
+- When `/api/auth/me` refuses a token (401), the stored tokens are removed only if the refused one is still stored.
+- When the sign-in cannot be checked (the page is left, no connection, or any other error), the tokens stay stored.
+  The tab counts as signed out until it is reloaded. An account's results in the tab are not shown until then, but
+  they stay in `sessionStorage`, so results that are not saved yet are not lost.
 - `user_id` is read from the token only to compare it. The server alone decides whether a token is valid.
 
 **When the sign-in ends while the tab is open** (COMPARE-9): a 401, or no stored token any more.
