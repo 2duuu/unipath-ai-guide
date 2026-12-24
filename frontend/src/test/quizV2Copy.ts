@@ -10,6 +10,7 @@ export type V2Copy = Record<
   string
 > & Record<"limit" | "withoutPrograms" | "score" | "matchingPrograms", Count> & {
   coverage: (known: number, answered: number) => string;
+  pointsOf: (points: string, max: string) => string;
   bestProgram: (name: string) => string;
   filtered: Record<string, (removed: number, only: number) => string>;
   gradesLabel: Record<string, string>;

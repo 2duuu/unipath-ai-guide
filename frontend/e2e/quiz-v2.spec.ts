@@ -221,3 +221,36 @@ for (const language of ["en", "ro"]) {
     expect(problems).toEqual([]);
   });
 }
+
+test("version 2's text field shows the keyboard focus like the other controls", async ({ page }) => {
+  const { quiz } = await textsIn("en");
+  await page.route("**/api/**", (route) => {
+    const { pathname, search } = new URL(route.request().url());
+    return route.continue({ url: API + pathname + search });
+  });
+  await page.goto("/quiz");
+  const forward = page.getByRole("button", { name: new RegExp(`^(${[quiz.v2.skip, quiz.submit].join("|")})$`) });
+  const results = page.getByRole("heading", { level: 1, name: quiz.universityResultsTitle, exact: true });
+  await expect(forward).toBeVisible();
+  while (!(await results.isVisible())) {
+    const progress = await page.locator(".progress-text").or(results).first().innerText();
+    await forward.click();
+    await expect(page.getByText(progress, { exact: true })).toBeHidden();
+    await expect(forward.or(results)).toBeVisible();
+  }
+  await page.getByRole("button", { name: quiz.takeExtended, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: quiz.title.extended, exact: true })).toBeVisible();
+  const field = page.locator(".quiz-container").getByRole("textbox");
+  while (!(await field.isVisible())) {
+    const progress = await page.locator(".progress-text").innerText();
+    await forward.click();
+    await expect(page.getByText(progress, { exact: true })).toBeHidden();
+  }
+  await page.getByRole("heading", { level: 1 }).focus();
+  await tabTo(field);
+  // A change of the border's colour alone is too faint (2.8:1 between the two colours).
+  await expect.poll(() => field.evaluate((element) => {
+    const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(element);
+    return (outlineStyle !== "none" && parseFloat(outlineWidth) >= 2) || boxShadow !== "none";
+  })).toBe(true);
+});

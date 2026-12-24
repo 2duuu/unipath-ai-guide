@@ -94,4 +94,8 @@ it("uses the Romanian form for larger numbers", () => {
   expect(texts.withoutPrograms(80)).toMatch(/80 de universități/);
   expect(texts.matchingPrograms(20)).toMatch(/20 de programe/);
   expect(texts.matchingPrograms(5)).toMatch(/5 programe/);
+  // The field alone has 20 points, or 30 as a priority.
+  expect(texts.pointsOf("16", "20")).toMatch(/16 din 20 de puncte/);
+  expect(texts.pointsOf("4,5", "9")).toMatch(/4,5 din 9 puncte/);
+  expect(texts.pointsOf("7,5", "7,5")).toMatch(/7,5 din 7,5 puncte/);
 });
