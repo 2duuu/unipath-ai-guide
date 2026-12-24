@@ -200,6 +200,29 @@ def test_the_same_quick_question_twice_is_refused(client, database, second):
     _assert_refused(response, "career_goal", ["industry", second], database, before)
 
 
+@pytest.mark.parametrize("answers", [
+    [{"answer": PRIVATE}], [{"question_id": "budget", "anwser": PRIVATE}], [{"question_id": [PRIVATE], "answer": 1}],
+    {"budget": PRIVATE}, PRIVATE,
+], ids=["no-question", "no-answer", "question-not-text", "object", "text"])
+@pytest.mark.parametrize("path", [SUBMIT_QUICK, SUBMIT_FULL])
+def test_a_request_of_the_wrong_shape_does_not_repeat_the_answers(client, student, database, path, answers):
+    headers = student.start({})
+    before = database.rows()
+    response = client.post(path, headers=headers, json={"answers": answers, "quiz_version": 2})
+    assert response.status_code == 422
+    assert PRIVATE not in response.text
+    assert database.rows() == before
+
+
+def test_a_question_id_that_is_not_valid_text_is_refused(client, database):
+    """JSON can hold half a character pair, which cannot be written in a response."""
+    body = '{"quiz_version": 2, "answers": [{"question_id": "\\ud800", "answer": "yes"}]}'
+    before = database.rows()
+    response = client.post(SUBMIT_QUICK, content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 422, response.text
+    assert database.rows() == before
+
+
 def test_version_1_still_ignores_invalid_answers(client):
     """Regression guard."""
     answers = [{"question_id": "fields_of_interest", "answer": [PRIVATE]}, {"question_id": "made_up", "answer": 1}]

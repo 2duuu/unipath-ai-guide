@@ -262,7 +262,8 @@ def test_unranked_programs_give_course_questions_after_the_ranked_ones(student, 
     ({10: "Algebra", 30: "Algebra"}, [10, 11, 20, 21, 31, 32]),
     ({12: "Algebra", 20: "Algebra"}, [10, 11, 20, 21, 30, 31]),  # course 12 was not asked
     ({20: "Course 10", 21: "Course 11", 22: "Course 10"}, [10, 11, 23, 30, 31]),  # only one is left
-], ids=["first-course", "both-courses", "third-program", "not-asked-before", "too-few-left"])
+    ({10: "Algebra", 11: "Algebra"}, [10, 12, 20, 21, 30, 31]),  # twice in one program
+], ids=["first-course", "both-courses", "third-program", "not-asked-before", "too-few-left", "same-program"])
 def test_a_course_name_is_asked_only_once(student, database, names, expected):
     """A course named like one already asked is replaced by the program's next one."""
     from app.db.database import CourseDB, SessionLocal
