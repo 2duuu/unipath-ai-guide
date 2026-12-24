@@ -1,6 +1,7 @@
 # Cost calculator: design
 
-Status: **planned service, not built yet**. Requested by the owner on 2026-12-24 as part of the application support package.
+Status: **planned service, not built yet**. Requested by the owner on 2026-12-24.
+**Package: Package 2 (Application Preparation) and higher**, decided by the owner.
 It belongs with the deadline calendar and application help (`applications-design.md` in this folder, being
 written on branch `claude/brave-clarke-6w8mov`).
 
@@ -64,15 +65,16 @@ Every amount shows which kind it is:
 | Label | Meaning |
 | --- | --- |
 | Official | Published by the university, city, transport company or authority, with source link, retrieval date and academic year |
-| Estimate | From a named source on living costs in that city, with its date; a range where the source gives one |
+| Estimate | Published by a named source, or calculated from city data by the documented method; with sources, date and, when calculated, a range |
 | Added by you | Entered by the student |
 
+- What to collect, and how missing amounts are estimated: [cost data and estimates](cost-data-and-estimates.md).
 - The site never fills in an amount without a source. Amounts from an older academic year say so.
 - The current catalog data is fictional, so it is never shown here as a real cost. `accommodation_monthly_eur` stays "unknown"
   in the comparison until it has a source.
 - Until official costs are collected, the calculator works with the amounts that the student enters.
-- Costs to collect with the university data: every row of the table above, by university or city, with its frequency, conditions and source.
-- Quiz, comparison and calculator must use the same collected amounts. The calculator does not change scores or ranking.
+- Quiz, comparison and calculator must use the same collected official amounts. Estimates stay in the calculator, which does not
+  change scores or ranking.
 
 ## Limits and privacy
 
@@ -89,12 +91,7 @@ Each step needs a contract and tests first. The order relative to the deadline c
 | Step | Result |
 | --- | --- |
 | COST-1 | Calculator with the student's own amounts: per month, at the start, per year |
-| COST-2 | Collected official costs and city estimates, with sources |
+| COST-2 | Collected official costs, and city estimates once they pass their test, with sources |
 | COST-3 | Costs of several universities side by side |
 
 The packages page lists the service only once it can be used, or marks it "coming soon".
-
-## Open question for the owner
-
-**Which package?** "Application support" can mean Package 2, Application Preparation, or Package 3, Guided Application Support.
-Proposed: **Package 2 and higher**, like the deadline calendar and application help.
