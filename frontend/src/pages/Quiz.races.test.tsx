@@ -145,6 +145,22 @@ describe("the comparison in the tab", () => {
     expect(sessionStorage.getItem(TAB_KEY)).toBeNull();
   });
 
+  it("does not come back when the account's answer arrives while it is being deleted", async () => {
+    signIn();
+    await openResults();
+    await waitFor(() => expect(server.account).not.toBeNull());
+    const loading = hold(`GET ${LATEST}`);
+    const deleting = hold(`DELETE ${LATEST}`);
+    await reload("/compare");
+    await waitFor(() => slotButton(0, ui.addProgram));
+    click(ui.delete);
+    await loading.next(); // the same results, with a new signature
+    await deleting.next();
+    expect(server.account).toBeNull();
+    expect(panel()).toHaveTextContent(ui.takeQuiz);
+    expect(sessionStorage.getItem(TAB_KEY)).toBeNull();
+  });
+
   it("keeps a new full quiz that was finished while the earlier results were being deleted", async () => {
     signIn();
     const copy = await openResults();
@@ -177,6 +193,24 @@ describe("another student on the same computer", () => {
     await settle();
     expect(requests("PUT")).toHaveLength(1);
     expect(sessionStorage.getItem(TAB_KEY) ?? "").not.toContain(A.program_name);
+  });
+
+  it("does not get results that the student before signed in for, but that could not be saved", async () => {
+    await openResults();
+    server.failures[`PUT ${LATEST}`] = { status: 500 };
+    const copy = await siteCopy();
+    await followHeaderLogIn(copy);
+    await authenticate(copy, "login");
+    await expectPath("/quiz");
+    await waitFor(() => expect(requests("PUT")).toHaveLength(1));
+    await settle();
+    server.failures = {};
+    server.replies["/api/auth/me"] = second;
+    signIn("second-token");
+    await reload("/compare");
+    await settle();
+    expect(requests("PUT")).toHaveLength(1);
+    expect(sessionStorage.getItem(TAB_KEY)).toBeNull();
   });
 
   it("sees no results of an account that signed out in another tab", async () => {
