@@ -389,7 +389,7 @@ snapshot, is never logged.
   programs that are still among the results stay, with new values; the others are removed, and the
   status says so. If the quiz session has expired, the existing message appears.
 - **Start over**, on both results pages, clears answers, results, selection, snapshot, and the
-  quiz's own `localStorage` entries (`pendingQuizSave`, `quizStarted`, `quizProgress`). Sign-in and
+  quiz's own `localStorage` entries (`quizStarted`, `quizProgress`). Sign-in and
   language stay. A reload shows an empty quiz.
 - Selection and snapshot are never written to storage, and answers only when the student chooses to
   save or sign in for downloads. None of them goes into URLs.
@@ -413,27 +413,15 @@ snapshot, is never logged.
 
 Results must survive signing in or creating an account.
 
-- **"Sign in" under the downloads** stores the quiz like "Save" does (`pendingQuizSave`, up to 24
-  hours) and opens `/login` in the same tab. After login, or signup through the link on the login
-  page, the quiz is saved to the account once and `pendingQuizSave` is removed.
-- The student then returns to `/quiz`, not to the home page, and sees the same results without
-  taking the quiz again: matches, comparison selection and snapshot. Downloads and "Edit answers"
-  work. The comparison heading has focus.
-- If saving fails, the existing warning appears, `pendingQuizSave` stays for a retry, and the
-  student still returns to the results.
-- **Any other way out** of a results page while signed out, such as "Log in" in the page header,
-  also keeps the results: after login or signup the student returns to them, and the quiz is saved to
-  the account (see "A quiz taken before signing in"). Going back to
-  `/quiz` without signing in shows the results too.
-  Focus is on the page heading.
-- "Save" itself is unchanged: after login or signup it opens the account page. Going back to
-  `/quiz` without signing in shows the results.
-- A quiz is saved once: a successful "Save" also removes `pendingQuizSave`. New results remove it
-  too, so earlier answers are never saved.
-- Without results to return to, login and signup go where they went before.
-- The kept results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
-  They are used once. "Start over" and signing out clear them and `pendingQuizSave`, so the next
-  person on a shared computer does not get them.
+- **"Sign in" under the downloads** opens `/login` in the same tab. After login, or signup through
+  the link on the login page, the student returns to `/compare` with the same comparison.
+- **Any other way out** of a results page while signed out, such as "Log in" in the page header, also
+  keeps the results: after login or signup the student returns to `/quiz`, with focus on the page
+  heading. Going back to `/quiz` without signing in shows the results too.
+- Either way the quiz is saved to the account: see "Every quiz is saved".
+- Without results to return to, login and signup go to the home page.
+- The quiz results stay in the page's memory: never in storage, URLs or logs. A reload drops them.
+  "Start over" and signing out clear them, so the next person on a shared computer does not get them.
 
 ### Excel file
 
@@ -601,19 +589,32 @@ compare the programs from it at any time. **What is kept** is the comparison onl
 - Signing out clears the tab, not the account. An answer from the server that arrives after signing out
   is ignored.
 
-**A quiz taken before signing in** (owner's decision of 2026-12-24)
+**Every quiz is saved** (owner's decisions of 2026-12-24)
 
-- After login or signup, however the student got there, quiz results in the page's memory are saved to the
-  account as "Save" does (`POST /api/quiz/save-attempt`), quick or full quiz, once. This is in addition to
-  the comparison. The existing "quiz saved" message appears; where the student goes next is unchanged.
-- A quiz already saved, or waiting in `pendingQuizSave`, is not saved a second time.
-- If saving fails, the existing warning appears, login still succeeds, and "Save" on the results still works.
-- After a reload the answers are gone, so then only the comparison is saved. A quiz without results
-  (not finished) is not saved.
-- The quick quiz's results tell signed-out students: "Sign in or create an account and this quiz is saved in
-  it." / "Autentifică-te sau creează un cont și acest test se salvează în el."
+- Every finished quiz, quick or full, is saved to the account's history automatically with
+  `POST /api/quiz/save-attempt`: when the results arrive if the student is signed in, otherwise after
+  login or signup, however the student got there. This is in addition to the comparison.
+- There is no "Save" button any more, no message box, and no `?redirect=quiz-save`. `pendingQuizSave` is no
+  longer written; a leftover one from an earlier visit is removed when the site opens.
+- Signed out, a quick quiz followed by a full quiz are both saved after signing in, the quick one first.
+- Each finished quiz is saved once. Results sent again after "Edit answers" are a new quiz. An unfinished quiz
+  is not saved. After a reload the answers are gone, so then only the comparison can still be saved.
+- After login or signup the existing "Quiz saved!" message appears once, also for two quizzes. If saving
+  fails, the existing warning appears and login still succeeds.
+- The results say what happened, in a `role="status"` element:
 
-**What the student is told**, on `/compare` (Programs tab, with results) and on the full quiz's results:
+| When | English | Romanian |
+| --- | --- | --- |
+| Saved | This quiz is saved in your account. | Acest test este salvat în contul tău. |
+| Signed out | Sign in or create an account and this quiz is saved in it. | Autentifică-te sau creează un cont și acest test se salvează în el. |
+| Saving failed | We could not save this quiz in your account. | Nu am putut salva acest test în contul tău. |
+
+- Signed out, a link "Sign in" / "Autentifică-te" to `/login` follows the text. After a failure a button
+  "Try again" / "Încearcă din nou" follows it; it saves only what is not saved yet. A 401 counts as signed out.
+- "Start over" and "Delete these results" do not remove quizzes from the account's history.
+
+**What the student is told**, on**What the student is told** about the comparison, on `/compare` (Programs tab, with results). The quiz's
+results show only the text above:
 
 | When | English | Romanian |
 | --- | --- | --- |

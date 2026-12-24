@@ -17,8 +17,9 @@ in 0013 and 0014 for the comparison.
 4. **The server accepts only results that it signed itself,** so scores cannot be made up.
 5. **Saved results are not calculated again.** They show their date.
 
-6. **A quiz taken before signing in is saved too.** After any login or signup the finished quiz is saved to
-   the account, answers included, as the "Save" button does. The results page says so beforehand.
+6. **Every finished quiz is saved to the account's history,** answers included, without a "Save" button:
+   at once when signed in, or after the next login or signup in the same tab. The results page says so.
+   Answers no longer wait in `localStorage` for a login.
 
 ## Not chosen
 
@@ -29,4 +30,5 @@ in 0013 and 0014 for the comparison.
 ## Limitations
 
 - Facts and scores can be older than the catalog. A new quiz updates them.
+- Quizzes in the account's history cannot be deleted one by one yet.
 - There is no page for older results; each account has one set.
