@@ -294,6 +294,29 @@ def test_deleting_an_application_deletes_its_dates_and_no_others(site):
     assert site.owner.send("DELETE", f"{APPLICATIONS}/{deleted['id']}").status_code == 404
 
 
+def test_a_request_for_a_deleted_date_never_reaches_a_newer_one(site):
+    """A second tab can still show the deleted date, after another one was added."""
+    deleted = site.owner.add_date(title="Deleted")
+    site.owner.send("DELETE", f"{DATES}/{deleted['id']}")
+    newer = site.owner.add_date(title="Newer", date="2027-04-02")
+
+    body = {**{key: deleted[key] for key in DATE}, "done": True}
+    assert site.owner.send("PUT", f"{DATES}/{deleted['id']}", body).status_code == 404
+    assert site.owner.send("DELETE", f"{DATES}/{deleted['id']}").status_code == 404
+    assert site.owner.overview()["dates"] == [newer]
+
+
+def test_a_request_for_a_deleted_application_never_reaches_a_newer_one(site):
+    deleted = site.owner.apply()
+    site.owner.send("DELETE", f"{APPLICATIONS}/{deleted['id']}")
+    newer = site.owner.apply(program_name="Newer", university_name="Synthetic University")
+    date = site.owner.add_date(application_id=newer["id"])
+
+    assert site.owner.send("POST", DATES, {**DATE, "application_id": deleted["id"]}).status_code == 404
+    assert site.owner.send("DELETE", f"{APPLICATIONS}/{deleted['id']}").status_code == 404
+    assert site.owner.overview() == {"can_edit": True, "applications": [newer], "dates": [date]}
+
+
 # --- Signing in and other accounts ---
 
 

@@ -247,6 +247,27 @@ describe.each(LANGUAGES)("an open form in %s", (language) => {
   });
 });
 
+describe.each(LANGUAGES)("a form for an application that another tab deletes in %s", (language) => {
+  it("sends the choice that it shows when it is tried again", async () => {
+    const gone = addApplication({ program_name: "Synthetic Robotics" });
+    const left = addApplication({ program_name: "Synthetic History" });
+    await openPage(language);
+    await openForm(language, "date");
+    fill(language, { application: "Synthetic Robotics", title: "Synthetic exam", date: "2027-01-20" });
+    account.applications = [left];
+    server.failures[`POST ${DATES}`] = ({ data }) => (JSON.parse(data).application_id === gone.id ? { status: 404 } : undefined);
+    fireEvent.click(submitButton(language, "date"));
+    await waitFor(() => expect(announced()).not.toBe(""));
+    const choice = () => field(language, "application") as HTMLSelectElement;
+    await waitFor(() => expect(textOf(choice())).not.toContain("Synthetic Robotics"));
+
+    const shown = Number(choice().selectedOptions[0].value) || null;
+    fireEvent.click(submitButton(language, "date"));
+    await waitFor(() => expect(bodies("POST", DATES)).toHaveLength(2));
+    expect(bodies("POST", DATES)[1].application_id).toBe(shown);
+  });
+});
+
 describe.each(LANGUAGES)("finishing and deleting in %s", (language) => {
   const text = TEXT[language];
 
