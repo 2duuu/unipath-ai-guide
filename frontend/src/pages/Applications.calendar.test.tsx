@@ -97,6 +97,19 @@ describe.each(LANGUAGES)("the button for the calendar file in %s", (language) =>
     expect(lines(form).at(-1)).toBe(text.addedByYou);
     expect(lines(form).slice(0, -1).join("\n")).toMatch(names);
   });
+
+  it("writes down a time only if the browser does not know its zone", async () => {
+    const text = TEXT[language];
+    const unknown = { time: "09:30", time_zone: "Synthetic/Nowhere" };
+    const call = addDate("Synthetic call", "2027-01-20", { ...unknown, note: "Room 5" });
+    const visit = addDate("Synthetic visit", "2027-01-20", unknown);
+    const exam = addDate("Synthetic exam", "2027-01-20", { time: "09:30", note: "Room 5" });
+    const calendar = await calendarOf(language);
+    const lines = (date: { id: number }) => textIn(eventOf(calendar, date), "DESCRIPTION").split("\n");
+    expect(lines(call)).toEqual([text.personal, "09:30 (Synthetic/Nowhere)", "Room 5", text.addedByYou]);
+    expect(lines(visit)).toEqual([text.personal, "09:30 (Synthetic/Nowhere)", text.addedByYou]);
+    expect(lines(exam)).toEqual([text.personal, "Room 5", text.addedByYou]);
+  });
 });
 
 describe("the calendar file", () => {
@@ -191,6 +204,29 @@ describe("the calendar file", () => {
     const calendar = await calendarOf();
     expect(triggers(eventOf(calendar, moment))).toEqual(withTime);
     expect(triggers(eventOf(calendar, day))).toEqual(withoutTime);
+  });
+
+  it("leaves out alarms whose moment has passed, but not the date", async () => {
+    // 12:00 for the student. Without a time an alarm is at 9:00.
+    const cases: [string, string | null, string[]][] = [
+      ["2027-01-10", null, []], ["2027-01-11", null, []], ["2027-01-12", null, ["-PT15H"]], ["2027-01-13", null, ["-PT15H"]],
+      ["2027-01-14", null, ["-PT15H", "-PT63H"]], ["2027-01-17", null, ["-PT15H", "-PT63H"]],
+      ["2027-01-18", null, ["-PT159H", "-PT15H", "-PT63H"]],
+      ["2027-01-11", "11:59", []], ["2027-01-11", "12:01", ["-P1D"]], ["2027-01-13", "11:59", ["-P1D"]],
+      ["2027-01-13", "12:01", ["-P1D", "-P3D"]], ["2027-01-17", "11:59", ["-P1D", "-P3D"]], ["2027-01-17", "12:01", ["-P1D", "-P3D", "-P7D"]],
+    ];
+    const dates = cases.map(([date, time], index) => addDate(`Synthetic step ${index}`, date, { time }));
+    const calendar = await calendarOf();
+    const found = dates.map((date, index) => [cases[index][0], cases[index][1], triggers(eventOf(calendar, date))]);
+    expect(found).toEqual(cases);
+  });
+
+  it.each([
+    ["before 9:00 where the student is", "2027-01-10T13:58:00Z", ["-PT15H"]], ["after it", "2027-01-10T14:02:00Z", []],
+  ])("takes 9:00 of the student's own day for a date without a time: %s", async (_, now, expected) => {
+    clock(now, "America/New_York");
+    const exam = addDate("Synthetic exam", "2027-01-11");
+    expect(triggers(eventOf(await calendarOf(), exam))).toEqual(expected);
   });
 
   it("follows a choice that the student has just made in the panel", async () => {

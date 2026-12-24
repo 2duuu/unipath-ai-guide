@@ -87,6 +87,42 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await visit("/applications");
     await findBell(language, 1);
   });
+
+  it.each([{ status: 500 }, {}])("it stays if a later load fails (%o)", async (failure) => {
+    signedIn();
+    addDate("Synthetic exam", "2027-01-12");
+    await openSite("/contact", language);
+    await findBell(language, 1);
+    server.failures[`GET ${APPLICATIONS}`] = failure;
+    const before = server.requests(APPLICATIONS, "GET").length;
+    await visit("/applications");
+    await waitFor(() => expect(server.requests(APPLICATIONS, "GET").length).toBeGreaterThan(before));
+    await settle();
+    expectBell(language, 1);
+    await openPanel(language);
+    expect(remindedOf(language, ["Synthetic exam"])).toEqual(["Synthetic exam"]);
+  });
+
+  it.each(["after the entries were loaded", "while they load"])("it appears when the student gets the package, %s", async (when) => {
+    signedIn({ canEdit: false });
+    addDate("Synthetic exam", "2027-01-12");
+    // This answer still says that the package does not include it.
+    const release = hold(`GET ${APPLICATIONS}`);
+    await openSite("/contact", language);
+    await waitFor(() => expect(server.requests(APPLICATIONS, "GET")).not.toEqual([]));
+    const receive = () => act(() => {
+      account.canEdit = true;
+      window.dispatchEvent(new CustomEvent("packageUpdated")); // sent by the checkout and the account page
+    });
+    if (when === "while they load") receive();
+    await release();
+    await settle();
+    if (when !== "while they load") {
+      expect(queryBell(language)).toBeNull();
+      receive();
+    }
+    await findBell(language, 1);
+  });
 });
 
 describe.each(LANGUAGES)("what needs attention in %s", (language) => {
@@ -351,18 +387,53 @@ describe.each(LANGUAGES)("the choice in the panel in %s", (language) => {
       expect(account.reminderDays).toBe(1);
     });
 
-  it("ends as the account has it after two quick choices", async () => {
+  it.each([[[3, 1]], [[3, 7]], [[1, 3, 1]]] as [Days[]][])("ends with the last of several quick choices: %j", async (days) => {
+    // The server saves a choice only when it answers, and answers the newest request first.
+    const waiting: (() => void)[] = [];
+    server.replies[`PUT ${SETTINGS}`] = () => {
+      const { reminder_days } = JSON.parse(server.sent.at(-1)!.data);
+      return new Promise((answer) => waiting.push(() => {
+        account.reminderDays = reminder_days;
+        answer({ reminder_days });
+      }));
+    };
     await openSite("/contact", language);
     await openPanel(language);
+    for (const each of days) {
+      choose(language, each);
+      await settle();
+      expect(chosen(language)).toBe(each);
+    }
+    expect(waiting).not.toEqual([]);
+    while (waiting.length) {
+      waiting.pop()!();
+      await settle();
+    }
+    const last = days.at(-1)!;
+    expect(account.reminderDays, "the choice in the account").toBe(last);
+    expect(chosen(language)).toBe(last);
+    expectBell(language, { 7: 3, 3: 2, 1: 1 }[last]);
+    expect(alerts()).toBe("");
+  });
+
+  it.each([
+    { failing: 3, possible: [1], name: "an earlier one" },
+    // A choice that another one followed at once need not have been sent.
+    { failing: 1, possible: [3, 7], name: "the last one" },
+  ] as { failing: Days; possible: Days[]; name: string }[])("ends as the account has it if only $name fails", async ({ failing, possible }) => {
+    await openSite("/contact", language);
+    await openPanel(language);
+    server.failures[`PUT ${SETTINGS}`] = ({ data }) => (JSON.parse(data).reminder_days === failing ? { status: 500 } : undefined);
     const release = hold(`PUT ${SETTINGS}`);
     choose(language, 3);
+    await settle();
     choose(language, 1);
     await settle();
     await release();
     await settle();
-    expect([3, 1]).toContain(account.reminderDays);
+    expect(possible).toContain(account.reminderDays);
     expect(chosen(language)).toBe(account.reminderDays);
-    expectBell(language, account.reminderDays === 3 ? 2 : 1);
+    if (failing === 1) expect(alerts()).not.toBe("");
   });
 
   it("is not undone by entries that were asked for before it", async () => {
