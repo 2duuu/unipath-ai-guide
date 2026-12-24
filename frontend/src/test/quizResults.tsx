@@ -411,3 +411,6 @@ export function textOf(element: Element): string {
 }
 
 export const statusText = () => screen.queryAllByRole("status").map(textOf).join(" ").trim();
+/** Waits for a message on the quiz page itself. A toast can have the same text while another page is still shown. */
+export const quizPageSays = (text: string) => waitFor(() =>
+  expect([...document.querySelectorAll(".quiz-container [role=status]")].map(textOf).join(" ")).toContain(text));

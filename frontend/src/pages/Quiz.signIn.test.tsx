@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   EXPORT, FULL_ATTEMPT, LATEST, QUICK_ATTEMPT, SAVE, SUBMIT, TAB_KEY, UI, WAYS, authenticate, click, comparison, expectPath,
-  finishFullQuiz, finishQuickQuiz, followHeaderLogIn, openSite, option, reload, saved, server, signOut, statusText, stored,
-  storedLocally, textOf, visit, visited,
+  finishFullQuiz, finishQuickQuiz, followHeaderLogIn, openSite, option, reload, saved, server, signOut, stored,
+  storedLocally, textOf, visit, visited, quizPageSays,
 } from "@/test/quizResults";
 import { LANGUAGES, SHOWN, SNAPSHOT, UNIVERSITIES, exportOf, type Language } from "@/test/comparisonFixtures";
 
@@ -53,7 +53,6 @@ async function openResults(language: Language = "en") {
 }
 
 const BOTH = [QUICK_ATTEMPT, FULL_ATTEMPT];
-const says = (text: string) => waitFor(() => expect(statusText()).toContain(text));
 const cards = () => [...document.querySelectorAll(".match-card")].map(textOf);
 const { add, expectAdded, expectSelected, openCompare, backToResults, openTab, slotButton, choose } = comparison();
 const UNIVERSITY = UNIVERSITIES[1];
@@ -160,9 +159,9 @@ describe("after signing in from the downloads", () => {
 
     server.failures = {};
     await backToResults();
-    await says(UI.en.quizNotSaved);
+    await quizPageSays(UI.en.quizNotSaved);
     click(UI.en.tryAgain);
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     expect(saved()).toEqual(BOTH);
   });
 
@@ -226,7 +225,7 @@ describe("leaving the results another way while signed out", () => {
     await expectPath("/quiz");
     await waitFor(() => expect(cards()).toEqual(before));
     expectAdded(SHOWN, C, A);
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     expect(saved()).toEqual(BOTH);
     expect(server.requests(SAVE)).toHaveLength(2);
     expect(stored.join()).not.toContain(PENDING);
@@ -241,7 +240,7 @@ describe("leaving the results another way while signed out", () => {
     await waitFor(() => expect(cards()).toEqual(before));
     expect(saved()).toEqual([QUICK_ATTEMPT]);
     await finishFullQuiz(copy.quiz);
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     expect(saved()).toEqual(BOTH);
     expect(server.requests("/api/questions/extended")[0].headers.get("X-Quiz-Profile-Token")).toBe("synthetic.profile.token");
   });
@@ -429,7 +428,7 @@ describe("saving a quiz once and for the right person", () => {
     server.failures = {};
     await backToResults();
     click(UI.en.tryAgain);
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     const requests = server.requests(SAVE).length;
     await visit("/login");
     await authenticate(copy, "login");
@@ -453,7 +452,7 @@ describe("saving a quiz once and for the right person", () => {
     await authenticate(copy, "login");
 
     await expectPath("/quiz");
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     expect(saved()).toEqual([...BOTH, { ...FULL_ATTEMPT, quiz_answers: { full: "second_option" } }]);
   });
 
@@ -522,7 +521,7 @@ describe("coming back without the downloads link", () => {
     add(C, A);
     const before = cards();
     const followLink = async () => {
-      await says(UI.en.quizSignedOut);
+      await quizPageSays(UI.en.quizSignedOut);
       fireEvent.click(within(document.querySelector<HTMLElement>(".quiz-container")!).getByRole("link", { name: UI.en.signIn }));
       await expectPath("/login");
       expect(window.location.search).toBe("");

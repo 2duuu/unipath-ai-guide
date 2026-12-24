@@ -6,14 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   FULL_ATTEMPT, QUICK_ATTEMPT, SAVE, UI, WAYS, authenticate, click, expectPath, finishFullQuiz, finishQuickQuiz,
-  followHeaderLogIn, openQuiz, openResults, openSite, option, reload, saved, server, signOut, statusText, stored, visit,
+  followHeaderLogIn, openQuiz, openResults, openSite, option, reload, saved, server, signOut, statusText, stored, visit, quizPageSays,
 } from "@/test/quizResults";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 
 const BOTH = [QUICK_ATTEMPT, FULL_ATTEMPT];
 const PENDING = "pendingQuizSave";
 const signIn = () => localStorage.setItem("access_token", "new-token");
-const says = (text: string) => waitFor(() => expect(statusText()).toContain(text));
 const quiz = () => within(document.querySelector<HTMLElement>(".quiz-container")!);
 const isFull = (config: { data?: string }) => JSON.parse(config.data ?? "{}").quiz_type === "extended";
 
@@ -29,11 +28,11 @@ describe.each(LANGUAGES)("signed in, in %s", (language) => {
     const copy = await openQuiz(language);
     expect(saved()).toEqual([]);
     await finishQuickQuiz(copy);
-    await says(ui.quizSaved);
+    await quizPageSays(ui.quizSaved);
     expect(saved()).toEqual([QUICK_ATTEMPT]);
     await finishFullQuiz(copy);
     await waitFor(() => expect(saved()).toEqual(BOTH));
-    await says(ui.quizSaved);
+    await quizPageSays(ui.quizSaved);
     expect(statusText()).not.toContain(ui.quizSignedOut);
     expect(quiz().queryByRole("link", { name: ui.signIn })).not.toBeInTheDocument();
     expect(quiz().queryByRole("button", { name: ui.tryAgain })).not.toBeInTheDocument();
@@ -42,7 +41,7 @@ describe.each(LANGUAGES)("signed in, in %s", (language) => {
     for (const page of ["/", "/compare"]) {
       await visit(page);
       await visit("/quiz");
-      await says(ui.quizSaved);
+      await quizPageSays(ui.quizSaved);
     }
     expect(server.requests(SAVE)).toHaveLength(2);
     expect(alert).not.toHaveBeenCalled(); // no message box
@@ -52,16 +51,16 @@ describe.each(LANGUAGES)("signed in, in %s", (language) => {
     signIn();
     server.failures[SAVE] = (config) => (isFull(config) ? { status: 500, detail: "Synthetic server text" } : undefined);
     await openResults(language);
-    await says(ui.quizNotSaved);
+    await quizPageSays(ui.quizNotSaved);
     expect(statusText()).not.toContain(ui.quizSaved);
     expect(document.body).not.toHaveTextContent("Synthetic server text");
 
     fireEvent.click(quiz().getByRole("button", { name: ui.tryAgain }));
     await waitFor(() => expect(server.requests(SAVE)).toHaveLength(3));
-    await says(ui.quizNotSaved);
+    await quizPageSays(ui.quizNotSaved);
     server.failures = {};
     fireEvent.click(quiz().getByRole("button", { name: ui.tryAgain }));
-    await says(ui.quizSaved);
+    await quizPageSays(ui.quizSaved);
     expect(saved()).toEqual(BOTH);
     expect(statusText()).not.toContain(ui.quizNotSaved);
     expect(quiz().queryByRole("button", { name: ui.tryAgain })).not.toBeInTheDocument();
@@ -74,7 +73,7 @@ describe.each(LANGUAGES)("signed out, in %s", (language) => {
   it.each(["quick", "full"])("tells the student on the %s quiz's results, with a link to sign in", async (kind) => {
     if (kind === "quick") await finishQuickQuiz(await openQuiz(language));
     else await openResults(language);
-    await says(ui.quizSignedOut);
+    await quizPageSays(ui.quizSignedOut);
     expect(quiz().getByRole("link", { name: ui.signIn })).toHaveAttribute("href", "/login");
     expect(statusText()).not.toContain(ui.quizSaved);
     expect(server.requests(SAVE)).toEqual([]);
@@ -96,7 +95,7 @@ describe.each(LANGUAGES)("signed out, in %s", (language) => {
     await authenticate(copy, way);
     await expectPath("/quiz");
     expect((await screen.findAllByText(copy.auth.quizSavedTitle)).filter((element) => element.closest("li"))).toHaveLength(1);
-    await says(ui.quizSaved);
+    await quizPageSays(ui.quizSaved);
     expect(saved()).toEqual(BOTH);
     for (const { headers } of server.requests(SAVE)) expect(headers.get("Authorization")).toBe("Bearer new-token");
     expect(server.requests(SAVE)).toHaveLength(2);
@@ -109,7 +108,7 @@ it.each(WAYS)("saves a quick quiz alone after %s through the page header", async
   await followHeaderLogIn(copy);
   await authenticate(copy, way);
   await expectPath("/quiz");
-  await says(UI.en.quizSaved);
+  await quizPageSays(UI.en.quizSaved);
   expect(saved()).toEqual([QUICK_ATTEMPT]);
 });
 
@@ -135,7 +134,7 @@ describe("exactly once", () => {
     await visit("/quiz");
     await screen.findByText("Synthetic quick?");
     await finishQuickQuiz(copy);
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     click(copy.takeExtended);
     await screen.findByText("Synthetic full?");
     fireEvent.click(option());
@@ -163,11 +162,11 @@ describe("exactly once", () => {
     await authenticate(copy, "login");
     await expectPath("/quiz"); // signing in worked
     expect((await screen.findAllByText(copy.common.warning)).length).toBeGreaterThan(0);
-    await says(UI.en.quizNotSaved);
+    await quizPageSays(UI.en.quizNotSaved);
 
     server.failures = {};
     click(UI.en.tryAgain);
-    await says(UI.en.quizSaved);
+    await quizPageSays(UI.en.quizSaved);
     expect(saved()).toEqual(BOTH);
     expect(server.accepted.filter(({ url }) => url === SAVE)).toHaveLength(2);
   });
@@ -178,7 +177,7 @@ describe("exactly once", () => {
     const copy = await openSite("/quiz");
     await screen.findByText("Synthetic quick?");
     await finishQuickQuiz(copy.quiz);
-    await says(UI.en.quizNotSaved);
+    await quizPageSays(UI.en.quizNotSaved);
     await visit("/account");
     act(() => signOut());
     server.failures = {};
@@ -195,13 +194,13 @@ it("counts a 401 as signed out, and saves after signing in again", async () => {
   const copy = await openSite("/quiz");
   await screen.findByText("Synthetic quick?");
   await finishQuickQuiz(copy.quiz);
-  await says(UI.en.quizSignedOut);
+  await quizPageSays(UI.en.quizSignedOut);
   expect(statusText()).not.toContain(UI.en.quizNotSaved);
   fireEvent.click(quiz().getByRole("link", { name: UI.en.signIn }));
   await expectPath("/login");
   await authenticate(copy, "login");
   await expectPath("/quiz");
-  await says(UI.en.quizSaved);
+  await quizPageSays(UI.en.quizSaved);
   expect(saved()).toEqual([QUICK_ATTEMPT]);
 });
 
