@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import NO_STORE, get_account_id
 from app.api.routes.quiz import shown_comparison
@@ -25,8 +26,13 @@ def save_latest_results(
     saved_at = f"{datetime.utcnow().isoformat()}Z"
     db = SessionLocal()
     try:
-        db.merge(LatestResultsDB(student_profile_id=account_id, results=results, saved_at=saved_at))
-        db.commit()
+        try:
+            db.merge(LatestResultsDB(student_profile_id=account_id, results=results, saved_at=saved_at))
+            db.commit()
+        except IntegrityError:  # another device saved this account's first results at the same moment
+            db.rollback()
+            db.merge(LatestResultsDB(student_profile_id=account_id, results=results, saved_at=saved_at))
+            db.commit()
     finally:
         db.close()
     response.headers.update(NO_STORE)

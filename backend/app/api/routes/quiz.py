@@ -175,7 +175,7 @@ def _delete_saved_quiz(table, other_table, quiz_id: int, account_id: int) -> Non
         quiz = db.query(table).filter(table.id == quiz_id, table.student_profile_id == account_id).first()
         if quiz is None:
             raise HTTPException(404, "Quiz not found", headers=NO_STORE)
-        if quiz.quiz_type == "initial":
+        if quiz.quiz_type == "initial" and quiz.quiz_answers is not None:
             others = db.query(other_table).filter(
                 other_table.student_profile_id == account_id, other_table.quiz_type == "initial")
             copies = [other for other in others if other.quiz_answers == quiz.quiz_answers]

@@ -15,8 +15,9 @@ export interface KeptComparison {
   comparison: ComparisonData;
   /** Signed by the server; downloads send it back. */
   snapshot: string;
-  /** The account that has these results, or null if they are only in this tab. */
+  /** Whose results these are, saved or not. Null if nobody has signed in since the quiz. */
   account: number | null;
+  /** When they were saved in that account. */
   savedAt: string | null;
 }
 
@@ -25,7 +26,8 @@ interface State {
   /** The account is asked for results and there are none to show yet. */
   loading: boolean;
   deleting: boolean;
-  failed: 'load' | 'save' | 'delete' | null;
+  /** `signIn`: not saved, because the sign-in has ended. */
+  failed: 'load' | 'save' | 'signIn' | 'delete' | null;
 }
 
 function readTab(): KeptComparison | null {
@@ -90,13 +92,14 @@ const save = () => {
     try {
       const { saved_at: savedAt } = await saveLatestResults(kept.snapshot);
       if (!isCurrent()) return;
-      const saved = { ...kept, account, savedAt };
+      const saved = { ...kept, savedAt };
       writeTab(saved);
       update({ kept: saved, failed: null });
     } catch (error) {
       if (!isCurrent()) return;
-      if (error instanceof ApiError && error.status === 401) account = null; // the sign-in has ended
-      update({ failed: account === null ? null : 'save' });
+      const hasEnded = error instanceof ApiError && error.status === 401;
+      if (hasEnded) account = null;
+      update({ failed: hasEnded ? 'signIn' : 'save' });
     }
   });
 };
@@ -118,7 +121,7 @@ export async function loadComparison(): Promise<void> {
 
 /** Results of a new full quiz. They replace the earlier ones, also in the account. */
 export function keepComparison(comparison: ComparisonData, snapshot: string): void {
-  keep({ comparison, snapshot, account: null, savedAt: null });
+  keep({ comparison, snapshot, account, savedAt: null });
   if (account !== null) void save();
 }
 
@@ -127,12 +130,19 @@ export function connectAccount(id: number): void {
   session += 1;
   account = id;
   const { kept } = store.get();
-  if (kept?.account === null) {
+  const isTheirs = kept && (kept.account === null || kept.account === id);
+  if (kept && !isTheirs) keep(null);
+  if (isTheirs && !kept.savedAt) {
+    // From now on they belong to this account, also if saving fails.
+    if (kept.account === null) keep({ ...kept, account: id });
     void save();
-    return;
-  }
-  if (kept && kept.account !== id) keep(null); // another student's
-  void loadComparison();
+  } else void loadComparison();
+}
+
+/** The site opened without a sign-in: results of an account that was signed in before are not shown. */
+export function openedSignedOut(): void {
+  const { kept } = store.get();
+  if (kept && kept.account !== null) keep(null);
 }
 
 /** Clear the tab. The account keeps its copy. */
@@ -146,20 +156,24 @@ export function disconnectAccount(): void {
 export async function deleteComparison(): Promise<boolean> {
   const own = session;
   const { kept, failed } = store.get();
+  const isSame = () => store.get().kept?.snapshot === kept?.snapshot;
   if (account !== null && (kept || failed === 'load')) {
     update({ deleting: true, failed: null });
     try {
       await inOrder(deleteLatestResults);
     } catch {
-      if (session === own) update({ deleting: false, failed: 'delete' });
+      if (session === own) update({ deleting: false, ...(isSame() ? { failed: 'delete' } : {}) });
       return false;
     }
     if (session !== own) return true;
+    // A new full quiz was finished meanwhile. Saving it comes after the deletion.
+    if (!isSame()) {
+      update({ deleting: false });
+      return true;
+    }
   }
   keep(null);
   return true;
 }
 
-export const keptComparison = (): KeptComparison | null => store.get().kept;
-export const isConnected = (): boolean => account !== null;
 export const useComparison = (): State => useStore(store);

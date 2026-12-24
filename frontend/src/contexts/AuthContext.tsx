@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { openedSignedOut } from '@/lib/keptComparison';
 import { clearResults, signedInAs } from '@/lib/keptResults';
 import { authService, User, LoginRequest, RegisterRequest } from '@/services/auth';
 
@@ -43,6 +44,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (error) {
         console.error('Failed to initialize auth:', error);
       } finally {
+        if (!authService.isAuthenticated()) openedSignedOut();
         setLoading(false);
       }
     };

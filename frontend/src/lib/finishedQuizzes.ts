@@ -55,9 +55,13 @@ async function run(): Promise<void> {
 /** Save what is not saved yet, and say how it went. */
 export async function saveFinishedQuizzes(): Promise<SavingState> {
   if (!waiting.length) return 'none';
-  running ??= run().finally(() => {
-    running = null;
-  });
+  if (!running) {
+    const own = run().finally(() => {
+      // After "Start over" another one may be running.
+      if (running === own) running = null;
+    });
+    running = own;
+  }
   await running;
   return state.get();
 }

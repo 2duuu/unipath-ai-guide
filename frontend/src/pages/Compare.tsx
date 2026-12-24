@@ -49,7 +49,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
     .map(({ id }) => data.programs.find((program) => program.program_id === id))
     .filter(Boolean);
   const remove = async () => {
-    if (!window.confirm(c.kept.confirmDelete)) return;
+    if (deleting || !window.confirm(c.kept.confirmDelete)) return;
     if (!(await deleteComparison())) return;
     clearQuizResults();
     onDeleted();
@@ -61,9 +61,9 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
       <p>{c.intro.programs(MAX_COMPARED)} {c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
       <div className="comparison-kept">
         <p className="comparison-small">
-          {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user ? '' : c.kept.inTab}
+          {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user && failed !== 'signIn' ? '' : c.kept.inTab}
         </p>
-        <button type="button" className="comparison-quiet" disabled={deleting} onClick={() => void remove()}>{c.kept.delete}</button>
+        <button type="button" className="comparison-quiet" aria-disabled={deleting} onClick={() => void remove()}>{c.kept.delete}</button>
       </div>
       {failed === 'delete' && <p role="alert" className="comparison-limit">{c.kept.deleteFailed}</p>}
       <SelectionStatus selection={programSelection} />
@@ -93,6 +93,7 @@ function Universities() {
   const copy = useCopy();
   const c = copy.comparison;
   const { kept } = useComparison();
+  const { loading: signingIn } = useAuth();
   const { selected } = useSelection(universitySelection);
   const [universities, setUniversities] = useState<University[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -131,7 +132,7 @@ function Universities() {
             <>
               <div className="compared-programs" role="group" aria-label={c.listLabel.universities} tabIndex={0}>
                 {compared.map((university) => (
-                  <ComparedUniversity key={university.id} university={university} results={kept?.comparison ?? null} />
+                  <ComparedUniversity key={university.id} university={university} results={signingIn ? 'loading' : kept?.comparison ?? null} />
                 ))}
               </div>
               <p className="comparison-small">{c.factsNote} {c.about.unknown}</p>

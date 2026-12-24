@@ -5,14 +5,15 @@ import type { University } from '@/services/universities';
 import type { ComparisonData } from '@/types/quiz';
 import { FactList } from './FactList';
 
-export function ComparedUniversity({ university, results }: {
+export function ComparedUniversity({ university, results: kept }: {
   university: University;
   /** null: the student has no full quiz results. */
-  results: ComparisonData | null;
+  results: ComparisonData | null | 'loading';
 }) {
   const copy = useCopy();
   const c = copy.comparison;
   const headingId = `compared-university-${university.id}`;
+  const results = kept === 'loading' ? null : kept;
   const matches = (results?.programs ?? [])
     .filter((program) => program.university_id === university.id)
     .sort((a, b) => a.rank - b.rank);
@@ -32,7 +33,7 @@ export function ComparedUniversity({ university, results }: {
             <p>{c.universities.fields(fields.join(', '))}</p>
           </>
         ) : (
-          <p>{results ? c.universities.noMatches : c.universities.noResults}</p>
+          <p>{kept === 'loading' ? c.kept.loading : results ? c.universities.noMatches : c.universities.noResults}</p>
         )}
       </div>
       <FactList

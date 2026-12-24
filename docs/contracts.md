@@ -572,9 +572,14 @@ compare the programs from it at any time. **What is kept** is the comparison onl
   reload and is gone when the tab is closed. It is never in `localStorage`, URLs or router state. Unreadable
   or malformed content is ignored and removed.
 - Signed in, results of a full quiz are saved to the account automatically with `PUT`, once.
-- After opening the site signed in, or after login or signup: comparison results in the tab that
-  are not saved in an account yet are saved to this one. Otherwise the account's results are loaded. Results
-  that belong to another account are dropped, never shown or saved.
+- Results belong to the account that is signed in when the quiz is finished, also if saving them fails.
+  Finished signed out, they belong to nobody until the next login or signup, and then to that account.
+- After opening the site signed in, or after login or signup: results in the tab that belong to this
+  account or to nobody are saved if they are not saved yet. Otherwise the account's results are loaded.
+  Results of another account are dropped, never shown or saved. Until the sign-in is checked, neither tab
+  shows results.
+- Opening the site signed out drops results of an account from the tab. The account keeps what was saved.
+- A new full quiz that is finished while earlier results are being deleted is kept.
 - `/compare` then works without taking the quiz, on any device. While the account is being asked, the
   Programs tab says "Loading your results…" / "Se încarcă rezultatele tale…" (`role="status"`) and does not ask for the quiz.
   If loading fails: an `alert` "We could not load your saved results." / "Nu am putut încărca rezultatele salvate." with

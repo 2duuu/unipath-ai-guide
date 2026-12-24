@@ -74,17 +74,6 @@ const Account = () => {
       fetchInvoices();
       fetchPackageInfo();
     }
-
-    // Listen for quiz save events
-    const handleQuizSaved = () => {
-      fetchQuizResults();
-    };
-
-    window.addEventListener('quizSaved', handleQuizSaved);
-
-    return () => {
-      window.removeEventListener('quizSaved', handleQuizSaved);
-    };
   }, [isAuthenticated, loading]);
 
   const fetchPackageInfo = async () => {
@@ -120,7 +109,7 @@ const Account = () => {
 
   const handleDeleteQuiz = async (list: "attempts" | "results", quiz: SavedQuizAttempt | SavedQuizResult) => {
     const note = quiz.quiz_type === "initial" ? "" : ` ${t.comparisonStays}`;
-    if (!window.confirm(`${t.confirmDeleteQuiz}${note}`)) return;
+    if (deletion === "busy" || !window.confirm(`${t.confirmDeleteQuiz}${note}`)) return;
     setDeletion("busy");
     try {
       await deleteSavedQuiz(list, quiz.id);
@@ -131,9 +120,17 @@ const Account = () => {
     setDeletion("done");
     // The button goes away, so focus moves to the tab of the list.
     (list === "attempts" ? historyTabRef : resultsTabRef).current?.focus();
-    if (list === "attempts") setQuizAttempts((quizzes) => quizzes.filter(({ id }) => id !== quiz.id));
-    else setQuizResults((quizzes) => quizzes.filter(({ id }) => id !== quiz.id));
-    // A quick quiz has a second copy in the other list.
+    // A quick quiz has a second copy in the other list. The server knows which; this is in case it cannot be asked.
+    const isInitial = quiz.quiz_type === "initial";
+    const match = "main_match" in quiz ? quiz.main_match : quiz.main_match_field;
+    const apart = (created_at: string) => Math.abs(Date.parse(created_at) - Date.parse(quiz.created_at));
+    const closest = <T extends { created_at: string }>(quizzes: T[]) =>
+      [...quizzes].sort((a, b) => apart(a.created_at) - apart(b.created_at))[0];
+    const copyOf = isInitial && (list === "attempts"
+      ? closest(quizResults.filter((other) => other.quiz_type === "initial" && other.main_match_field === match))
+      : closest(quizAttempts.filter((other) => other.quiz_type === "initial" && other.main_match === match)));
+    setQuizAttempts(quizAttempts.filter((other) => other !== quiz && other !== copyOf));
+    setQuizResults(quizResults.filter((other) => other !== quiz && other !== copyOf));
     await fetchQuizResults();
   };
 
@@ -141,8 +138,8 @@ const Account = () => {
     <Button
       variant="outline"
       size="sm"
-      className="mt-3 gap-2"
-      disabled={deletion === "busy"}
+      className="mt-3 gap-2 border-border text-foreground"
+      aria-disabled={deletion === "busy"}
       aria-label={t.deleteQuizNamed(t.quizTypeLabel(quiz.quiz_type), en.format.dateTime(quiz.created_at))}
       onClick={() => handleDeleteQuiz(list, quiz)}
     >
