@@ -1,0 +1,29 @@
+# 0015: The comparison stays after the quiz
+
+Status: the owner asked on 2026-12-24 that a student takes the quiz once and can then compare
+anytime. How it is kept was chosen by the lead as the most careful option; the owner may change it.
+Contract: `docs/contracts.md`, "Results that stay". Replaces "in memory only" and "nothing new is stored"
+in 0013 and 0014 for the comparison.
+
+## Decision
+
+1. **Signed in: in the account.** The latest full quiz's comparison is saved automatically, and the page
+   says so. It works on any device until the next full quiz or until the student deletes it.
+2. **Signed out: in the open tab** (`sessionStorage`). It survives a reload, not closing the tab. Many
+   students share a computer at school, so results do not stay in the browser for the next person.
+3. **Only the comparison is kept,** not the answers or the profile token. It still says something about the
+   student, such as a matching field of interest, so it is treated as personal data: never logged, never
+   in URLs, one row per account, deleted with one button.
+4. **The server accepts only results that it signed itself,** so scores cannot be made up.
+5. **Saved results are not calculated again.** They show their date.
+
+## Not chosen
+
+- Keeping signed-out results in the browser for some weeks: more convenient, but visible to the next
+  person on a shared computer.
+- Calculating the results again from saved answers: it would mean keeping the answers.
+
+## Limitations
+
+- Facts and scores can be older than the catalog. A new quiz updates them.
+- There is no page for older results; each account has one set.

@@ -442,7 +442,8 @@ Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank
 | English | Romanian | Content |
 | --- | --- | --- |
 | Rank | Loc | number |
-| Program | Program | |
+| Program | Program | the name; for the best match also a second line, see "Best match" |
+| Preference match index (0-100) | Indice de potrivire (0-100) | whole number |
 | University | Universitate | |
 | Faculty | Facultate | fact |
 | City | Oraș | fact |
@@ -453,12 +454,15 @@ Sheet 1, "Programs" / "Programe": a header row, then one row per program by rank
 | Accommodation per month (EUR) | Cazare pe lună (EUR) | fact |
 | University type (research or applied) | Tip universitate (cercetare sau aplicată) | fact |
 | Public or private | Publică sau privată | fact, translated |
-| Preference match index (0-100) | Indice de potrivire (0-100) | whole number |
 | the nine component names with "(max {n})" | the same | number with one decimal, or "Not scored" / "Nepunctat" |
-| Strong points | Puncte tari | joined with "; ", "None" / "Niciunul" if empty |
+| Strong points | Puncte tari | one per line, each starting with "• "; "None" / "Niciunul" if empty |
 | Weak points | Puncte slabe | the same |
-| Score parts to read with care | Părți ale scorului de citit cu atenție | component and note text, for every component with a note; "None" / "Niciunul" if there is none |
+| Read with care | De citit cu atenție | every component with a note, together by reason: one line per reason, "• {reason}: {component}, {component}"; "None" / "Niciunul" if there is none |
 | University website | Site-ul universității | web address as text, or Unknown |
+
+Reasons in "Read with care", in this order: Middle value, no answer from you; Middle value, no data; No
+budget limit set; Unverified figure; Partly estimated / Valoare de mijloc, fără răspunsul tău; Valoare de
+mijloc, fără date; Fără limită de buget; Cifră neverificată; Estimat parțial.
 
 Component names: Fields of interest, Grades, Course interest, Study preferences, Budget, Learning
 style, Interdisciplinary interests, International plans, Location / Domenii de interes, Note,
@@ -472,12 +476,12 @@ Informație, Valoare, Stare, An universitar, Data preluării, Sursă. Missing on
 Sheet 3, "About this file" / "Despre acest fișier": what the index means, that it is not an admission
 chance, and that unknown values are unknown, not zero or free.
 
-Look (COMPARE-5). Sheets, columns, values and their order stay as above:
+Look (COMPARE-5, approved by the owner on 2026-12-24). Sheets, columns, values and their order are as above:
 
 - Every sheet starts with one extra row above its header: the UniHub logo as a picture with the
   alternative text "UniHub", and the title "Program comparison" / "Comparație de programe" as text.
   The header is row 2 and the data start in row 3. Rows 1 and 2 stay visible while scrolling, on
-  sheet 1 also the first two columns.
+  sheet 1 also the first three columns, so the name and the index stay beside the facts.
 - Header cells are in the logo's blue family: dark blue for facts and texts, a lighter blue for the
   index and its score parts.
 - Rows are white and very light blue in turn: per program on sheet 1, per program's group of facts on
@@ -486,10 +490,27 @@ Look (COMPARE-5). Sheets, columns, values and their order stay as above:
   says nothing about the match.
 - "Unknown", "Not scored" and "None" are grey italic text everywhere.
 - In sheet 2, the status "Verified" is green and "Not verified" is amber.
+- Every sheet prints on landscape A4, with rows 1 and 2 on each page and, on sheet 1, also the first
+  three columns.
+- Excel must open the file without a repair message: each sheet's XML follows the order of the
+  file format, with no element twice.
 - Colour never replaces text or numbers, and text has a contrast of at least 4.5:1 with its cell.
   There is no red: a low score is not a mistake.
 - Sheet 3 also explains the grey numbers, the grey italic text, and green and amber.
 - No formulas, and nothing loaded from the web.
+
+Best match (COMPARE-7, asked for by the owner on 2026-12-24):
+
+- `createExcelBlob(data, selected?: number[])`; `selected` holds the program IDs in the comparison.
+- Exactly one program on sheet 1 is highlighted: with two or more of the selected programs in the
+  file, the one of them with the best rank; otherwise the one with the best rank in the file. An empty
+  file has none.
+- Its program, index and university cells have a light gold background that no other data cell on
+  sheet 1 has. Its other cells keep the stripes.
+- The program cell has a second line, so that colour is not the only sign: "★ Best match of the
+  programs you compared" / "★ Cea mai bună potrivire dintre programele comparate", or without two selected
+  "★ Best match in your results" / "★ Cea mai bună potrivire din rezultatele tale". The index stays a number.
+- Sheet 3 says that gold marks the best match, which is the highest index and not an admission chance.
 
 Strong and weak point texts:
 
@@ -516,6 +537,10 @@ components with points and maximum, strong and weak points, all ten facts with "
 unknown values are unknown. Romanian text keeps its diacritics. It has as many pages as needed and
 no text runs off a page.
 
+Look (approved by the owner on 2026-12-24): the logo's blue for bars and lines, a dark blue bar with white
+column titles on the first page. Middle values (`neutral`) have a striped grey bar and a grey number, so
+they do not look like a match. Blue shapes may be on every page; the logo is only on the first.
+
 ## Comparison page (COMPARE-3)
 
 Decision: `docs/decisions/0014-comparison-page.md`. This section replaces what "Comparison on the
@@ -528,10 +553,69 @@ export buttons, their messages, and what is never stored.
 - Results (matches, answers, profile token, snapshot) and both selections live in the memory of the
   open site, signed in or not. `/quiz` shows the results again after a visit to any other page.
 - Cleared by "Start over", signing out (which also clears the universities) and a reload. This
-  replaces "used once".
+  replaces "used once". The comparison itself stays longer: see "Results that stay".
 - Clicking the page header's link to the page that is already open scrolls to the top. It does not
   reload the site, so results and selections stay. The same holds for the mobile menu, which closes.
 - For tests, `clearResults()` in `src/lib/keptResults.ts` clears everything.
+
+### Results that stay (COMPARE-6)
+
+Decision: `docs/decisions/0015-results-that-stay.md`. The student takes the full quiz once and can
+compare the programs from it at any time. **What is kept** is the comparison only: `comparison` and
+`snapshot` from the full quiz response. Never the answers, the profile token or free text.
+
+**API**, all with `Authorization: Bearer <access token>` and `Cache-Control: no-store`. 401 as for exports.
+
+| Request | Result |
+| --- | --- |
+| `PUT /api/quiz/latest-results`, body `{"snapshot": "<signed token>"}` | 200 `{"saved_at": "<ISO 8601, UTC, with Z>"}`. Replaces the account's earlier results. 400 `{"detail": "These results are invalid or have expired"}` for a bad snapshot, 422 for unknown fields or a snapshot outside 1 to 1,000,000 characters; neither changes what is saved |
+| `GET /api/quiz/latest-results` | 200 `{"saved_at", "comparison", "snapshot"}`, or all three `null` if nothing is saved, or if the saved `schema_version` is not the current one |
+| `DELETE /api/quiz/latest-results` | 200 `{"deleted": true}`, or `false` if there was nothing |
+
+- One row per account. An account never sees or changes another account's row.
+- `comparison` has the same shape and the same programs as the full quiz response, and `snapshot` is newly
+  signed for 24 hours over the same results, so downloads work later too. Scores are not calculated
+  again: they are what the student saw, also after the catalog changes.
+- Snapshots, results and answers are never logged.
+
+**In the browser**
+
+- The open tab keeps the comparison in `sessionStorage` (key `comparisonResults`), so it survives a
+  reload and is gone when the tab is closed. It is never in `localStorage`, URLs or router state. Unreadable
+  or malformed content is ignored and removed.
+- Signed in, results of a full quiz are saved to the account automatically with `PUT`, once.
+- After opening the site signed in, or after login or signup: comparison results in the tab that
+  are not saved in an account yet are saved to this one. Otherwise the account's results are loaded. Results
+  that belong to another account are dropped, never shown or saved.
+- `/compare` then works without taking the quiz, on any device. While the account is being asked, the
+  Programs tab says "Loading your results…" / "Se încarcă rezultatele tale…" (`role="status"`) and does not ask for the quiz.
+  If loading fails: an `alert` "We could not load your saved results." / "Nu am putut încărca rezultatele salvate." with
+  "Try again" / "Încearcă din nou".
+- "Back to your results" is only there while the quiz results themselves are in memory.
+- A new quick quiz does not remove the comparison. A new full quiz replaces it.
+- Sending feedback empties the quiz as before but keeps the comparison.
+- "Start over" and "Delete these results" clear the tab and also the account's copy. If the server cannot
+  delete it, an `alert` says "We could not delete the results saved in your account. Please try again." /
+  "Nu am putut șterge rezultatele salvate în cont. Te rugăm să încerci din nou." and the results stay
+  on `/compare`, so the student can try again.
+- Signing out clears the tab, not the account. An answer from the server that arrives after signing out
+  is ignored.
+
+**What the student is told**, on `/compare` (Programs tab, with results) and on the full quiz's results:
+
+| When | English | Romanian |
+| --- | --- | --- |
+| Saved in the account | Saved in your account on {date}, so you can compare anytime without taking the quiz again. | Salvate în contul tău pe {date}, ca să poți compara oricând fără să refaci testul. |
+| Signed out | These results stay in this tab until you close it. Sign in and they are saved in your account. | Aceste rezultate rămân în această filă până o închizi. Autentifică-te și se salvează în contul tău. |
+| Signed in, saving failed | We could not save these results in your account. They stay in this tab until you close it. | Nu am putut salva aceste rezultate în cont. Rămân în această filă până o închizi. |
+
+On `/compare` a button "Delete these results" / "Șterge aceste rezultate" follows the text. It asks for confirmation
+(`window.confirm`) first: "Delete these results? To compare programs again you would have to take the
+quiz again." / "Ștergi aceste rezultate? Ca să compari din nou programe, ar trebui să refaci testul." Afterwards
+the empty Programs tab is shown and the `h1` has focus.
+
+On the first question of `/quiz`, with a comparison kept: "You already have results." / "Ai deja rezultate." and a
+link "Compare programs" / "Compară programe" to `/compare`.
 
 ### On the quiz results
 
@@ -623,6 +707,8 @@ export buttons, their messages, and what is never stored.
   - The list fills the page: the space left over is shared between the programs, not left at the
     bottom. The notes on how to read the file are at the bottom of the page, above the page number.
     That the index is not an admission chance stays at the top.
+  - With one to three programs the page also lists their strong and weak points and, with one or two, facts
+    if they fit. Facts are written as everywhere else, with "Unknown" and "Not verified".
   - No text overlaps other text or leaves the margins, also with long names.
 
 ### Package menu
