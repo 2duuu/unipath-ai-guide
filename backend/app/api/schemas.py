@@ -82,6 +82,21 @@ class FullQuizResponse(MatchResponse):
     snapshot: str
 
 
+class CriteriaMatchResponse(MatchResponse):
+    """Version 2's results (docs/decisions/0017), in both quizzes."""
+    scoring_version: str
+    unranked: List[Dict[str, Any]]
+    total: Dict[str, int]
+    filtered: List[Dict[str, Any]]
+    comparison: None
+    snapshot: None
+
+
+class InitialCriteriaMatchResponse(CriteriaMatchResponse):
+    profile_token: str
+    without_programs: int
+
+
 ProgramId = Annotated[StrictInt, Field(ge=1, le=2**63 - 1)]
 
 

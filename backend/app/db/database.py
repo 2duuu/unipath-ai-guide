@@ -127,6 +127,23 @@ class CourseDB(Base):
     program = relationship("ProgramDB", back_populates="courses")
 
 
+class ProgramDetailDB(Base):
+    """One known value of a program for quiz version 2. No row means unknown.
+    Names, values and where they come from: docs/decisions/0017-quiz-v2-questions-and-scoring.md"""
+    __tablename__ = "program_details"
+    
+    program_id = Column(Integer, ForeignKey("programs.id"), primary_key=True)
+    name = Column(String, primary_key=True)
+    value = Column(JSON, nullable=False)
+    basis = Column(String, nullable=False)  # official, editorial
+    
+    # Where an official value comes from
+    source_url = Column(String)
+    excerpt = Column(Text)
+    retrieved_at = Column(String)
+    academic_year = Column(String)
+
+
 class AdmissionCriteriaDB(Base):
     """Admission criteria for universities."""
     __tablename__ = "admission_criteria"
@@ -168,17 +185,21 @@ def _create_missing_tables():
                 raise
 
 
-def _add_quiz_version_columns():
-    """Databases from before the quiz versions lack these columns (docs/decisions/0016)."""
-    for table in (QuizResultDB.__tablename__, SavedQuizAttemptDB.__tablename__):
-        if _has_column(table, "quiz_version"):
+def _add_missing_columns():
+    """Older databases lack these columns (docs/decisions/0016 and 0017)."""
+    for table, column, kind in (
+        (QuizResultDB.__tablename__, "quiz_version", "INTEGER"),
+        (SavedQuizAttemptDB.__tablename__, "quiz_version", "INTEGER"),
+        (StudentProfileDB.__tablename__, "quiz_answers", "JSON"),
+    ):
+        if _has_column(table, column):
             continue
         try:
             with engine.begin() as connection:
-                connection.execute(text(f"ALTER TABLE {table} ADD COLUMN quiz_version INTEGER"))
+                connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {kind}"))
         except DBAPIError:
             # Another worker that started at the same time may have added it.
-            if not _has_column(table, "quiz_version"):
+            if not _has_column(table, column):
                 raise
 
 
@@ -191,7 +212,7 @@ def init_db():
     from app.db.catalog import sync_catalog
     
     _create_missing_tables()
-    _add_quiz_version_columns()
+    _add_missing_columns()
     sync_catalog(engine)
     print("Database initialized successfully!")
 
@@ -237,6 +258,9 @@ class StudentProfileDB(Base):
     extracurriculars = Column(JSON)
     languages = Column(JSON)  # Languages spoken
     needs_english_program = Column(Boolean, default=False)
+    
+    # Answers of a quiz of version 2, by question ID; version 1 uses the columns above
+    quiz_answers = Column(JSON)
     
     # Matching results (stored for feedback)
     matched_universities = Column(JSON)  # List of matched university IDs

@@ -124,14 +124,15 @@ Specializations: `computing_it` `software`, `ai_data`, `cybersecurity`, `network
 `agriculture`, `veterinary_medicine`, `food_science`, `forestry`.
 
 **Course ratings** come last: up to 6, two from each of the 3 best programs so far, with version 1's
-IDs, options and rules, but the question names only the course and not the program or university.
+IDs, options and rules, but the question names only the course and not the program or university. A course with the name of
+one already asked is replaced by the program's next one, because it would look like a repetition.
 
 ## Program data
 
 A new catalog table `program_details` holds one value per row: `program_id`, `name`, `value` (JSON),
 `basis` (`official`, `editorial` or `sample`), `source_url`, `excerpt`, `retrieved_at`,
 `academic_year`. One row per program and name. **No row means unknown.** Existing tables stay as they
-are, so version 1 keeps working.
+are, so version 1 keeps working. `python -m scripts.tag_programs` writes the editorial tags.
 
 | `name` | `value` | `basis` when real |
 | --- | --- | --- |
@@ -242,7 +243,7 @@ The first three apply when answered, the others when chosen in `deal_breakers`; 
 `other_country` do nothing, and give no notice, without a budget or countries, or with `no_limit` or
 `anywhere`. `language_level_unknown` is not given to a student with C2 or native, nor with
 `language_unknown`. A program taught in several languages stays
-if one of them fits.
+if one of them fits. If none fits but one is unknown, it stays with `language_unknown`.
 
 ## Responses
 

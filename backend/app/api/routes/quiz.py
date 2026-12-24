@@ -2,7 +2,7 @@
 from contextlib import closing
 from datetime import datetime
 
-from typing import Optional
+from typing import Optional, Union
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
@@ -14,9 +14,11 @@ from app.api.dependencies import (
     get_quiz_profile_id,
 )
 from app.api.schemas import (
+    CriteriaMatchResponse,
     ExtendedQuizSubmission,
     FeedbackRequest,
     FullQuizResponse,
+    InitialCriteriaMatchResponse,
     InitialMatchResponse,
     InitialQuizSubmission,
     QuestionResponse,
@@ -48,7 +50,10 @@ from app.domain.models import (
 )
 from app.matching.comparison import SCHEMA_VERSION, SCORING_VERSION
 from app.quiz.translations import localize_questions, resolve_language
-from app.quiz.versions import QUIZZES, QuizVersion, default_quiz_version
+from app.quiz.v2 import questions as v2_questions
+from app.quiz.v2 import service as v2
+from app.quiz.v2.answers import InvalidAnswer
+from app.quiz.versions import QUIZZES, CriteriaQuiz, QuizVersion, default_quiz_version
 
 router = APIRouter()
 
@@ -156,6 +161,15 @@ async def save_quiz_attempt(
         db.close()
 
 
+def _invalid_answer(error: InvalidAnswer) -> HTTPException:
+    """Names the question only: the answer is private."""
+    return HTTPException(
+        status_code=422,
+        detail={"message": "This answer is not valid", "question_id": error.question_id},
+        headers=NO_STORE,
+    )
+
+
 def _set_language_headers(response: Response, language: str) -> None:
     response.headers["Content-Language"] = language
     response.headers["Vary"] = "Accept-Language"
@@ -166,13 +180,16 @@ async def get_initial_questions(response: Response, accept_language: Optional[st
     """Get initial quiz questions in the language from the Accept-Language header."""
     language = resolve_language(accept_language)
     quiz_version = default_quiz_version()
-    interview = QUIZZES[quiz_version].initial_interview()
-    questions = localize_questions(interview.get_interview_questions(), language)
+    quiz = QUIZZES[quiz_version]
+    if isinstance(quiz, CriteriaQuiz):
+        questions = v2_questions.quick_questions(language)
+    else:
+        questions = localize_questions(quiz.initial_interview().get_interview_questions(), language)
     _set_language_headers(response, language)
     return {"questions": questions, "quiz_version": quiz_version}
 
 
-@router.post("/api/submit/initial", response_model=InitialMatchResponse)
+@router.post("/api/submit/initial", response_model=Union[InitialCriteriaMatchResponse, InitialMatchResponse])
 async def submit_initial_quiz(
     submission: InitialQuizSubmission,
     response: Response,
@@ -184,6 +201,17 @@ async def submit_initial_quiz(
     If user is authenticated, saves quiz result to database.
     """
     quiz = QUIZZES[submission.quiz_version]
+    if isinstance(quiz, CriteriaQuiz):
+        with SessionLocal() as db:
+            try:
+                body = v2.submit_quick(db, _given(submission), account_id)
+            except InvalidAnswer as error:
+                raise _invalid_answer(error) from None
+            db.commit()
+        response.headers.update(NO_STORE)
+        token = create_quiz_profile_token(body["profile_id"], submission.quiz_version)
+        return {**body, "profile_token": token}
+
     db = SessionLocal()
     try:
         interview = quiz.initial_interview()
@@ -242,23 +270,32 @@ async def submit_initial_quiz(
         db.close()
 
 
+def _given(submission: Union[InitialQuizSubmission, ExtendedQuizSubmission]) -> list:
+    return [(answer.question_id, answer.answer) for answer in submission.answers]
+
+
 @router.get("/api/questions/extended")
 async def get_extended_questions(
     response: Response,
     profile_id: int = Depends(get_quiz_profile_id),
-    quiz: QuizVersion = Depends(get_quiz),
+    quiz: Union[QuizVersion, CriteriaQuiz] = Depends(get_quiz),
     accept_language: Optional[str] = Header(None),
 ):
     """
     Get extended quiz questions (12-13 questions).
     Note: The extended questions adapt based on the user's initial profile.
     """
+    language = resolve_language(accept_language)
+    _set_language_headers(response, language)
+    
     # Load profile from database
     db = SessionLocal()
     try:
         student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
         if not student:
             raise HTTPException(status_code=404, detail="Profile not found")
+        if isinstance(quiz, CriteriaQuiz):
+            return {"questions": v2.get_full_questions(db, student, language)}
         
         # Reconstruct UserProfile
         profile = UserProfile()
@@ -289,16 +326,14 @@ async def get_extended_questions(
         course_questions = extended.get_course_interest_questions(max_courses=10)
     all_questions = extended_questions + course_questions
 
-    language = resolve_language(accept_language)
-    _set_language_headers(response, language)
     return {"questions": localize_questions(all_questions, language)}
 
 
-@router.post("/api/submit/extended", response_model=FullQuizResponse)
+@router.post("/api/submit/extended", response_model=Union[CriteriaMatchResponse, FullQuizResponse])
 async def submit_extended_quiz(
     submission: ExtendedQuizSubmission,
     profile_id: int = Depends(get_quiz_profile_id),
-    quiz: QuizVersion = Depends(get_quiz),
+    quiz: Union[QuizVersion, CriteriaQuiz] = Depends(get_quiz),
 ):
     """
     Submit extended quiz answers and get refined program matches.
@@ -311,6 +346,13 @@ async def submit_extended_quiz(
         student = db.query(StudentProfileDB).filter(StudentProfileDB.id == profile_id).first()
         if not student:
             raise HTTPException(status_code=404, detail="Profile not found")
+        if isinstance(quiz, CriteriaQuiz):
+            try:
+                body = v2.submit_full(db, student, _given(submission))
+            except InvalidAnswer as error:
+                raise _invalid_answer(error) from None
+            db.commit()
+            return body
         
         # Reconstruct UserProfile
         profile = UserProfile()

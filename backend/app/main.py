@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.errors import HideUnexpectedErrors
 from app.api.routes import auth, exports, llm, packages, quiz, system, universities
 from app.db.database import init_db
+from app.quiz.v2.data import sample_details
 from app.quiz.versions import default_quiz_version
 
 app = FastAPI(title="UniHub API", version="1.0.0")
@@ -30,6 +31,7 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     default_quiz_version()  # an unavailable QUIZ_VERSION must stop the start
+    sample_details()  # and so must sample data that is misused
     init_db()
 
 

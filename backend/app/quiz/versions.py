@@ -1,10 +1,10 @@
 """The quiz versions that exist, and which one a new quiz uses.
 
-Decision: docs/decisions/0016-quiz-versions.md
+Decisions: docs/decisions/0016-quiz-versions.md, docs/decisions/0017-quiz-v2-questions-and-scoring.md
 """
 import os
 from dataclasses import dataclass
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Union
 
 from app.domain.models import UserProfile
 from app.matching.engine import MatchingEngine
@@ -17,7 +17,7 @@ SETTING = "QUIZ_VERSION"
 
 @dataclass(frozen=True)
 class QuizVersion:
-    """One version's questions and scoring."""
+    """A version built from version 1's kind of interviews and engines."""
     initial_interview: Callable[[], InterviewSystem]
     extended_interview: Callable[[UserProfile], ExtendedInterviewSystem]
     university_engine: Callable[[], MatchingEngine]
@@ -25,7 +25,13 @@ class QuizVersion:
     explainable: bool  # whether "Explain my results" knows its rules
 
 
-QUIZZES: Dict[int, QuizVersion] = {
+@dataclass(frozen=True)
+class CriteriaQuiz:
+    """Version 2, which app/quiz/v2/service.py handles from answers to response."""
+    explainable: bool
+
+
+QUIZZES: Dict[int, Union[QuizVersion, CriteriaQuiz]] = {
     1: QuizVersion(
         initial_interview=InterviewSystem,
         extended_interview=ExtendedInterviewSystem,
@@ -33,6 +39,7 @@ QUIZZES: Dict[int, QuizVersion] = {
         program_engine=RefinedMatchingEngine,
         explainable=True,
     ),
+    2: CriteriaQuiz(explainable=False),
 }
 
 

@@ -1,5 +1,9 @@
 # API contracts
 
+
+Quiz version 2 (questions, answers, program data, scoring and responses) has its own contract:
+[`docs/decisions/0017-quiz-v2-questions-and-scoring.md`](decisions/0017-quiz-v2-questions-and-scoring.md).
+
 ## Explain my results (schema version 1)
 
 Explains one saved quiz result. It never changes scores, ranking or eligibility.

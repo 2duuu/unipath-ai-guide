@@ -3,14 +3,14 @@
 The owner always comes from a signed token, never from the request body
 (docs/decisions/0006-quiz-ownership.md, docs/decisions/0007-quiz-profile-tokens.md).
 """
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Union
 
 from fastapi import Depends, Header, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordBearer
 
 from app.core.security import get_current_user_id, read_quiz_profile_token
 from app.db.database import SessionLocal, StudentProfileDB
-from app.quiz.versions import QUIZZES, QuizVersion, is_available
+from app.quiz.versions import QUIZZES, CriteriaQuiz, QuizVersion, is_available
 
 # The URLs are the same for every student, so a shared cache could mix up their responses.
 NO_STORE = {"Cache-Control": "no-store"}
@@ -80,6 +80,6 @@ def get_quiz_profile_id(session: Tuple[int, int] = Depends(_get_quiz_session)) -
     return session[0]
 
 
-def get_quiz(session: Tuple[int, int] = Depends(_get_quiz_session)) -> QuizVersion:
+def get_quiz(session: Tuple[int, int] = Depends(_get_quiz_session)) -> Union[QuizVersion, CriteriaQuiz]:
     """The quiz version the student started with (docs/decisions/0016-quiz-versions.md)."""
     return QUIZZES[session[1]]
