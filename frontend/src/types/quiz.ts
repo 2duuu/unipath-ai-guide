@@ -78,10 +78,13 @@ export interface ProgramMatch {
 /** Contract for the types below: "Program comparison and exports" in docs/contracts.md. */
 export interface ComparisonComponent {
   id: string;
-  points: number;
+  /** Version 2: null unless scored. */
+  points: number | null;
   max_points: number;
-  status: 'scored' | 'neutral' | 'not_scored';
-  note: string | null;
+  /** Version 1: scored, neutral or not_scored. Version 2: scored, unknown or not_asked. */
+  status: 'scored' | 'neutral' | 'not_scored' | 'unknown' | 'not_asked';
+  /** Version 1 only. */
+  note?: string | null;
 }
 
 export interface ComparisonPoint {
@@ -90,33 +93,45 @@ export interface ComparisonPoint {
 }
 
 export interface ComparisonFact {
-  value: string | number | null;
-  status: 'verified' | 'not_verified' | 'unknown';
+  value: string | number | boolean | null;
+  /** `sample`: invented, for trying quiz version 2. */
+  status: 'verified' | 'not_verified' | 'sample' | 'unknown';
   source_url: string | null;
   retrieved_at: string | null;
   academic_year: string | null;
 }
 
 export interface ComparisonProgram {
-  rank: number;
+  /** Version 2: null without a score. */
+  rank: number | null;
   program_id: number;
   program_name: string;
   university_id: number;
   university_name: string;
-  field: string;
-  match_score: number;
+  field: string | null;
+  match_score: number | null;
   components: ComparisonComponent[];
-  strengths: ComparisonPoint[];
-  weaknesses: ComparisonPoint[];
+  /** Version 1 only. */
+  strengths?: ComparisonPoint[];
+  weaknesses?: ComparisonPoint[];
+  /** Version 2 only, as in its results. */
+  coverage?: { known: number; answered: number };
+  grades?: string | null;
+  notices?: string[];
+  sample_data?: boolean;
   facts: Record<string, ComparisonFact>;
   official_url: string | null;
 }
 
 export interface ComparisonData {
+  /** "1" for quiz version 1, "2" for version 2 (docs/decisions/0019-quiz-v2-comparison.md). */
   schema_version: string;
   scoring_version: string;
-  /** Every program that matched, not only the ones listed. */
+  /** Every program that matched, not only the ones listed. In version 2 those with a score. */
   total: number;
+  /** Version 2 only. */
+  total_unranked?: number;
+  in_file?: { ranked: number; unranked: number };
   programs: ComparisonProgram[];
 }
 
@@ -260,7 +275,7 @@ export interface ExtendedSubmitResponse {
   snapshot: string;
 }
 
-export type ExtendedCriteriaResponse = CriteriaResults & Pick<ExtendedSubmitResponse, 'profile_id' | 'match_type'>;
+export type ExtendedCriteriaResponse = CriteriaResults & Pick<ExtendedSubmitResponse, 'profile_id' | 'match_type' | 'comparison' | 'snapshot'>;
 
 export interface FeedbackRequest {
   rating: number;

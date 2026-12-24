@@ -20,9 +20,13 @@ export const UNIVERSITY_FACTS = [
   'city', 'ownership', 'student_count', 'founded_year', 'teaching_languages', 'tuition_annual_eur',
 ];
 
+/** The best first, then those without a rank. */
+export const byRank = (programs: ComparisonProgram[]): ComparisonProgram[] =>
+  [...programs].sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER));
+
 /** Programs grouped by university, the one with the best match first. Each keeps its rank. */
 export const byUniversity = (programs: ComparisonProgram[]): ComparisonProgram[] => {
-  const ranked = [...programs].sort((a, b) => a.rank - b.rank);
+  const ranked = byRank(programs);
   const order = [...new Set(ranked.map((program) => program.university_id))];
   return order.flatMap((id) => ranked.filter((program) => program.university_id === id));
 };
@@ -38,12 +42,14 @@ export const isKnown = (fact?: ComparisonFact): boolean =>
 export const factText = (copy: Copy, key: string, fact?: ComparisonFact): string => {
   if (!isKnown(fact)) return copy.comparison.unknown;
   if (key === 'founded_year') return String(fact.value);
+  if (typeof fact.value === 'boolean') return fact.value ? copy.comparison.criteria.yes : copy.comparison.criteria.no;
   return typeof fact.value === 'number' ? copy.format.number(fact.value) : valueLabel(copy, key, fact.value);
 };
 
 export const statusText = (copy: Copy, fact?: ComparisonFact): string => {
   if (!isKnown(fact)) return copy.comparison.unknown;
-  return fact.status === 'verified' ? copy.comparison.verified : copy.comparison.notVerified;
+  const { verified, notVerified, criteria } = copy.comparison;
+  return { verified, not_verified: notVerified, sample: criteria.invented }[fact.status as 'verified' | 'not_verified' | 'sample'];
 };
 
 /** Each code has at most one parameter: a field, a study style or a number of courses. */

@@ -94,3 +94,16 @@ export function CompareLink({ selection }: { selection: Selection }) {
     </Link>
   );
 }
+
+/** What the buttons on a results page need below the results. */
+export function CompareControls({ selection }: { selection: Selection }) {
+  return (
+    <>
+      <SelectionStatus selection={selection} />
+      <LimitMessage selection={selection} />
+      <div className="comparison-jump">
+        <CompareLink selection={selection} />
+      </div>
+    </>
+  );
+}

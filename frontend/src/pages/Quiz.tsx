@@ -12,8 +12,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { addFinishedQuiz, dropFinishedQuizzes } from '@/lib/finishedQuizzes';
 import { deleteComparison, keepComparison, useComparison } from '@/lib/keptComparison';
 import { clearQuizResults, keepResults, keptResults, programChoice, resultsGeneration, setSignInReason } from '@/lib/keptResults';
-import { programSelection } from '@/lib/comparison/selection';
-import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from '@/components/comparison/controls';
+import { programSelection, universitySelection } from '@/lib/comparison/selection';
+import { CompareButton, CompareControls } from '@/components/comparison/controls';
 import { finishedAnswers, isAnswered, isCriteriaQuestion, lacksGradeRange } from '@/lib/criteriaQuiz';
 import { CriteriaQuestion } from '@/components/quiz/CriteriaQuestion';
 import { CriteriaResults } from '@/components/quiz/CriteriaResults';
@@ -321,7 +321,7 @@ export default function Quiz() {
           step: 'program-results', matchType: data.match_type, ...shown,
           profileId, profileToken, quizVersion,
         });
-        if (!isCriteriaResults(data) && data.comparison && data.snapshot) keepComparison(data.comparison, data.snapshot);
+        if (data.comparison && data.snapshot) keepComparison(data.comparison, data.snapshot);
         addFinishedQuiz({ type: 'extended', answers: given, matches: data.matches, version: quizVersion });
       }
     } catch (err) {
@@ -719,7 +719,11 @@ export default function Quiz() {
             <p>{criteria ? q.v2.scoreMeaning : q.universityResultsIntro}</p>
           </div>
 
-          {criteria ? <CriteriaResults results={criteria} /> : renderMatches()}
+          {criteria ? <CriteriaResults results={criteria} programs={choices} /> : renderMatches()}
+
+          {criteria && criteria.matches.length + criteria.unranked.length > 0 && (
+            <CompareControls selection={universitySelection} />
+          )}
 
           {expiredNotice}
 
@@ -764,17 +768,9 @@ export default function Quiz() {
             <p>{criteria ? q.v2.scoreMeaning : q.programResultsIntro}</p>
           </div>
 
-          {criteria ? <CriteriaResults results={criteria} /> : renderMatches()}
+          {criteria ? <CriteriaResults results={criteria} programs={choices} /> : renderMatches()}
 
-          {choices.size > 0 && (
-            <>
-              <SelectionStatus selection={programSelection} />
-              <LimitMessage selection={programSelection} />
-              <div className="comparison-jump">
-                <CompareLink selection={programSelection} />
-              </div>
-            </>
-          )}
+          {choices.size > 0 && <CompareControls selection={programSelection} />}
 
           {expiredNotice}
 

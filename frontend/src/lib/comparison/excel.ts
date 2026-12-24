@@ -3,7 +3,8 @@ import writeXlsxFile, { type CellObject, type Feature, type Row } from 'write-ex
 import logo from '@/assets/unihub-logo.png?inline';
 import { getCopy } from '@/i18n';
 import type { ComparisonExport, ComparisonProgram } from '@/types/quiz';
-import { byUniversity, careTexts, componentName, FACTS, factText, isKnown, pointTexts, statusText } from './text';
+import { byUniversity, factText, isKnown, statusText } from './text';
+import { comparisonView } from './view';
 
 /** In every version of Excel, and close to the website's font. */
 const FONT = { fontFamily: 'Calibri', fontSize: 11 };
@@ -121,15 +122,31 @@ interface Column {
   cell: (program: ComparisonProgram) => CellObject;
 }
 
-const MAIN_FACTS = [
-  'faculty', 'city', 'degree_level', 'duration_years', 'teaching_language', 'tuition_annual_eur',
-  'accommodation_monthly_eur', 'university_type', 'ownership',
-];
+/** The first columns, which are on every printed page. */
+const REPEATED = 3;
+/** How wide a printed page is, in characters. */
+const PAGE_WIDTH = 245;
 
-/** The best of the selected programs, or of the whole file when there is nothing to choose between. */
+/** The columns after which a new page starts: at the end of each section, and before a page is too wide. */
+function pageBreaks(widths: number[], sections: number[]): number[] {
+  const repeated = widths.slice(0, REPEATED).reduce((sum, width) => sum + width, 0);
+  const breaks: number[] = [];
+  let used = repeated;
+  for (let column = REPEATED; column < widths.length; column++) {
+    if (sections.includes(column) || used + widths[column] > PAGE_WIDTH) {
+      breaks.push(column);
+      used = repeated;
+    }
+    used += widths[column];
+  }
+  return breaks;
+}
+
+/** The best of the selected programs, or of the whole file when there is nothing to choose between. Only ranked ones count. */
 function bestMatch(programs: ComparisonProgram[], selected: number[]) {
-  const compared = programs.filter((program) => selected.includes(program.program_id));
-  const [best] = [...(compared.length > 1 ? compared : programs)].sort((a, b) => a.rank - b.rank);
+  const ranked = programs.filter((program) => program.rank !== null);
+  const compared = ranked.filter((program) => selected.includes(program.program_id));
+  const [best] = [...(compared.length > 1 ? compared : ranked)].sort((a, b) => a.rank - b.rank);
   return { best, isOfCompared: compared.length > 1 };
 }
 
@@ -137,6 +154,7 @@ function bestMatch(programs: ComparisonProgram[], selected: number[]) {
 export async function createExcelBlob(data: ComparisonExport, selected: number[] = []): Promise<Blob> {
   const copy = getCopy();
   const c = copy.comparison;
+  const view = comparisonView(copy, data);
   const programs = byUniversity(data.programs);
   const { best, isOfCompared } = bestMatch(programs, selected);
   /** The cells that name the best match have a gold background. */
@@ -160,44 +178,61 @@ export async function createExcelBlob(data: ComparisonExport, selected: number[]
     };
   };
 
-  const columns: Column[] = [
-    { name: c.excel.rank, width: 8, cell: (p) => number(p.rank, '0') },
+  const place = (p: ComparisonProgram) => (p.rank === null ? missing(view.place(p)) : number(p.rank, '0'));
+  /** The name, and below it what is special about the program. */
+  const nameLines = (p: ComparisonProgram) =>
+    [p.program_name, p === best && (isOfCompared ? c.excel.bestCompared : c.excel.bestInResults), view.tag(p)].filter(Boolean).join('\n');
+
+  const partNames = programs.length ? view.parts(programs[0]) : [];
+  const beforeFacts: Column[] = [
+    { name: c.excel.rank, width: view.isCriteria ? 12 : 8, cell: place },
     { name: c.excel.program, width: 32, cell: (p) => highlighted(p, {
-      ...text(p === best ? `${p.program_name}\n${isOfCompared ? c.excel.bestCompared : c.excel.bestInResults}` : p.program_name),
+      ...text(nameLines(p)),
       fontWeight: 'bold',
     }) },
     {
       name: c.excel.score, width: 17, isScore: true,
-      cell: (p) => highlighted(p, { ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', fontSize: 14, textColor: '#1D5FA8' }),
+      cell: (p) => (p.match_score === null ? missing(view.index(p))
+        : highlighted(p, { ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', fontSize: 14, textColor: '#1D5FA8' })),
     },
     { name: c.excel.university, width: 40, cell: (p) => highlighted(p, text(p.university_name)) },
-    ...MAIN_FACTS.map((key) => ({
+    ...(view.isCriteria ? [{
+      name: c.criteria.knownCriteria, width: 13,
+      cell: ({ coverage: { known: count, answered } }: ComparisonProgram) => (answered ? text(c.rank(count, answered)) : missing(c.none)),
+    }] : []),
+  ];
+  const columns: Column[] = [
+    ...beforeFacts,
+    ...view.factColumns.map((key) => ({
       name: c.facts[key], width: 16, cell: (p: ComparisonProgram) => factCell(p, key),
     })),
-    ...(programs[0]?.components ?? []).map((component, index) => ({
-      name: `${componentName(copy, component)} (max ${component.max_points})`,
+    ...partNames.map(({ name, max }, index) => ({
+      name: `${name} (max ${max})`,
       width: 17,
       isScore: true,
       cell: (p: ComparisonProgram) => {
-        const { status, points } = p.components[index];
-        if (status === 'not_scored') return missing(c.notScored);
+        const { status, points, score } = view.parts(p)[index];
+        if (points === null) return missing(score);
         const cell = number(Math.round(points * 10) / 10, '0.0');
         // The middle value that is used without an answer or data is not a match.
         return status === 'neutral' ? { ...cell, textColor: '#5F6675' } : cell;
       },
     })),
-    { name: c.strengths, width: 46, cell: (p) => listed(pointTexts(copy, p.strengths)) },
-    { name: c.weaknesses, width: 44, cell: (p) => listed(pointTexts(copy, p.weaknesses)) },
-    { name: c.excel.care, width: 46, cell: (p) => listed(careTexts(copy, p.components)) },
+    ...(programs.length ? view.lists(programs[0]) : []).map(({ title }, index) => ({
+      name: title, width: view.isCriteria ? 30 : index === 0 ? 46 : 44, cell: (p: ComparisonProgram) => listed(view.lists(p)[index].items),
+    })),
+    ...programs.slice(0, 1).map((program) => ({
+      name: view.care(program).title, width: 46, cell: (p: ComparisonProgram) => listed(view.care(p).items),
+    })),
     { name: c.website, width: 32, cell: (p) => known(p.official_url) },
   ];
 
   const widths = columns.map(({ width }) => width);
-  const factWidths = [8, 40, 47, 40, 22, 17, 16, 16, 32];
-  const factRows: Row[] = programs.flatMap((program, position) => FACTS.map((key) => {
+  const factWidths = [widths[0], 40, 47, 40, 22, 17, 16, 16, 32];
+  const factRows: Row[] = programs.flatMap((program, position) => view.facts.map((key) => {
     const fact = program.facts[key];
     return striped(spaced([
-      number(program.rank, '0'),
+      place(program),
       text(program.program_name),
       text(program.university_name),
       text(c.facts[key]),
@@ -210,22 +245,16 @@ export async function createExcelBlob(data: ComparisonExport, selected: number[]
   }));
 
   const about = [
-    `${c.scoreMeaning} ${c.notAdmission}`,
-    c.about.ranking(data.total),
-    c.about.unknown,
-    c.about.unverified,
-    c.about.points,
-    c.about.colors,
-    c.about.otherColors,
-    c.about.gold,
-    c.rounded,
+    ...(view.fileNotice ? [view.fileNotice] : []),
+    `${view.scoreMeaning} ${c.notAdmission}`,
+    ...view.excelNotes,
   ];
 
   const look = { showGridLines: false, orientation: 'landscape' as const, images: [logoPicture()] };
-  /** Three pages: facts, score parts, and points. */
-  const firstPart = 4 + MAIN_FACTS.length;
+  /** Separate pages for facts, score parts, and points. */
+  const firstPart = beforeFacts.length + view.factColumns.length;
   const print = printing(
-    [{ columns: '$A:$C', breaks: [firstPart, firstPart + (programs[0]?.components.length ?? 0)], scale: 55 }, {}, {}],
+    [{ columns: '$A:$C', breaks: pageBreaks(widths, [firstPart, firstPart + partNames.length]), scale: 55 }, {}, {}],
     [c.excel.sheets.programs, c.excel.sheets.facts, c.excel.sheets.about],
   );
   return writeXlsxFile([
@@ -238,7 +267,7 @@ export async function createExcelBlob(data: ComparisonExport, selected: number[]
       ],
       columns: widths.map((width) => ({ width })),
       stickyRowsCount: 2,
-      stickyColumnsCount: 3,
+      stickyColumnsCount: REPEATED,
       ...look,
     },
     {

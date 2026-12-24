@@ -1,25 +1,21 @@
-/** One program in a comparison: its score parts, strong and weak points, and catalog facts. */
+/** One program in a comparison: its score parts, what fits and what does not, and catalog facts. */
+import type { CSSProperties } from 'react';
 import { useCopy } from '@/i18n';
-import {
-  closenessText, componentName, componentScore, FACTS, noteText, pointTexts,
-} from '@/lib/comparison/text';
-import type { ComparisonComponent, ComparisonData, ComparisonProgram } from '@/types/quiz';
+import type { List, Part, View } from '@/lib/comparison/view';
+import type { ComparisonProgram } from '@/types/quiz';
 import { FactList } from './FactList';
 
-function Component({ component }: { component: ComparisonComponent }) {
-  const copy = useCopy();
-  const { status, points, max_points: max } = component;
-  const note = noteText(copy, component);
+function PartItem({ part: { name, score, status, points, max, note } }: { part: Part }) {
   return (
     <li>
       <div className="breakdown-label">
-        <span>{componentName(copy, component)}</span>{' '}
-        <strong className={status}>{componentScore(copy, component)}</strong>
+        <span>{name}</span>{' '}
+        <strong className={status}>{score}</strong>
       </div>
       <div className="breakdown-track" aria-hidden="true">
         <div
           className={`breakdown-bar ${status}`}
-          style={{ width: `${status === 'not_scored' ? 0 : Math.min(100, (points / max) * 100)}%` }}
+          style={{ width: `${points === null ? 0 : Math.min(100, (points / max) * 100)}%` }}
         />
       </div>
       {note && <p className="breakdown-note">{note}</p>}
@@ -27,7 +23,7 @@ function Component({ component }: { component: ComparisonComponent }) {
   );
 }
 
-function Points({ title, items }: { title: string; items: string[] }) {
+function Points({ title, items }: List) {
   const c = useCopy().comparison;
   return (
     <>
@@ -41,42 +37,51 @@ function Points({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function ComparedProgram({ program, results }: { program: ComparisonProgram; results: ComparisonData }) {
-  const copy = useCopy();
-  const c = copy.comparison;
+export function ComparedProgram({ program, view }: { program: ComparisonProgram; view: View }) {
+  const c = useCopy().comparison;
   const headingId = `compared-program-${program.program_id}`;
+  const parts = view.parts(program);
+  const lists = view.lists(program);
+  const care = view.care(program);
+  const tag = view.tag(program);
+  const coverage = view.coverage(program);
+  // The same for every program, so that their rows line up.
+  const rows = {
+    '--parts': Math.max(1, parts.length), '--lists': lists.length + (view.isCriteria ? 1 : 0), '--facts': view.facts.length,
+  } as CSSProperties;
   return (
-    <article className="compared-program" aria-labelledby={headingId}>
+    <article className="compared-program" aria-labelledby={headingId} style={rows}>
       <div className="compared-summary">
         <div>
           <h3 id={headingId}>{program.program_name}</h3>
           <p className="compared-university">{program.university_name}</p>
+          {tag && <p className="compared-tag">{tag}</p>}
         </div>
         <dl className="compared-score">
           <div>
             <dt>{c.scoreLabel}</dt>
-            <dd className="compared-index">{program.match_score.toFixed(0)}</dd>
+            <dd className={program.match_score === null ? undefined : 'compared-index'}>{view.index(program)}</dd>
           </div>
           <div>
             <dt>{c.rankLabel}</dt>
-            <dd>{c.rank(program.rank, results.total)}</dd>
+            <dd>{view.place(program)}</dd>
           </div>
         </dl>
-        <p className="compared-closeness">{closenessText(copy, program, results.programs[0].match_score)}</p>
+        {coverage && <p className="compared-closeness">{coverage}</p>}
+        <p className="compared-closeness">{view.closeness(program)}</p>
       </div>
       <div className="compared-breakdown">
         <h4>{c.breakdown}</h4>
-        <ul className="breakdown">
-          {program.components.map((component) => <Component key={component.id} component={component} />)}
-        </ul>
+        {parts.length ? (
+          <ul className="breakdown">{parts.map((part) => <PartItem key={part.id} part={part} />)}</ul>
+        ) : (
+          <p className="comparison-missing">{c.none}</p>
+        )}
       </div>
-      <div>
-        <Points title={c.strengths} items={pointTexts(copy, program.strengths)} />
-      </div>
-      <div>
-        <Points title={c.weaknesses} items={pointTexts(copy, program.weaknesses)} />
-      </div>
-      <FactList title={c.factsTitle} keys={FACTS} facts={program.facts} website={program.official_url} />
+      {lists.map((list) => <div key={list.title}><Points {...list} /></div>)}
+      {/* Version 1 has a note at each part instead. */}
+      {view.isCriteria && <div>{care.items.length > 0 && <Points {...care} />}</div>}
+      <FactList title={c.factsTitle} keys={view.facts} facts={program.facts} website={program.official_url} />
     </article>
   );
 }

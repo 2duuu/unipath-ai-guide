@@ -94,7 +94,8 @@ again what the full quiz returned. Any other `schema_version` still loads as not
 
 **Quick quiz results:** each university, ranked or not, has the button "Add to comparison: {university}", as on
 the universities list, with the same limit message and status, and below the results the link "Compare
-universities ({n} of 3)" to `/compare?tab=universities`.
+universities ({n} of 3)" to `/compare?tab=universities`. "Start over" on version 2's results also clears the chosen
+universities, because the results offered them.
 
 **Full quiz results:** each program, ranked or not, has "Add to comparison: {program}, {university}" and the page
 has the link "Compare programs ({n} of 3)", the limit message and the status, as in version 1.
@@ -113,6 +114,7 @@ has the link "Compare programs ({n} of 3)", the limit message and the status, as
 | Yes, no | Yes, No | Da, Nu |
 
 - "Based on {known} of {answered} criteria" is shown under the index (text of 0018), or 0018's text for no answers.
+  With no answers, the sentence "We know too little about this program..." is left out, because the program's data is not the reason.
 - **Breakdown:** each part that was asked for at least one program in the comparison data, in the contract's order, with the
   names of 0018 and "{points} / {maximum}", both with at most one decimal, for example "5.6 / 8", "10 / 12". An unknown part
   has an empty bar and never shows 0. Parts asked for no program are left out.
@@ -127,7 +129,7 @@ has the link "Compare programs ({n} of 3)", the limit message and the status, as
 - With an invented value in any listed program, 0018's notice ("Some values on this page are invented...") is above the
   slots, and each such program has the tag "Contains invented values".
 - Under the downloads: "The Excel file has {n} programs from your results." / "Fișierul Excel conține {n} programe din
-  rezultatele tale." with n = both counts of `in_file` added.
+  rezultatele tale." with n = both counts of `in_file` added. The noun follows the number ("1 program", "31 de programe").
 - The picker lists ranked programs by rank, then the others.
 
 **`/compare`, universities tab**, "Your matches" with a version 2 comparison: counts ranked and unranked programs. The

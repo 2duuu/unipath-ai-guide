@@ -1,30 +1,11 @@
 /** The results of quiz version 2, for universities and programs. Contract: docs/decisions/0018-quiz-v2-pages.md */
 import { useId } from 'react';
+import { CompareButton } from '@/components/comparison/controls';
 import { useCopy } from '@/i18n';
+import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
+import { sortParts } from '@/lib/criteriaQuiz';
 import type { CriteriaPart, CriteriaResult, CriteriaResults as Results } from '@/types/quiz';
 import './criteria.css';
-
-const LISTED = 3;
-/** Shares of a part's points. The small margin is for rounding errors. */
-const MATCHES_FROM = 0.7;
-const MISSES_UP_TO = 0.4;
-const MARGIN = 1e-9;
-
-function sortParts(parts: CriteriaPart[]) {
-  const scored = parts.filter(({ status }) => status === 'scored');
-  const missing = ({ points, max_points }: CriteriaPart) => max_points - points;
-  return {
-    matches: scored
-      .filter(({ points, max_points }) => points >= MATCHES_FROM * max_points - MARGIN)
-      .sort((a, b) => b.points - a.points)
-      .slice(0, LISTED),
-    mismatches: scored
-      .filter(({ points, max_points }) => points <= MISSES_UP_TO * max_points + MARGIN)
-      .sort((a, b) => missing(b) - missing(a))
-      .slice(0, LISTED),
-    unknowns: parts.filter(({ status }) => status === 'unknown'),
-  };
-}
 
 function PartList({ title, parts }: { title: string; parts: CriteriaPart[] }) {
   const names = useCopy().quiz.v2.parts;
@@ -89,7 +70,21 @@ function ResultFacts({ result }: { result: CriteriaResult }) {
   );
 }
 
-function Result({ result, heading: Heading }: { result: CriteriaResult; heading: 'h2' | 'h3' }) {
+/** For the quiz's own kind of result: universities after the quick quiz, programs after the full one. */
+function Compare({ result, programs }: { result: CriteriaResult; programs: Map<number, Choice> }) {
+  if ('best_program' in result) {
+    const { university_id: id, university_name: name } = result;
+    return <CompareButton selection={universitySelection} choice={{ id, name, label: name }} />;
+  }
+  const choice = programs.get(result.program_id);
+  return choice ? <CompareButton selection={programSelection} choice={choice} /> : null;
+}
+
+function Result({ result, programs, heading: Heading }: {
+  result: CriteriaResult;
+  programs: Map<number, Choice>;
+  heading: 'h2' | 'h3';
+}) {
   const texts = useCopy().quiz.v2;
   const { coverage, components, grades, notices } = result;
   const { matches, mismatches, unknowns } = sortParts(components);
@@ -112,13 +107,18 @@ function Result({ result, heading: Heading }: { result: CriteriaResult; heading:
       {grades && <p>{texts.gradesLabel[grades]}</p>}
       {notices.map((notice) => <p key={notice} className="criteria-notice">{texts.notices[notice]}</p>)}
       <AllCriteria parts={components.filter(({ status }) => status !== 'not_asked')} />
+      <Compare result={result} programs={programs} />
     </li>
   );
 }
 
 const keyOf = (result: CriteriaResult) => ('best_program' in result ? result.university_id : result.program_id);
 
-export function CriteriaResults({ results }: { results: Results }) {
+export function CriteriaResults({ results, programs }: {
+  results: Results;
+  /** Those that can be compared. */
+  programs: Map<number, Choice>;
+}) {
   const texts = useCopy().quiz.v2;
   const { matches, unranked, filtered, without_programs: withoutPrograms } = results;
   // Then nothing is missing on our side.
@@ -131,7 +131,7 @@ export function CriteriaResults({ results }: { results: Results }) {
 
       {matches.length > 0 ? (
         <ol className="criteria-results">
-          {matches.map((result) => <Result key={keyOf(result)} result={result} heading="h2" />)}
+          {matches.map((result) => <Result key={keyOf(result)} result={result} programs={programs} heading="h2" />)}
         </ol>
       ) : (
         <p className="criteria-message">{unranked.length === 0 ? texts.noMatch : hasNoAnswers ? texts.noAnswers : texts.noneRanked}</p>
@@ -142,7 +142,7 @@ export function CriteriaResults({ results }: { results: Results }) {
           <h2>{hasNoAnswers ? texts.noAnswersTitle : texts.unrankedTitle}</h2>
           <p>{hasNoAnswers ? texts.noAnswersIntro : texts.unrankedIntro}</p>
           <ul className="criteria-results">
-            {unranked.map((result) => <Result key={keyOf(result)} result={result} heading="h3" />)}
+            {unranked.map((result) => <Result key={keyOf(result)} result={result} programs={programs} heading="h3" />)}
           </ul>
         </section>
       )}
