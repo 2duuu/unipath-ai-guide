@@ -42,6 +42,16 @@ exclusive option with others, a `main` that is not among `options`, or the wrong
 names the question ID, never the answer. Nothing is stored. With one field, `main` may be missing;
 with several it is required. Version 1 keeps ignoring invalid answers.
 
+**Details**
+
+- `not_sure` is the last option. Course ratings have no `not_sure`: a skipped rating is left out.
+- `range_labels` is grouped by diploma, then by range ID. A missing `range` is a 422, except for
+  `other`, where a given one is.
+- A question of the other quiz, or of another main field, is an unknown question ID (422). So is a
+  rating of a course that is not in the catalog.
+- The same question twice is a 422. So are `cities` with a `kind` other than `cities`.
+- Text is trimmed. Empty text, `fields` without options and `cities` without cities are not answered.
+
 ## Quick quiz, in this order
 
 | ID | Type | Options |
@@ -139,14 +149,21 @@ are, so version 1 keeps working.
 | `language_level` | `B1` to `C2` | official |
 | `published_level` | `{"ro_bac": "8_8.99"}`: the range that holds the published level | official |
 
-A value of the wrong form counts as unknown and is logged by program ID and name.
+A value of the wrong form counts as unknown as a whole, also a list with one unknown option, and is
+logged by program ID and name. A sample value does not replace it. An empty list is a known "none".
+
+From the existing tables: `programs.language` may name several languages, separated by commas.
+Country and language names are translated to codes with a fixed list, and a name that is not in it is
+unknown. Degrees are compared without letter case, and `phd` is `doctorate`.
 
 - **Editorial tags** `quiz_field` and `specializations` are stored for the 37 catalog programs,
   classified by us from the program's name. They are in the tracked catalog.
 - **Sample data** for everything else is invented, for trying the quiz before scraping. It is in
   `backend/data/sample_program_details.json`, is never in the catalog file, and is used only with
   `QUIZ_SAMPLE_DATA=true`. The backend does not start with that setting when `APP_ENV=production`.
-  A real value always wins over a sample one. Every result that used one has `sample_data: true`.
+  A real value always wins over a sample one. Every program that has a sample value has `sample_data: true`.
+  `true` is read without letter case and surrounding spaces; empty and `false` mean off, and any other
+  value, or a missing file, stops the start.
 - `theory_practice` falls back to the catalog's `theory_practice_balance`. No other old column is used,
   because nothing says where their values come from.
 
@@ -182,6 +199,8 @@ applied science or industry applications, 0.5 for balanced, otherwise 0; `labora
 Tuition is the student's citizenship group's; without an answer, the EU/EEA amount, with the notice
 `assumed_eu_fee`.
 
+For course questions, the best programs so far are the ranked ones, then the unranked ones.
+
 **Total.** The groups in `priorities` have their points multiplied by 1.5. The score is
 100 × points earned ÷ points possible over the parts that count, not rounded.
 
@@ -206,7 +225,8 @@ is not ranked. If nothing was answered, no program is ranked.
 
 ## Filters
 
-Only a known value removes a program. Unknown ones stay, with a notice.
+Only a known value removes a program; unknown ones stay, with a notice. The one exception is `fields`:
+a program that we have not classified cannot be offered for a chosen field.
 
 | Filter | Removes | Notice if unknown |
 | --- | --- | --- |
@@ -219,7 +239,9 @@ Only a known value removes a program. Unknown ones stay, with a notice.
 | `no_dorm` | a program without a dorm | `dorm_unknown` |
 
 The first three apply when answered, the others when chosen in `deal_breakers`; `over_budget` and
-`other_country` do nothing without a budget or countries. A program taught in several languages stays
+`other_country` do nothing, and give no notice, without a budget or countries, or with `no_limit` or
+`anywhere`. `language_level_unknown` is not given to a student with C2 or native, nor with
+`language_unknown`. A program taught in several languages stays
 if one of them fits.
 
 ## Responses
@@ -255,7 +277,7 @@ relaxing one would bring back.
 `components`, `grades`, `notices` and `sample_data`, as described below. `rank` is the university's.
 
 **Each program** (full quiz): `program_id`, `program_name`, `university_name`, `university_location`, `degree_level`,
-`duration_years`, `language`, `field` (the `quiz_field`), `rank` and `match_score` (both `null` when
+`duration_years`, `language` (as stored), `field` (the `quiz_field`), `rank` and `match_score` (both `null` when
 unranked), `coverage`, `components` (all 16 parts in the table's order: `id`, `group`, `points`,
 `max_points` including the multiplier, `status` `scored`, `unknown` or `not_asked`; `points` is `null`
 unless scored), `grades` (`meets`, `slightly_below`, `below` or `unknown`; `null` if not asked),
@@ -266,8 +288,9 @@ The components add up to the score: 100 × sum of `points` ÷ sum of `max_points
 ## Storage
 
 The quiz profile keeps the validated answers in a new `quiz_answers` column of `student_profiles`,
-added to existing databases as in 0016 rule 6. Version 1 does not use it. The full quiz adds to the
-quick quiz's answers and does not change them. A signed-in student's quick quiz result is saved as in
-version 1, with version 2. Version 2 is not explainable yet (0016 rule 7).
+added to existing databases as in 0016 rule 6. Version 1 does not use it. It is stored as `{question ID: answer}`,
+without unanswered questions. The full quiz keeps the quick quiz's answers. Sent again, it replaces
+its own earlier answers, so a cleared answer no longer counts. A signed-in student's quick quiz result is saved as in
+version 1, with version 2 and without a `description`. Version 2 is not explainable yet (0016 rule 7).
 
 Answers, including citizenship, grades and the free text, are never logged or sent to a provider.
