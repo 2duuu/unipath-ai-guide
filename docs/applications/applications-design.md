@@ -75,12 +75,18 @@ What it shows:
 - **The detector's estimate**, if one is connected: a percentage with the sentence "This is an estimate and can be wrong, also for
   text that you wrote yourself." It is never called proof, a pass or a guarantee, and never blocks the student or is shown to others.
 
-A detector is an outside service, so it needs: the owner's choice after a test with real student texts in Romanian and English,
-because many detectors are weak outside English and wrongly flag people who write in a second language; the student's consent before
+A detector is an outside service, so it needs: the owner's choice after a test with English texts that
+Romanian students wrote, because detectors wrongly flag people who write in a second language more often; the student's consent before
 each check, with name and contact details left out; a provider that does not keep the texts; and a budget. Until then, steps 1 to 3 work
 with the site's own checks and the AI guide, without a percentage.
 
 There are no tricks to mislead detectors, such as rewording generated text until it passes, and the site never promises that a letter passes.
+
+#### Language of the letters
+
+Almost all letters will be in English (owner, 2026-12-24). The checks, the AI guide's feedback on texts and the own-words check support
+English first. A letter in another language can still be written and saved as PDF; the page says which checks do not cover it. The
+page itself, with its questions and explanations, is in English and Romanian like the rest of the site.
 
 ### 4. Document review
 
