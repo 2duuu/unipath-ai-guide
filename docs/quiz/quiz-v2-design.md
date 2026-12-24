@@ -1,7 +1,7 @@
 # Quiz version 2: design
 
 Status: **approved by the owner on 2026-12-24**, including the suggestions under "Decisions".
-Nothing here is implemented yet.
+Implemented, and the default quiz since decision [0020](../decisions/0020-quiz-v2-default.md).
 
 Version 1 is kept, see [`quiz-v1-backup.md`](quiz-v1-backup.md).
 

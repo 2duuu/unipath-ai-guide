@@ -12,8 +12,8 @@ All project documentation lives in this folder. Start with
 
 ## Quiz
 
-- [`quiz/quiz-v2-design.md`](quiz/quiz-v2-design.md): approved design of the new quiz and its scoring
-- [`quiz/quiz-v1-backup.md`](quiz/quiz-v1-backup.md): the current quiz, and how to return to it
+- [`quiz/quiz-v2-design.md`](quiz/quiz-v2-design.md): design of the current quiz and its scoring
+- [`quiz/quiz-v1-backup.md`](quiz/quiz-v1-backup.md): the first quiz, and how to return to it
 
 ## Backend
 

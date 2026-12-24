@@ -12,9 +12,10 @@ quiz is version 1. This task adds the switch only: questions, scores and results
 
 ## Rules
 
-1. **Setting.** `QUIZ_VERSION` decides which version a new quiz uses. Unset or empty means 1. The
+1. **Setting.** `QUIZ_VERSION` decides which version a new quiz uses. Unset or empty means 2
+   (1 until decision 0020). The
    backend does not start with a value that is not an available version, and the message names the
-   available ones. Until version 2 is built, only 1 is available.
+   available ones.
 2. **Quick quiz questions.** `GET /api/questions/initial` also returns `quiz_version`, an integer.
 3. **Submitting the quick quiz.** `POST /api/submit/initial` accepts an optional `quiz_version`.
    Missing means 1, for pages opened before this change. A value that is not an available version

@@ -39,7 +39,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
 │   │   ├── domain/               # models.py: Pydantic domain models and enums
 │   │   ├── quiz/                 # initial.py and extended.py question flows; versions.py picks the version
-│   │   │   └── v2/               # Version 2: questions, texts, answer checks, program data, scoring
+│   │   │   └── v2/               # Version 2: questions, texts, answer checks, program data, scoring, comparison
 │   │   ├── llm/                  # Optional LLM explanations: evidence, prompts, validation, budget
 │   │   └── matching/             # engine.py (initial), refined_engine.py (program-level), comparison.py
 │   ├── data/                     # catalog.db (tracked university catalog), sample_program_details.json (invented); app.db and test DBs are generated
@@ -47,7 +47,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   ├── tests/
 │   │   ├── initial_quiz/         # Initial quiz + basic matching engine
 │   │   ├── extended_quiz/        # Extended quiz, refined matching, DB queries
-│   │   └── quiz_v2/              # Version 2, against docs/decisions/0017
+│   │   └── quiz_v2/              # Version 2, against docs/decisions/0017 and 0019
 │   ├── requirements.txt          # Runtime dependencies
 │   ├── requirements-dev.txt      # + pytest, pytest-cov, httpx
 │   ├── pytest.ini
