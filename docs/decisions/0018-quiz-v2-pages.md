@@ -51,6 +51,9 @@ In this order, for universities (quick quiz) and programs (full quiz):
    otherwise `noMatch`.
 5. "Not enough information yet" (`unrankedTitle`, `unrankedIntro`): the unranked results without a
    score. Its introduction says that this is about our data, not about the program.
+   If no result has an answered criterion, the student gave no answer that counts. Then
+   `noAnswers` replaces `noneRanked`, and `noAnswersIntro` replaces `unrankedIntro`, because the
+   missing information is not ours. The title is then `noAnswersTitle`.
 6. What the filters removed (`filteredTitle`), one line for each: what it is, how many programs it
    removed, and how many of them only it removes (`filtered.<name>(removed, only)`).
 7. In the quick quiz, how many universities have no programs in the catalog yet (`withoutPrograms(n)`).
@@ -60,7 +63,9 @@ In this order, for universities (quick quiz) and programs (full quiz):
 - the rank and the score rounded to a whole number, "79 out of 100" (`score(n)`);
 - "Based on 10 of 14 criteria" (`coverage(known, answered)`), or `coverageNone` if nothing was answered;
 - place; for a university its best program and the number of matching programs
-  (`bestProgram(name)`, `matchingPrograms(n)`); for a program its university, degree, duration and
+  (`bestProgram(name)`, `matchingPrograms(n)`: "4 programs not ruled out by your answers"). An
+  unranked university has no best program, so it says `oneProgram(name)` ("One of its programs:
+  …") instead; for a program its university, degree, duration and
   language, with "unknown" for a missing value;
 - **What matches** (`matches`): scored parts with at least 70% of their points, most points first, at most 3;
 - **What does not match** (`mismatches`): scored parts with at most 40%, most missing points first, at most 3;
@@ -85,6 +90,14 @@ In this order, for universities (quick quiz) and programs (full quiz):
   never "[object Object]". The quiz stays open at the refused question (`question_id`; the current one
   if it is not in the quiz) with every answer, and the message, an alert, takes focus. It goes away
   when the student changes an answer or moves on, and the quiz can be submitted again.
+
+- **A failed request**, in both versions of the quiz, shows the error with "Retry" (`common.retry`),
+  which never loads the site again. It returns to the page the student was on, with focus on its
+  heading and with every answer and result, or requests the first questions if there is nothing to
+  return to. Without a connection the message is `common.connectionError`, in the interface language.
+- Questions that arrive in another language than the one chosen meanwhile are requested again.
+- "Previous" to the first question moves focus to the heading, because the button is then disabled.
+- With reduced motion preferred, the quiz neither scrolls smoothly nor moves cards and buttons.
 
 ## Acceptance
 
