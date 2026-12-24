@@ -570,3 +570,11 @@
 .session-expired p {
   margin-bottom: 1rem;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-container *,
+  .quiz-container *:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}

@@ -62,6 +62,18 @@ function RefusedAnswer() {
   );
 }
 
+/** What went wrong, for the error page. Without a status, there was no answer from the server. */
+const errorText = (err: unknown): string => {
+  if (err instanceof ApiError && err.status === undefined) return getCopy().common.connectionError;
+  return err instanceof Error ? err.message : getCopy().common.genericError;
+};
+
+/** Smooth, unless the student prefers less motion. */
+const scrollToTop = () => {
+  const isReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: isReduced ? 'auto' : 'smooth' });
+};
+
 const isSessionExpired = (err: unknown) => err instanceof ApiError && err.status === 403;
 
 export default function Quiz() {
@@ -107,7 +119,7 @@ export default function Quiz() {
 
   // After a change of step, start at the top with focus on the new heading.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const shownStep = useRef('initial');
+  const shownStep = useRef<string | null>('initial');
   useEffect(() => {
     if (loading || shownStep.current === step || !headingRef.current) return;
     shownStep.current = step;
@@ -159,17 +171,37 @@ export default function Quiz() {
   const optionLabel = (question: Question, option: string) =>
     (question.labels?.[option] ?? option.replace(/_/g, ' ')).toLocaleUpperCase(en.meta.locale);
 
+  /** Requests questions, again if the student chose another language before they arrived. */
+  const inChosenLanguage = async <T,>(request: () => Promise<T>): Promise<T> => {
+    for (;;) {
+      const requested = getLanguage();
+      const data = await request();
+      if (getLanguage() !== requested) continue;
+      loadedLanguage.current = requested;
+      return data;
+    }
+  };
+
+  /** Leaves the error page for the page before it, where nothing was lost. */
+  const retry = () => {
+    shownStep.current = null;
+    if (step === 'initial' && questions.length === 0) fetchInitialQuestions();
+    else setError(null);
+  };
+
   const fetchInitialQuestions = async () => {
     setLoading(true);
     setError(null);
     try {
       const requested = getLanguage();
       const data = await getInitialQuestions();
+      // The effect above requests them again after a language change. Do not replace its newer reply.
+      if (requested !== getLanguage() && loadedLanguage.current === getLanguage()) return;
       setQuestions(data.questions);
       loadedLanguage.current = requested;
       shownVersion.current = data.quiz_version;
     } catch (err) {
-      setError(err instanceof Error ? err.message : getCopy().common.genericError);
+      setError(errorText(err));
     } finally {
       setLoading(false);
     }
@@ -181,16 +213,15 @@ export default function Quiz() {
       setLoading(true);
       setError(null);
       try {
-        const data = await getInitialQuestions();
+        const data = await inChosenLanguage(getInitialQuestions);
         if (data.quiz_version !== shownVersion.current) {
           // The answers belong to questions that are no longer asked.
           restartWith(data);
         } else {
           setQuestions(data.questions);
-          loadedLanguage.current = language;
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : getCopy().common.genericError);
+        setError(errorText(err));
         return;
       } finally {
         setLoading(false);
@@ -205,16 +236,14 @@ export default function Quiz() {
     setError(null);
     setSessionExpired(false);
     try {
-      const requested = getLanguage();
-      const data = await getExtendedQuestions(profileToken);
+      const data = await inChosenLanguage(() => getExtendedQuestions(profileToken));
       setQuestions(data.questions);
-      loadedLanguage.current = requested;
       setCurrentQuestionIndex(0);
       if (!keepAnswers) setAnswers({});
       setStep('extended');
     } catch (err) {
       if (isSessionExpired(err)) setSessionExpired(true);
-      else setError(err instanceof Error ? err.message : en.common.genericError);
+      else setError(errorText(err));
     } finally {
       setLoading(false);
     }
@@ -239,7 +268,7 @@ export default function Quiz() {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
       // Scroll to top of the page
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
     } else {
       submitQuiz();
     }
@@ -249,8 +278,10 @@ export default function Quiz() {
     setAnswerRefused(false);
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex(prev => prev - 1);
+      // The button is about to be disabled, which would drop the focus.
+      if (currentQuestionIndex === 1) headingRef.current?.focus({ preventScroll: true });
       // Scroll to top of the page
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
     }
   };
 
@@ -301,7 +332,7 @@ export default function Quiz() {
         if (refused >= 0) setCurrentQuestionIndex(refused);
         setAnswerRefused(true);
       }
-      else setError(err instanceof Error ? err.message : en.common.genericError);
+      else setError(errorText(err));
     } finally {
       setLoading(false);
     }
@@ -387,7 +418,6 @@ export default function Quiz() {
   const restartWith = (data: InitialQuizResponse) => {
     clearQuiz();
     setQuestions(data.questions);
-    loadedLanguage.current = language;
     shownVersion.current = data.quiz_version;
   };
 
@@ -408,7 +438,7 @@ export default function Quiz() {
       restartQuiz();
     } catch (err) {
       if (isSessionExpired(err)) setSessionExpired(true);
-      else setError(err instanceof Error ? err.message : en.common.genericError);
+      else setError(errorText(err));
     } finally {
       setLoading(false);
     }
@@ -621,10 +651,10 @@ export default function Quiz() {
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="quiz-container">
-          <div className="error">
+          <div className="error" role="alert">
             <h2>{en.common.error}</h2>
             <p>{error}</p>
-            <button onClick={() => window.location.reload()}>{en.common.retry}</button>
+            <button onClick={retry}>{en.common.retry}</button>
           </div>
         </div>
         <Footer />

@@ -109,7 +109,7 @@ export function CriteriaQuestion({ question, answer, onChange }: Props) {
         <input
           id={id}
           type="text"
-          className="text-input"
+          className="text-input criteria-text"
           value={(answer as string) ?? ''}
           maxLength={question.max_length}
           onChange={(event) => onChange(event.target.value || undefined)}

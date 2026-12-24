@@ -110,6 +110,7 @@
 }
 
 .criteria-language select:focus-visible,
+.text-input.criteria-text:focus-visible,
 .criteria-clear:focus-visible,
 .criteria-all summary:focus-visible {
   outline: 3px solid #4f46a5;
@@ -127,6 +128,10 @@
   margin-top: 1rem;
   color: #4338a0;
   text-decoration: underline;
+}
+
+.text-input.criteria-text {
+  border-color: #8a8a99;
 }
 
 @media (max-width: 480px) {

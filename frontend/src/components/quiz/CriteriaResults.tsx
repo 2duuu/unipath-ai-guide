@@ -71,7 +71,7 @@ function ResultFacts({ result }: { result: CriteriaResult }) {
     return (
       <>
         <p><strong>{fields.location}</strong> {result.university_location}</p>
-        <p>{v2.bestProgram(result.best_program.program_name)}</p>
+        <p>{(result.rank === null ? v2.oneProgram : v2.bestProgram)(result.best_program.program_name)}</p>
         <p>{v2.matchingPrograms(result.matching_programs)}</p>
       </>
     );
@@ -121,6 +121,8 @@ const keyOf = (result: CriteriaResult) => ('best_program' in result ? result.uni
 export function CriteriaResults({ results }: { results: Results }) {
   const texts = useCopy().quiz.v2;
   const { matches, unranked, filtered, without_programs: withoutPrograms } = results;
+  // Then nothing is missing on our side.
+  const hasNoAnswers = [...matches, ...unranked].every(({ coverage }) => coverage.answered === 0);
   return (
     <div className="matches-container">
       {[...matches, ...unranked].some((result) => result.sample_data) && (
@@ -132,13 +134,13 @@ export function CriteriaResults({ results }: { results: Results }) {
           {matches.map((result) => <Result key={keyOf(result)} result={result} heading="h2" />)}
         </ol>
       ) : (
-        <p className="criteria-message">{unranked.length > 0 ? texts.noneRanked : texts.noMatch}</p>
+        <p className="criteria-message">{unranked.length === 0 ? texts.noMatch : hasNoAnswers ? texts.noAnswers : texts.noneRanked}</p>
       )}
 
       {unranked.length > 0 && (
         <section className="criteria-section">
-          <h2>{texts.unrankedTitle}</h2>
-          <p>{texts.unrankedIntro}</p>
+          <h2>{hasNoAnswers ? texts.noAnswersTitle : texts.unrankedTitle}</h2>
+          <p>{hasNoAnswers ? texts.noAnswersIntro : texts.unrankedIntro}</p>
           <ul className="criteria-results">
             {unranked.map((result) => <Result key={keyOf(result)} result={result} heading="h3" />)}
           </ul>
