@@ -14,6 +14,7 @@ export const ROUTES = {
   compare: "/compare",
   contact: "/contact",
   account: "/account",
+  applications: "/applications",
   login: "/login",
   signup: "/signup",
 } as const;

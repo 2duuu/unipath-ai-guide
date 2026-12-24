@@ -22,19 +22,23 @@ const ALL_FEATURES = Object.values(PackageFeature);
 
 const Navbar = () => {
   const en = useCopy();
-  const navLinks = [
-    { href: ROUTES.home, label: en.nav.home },
-    { href: ROUTES.howItWorks, label: en.nav.howItWorks },
-    { href: ROUTES.packages, label: en.nav.packages },
-    { href: ROUTES.universities, label: en.nav.universities },
-    { href: ROUTES.contact, label: en.nav.contact },
-  ];
   const FEATURE_LABELS = en.packageFeatures;
 
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthenticated, user } = useAuth();
+  const navLinks = [
+    { href: ROUTES.home, label: en.nav.home },
+    { href: ROUTES.howItWorks, label: en.nav.howItWorks },
+    { href: ROUTES.packages, label: en.nav.packages },
+    { href: ROUTES.universities, label: en.nav.universities },
+    ...(isAuthenticated ? [{ href: ROUTES.applications, label: en.applications.title }] : []),
+    { href: ROUTES.contact, label: en.nav.contact },
+  ];
+  // Signed in, the header has more in it, so tablets and small laptops get the menu.
+  const wideOnly = isAuthenticated ? "hidden xl:flex" : "hidden md:flex";
+  const narrowOnly = isAuthenticated ? "xl:hidden" : "md:hidden";
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
 
   /** A link to the open page scrolls to the top. A reload would drop quiz results and comparisons. */
@@ -112,6 +116,9 @@ const Navbar = () => {
         case PackageFeature.COMPARISON_EXPORT:
           navigate(ROUTES.compare);
           break;
+        case PackageFeature.DEADLINE_TIMELINE:
+          navigate(ROUTES.applications);
+          break;
         default:
           navigate(ROUTES.packages);
       }
@@ -143,12 +150,12 @@ const Navbar = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className={`${wideOnly} items-center gap-1`}>
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
-                className="px-4 py-2 text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
+                className="px-2 2xl:px-4 py-2 text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
               >
                 {link.label}
               </Link>
@@ -156,7 +163,7 @@ const Navbar = () => {
           </div>
 
           {/* CTA Buttons */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className={`${wideOnly} items-center gap-3`}>
             <LanguageSwitcher />
             {isAuthenticated ? (
               <>
@@ -252,7 +259,7 @@ const Navbar = () => {
             onClick={() => setIsOpen(!isOpen)}
             aria-label={en.nav.toggleMenu}
             aria-expanded={isOpen}
-            className="md:hidden p-2 text-foreground hover:bg-primary/5 rounded-lg transition-colors"
+            className={`${narrowOnly} p-2 text-foreground hover:bg-primary/5 rounded-lg transition-colors`}
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -267,7 +274,7 @@ const Navbar = () => {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden glass border-t border-border/50"
+            className={`${narrowOnly} glass border-t border-border/50`}
           >
             {/* As tall as the screen allows below the header (4rem and borders), then it scrolls. */}
             <div className="container mx-auto px-4 py-4 space-y-2 max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain">
