@@ -109,7 +109,7 @@ export async function loadComparison(): Promise<void> {
   const { kept } = store.get();
   const own = session;
   update({ loading: !kept, failed: null });
-  const isCurrent = () => session === own && store.get().kept === kept;
+  const isCurrent = () => session === own && store.get().kept === kept && !store.get().deleting;
   try {
     const { comparison, snapshot, saved_at: savedAt } = await loadLatestResults();
     if (isCurrent()) keep(comparison && snapshot ? { comparison, snapshot, account, savedAt } : null);
