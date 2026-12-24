@@ -27,11 +27,9 @@ class size, teaching and theory or practice 15, budget 6, learning style 6, inte
 
 ## How to go back
 
-**Before version 2 is merged:** nothing to do. Version 1 is what runs.
-
-**After version 2 is merged:** the design keeps version 1 in the code. Setting `QUIZ_VERSION=1`
-and restarting the backend returns to it. The setting exists since QUIZ-V2-1
-([decision 0016](../decisions/0016-quiz-versions.md)); so far 1 is its only value.
+Version 2 is the default ([decision 0020](../decisions/0020-quiz-v2-default.md)), and version 1 stays in the code.
+Setting `QUIZ_VERSION=1` in the backend's environment and restarting it returns to version 1. Saved results
+keep the version they were made with.
 
 **If the version 1 code has been removed:** recover the files from Git, on a new branch:
 

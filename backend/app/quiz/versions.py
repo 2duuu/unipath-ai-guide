@@ -1,6 +1,7 @@
 """The quiz versions that exist, and which one a new quiz uses.
 
-Decisions: docs/decisions/0016-quiz-versions.md, docs/decisions/0017-quiz-v2-questions-and-scoring.md
+Decisions: docs/decisions/0016-quiz-versions.md, docs/decisions/0017-quiz-v2-questions-and-scoring.md,
+docs/decisions/0020-quiz-v2-default.md
 """
 import os
 from dataclasses import dataclass
@@ -13,6 +14,8 @@ from app.quiz.extended import ExtendedInterviewSystem
 from app.quiz.initial import InterviewSystem
 
 SETTING = "QUIZ_VERSION"
+# For new quizzes only. Requests and rows that name no version are version 1.
+DEFAULT = 2
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,7 @@ def default_quiz_version() -> int:
     """The version a new quiz uses. RuntimeError if the setting names one that does not exist."""
     value = os.getenv(SETTING, "").strip()
     if not value:
-        return 1
+        return DEFAULT
     available = {str(version): version for version in QUIZZES}
     if value not in available:
         raise RuntimeError(
