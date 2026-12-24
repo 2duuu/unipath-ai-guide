@@ -97,8 +97,12 @@ describe.each(BOTH)("the $kind quiz's results in $language", ({ kind, language }
       const inside = card(result);
       expect(inside).toHaveTextContent(result.university_location);
       if (kind === "quick") {
-        expect(inside).toHaveTextContent(v2Copy(copy).bestProgram(result.best_program.program_name));
-        expect(inside).toHaveTextContent(v2Copy(copy).matchingPrograms(result.matching_programs));
+        // An unranked university has no best program.
+        const { bestProgram, oneProgram, matchingPrograms } = v2Copy(copy);
+        const [said, other] = result.rank === null ? [oneProgram, bestProgram] : [bestProgram, oneProgram];
+        expect(inside).toHaveTextContent(said(result.best_program.program_name));
+        expect(inside).not.toHaveTextContent(other(result.best_program.program_name));
+        expect(inside).toHaveTextContent(matchingPrograms(result.matching_programs));
         continue;
       }
       expect(inside).toHaveTextContent(result.university_name);
@@ -284,15 +288,35 @@ it.each(KINDS)("shows no title for unranked results of the %s quiz when there ar
   expect(pageText()).not.toContain(v2Copy(copy).unrankedTitle);
 });
 
-it.each(KINDS)("says that nothing was answered instead of 0 of 0 criteria in the %s quiz", async (kind) => {
+it.each(BOTH)("says that nothing was answered instead of 0 of 0 criteria in the $kind quiz in $language", async ({ kind, language }) => {
   const reply = response(kind);
   const unranked = { ...reply.unranked[0], coverage: { known: 0, answered: 0 }, grades: null, notices: [] } as V2Result;
   unranked.components = unranked.components.map((each) => ({ ...each, status: "not_asked", points: null }));
-  const copy = await openResultsV2(kind, { ...reply, matches: [], unranked: [unranked], filtered: [] });
+  const copy = await openResultsV2(kind, { ...reply, matches: [], unranked: [unranked], filtered: [] }, language);
   const texts = v2Copy(copy);
   expect(card(unranked)).toHaveTextContent(texts.coverageNone);
   expect(card(unranked)).not.toHaveTextContent(texts.coverage(0, 0));
   for (const title of ["matches", "mismatches", "unknowns"] as const) expect(partsUnder(copy, unranked, title)).toEqual([]);
+  // The missing information is the student's answers, not our data.
+  expectInOrder(resultsTitle(copy, kind), texts.noAnswers, texts.noAnswersTitle, texts.noAnswersIntro, nameOf(unranked));
+  expect(screen.getByRole("heading", { name: texts.noAnswersTitle })).toBeInTheDocument();
+  for (const other of [texts.noneRanked, texts.unrankedTitle, texts.unrankedIntro, texts.noMatch]) expect(pageText()).not.toContain(other);
+});
+
+it.each(KINDS)("speaks of missing information in the %s quiz as soon as one result has an answered criterion", async (kind) => {
+  const reply = response(kind);
+  const [unranked] = reply.unranked;
+  const other = {
+    ...unranked, coverage: { known: 0, answered: 0 }, program_id: 9001, university_id: 9001,
+    ...(kind === "quick" ? { university_name: "Sample Other" } : { program_name: "Sample Other" }),
+  } as V2Result;
+  const copy = await openResultsV2(kind, { ...reply, matches: [], unranked: [other, unranked] });
+  const texts = v2Copy(copy);
+  expectInOrder(texts.noneRanked, texts.unrankedTitle, texts.unrankedIntro);
+  for (const key of ["noAnswers", "noAnswersTitle", "noAnswersIntro"] as const) {
+    expect(texts[key], key).toEqual(expect.stringMatching(/\S/));
+    expect(pageText()).not.toContain(texts[key]);
+  }
 });
 
 it.each(LANGUAGES)("shows missing program facts as unknown in %s", async (language) => {

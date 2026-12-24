@@ -3,7 +3,7 @@
  * that the backend can send has words, and no text promises admission.
  */
 import { describe, expect, it } from "vitest";
-import { FILTERS, GRADES, NOTICES, PARTS, v2Copy, type V2Copy } from "@/test/quizV2Copy";
+import { FILTERS, GRADES, NOTICES, PARTS, connectionError, v2Copy, type V2Copy } from "@/test/quizV2Copy";
 import { LANGUAGES, dictionaries, type Language } from "./index";
 
 /** Every text by key; those with numbers or names get examples. */
@@ -12,8 +12,9 @@ function textsOf(language: Language): Record<string, string> {
   const found: Record<string, string> = {};
   const visit = (value: unknown, key: string) => {
     if (typeof value === "function") {
-      found[key] = key === "bestProgram" ? value("Example") : value(5, 3);
-      if (key !== "bestProgram") found[`${key} (one)`] = value(1, 1);
+      const isName = key === "bestProgram" || key === "oneProgram";
+      found[key] = isName ? value("Example") : value(5, 3);
+      if (!isName) found[`${key} (one)`] = value(1, 1);
     } else if (value && typeof value === "object") {
       for (const [name, each] of Object.entries(value)) visit(each, key ? `${key}.${name}` : name);
     } else found[key] = value as string;
@@ -25,7 +26,7 @@ function textsOf(language: Language): Record<string, string> {
 const PLAIN: (keyof V2Copy)[] = [
   "skip", "mainField", "gradeRange", "gradeRangeMissing", "noLevel", "clearAnswer", "cities", "scoreMeaning", "sampleNotice", "noneRanked",
   "noMatch", "unrankedTitle", "unrankedIntro", "filteredTitle", "coverageNone", "matches", "mismatches", "unknowns", "sampleTag",
-  "allCriteria", "invalidAnswer",
+  "allCriteria", "invalidAnswer", "noAnswers", "noAnswersTitle", "noAnswersIntro",
 ];
 
 describe.each(LANGUAGES)("the texts in %s", (language) => {
@@ -87,6 +88,33 @@ it("has the English words that the decision fixes", () => {
     "Skip", "I don't study in it", "Not enough information yet", "What matches", "What does not match", "What we don't know",
     "All criteria", "79 out of 100", "Based on 10 of 14 criteria",
   ]);
+});
+
+it("says what the number of programs and an unranked university's program mean", () => {
+  const texts = v2Copy(dictionaries.en);
+  expect(texts.matchingPrograms(4)).toBe("4 programs not ruled out by your answers");
+  expect(texts.matchingPrograms(1)).toBe("1 program not ruled out by your answers");
+  expect(texts.oneProgram("Example")).toBe("One of its programs: Example");
+  // They are only not ruled out: no text calls them suitable.
+  expect(v2Copy(dictionaries.ro).matchingPrograms(4)).not.toMatch(/potrivi/i);
+  expect(v2Copy(dictionaries.ro).oneProgram("Example")).toContain("Example");
+  expect(v2Copy(dictionaries.ro).oneProgram("Example")).not.toMatch(/potrivi|cel mai/i);
+});
+
+it.each(LANGUAGES)("does not blame our data when nothing was answered, in %s", (language) => {
+  const texts = v2Copy(dictionaries[language]);
+  const pairs = [["noAnswers", "noneRanked"], ["noAnswersTitle", "unrankedTitle"], ["noAnswersIntro", "unrankedIntro"]] as const;
+  for (const [own, other] of pairs) {
+    expect(texts[own]).toEqual(expect.stringMatching(/\S/));
+    expect(texts[own]).not.toBe(texts[other]);
+    expect(texts[own]).not.toMatch(/we (don't )?have (too little|enough)|(avem|știm) (destule|prea puțin)/i);
+  }
+});
+
+it("explains a missing connection in both languages", () => {
+  const [english, romanian] = [connectionError(dictionaries.en), connectionError(dictionaries.ro)];
+  expect(english).not.toBe(romanian);
+  for (const text of [english, romanian]) expect(text).not.toMatch(/network error/i);
 });
 
 it("uses the Romanian form for larger numbers", () => {

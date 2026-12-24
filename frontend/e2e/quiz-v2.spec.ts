@@ -254,3 +254,60 @@ test("version 2's text field shows the keyboard focus like the other controls", 
     return (outlineStyle !== "none" && parseFloat(outlineWidth) >= 2) || boxShadow !== "none";
   })).toBe(true);
 });
+
+for (const version of [1, 2]) {
+  test(`version ${version} neither scrolls smoothly nor moves cards and buttons with reduced motion`, async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    const { quiz } = await textsIn("en");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (version === 2) {
+      await page.route("**/api/**", (route) => {
+        const { pathname, search } = new URL(route.request().url());
+        return route.continue({ url: API + pathname + search });
+      });
+    }
+    await page.addInitScript(() => {
+      const scrolls: string[] = [];
+      Object.assign(window, { scrolls });
+      const original = window.scrollTo;
+      window.scrollTo = ((...args: [ScrollToOptions] | [number, number]) => {
+        const given = args.length === 1 ? args[0].behavior : undefined;
+        scrolls.push(given && given !== "auto" ? given : getComputedStyle(document.documentElement).scrollBehavior);
+        (original as (...all: unknown[]) => void).apply(window, args);
+      }) as typeof window.scrollTo;
+    });
+    /** Under the pointer, the target stays where it was. A touch screen has no pointer that hovers. */
+    const expectStill = async (target: Locator) => {
+      if (isMobile) return;
+      await target.scrollIntoViewIfNeeded();
+      const place = () => target.evaluate((element) => Math.round(element.getBoundingClientRect().y + window.scrollY));
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(400); // longer than every transition
+      const before = await place();
+      await target.hover();
+      await page.waitForTimeout(400);
+      expect.soft(await place(), await target.innerText()).toBe(before);
+    };
+
+    await page.goto("/quiz");
+    const results = page.getByRole("heading", { level: 1, name: quiz.universityResultsTitle, exact: true });
+    const forward = page.locator(".nav-button.primary");
+    const choices = page.locator(version === 1 ? ".option-button" : ".question-container label");
+    await expect(choices.first()).toBeVisible();
+    await expectStill(choices.first());
+    for (let position = 1; !(await results.isVisible()); position++) {
+      const progress = await page.locator(".progress-text").innerText();
+      // Version 1 needs every answer, version 2 one, so that something is listed.
+      if (version === 1 || position === 1) await choices.first().click();
+      if (position === 1) await expectStill(forward);
+      await forward.click();
+      await expect(page.getByText(progress, { exact: true })).toBeHidden();
+      await expect(forward.or(results)).toBeVisible();
+    }
+    await expectStill(page.locator(".match-card").first());
+    await expectStill(page.locator(".action-button.primary").first());
+    const scrolls = await page.evaluate(() => (window as unknown as { scrolls: string[] }).scrolls);
+    expect(scrolls.length).toBeGreaterThan(0);
+    expect(scrolls.filter((behavior) => behavior === "smooth")).toEqual([]);
+  });
+}

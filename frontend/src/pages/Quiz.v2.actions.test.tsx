@@ -5,13 +5,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
-import { address, click, expectPath, openSite, server, stored, visit, visited } from "@/test/quizResults";
+import { address, click, expectPath, finishQuickQuiz, openSite, option, server, stored, visit, visited } from "@/test/quizResults";
 import {
-  FULL_ANSWERS, INITIAL, KINDS, PENDING, PRIVATE_TEXT, QUICK_ANSWERS, SAVE, SUBMIT_FULL, SUBMIT_QUICK, answersOf, card, complete,
+  EXTENDED, FULL_ANSWERS, INITIAL, KINDS, PENDING, PRIVATE_TEXT, QUICK_ANSWERS, SAVE, SUBMIT_FULL, SUBMIT_QUICK, answersOf, card, complete,
   expectAnswer, findQuestion, findResults, give, goBack, goOn, nameOf, offer, openResultsV2, openV2, pageText, queryGroup, question,
   replyWith, response, sameAnswers, saved, signIn, startFull, submitted, switchTo, takeQuiz, type Kind,
 } from "@/test/quizV2";
-import { v2Copy } from "@/test/quizV2Copy";
+import { connectionError, v2Copy } from "@/test/quizV2Copy";
 
 type Copy = Awaited<ReturnType<typeof takeQuiz>>;
 const idsOf = (kind: Kind) => Object.keys(answersOf(kind));
@@ -103,41 +103,201 @@ describe.each(KINDS)("editing the answers of the %s quiz", (kind) => {
   });
 });
 
-describe("requesting the questions again to edit the quick quiz", () => {
-  /** Back on the results from another page, so the questions are not loaded any more. */
-  async function returnToResults() {
-    const copy = await takeQuiz("quick");
-    await leaveAndReturn();
-    await findResults(copy, "quick");
-    return copy;
-  }
+/** The next request to `url` stays open until the returned function answers it. */
+function hold(url: string) {
+  let answer: (reply: unknown) => void;
+  const value = new Promise((resolve) => { answer = resolve; });
+  Object.defineProperty(server.replies, url, { configurable: true, enumerable: true, value });
+  return (reply: unknown) => act(async () => answer(reply));
+}
+const questionsIn = (kind: Kind, ids: string[], language: "en" | "ro") =>
+  ({ questions: ids.map((id) => question(id, language)), ...(kind === "quick" ? { quiz_version: 2 } : {}) });
 
-  it("keeps every answer when the request fails once", async () => {
-    const copy = await returnToResults();
-    server.failures[INITIAL] = {}; // no connection
-    edit(copy);
-    await waitFor(() => expect(server.requests(INITIAL)).toHaveLength(2));
-    await act(async () => {});
-    server.failures = {};
-    // Whatever the page offers now, without loading the site again.
-    const names = [copy.common.retry, copy.comparison.editAnswers];
-    fireEvent.click(screen.getByRole("button", { name: (name) => names.includes(name) }));
-    await walkThrough(copy, "quick");
-  });
+/** A connection that fails once: the page says so, and "Retry" leads on without loading the site again. */
+async function retryAfterFailure(copy: Copy, url: string, fail: () => unknown) {
+  const before = server.requests(url).length;
+  server.failures[url] = {};
+  await fail();
+  expect(await screen.findByText(connectionError(copy))).toBeInTheDocument();
+  expect(pageText()).not.toContain("Network Error");
+  expect(server.requests(url)).toHaveLength(before + 1);
+  server.failures = {};
+  click(copy.common.retry);
+}
 
-  it("shows them in the language chosen while they load", async () => {
-    const copy = await returnToResults();
-    let answerRequest: (reply: unknown) => void;
-    Object.defineProperty(server.replies, INITIAL, {
-      configurable: true, enumerable: true, value: new Promise((resolve) => { answerRequest = resolve; }),
+describe("after a failed request", () => {
+  describe.each(KINDS)("the %s quiz", (kind) => {
+    it.each(LANGUAGES)("keeps every answer when submitting failed, and can submit again, in %s", async (language) => {
+      const ids = idsOf(kind);
+      replyWith("quick", response("quick"));
+      replyWith("full", response("full"));
+      const copy = await openV2(idsOf("quick"), language);
+      if (kind === "full") {
+        await complete(copy, "quick", QUICK_ANSWERS, language);
+        await startFull(copy, ids, language);
+      }
+      for (const id of ids) {
+        await findQuestion(id, language);
+        give(copy, id, answersOf(kind)[id], language);
+        if (id !== ids.at(-1)) goOn(copy);
+      }
+      await retryAfterFailure(copy, submitUrl(kind), () => goOn(copy));
+
+      // Back at the last question
+      await findQuestion(ids.at(-1)!, language);
+      await waitFor(() => expect(title(copy, kind)).toHaveFocus());
+      for (const id of [...ids].reverse()) {
+        await findQuestion(id, language);
+        expectAnswer(copy, id, answersOf(kind)[id], language);
+        if (id !== ids[0]) goBack(copy);
+      }
+      await walkThrough(copy, kind, language);
+      const [first, second] = submitted(kind);
+      expect(second).toEqual(first);
     });
-    edit(copy);
-    await waitFor(() => expect(server.requests(INITIAL)).toHaveLength(2));
-    offer("quick", idsOf("quick")); // later requests
-    const romanian = await switchTo("ro");
-    await act(async () => answerRequest({ questions: idsOf("quick").map((id) => question(id, "en")), quiz_version: 2 }));
-    await walkThrough(romanian, "quick", "ro");
+
+    it("still has its results and every answer when the request to edit fails once", async () => {
+      const copy = await takeQuiz(kind);
+      await leaveAndReturn(); // so the questions are not loaded any more
+      await findResults(copy, kind);
+      const before = pageText();
+      await retryAfterFailure(copy, kind === "quick" ? INITIAL : EXTENDED, () => edit(copy));
+      const heading = await findResults(copy, kind);
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(pageText()).toBe(before);
+      edit(copy);
+      await walkThrough(copy, kind);
+    });
   });
+
+  it("still has the quick quiz's results when the full quiz did not start", async () => {
+    const copy = await takeQuiz("quick");
+    offer("full", idsOf("full"));
+    const before = pageText();
+    await retryAfterFailure(copy, EXTENDED, () => click(copy.quiz.takeExtended));
+    const heading = await findResults(copy, "quick");
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(pageText()).toBe(before);
+    click(copy.quiz.takeExtended);
+    await findQuestion(idsOf("full")[0]);
+  });
+
+  it.each(LANGUAGES)("requests the first questions again in %s", async (language) => {
+    offer("quick", ["degree"]);
+    server.failures[INITIAL] = {};
+    const copy = await openSite("/quiz", language);
+    await screen.findByRole("button", { name: copy.common.retry });
+    await retryAfterFailure(copy, INITIAL, () => click(copy.common.retry)); // fails a second time
+    await findQuestion("degree", language);
+    await waitFor(() => expect(title(copy, "quick")).toHaveFocus());
+    expect(server.requests(INITIAL)).toHaveLength(3);
+  });
+
+  it("keeps the feedback when sending it failed", async () => {
+    const copy = await takeQuiz("quick");
+    click(copy.quiz.giveFeedback);
+    click(copy.quiz.feedback.star(4));
+    click(copy.quiz.feedback.yes);
+    const comments = () => screen.getByLabelText<HTMLTextAreaElement>(copy.quiz.feedback.comments);
+    fireEvent.change(comments(), { target: { value: "synthetic comment" } });
+    await retryAfterFailure(copy, "/api/feedback", () => click(copy.quiz.feedback.submit));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: copy.quiz.feedback.title })).toHaveFocus());
+    expect(comments()).toHaveValue("synthetic comment");
+    click(copy.quiz.feedback.submit);
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(copy.quiz.feedback.thanks));
+  });
+
+  it("says something general when the server failed, and keeps the answer", async () => {
+    const copy = await openV2(["degree"]);
+    give(copy, "degree", "master");
+    replyWith("quick", response("quick"));
+    server.failures[SUBMIT_QUICK] = { status: 500, detail: "synthetic internals" };
+    goOn(copy);
+    expect(await screen.findByText(copy.common.genericError)).toBeInTheDocument();
+    expect(pageText()).not.toContain("synthetic internals");
+    server.failures = {};
+    click(copy.common.retry);
+    await findQuestion("degree");
+    expectAnswer(copy, "degree", "master");
+    goOn(copy);
+    await findResults(copy, "quick");
+  });
+
+  it.each(KINDS)("keeps the answers of version 1's %s quiz too", async (kind) => {
+    const copy = await openSite("/quiz");
+    const { quiz } = copy;
+    await screen.findByText("Synthetic quick?");
+    if (kind === "full") {
+      await finishQuickQuiz(quiz);
+      click(quiz.takeExtended);
+    }
+    const text = kind === "quick" ? "Synthetic quick?" : "Synthetic full?";
+    await screen.findByText(text);
+    fireEvent.click(option("SECOND"));
+    await retryAfterFailure(copy, submitUrl(kind), () => click(quiz.submit));
+    await screen.findByText(text);
+    await waitFor(() => expect(title(copy, kind)).toHaveFocus());
+    expect(option("SECOND")).toHaveClass("selected");
+    click(quiz.submit);
+    await screen.findByRole("heading", { level: 1, name: kind === "quick" ? quiz.universityResultsTitle : quiz.programResultsTitle });
+    const [first, second] = submitted(kind);
+    expect(second).toEqual(first);
+  });
+});
+
+describe("questions that arrive after the language changed", () => {
+  it("are shown in the new language when the quiz opens", async () => {
+    const answer = hold(INITIAL);
+    await openSite("/quiz");
+    await waitFor(() => expect(server.requests(INITIAL)).toHaveLength(1));
+    offer("quick", idsOf("quick"));
+    await switchTo("ro");
+    await answer(questionsIn("quick", idsOf("quick"), "en"));
+    await findQuestion("degree", "ro");
+  });
+
+  it("are shown in the new language when the full quiz starts", async () => {
+    const copy = await takeQuiz("quick");
+    const answer = hold(EXTENDED);
+    click(copy.quiz.takeExtended);
+    await waitFor(() => expect(server.requests(EXTENDED)).toHaveLength(1));
+    offer("full", idsOf("full"));
+    await switchTo("ro");
+    await answer(questionsIn("full", idsOf("full"), "en"));
+    await findQuestion(idsOf("full")[0], "ro");
+  });
+
+  it.each(KINDS)("are shown in the new language when the %s quiz is edited", async (kind) => {
+    const copy = await takeQuiz(kind);
+    await leaveAndReturn(); // so the questions are not loaded any more
+    await findResults(copy, kind);
+    const url = kind === "quick" ? INITIAL : EXTENDED;
+    const answer = hold(url);
+    const before = server.requests(url).length;
+    edit(copy);
+    await waitFor(() => expect(server.requests(url)).toHaveLength(before + 1));
+    offer(kind, idsOf(kind));
+    const romanian = await switchTo("ro");
+    await answer(questionsIn(kind, idsOf(kind), "en"));
+    await walkThrough(romanian, kind, "ro");
+  });
+});
+
+it("moves focus to the heading when \"Previous\" reaches the first question, where it is disabled", async () => {
+  const copy = await openV2(["degree", "fields", "budget"]);
+  goOn(copy);
+  await findQuestion("fields");
+  goOn(copy);
+  await findQuestion("budget");
+  const previous = () => screen.getByRole("button", { name: copy.quiz.previous });
+  previous().focus();
+  goBack(copy);
+  await findQuestion("fields");
+  expect(previous()).toHaveFocus(); // still enabled
+  goBack(copy);
+  await findQuestion("degree");
+  expect(previous()).toBeDisabled();
+  await waitFor(() => expect(title(copy, "quick")).toHaveFocus());
 });
 
 describe("editing after the quiz version changed", () => {

@@ -6,12 +6,13 @@ type Count = (n: number) => string;
 export type V2Copy = Record<
   | "skip" | "mainField" | "gradeRange" | "gradeRangeMissing" | "noLevel" | "clearAnswer" | "cities" | "scoreMeaning" | "sampleNotice"
   | "noneRanked" | "noMatch" | "unrankedTitle" | "unrankedIntro" | "filteredTitle" | "coverageNone" | "matches"
-  | "mismatches" | "unknowns" | "sampleTag" | "allCriteria" | "invalidAnswer",
+  | "mismatches" | "unknowns" | "sampleTag" | "allCriteria" | "invalidAnswer" | "noAnswers" | "noAnswersTitle" | "noAnswersIntro",
   string
 > & Record<"limit" | "withoutPrograms" | "score" | "matchingPrograms", Count> & {
   coverage: (known: number, answered: number) => string;
   pointsOf: (points: string, max: string) => string;
   bestProgram: (name: string) => string;
+  oneProgram: (name: string) => string;
   filtered: Record<string, (removed: number, only: number) => string>;
   gradesLabel: Record<string, string>;
   notices: Record<string, string>;
@@ -22,6 +23,13 @@ export function v2Copy(copy: { quiz: object }): V2Copy {
   const texts = (copy.quiz as { v2?: V2Copy }).v2;
   if (!texts) throw new Error("The dictionary has no quiz.v2 texts");
   return texts;
+}
+
+/** The message without a connection, for the same reason. */
+export function connectionError(copy: { common: object }): string {
+  const text = (copy.common as { connectionError?: string }).connectionError;
+  if (!text) throw new Error("The dictionary has no common.connectionError");
+  return text;
 }
 
 /** Every value that the backend can send for these keys (docs/decisions/0017-quiz-v2-questions-and-scoring.md). */
