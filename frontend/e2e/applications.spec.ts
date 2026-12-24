@@ -91,7 +91,9 @@ for (const language of ["en", "ro"] as const) {
     await noOverflow(page);
     await press(main.locator("a[href^='/login']:not(nav a)").first());
     await press(page.getByRole("link", { name: texts.auth.login.signUp, exact: true }));
-    await expect(page).toHaveURL(/\/signup$/); // the sign-in page has a field with the same ID
+    // The address changes before the page does, and the sign-in page has fields with the same IDs, but none for the e-mail.
+    await expect(page).toHaveURL(/\/signup$/);
+    await expect(page.locator("#email")).toBeVisible();
     const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const account = { username, email: `${username}@example.com`, password: "synthetic-pass-1", confirmPassword: "synthetic-pass-1" };
     for (const [id, value] of Object.entries(account)) await type(page.locator(`#${id}`), value);
