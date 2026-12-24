@@ -145,6 +145,22 @@ def test_one_fitting_teaching_language_is_enough(student, language, level, stays
     assert bool(_left(body)) == stays
 
 
+@pytest.mark.parametrize("language, own, required, notices", [
+    ("Romanian, Klingon", ("en", "C2"), "B2", ["language_unknown"]),
+    ("Romanian, Klingon", ("en", "B1"), None, ["language_unknown"]),
+    ("English, Klingon", ("en", "B1"), "C1", ["language_unknown"]),  # the known one needs a higher level
+    ("English, Klingon", ("en", "C1"), "B2", []),  # one fits, so the other does not matter
+    ("Romanian, German", ("en", "C2"), "B2", None),
+], ids=["no-known-one-fits", "level-unknown-too", "level-too-low", "one-fits", "all-known"])
+def test_a_program_stays_if_an_unknown_teaching_language_could_fit(student, language, own, required, notices):
+    add_university(1, program(1, {**KNOWN, **({"language_level": required} if required else {})}, language=language))
+    body = student.full({**ART, "languages": [{"language": own[0], "level": own[1]}]})
+    if notices is None:
+        assert (_left(body), _filtered(body)) == ([], {"languages": (1, 1)})
+    else:
+        assert (only(body)["notices"], body["filtered"]) == (notices, [])
+
+
 # --- Degree and citizenship ---
 
 

@@ -253,3 +253,25 @@ def test_unranked_programs_give_course_questions_after_the_ranked_ones(student, 
         program(number, known.get(number), courses=[number * 10, number * 10 + 1]) for number in (1, 2, 3, 4)])
     ids = [question["id"] for question in student.full_questions(answers)]
     assert ids == [*full_question_ids(None), *[f"course_interest_{number}" for number in expected]]
+
+
+@pytest.mark.parametrize("names, expected", [
+    # Programs 1, 2 and 3 are the best, in this order. Courses 10 to 13, 20 to 23 and 30 to 33.
+    ({10: "Algebra", 20: "Algebra"}, [10, 11, 21, 22, 30, 31]),
+    ({11: "Algebra", 20: "Algebra", 21: "Course 10"}, [10, 11, 22, 23, 30, 31]),
+    ({10: "Algebra", 30: "Algebra"}, [10, 11, 20, 21, 31, 32]),
+    ({12: "Algebra", 20: "Algebra"}, [10, 11, 20, 21, 30, 31]),  # course 12 was not asked
+    ({20: "Course 10", 21: "Course 11", 22: "Course 10"}, [10, 11, 23, 30, 31]),  # only one is left
+], ids=["first-course", "both-courses", "third-program", "not-asked-before", "too-few-left"])
+def test_a_course_name_is_asked_only_once(student, database, names, expected):
+    """A course named like one already asked is replaced by the program's next one."""
+    from app.db.database import CourseDB, SessionLocal
+
+    for number in (1, 2, 3):
+        add_university(number, program(number, courses=range(number * 10, number * 10 + 4)))
+    with SessionLocal() as db:
+        for id, name in names.items():
+            db.get(CourseDB, id).name = name
+        db.commit()
+    courses = [question for question in student.full_questions({}) if question["id"].startswith("course_interest_")]
+    assert [question["id"] for question in courses] == [f"course_interest_{number}" for number in expected]
