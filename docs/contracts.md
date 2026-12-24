@@ -422,8 +422,8 @@ Results must survive signing in or creating an account.
 - If saving fails, the existing warning appears, `pendingQuizSave` stays for a retry, and the
   student still returns to the results.
 - **Any other way out** of a results page while signed out, such as "Log in" in the page header,
-  also keeps the results: after login or signup the student returns to them. Nothing is saved to
-  the account, because the student was not told so; the "Save" button is there. Going back to
+  also keeps the results: after login or signup the student returns to them, and the quiz is saved to
+  the account (see "A quiz taken before signing in"). Going back to
   `/quiz` without signing in shows the results too.
   Focus is on the page heading.
 - "Save" itself is unchanged: after login or signup it opens the account page. Going back to
@@ -600,6 +600,18 @@ compare the programs from it at any time. **What is kept** is the comparison onl
   on `/compare`, so the student can try again.
 - Signing out clears the tab, not the account. An answer from the server that arrives after signing out
   is ignored.
+
+**A quiz taken before signing in** (owner's decision of 2026-12-24)
+
+- After login or signup, however the student got there, quiz results in the page's memory are saved to the
+  account as "Save" does (`POST /api/quiz/save-attempt`), quick or full quiz, once. This is in addition to
+  the comparison. The existing "quiz saved" message appears; where the student goes next is unchanged.
+- A quiz already saved, or waiting in `pendingQuizSave`, is not saved a second time.
+- If saving fails, the existing warning appears, login still succeeds, and "Save" on the results still works.
+- After a reload the answers are gone, so then only the comparison is saved. A quiz without results
+  (not finished) is not saved.
+- The quick quiz's results tell signed-out students: "Sign in or create an account and this quiz is saved in
+  it." / "Autentifică-te sau creează un cont și acest test se salvează în el."
 
 **What the student is told**, on `/compare` (Programs tab, with results) and on the full quiz's results:
 

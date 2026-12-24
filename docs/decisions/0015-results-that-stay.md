@@ -1,7 +1,7 @@
 # 0015: The comparison stays after the quiz
 
-Status: the owner asked on 2026-12-24 that a student takes the quiz once and can then compare
-anytime. How it is kept was chosen by the lead as the most careful option; the owner may change it.
+Status: accepted by the owner on 2026-12-24: a student takes the quiz once and can then compare
+anytime, with the results in the account.
 Contract: `docs/contracts.md`, "Results that stay". Replaces "in memory only" and "nothing new is stored"
 in 0013 and 0014 for the comparison.
 
@@ -16,6 +16,9 @@ in 0013 and 0014 for the comparison.
    in URLs, one row per account, deleted with one button.
 4. **The server accepts only results that it signed itself,** so scores cannot be made up.
 5. **Saved results are not calculated again.** They show their date.
+
+6. **A quiz taken before signing in is saved too.** After any login or signup the finished quiz is saved to
+   the account, answers included, as the "Save" button does. The results page says so beforehand.
 
 ## Not chosen
 
