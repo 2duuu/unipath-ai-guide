@@ -87,7 +87,7 @@ def _result(response):
 def test_excel_has_every_matched_program_by_rank(exporter):
     data = exporter.export()
     assert set(data) == {"schema_version", "scoring_version", "format", "total", "programs"}
-    assert (data["schema_version"], data["scoring_version"], data["format"]) == ("1", "full-quiz-2", "xlsx")
+    assert (data["schema_version"], data["scoring_version"], data["format"]) == ("1", "full-quiz-3", "xlsx")
     assert data["total"] == TOTAL
     assert [program["rank"] for program in data["programs"]] == list(range(1, TOTAL + 1))
     assert len({program["program_id"] for program in data["programs"]}) == TOTAL
@@ -115,6 +115,16 @@ def test_export_keeps_what_the_student_saw_when_the_catalog_changes(exporter):
         db.delete(db.get(ProgramDB, before["programs"][0]["program_id"]))
         db.commit()
     assert exporter.export() == before
+
+
+def test_results_from_before_a_scoring_change_keep_their_version(exporter):
+    """A snapshot lives for a day, so a student can still export one from before an update."""
+    claims = snapshot_claims(exporter.snapshot)
+    snapshot = signed_token({**claims, "results": {**claims["results"], "scoring_version": "full-quiz-2"}})
+    program_id = compared(exporter.results)[0]["program_id"]
+    for choice in ({}, {"format": "pdf", "program_ids": [program_id]}):
+        current, earlier = exporter.export(**choice), exporter.export(snapshot=snapshot, **choice)
+        assert earlier == {**current, "scoring_version": "full-quiz-2"}
 
 
 def test_no_matches_can_still_be_exported(exporter):

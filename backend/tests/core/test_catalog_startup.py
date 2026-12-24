@@ -320,7 +320,9 @@ for field, duration in (("stem", "bachelor"), ("business", "master"), ("arts_hum
 # program links in docs/decisions/0012. Compared with the old links, only these differ: the
 # programs listed for a university, quick quiz results derived from them, and the university
 # named in course questions and full quiz matches. In the full quiz matches `tuition_annual`
-# was then set to null (docs/decisions/0013); nothing else in them changes.
+# was then set to null (docs/decisions/0013); nothing else in them changes. Last, the scores and
+# order of the full quiz matches were computed again from the earlier responses, for the course
+# interest correction in docs/decisions/0011 (COURSE-RATING-1).
 API_DIGESTS = {
     "universities: all": "69b24e8fc693ddf3ed541ca5fc9f5406ab4f701cfa30fe88e78a9b027ca49f78",
     "universities: city": "aaa09d4db08e0347bd57c2ef8662bf94ed8e8be73197faf46bc8707c87fe91db",
@@ -328,13 +330,13 @@ API_DIGESTS = {
     "universities: search": "562d7a60b2475fcfda7a24ae37d90344adf9e2100a7f99084611d3f6360d7bbe",
     "stem: quick quiz": "8aa9e2fd9dc91477d84f31191ad686dfc2075f6ebe7eb1d7ad328ffb694f8aa1",
     "stem: full quiz questions": "0dc1b44fc2e72612f2213274a9a0ec5c0c8e99baa75778c711a1e0d2c46f45c9",
-    "stem: full quiz": "000a7da07ecb0771eccbc5a558bbf437e005b2cd798790ec5bdcdcdf4df21f36",
+    "stem: full quiz": "12cf6d7cb90b7d47d0424e7c6a2ce727d44a3c7f0df145d18b6adf5f58b13ca1",
     "business: quick quiz": "5bca7b6d0ab3dd7dfa1f38a3f96c277deb671f86d95bc2fc5d7601340c38f7ed",
     "business: full quiz questions": "d8a14c778187dc59cdfde4999561149a5364d17177a2669a1b1b593e2c4c63bd",
-    "business: full quiz": "f2cf9ff508b729563518886008f68ff1ed783cd3cb5dc8fc06cc47ac5f968e67",
+    "business: full quiz": "ee0ece77e209a474498e84ac214d1faba4ad844dcb5687bed017c06bdf85f705",
     "arts_humanities: quick quiz": "23558fda721da6375c2d6ca39d7437c0ad488464e6fb676c0f7cb1927ede4701",
     "arts_humanities: full quiz questions": "50fea15634352368647a64cd484c4a03d485d5adc3cfa773f85ee184e0d400de",
-    "arts_humanities: full quiz": "8b363f3d818df84e6ccd73b0d3e88460e54cf51fad57cf7b605134f5e2251dcb",
+    "arts_humanities: full quiz": "d38a35bffe9d12541b400eebe9d4debcefae1b6f1ecd5f9d5546766080e79ab9",
 }
 
 
@@ -382,12 +384,13 @@ def test_every_real_university_has_its_comparison_facts(real_catalog_responses, 
 
 
 # The university is not part of a program's score, so repairing the links (0012) must not change
-# these. They were computed with the old links.
+# these. They were computed with the old links, and again for the course interest correction in
+# docs/decisions/0011, which gives the same values with the old and the new links.
 SCORING_KEYS = ("program_id", "match_score", "match_type", "reasoning", "reasoning_translations")
 SCORING_DIGESTS = {
-    "stem": "51e5983f4fbbadf4ecc0da9fbc7aeb306a767d2a6fc9cd5773f6d0295958deb4",
-    "business": "db7da13e10794e47f4c15389fdaa062bf8b05c655c83827ecfc0e81cf33702db",
-    "arts_humanities": "ac2b463ee813539fa71eafae05138c25d9ba0986a51ae8a016788f112dbb73e7",
+    "stem": "465bf1d24ea7a2ec3d6bc2dc99d8e0e613e9005b7d93d21e13a7d725c985ddf7",
+    "business": "d8373ea4c7b6f674cc115453a971247ebb7c3fdcce962959276be9cf1be9af20",
+    "arts_humanities": "7e277c379a71071ed4d382c0a6edbd41c1aa3ac237c6547e915b3b28ab7f0eac",
 }
 
 
