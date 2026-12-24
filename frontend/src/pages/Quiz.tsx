@@ -390,6 +390,7 @@ export default function Quiz() {
 
   /** Clear everything the quiz knows about the student, on the page and in the browser. */
   const clearQuiz = () => {
+    setQuestions([]); // so that "Retry" requests new ones
     clearPendingQuiz();
     clearQuizResults();
     localStorage.removeItem('quizStarted');

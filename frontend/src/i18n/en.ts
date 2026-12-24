@@ -800,7 +800,7 @@ export const en = {
       sampleNotice: "Some values on this page are invented, so that the quiz can be tried out. Do not use these results for a real decision.",
       sampleTag: "Contains invented values",
       noneRanked: "We don't have enough information yet to rank any result for you.",
-      noAnswers: "None of your answers count towards a score, so there is no ranking yet. Edit your answers to get one.",
+      noAnswers: "You didn't answer any question that counts towards the score, so there is no ranking yet. Edit your answers to get one.",
       noAnswersTitle: "Not ranked yet",
       noAnswersIntro: "These are a few examples in no particular order. They are not recommendations.",
       noMatch: "Nothing fits all your answers. Edit your answers to see more results.",

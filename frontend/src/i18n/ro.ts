@@ -806,7 +806,7 @@ export const ro: Copy = {
       sampleNotice: "Unele valori de pe această pagină sunt inventate, ca testul să poată fi încercat. Nu folosi aceste rezultate pentru o decizie reală.",
       sampleTag: "Conține valori inventate",
       noneRanked: "Nu avem încă destule informații ca să facem un clasament pentru tine.",
-      noAnswers: "Niciun răspuns al tău nu contează pentru scor, așa că nu există încă un clasament. Modifică răspunsurile ca să primești unul.",
+      noAnswers: "Nu ai răspuns la nicio întrebare care contează pentru scor, așa că nu există încă un clasament. Modifică răspunsurile ca să primești unul.",
       noAnswersTitle: "Încă neclasate",
       noAnswersIntro: "Acestea sunt câteva exemple, fără o ordine anume. Nu sunt recomandări.",
       noMatch: "Nimic nu se potrivește cu toate răspunsurile tale. Modifică-le ca să vezi mai multe rezultate.",
