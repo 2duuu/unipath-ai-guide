@@ -611,7 +611,26 @@ compare the programs from it at any time. **What is kept** is the comparison onl
 
 - Signed out, a link "Sign in" / "Autentifică-te" to `/login` follows the text. After a failure a button
   "Try again" / "Încearcă din nou" follows it; it saves only what is not saved yet. A 401 counts as signed out.
-- "Start over" and "Delete these results" do not remove quizzes from the account's history.
+- "Start over" and "Delete these results" do not remove quizzes from the account's history; "Delete" there does.
+
+**Deleting a saved quiz** (COMPARE-8, asked for by the owner on 2026-12-24)
+
+- On the account page, each quiz under "Test history" and under "AI results" has a button "Delete" / "Șterge".
+  Its accessible name is "Delete: {quiz type}, {date and time}" / "Șterge: {quiz type}, {date and time}", as on the card.
+- It asks first with `window.confirm`: "Delete this quiz and its answers from your account? This cannot be undone." /
+  "Ștergi acest test și răspunsurile lui din cont? Acțiunea nu poate fi anulată." For a full quiz it adds: "The
+  programs saved for comparison stay. You can delete them on the Compare page." / "Programele salvate pentru
+  comparație rămân. Le poți șterge pe pagina Compară."
+- Afterwards the quiz is gone from both tabs and from "Quiz results", a `role="status"` element says "Quiz
+  deleted." / "Testul a fost șters.", and the heading or tab of the list has focus. If it fails, the quiz stays and
+  an `alert` says "We could not delete this quiz. Please try again." / "Nu am putut șterge acest test. Te rugăm să
+  încerci din nou."
+- `DELETE /api/quiz/attempts/{id}` and `DELETE /api/quiz/results/{id}`, with `Authorization: Bearer <access token>`:
+  200 `{"deleted": true}`; 401 as elsewhere; 404 `{"detail": "Quiz not found"}` if it does not exist or belongs
+  to another account, with the same answer for both. `Cache-Control: no-store`.
+- A quick quiz taken while signed in is stored twice: as a result (for "AI results") and as an attempt.
+  Deleting either also deletes the other: the row of the same account with quiz type `initial` and the
+  same answers, the closest in time if there are several. Nothing else is deleted.
 
 **What the student is told**, on**What the student is told** about the comparison, on `/compare` (Programs tab, with results). The quiz's
 results show only the text above:

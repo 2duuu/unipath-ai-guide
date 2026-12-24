@@ -21,6 +21,9 @@ in 0013 and 0014 for the comparison.
    at once when signed in, or after the next login or signup in the same tab. The results page says so.
    Answers no longer wait in `localStorage` for a login.
 
+7. **Students can delete each saved quiz** on the account page, with its answers and the second copy that
+   the quick quiz stores for "AI results".
+
 ## Not chosen
 
 - Keeping signed-out results in the browser for some weeks: more convenient, but visible to the next
@@ -30,5 +33,4 @@ in 0013 and 0014 for the comparison.
 ## Limitations
 
 - Facts and scores can be older than the catalog. A new quiz updates them.
-- Quizzes in the account's history cannot be deleted one by one yet.
 - There is no page for older results; each account has one set.
