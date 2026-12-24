@@ -121,6 +121,9 @@ has the link "Compare programs ({n} of 3)", the limit message and the status, as
 - **"Good to know" / "Bine de știut"** lists the grades sentence and the notices with the texts of 0018. It is left out if there are none.
 - **Facts:** all 14 with their status. A verified one also names its academic year and links to its source:
   "Source" / "Sursă", opening in a new tab.
+- The note under the facts also says: "The tuition is the fee for the citizenship you gave, or for EU and EEA citizens if you gave none." /
+  "Taxa este cea pentru cetățenia pe care ai indicat-o sau, dacă nu ai indicat niciuna, cea pentru cetățenii UE și SEE." The PDF's
+  first page and Excel's "About this file" say it too.
 - With an invented value in any listed program, 0018's notice ("Some values on this page are invented...") is above the
   slots, and each such program has the tag "Contains invented values".
 - Under the downloads: "The Excel file has {n} programs from your results." / "Fișierul Excel conține {n} programe din
@@ -158,4 +161,5 @@ one button.
 ## Limitations
 
 - Without `QUIZ_SAMPLE_DATA` and before scraping, most facts are unknown and few programs have a score.
+- A verified fact can be from a past academic year. The year is always next to it.
 - A program that is neither shown nor among the first 100 is not in the files.
