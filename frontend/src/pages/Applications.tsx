@@ -1,4 +1,4 @@
-/** "My applications": programs, own dates and what is left. Contract: docs/decisions/0021-applications-and-deadlines.md */
+/** "My applications": programs, own dates and what is left. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022 */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
@@ -9,8 +9,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useApplications } from '@/hooks/use-applications';
 import { useNow } from '@/hooks/use-now';
 import { useCopy } from '@/i18n';
-import { changeDate, deleteApplication, deleteDate, loadApplications, type Failure } from '@/lib/applications';
+import { changeDate, deleteApplication, deleteDate, loadApplications, useApplicationsState, type Failure } from '@/lib/applications';
+import { calendarFile, isToCome } from '@/lib/calendarFile';
 import { deadlines } from '@/lib/deadlines';
+import { download } from '@/lib/download';
 import { setSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import type { Application, ApplicationDate, Entries } from '@/services/applications';
@@ -26,10 +28,11 @@ function SignInLink({ children }: { children: string }) {
   return <Link to={ROUTES.login} onClick={() => setSignInReason('applications')}>{children}</Link>;
 }
 
-function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { entries: Entries }) {
+function MyEntries({ entries: { can_edit: canEdit, applications, dates, reminder_days: savedDays } }: { entries: Entries }) {
   const copy = useCopy();
   const t = copy.applications;
   const now = useNow();
+  const reminderDays = useApplicationsState().chosenDays ?? savedDays;
   const [form, setForm] = useState<OpenForm | null>(null);
   const [message, setMessage] = useState<{ text: string; failure?: Failure } | null>(null);
   /** The element that gets focus once it is on the page, because the one that had it goes away. */
@@ -46,7 +49,7 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
 
   const nameOf = namesOf(applications, copy);
   const all = deadlines(dates, now);
-  const next = all.find(({ date, isOver }) => !date.done && !isOver);
+  const next = all.find(isToCome);
 
   const open = (next: OpenForm) => {
     setMessage(null);
@@ -71,6 +74,11 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
     void send(() => changeDate(id, { application_id, title, date, time, time_zone, note, done }), doneId(id), t.saved);
   const removeDate = ({ id, title }: ApplicationDate) => {
     if (window.confirm(t.confirmDate(title))) void send(() => deleteDate(id), HEADING, t.deleted);
+  };
+  const downloadCalendar = () => {
+    const moment = Date.now(); // a date can be over since the page was last renewed
+    const toCome = deadlines(dates, moment).filter(isToCome);
+    if (toCome.length) download(calendarFile(toCome, nameOf, reminderDays, moment, copy), 'unihub-dates.ics');
   };
   const datesOf = (id: number) => dates.filter((date) => date.application_id === id).length;
   const removeApplication = ({ id }: Application) => {
@@ -148,7 +156,15 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
             )}
           </section>
         </div>
-        <MonthView dates={all} nameOf={nameOf} />
+        <div>
+          <MonthView dates={all} nameOf={nameOf} />
+          {next && (
+            <div className="applications-download">
+              <button type="button" className="applications-button" onClick={downloadCalendar}>{t.reminders.download}</button>
+              <p className="applications-small">{t.reminders.downloadHint}</p>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

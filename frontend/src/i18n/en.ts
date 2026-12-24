@@ -1329,6 +1329,16 @@ export const en = {
       button: "Add to my applications",
       added: "This program is in your list:",
     },
+    reminders: {
+      title: "Reminders",
+      bell: (n: number) => `Reminders: ${n === 0 ? "none" : n === 1 ? "1 date" : `${n} dates`}`,
+      none: (days: number) => `Nothing needs your attention in the next ${days === 1 ? "day" : `${days} days`}.`,
+      remindMe: "Remind me",
+      before: (days: number) => `${days} ${days === 1 ? "day" : "days"} before`,
+      onlyHere: "You see reminders only here on the site. For reminders on your phone, download the calendar file on the page My applications.",
+      download: "Download calendar file",
+      downloadHint: "The file does not follow later changes: download it again after you change something. Some calendars use their own reminder settings.",
+    },
   },
 
   documents: {

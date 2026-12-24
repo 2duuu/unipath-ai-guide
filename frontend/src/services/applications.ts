@@ -1,8 +1,13 @@
-/** The student's applications and dates in the account. Contract: docs/decisions/0021-applications-and-deadlines.md */
+/** The student's applications and dates in the account. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022 */
 import api, { authHeaders, handleApiError } from '@/services/api';
 
 const APPLICATIONS = '/api/applications';
 const DATES = '/api/application-dates';
+const SETTINGS = '/api/application-settings';
+
+/** How many days before a date the student wants to be reminded. */
+export const REMINDER_DAYS = [7, 3, 1] as const;
+export type ReminderDays = (typeof REMINDER_DAYS)[number];
 
 export interface Application {
   id: number;
@@ -38,6 +43,7 @@ export interface Entries {
   can_edit: boolean;
   applications: Application[];
   dates: ApplicationDate[];
+  reminder_days: ReminderDays;
 }
 
 export type NewApplication = { program_id: number } | { program_name: string; university_name: string };
@@ -57,3 +63,5 @@ export const postDate = (values: DateValues) => request<ApplicationDate>('post',
 export const putDate = (id: number, values: DateValues & { done: boolean }) =>
   request<ApplicationDate>('put', `${DATES}/${id}`, values);
 export const removeDate = (id: number) => request<{ deleted: true }>('delete', `${DATES}/${id}`);
+export const putReminderDays = (days: ReminderDays) =>
+  request<{ reminder_days: ReminderDays }>('put', SETTINGS, { reminder_days: days });

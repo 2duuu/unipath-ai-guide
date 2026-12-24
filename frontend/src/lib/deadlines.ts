@@ -86,3 +86,6 @@ export function whatIsLeft({ isOver, days, minutes }: Deadline, copy: Copy): str
     : [hours && t.hours(hours), minutes % 60 && t.minutes(minutes % 60)];
   return t.in([first, second].filter(Boolean).join(t.and));
 }
+
+/** Whether the bell shows it: not done, and overdue or within the days that the student chose. */
+export const needsAttention = ({ date, isOver, days }: Deadline, reminderDays: number) => !date.done && (isOver || days <= reminderDays);

@@ -5,7 +5,7 @@
 import { createStore, useStore } from '@/lib/store';
 import { ApiError } from '@/services/api';
 import * as service from '@/services/applications';
-import type { ApplicationDate, DateValues, Entries, NewApplication } from '@/services/applications';
+import type { ApplicationDate, DateValues, Entries, NewApplication, ReminderDays } from '@/services/applications';
 
 /** Why a request failed. The page has a text for each; the server's own are not written for students. */
 export type Failure = 'signIn' | 'notIncluded' | 'gone' | 'limit' | 'generic';
@@ -16,9 +16,11 @@ interface State {
   entries: Entries | null;
   /** Loading them failed. */
   failure: Failure | null;
+  /** The student's latest choice of reminders, until the server has answered. */
+  chosenDays: ReminderDays | null;
 }
 
-const EMPTY: State = { entries: null, failure: null };
+const EMPTY: State = { entries: null, failure: null, chosenDays: null };
 const store = createStore<State>(EMPTY);
 /** Changes at sign-out. An answer to an earlier request belongs to someone who has left. */
 let generation = 0;
@@ -26,6 +28,9 @@ let generation = 0;
 let loading: number | null = null;
 /** Counts the changes, because entries that were requested before one are out of date. */
 let changes = 0;
+/** Choices of reminders are sent one after another, so that the last one counts. */
+let choices: Promise<unknown> = Promise.resolve();
+let lastChoice = 0;
 
 const failureOf = (error: unknown): Failure => (error instanceof ApiError && FAILURES[error.status]) || 'generic';
 
@@ -33,6 +38,7 @@ export const useApplicationsState = () => useStore(store);
 
 export function forgetApplications(): void {
   generation += 1;
+  choices = Promise.resolve();
   store.set(EMPTY);
 }
 
@@ -47,12 +53,18 @@ export async function loadApplications(): Promise<void> {
       before = changes;
       entries = await service.getEntries();
     } while (asked === generation && before !== changes);
-    if (asked === generation) store.set({ entries, failure: null });
+    if (asked === generation) store.set({ ...store.get(), entries, failure: null });
   } catch (error) {
     if (asked === generation) store.set({ ...store.get(), failure: failureOf(error) });
   } finally {
     if (loading === asked) loading = null;
   }
+}
+
+/** After something else changed them, such as a new package. An answer that is on its way is out of date. */
+export function reloadApplications(): void {
+  changes += 1;
+  void loadApplications();
 }
 
 /** Sends a change and shows it once the server has it. Returns why it failed, or null. */
@@ -62,8 +74,8 @@ async function change<T>(request: () => Promise<T>, apply: (entries: Entries, an
     const answer = await request();
     if (asked !== generation) return null;
     changes += 1;
-    const { entries, failure } = store.get();
-    if (entries) store.set({ entries: { ...entries, ...apply(entries, answer) }, failure });
+    const { entries } = store.get();
+    if (entries) store.set({ ...store.get(), entries: { ...entries, ...apply(entries, answer) } });
     return null;
   } catch (error) {
     if (asked !== generation) return null;
@@ -95,3 +107,21 @@ export const changeDate = (id: number, values: DateValues & { done: boolean }) =
 
 export const deleteDate = (id: number) =>
   change(() => service.removeDate(id), ({ dates }) => ({ dates: without(dates, id) }));
+
+/** Shows the choice at once. If it cannot be saved, the one in the account comes back. */
+export function chooseReminderDays(days: ReminderDays): Promise<Failure | null> {
+  const asked = generation;
+  lastChoice += 1;
+  const own = lastChoice;
+  const isLast = () => asked === generation && own === lastChoice;
+  store.set({ ...store.get(), chosenDays: days });
+  const saved = choices.then(async () => {
+    if (!isLast()) return null;
+    const failure = await change(() => service.putReminderDays(days), (_, answer) => answer);
+    if (!isLast()) return null;
+    store.set({ ...store.get(), chosenDays: null });
+    return failure;
+  });
+  choices = saved;
+  return saved;
+}

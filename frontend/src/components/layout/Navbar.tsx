@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useCopy } from "@/i18n";
+import { Reminders } from "@/components/applications/Reminders";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ROUTES } from "@/lib/routes";
 
@@ -165,8 +166,9 @@ const Navbar = () => {
             ))}
           </div>
 
+          <div className="flex items-center gap-1 xl:gap-2">
           {/* CTA Buttons */}
-          <div className={`${wideOnly} items-center gap-3`}>
+          <div className={`${wideOnly} items-center gap-2 2xl:gap-3`}>
             <LanguageSwitcher />
             {isAuthenticated ? (
               <>
@@ -238,7 +240,7 @@ const Navbar = () => {
                 <Link to={ROUTES.account}>
                   <Button variant="ghost" size="sm" className="gap-2">
                     <User className="w-4 h-4" />
-                    <span className="max-w-32 truncate">{user?.username || en.nav.myAccount}</span>
+                    <span className="max-w-20 2xl:max-w-32 truncate">{user?.username || en.nav.myAccount}</span>
                   </Button>
                 </Link>
                 <Link to={ROUTES.quiz}>
@@ -263,6 +265,8 @@ const Navbar = () => {
             )}
           </div>
 
+          <Reminders />
+
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -272,6 +276,7 @@ const Navbar = () => {
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
+          </div>
         </div>
       </div>
 
