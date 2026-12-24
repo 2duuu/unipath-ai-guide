@@ -24,6 +24,10 @@ in 0013 and 0014 for the comparison.
 7. **Students can delete each saved quiz** on the account page, with its answers and the second copy that
    the quick quiz stores for "AI results".
 
+8. **Each tab keeps its own student.** If someone else signs in in another tab, this tab goes on as the student it
+   shows, so a quiz is never saved in the wrong account. Switching the tab to the new student was not chosen:
+   it would throw away a quiz in progress.
+
 ## Not chosen
 
 - Keeping signed-out results in the browser for some weeks: more convenient, but visible to the next
