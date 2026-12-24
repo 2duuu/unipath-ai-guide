@@ -59,9 +59,28 @@ Passing AI detectors is not a goal of these steps (owner, 2026-12-24). The goal 
 - A check points to general sentences that could stand in anyone's letter, and asks for a detail that only the student knows.
 - The writing history (answers, drafts, dates) stays in the account and can be downloaded. If somebody doubts the letter, it shows how it was written.
 
-There are no tricks to mislead detectors, such as rewording generated text until it passes. Detectors also make mistakes in both
-directions, so the site **never promises** that a letter passes. Letters are not sent to an outside detector: that would share
-personal texts, and would need its own decision.
+#### Own-words check (APPLY-6)
+
+The owner's idea of 2026-12-24: when a letter is done, check it for AI-like text, show a percentage, and help the student to
+rephrase those sentences step by step, with guidance but not with the AI's words.
+
+1. The student starts the check. It marks sentences that read as general or AI-like, and says why.
+2. For each one the site asks a question ("Which moment made you think this?"). The student writes the new sentence. The site does
+   not offer a finished one.
+3. The student can check again. The result is about the letter being their own, not about reaching a number.
+
+What it shows:
+
+- **What the site knows:** how much of the letter was typed here and how much was pasted. This is a fact, not a guess.
+- **The detector's estimate**, if one is connected: a percentage with the sentence "This is an estimate and can be wrong, also for
+  text that you wrote yourself." It is never called proof, a pass or a guarantee, and never blocks the student or is shown to others.
+
+A detector is an outside service, so it needs: the owner's choice after a test with real student texts in Romanian and English,
+because many detectors are weak outside English and wrongly flag people who write in a second language; the student's consent before
+each check, with name and contact details left out; a provider that does not keep the texts; and a budget. Until then, steps 1 to 3 work
+with the site's own checks and the AI guide, without a percentage.
+
+There are no tricks to mislead detectors, such as rewording generated text until it passes, and the site never promises that a letter passes.
 
 ### 4. Document review
 
@@ -88,6 +107,7 @@ Each one is usable alone and follows the test-first workflow.
 | APPLY-3 | Document checklist |
 | APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
+| APPLY-6 | Own-words check; the percentage once a detector is chosen |
 | Later | Collected official deadlines and documents, e-mail reminders, uploads |
 
 ## Decisions (owner, 2026-12-24)
@@ -95,6 +115,6 @@ Each one is usable alone and follows the test-first workflow.
 1. **Package:** Application Prep and higher, as the packages page says.
 2. **Reminders:** a countdown and notifications on the site now; e-mail in the future.
 3. **AI and texts:** the AI does not write. It asks the right questions, guides section by section, suggests better formulations and gives feedback.
-   Passing AI detectors is not part of this work. The owner raised ways around detectors as a future idea; it is not designed, and the
-   risk for students (a rejected application if a university finds out) has to be weighed first.
+   Passing AI detectors is not a goal of the first steps. Later the site checks a finished letter and helps the student to put
+   AI-like sentences into their own words; see "Own-words check".
 4. **Uploads:** not now. The page has the place for them and says that they are not available yet.
