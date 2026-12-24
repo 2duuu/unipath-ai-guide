@@ -383,7 +383,8 @@ class LatestResultsDB(Base):
 class ApplicationDB(Base):
     """A program that a student applies to. Contract: docs/decisions/0021-applications-and-deadlines.md"""
     __tablename__ = "student_applications"
-    __table_args__ = (UniqueConstraint("student_profile_id", "program_id"),)
+    # An ID is never used again, because an old tab may still show the entry that had it.
+    __table_args__ = (UniqueConstraint("student_profile_id", "program_id"), {"sqlite_autoincrement": True})
     
     id = Column(Integer, primary_key=True)
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
@@ -396,6 +397,7 @@ class ApplicationDB(Base):
 class ApplicationDateDB(Base):
     """A date that a student added, of an application or personal."""
     __tablename__ = "student_application_dates"
+    __table_args__ = {"sqlite_autoincrement": True}  # as above
     
     id = Column(Integer, primary_key=True)
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
