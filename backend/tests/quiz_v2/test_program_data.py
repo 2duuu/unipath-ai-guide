@@ -53,6 +53,20 @@ def test_the_table_belongs_to_the_catalog():
     assert [table.name for table in CATALOG_TABLES].count("program_details") == 1
 
 
+@pytest.mark.parametrize("basis, status", [
+    ("official", "scored"), ("editorial", "scored"), ("sample", "unknown"), ("guess", "unknown"), ("", "unknown")])
+def test_only_official_and_editorial_values_count(student, basis, status):
+    """An invented value that got into the catalog must not look like a real one."""
+    from app.db.database import ProgramDetailDB
+
+    add_university(1, program(1))
+    with SessionLocal() as db:
+        db.add(ProgramDetailDB(program_id=1, name="dorm", value=True, basis=basis))
+        db.commit()
+    result = only(student.full({}, {"support": ["dorm"]}))
+    assert (part(result, "support")["status"], result["sample_data"]) == (status, False)
+
+
 # --- Values of the wrong form ---
 
 ENGINEERING = {"fields": {"options": ["engineering"]}}
