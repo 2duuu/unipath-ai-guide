@@ -78,6 +78,29 @@ describe("choosing the programs in the PDF", () => {
   });
 });
 
+/** COMPARE-7: the file highlights the best of these. */
+it("gives the Excel file the programs in the comparison, not those ticked for the PDF", async () => {
+  signIn();
+  await openResults();
+  add(C, B);
+  await openCompare();
+  fireEvent.click(box(A));
+  fireEvent.click(box(B));
+  click(UI.en.excel);
+  await waitFor(() => expect(downloads).toHaveLength(1));
+  const [data, selected] = builders.excel.mock.calls[0];
+  expect(data).toEqual(REPLY);
+  expect([...(selected ?? [])].sort()).toEqual([B, C].map(({ program_id }) => program_id).sort());
+
+  // The comparison at the time of the download counts.
+  fireEvent.click(comparison().slotButton(0, comparison().named("remove", C)));
+  fireEvent.click(comparison().slotButton(0, comparison().named("remove", B)));
+  await waitFor(() => expect(button("en", "excel")).toBeEnabled());
+  click(UI.en.excel);
+  await waitFor(() => expect(downloads).toHaveLength(2));
+  expect(builders.excel.mock.calls[1][1] ?? []).toEqual([]);
+});
+
 describe.each(LANGUAGES)("exporting in %s", (language) => {
   const { ui, add, expectSelected, openCompare } = comparison(language);
 

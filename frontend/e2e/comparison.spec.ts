@@ -184,13 +184,22 @@ test("a student compares programs and exports them once the package allows it", 
   expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
   const [programs] = readXlsx(workbook.bytes);
   // The first two rows are the title and the header.
-  const rows = programs.rows.slice(2).map(([rank, , university]) => ({ rank: Number(rank), university: String(university) }));
+  const rows = programs.rows.slice(2).map(([rank, program, , university]) => {
+    const [name, mark] = String(program).split("\n");
+    return { rank: Number(rank), name, mark, university: String(university) };
+  });
   // Every matched program with its overall rank, by university: the one with the best match first.
   expect(rows.map(({ rank }) => rank).sort((a, b) => a - b)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
   const best = (university: string) => Math.min(...rows.filter((row) => row.university === university).map(({ rank }) => rank));
   expect(rows).toEqual([...rows].sort((a, b) => best(a.university) - best(b.university) || a.rank - b.rank));
   expect(new Set(rows.map(({ university }) => university)).size).toBeLessThan(rows.length); // some share a university
-  for (const name of names) expect(programs.rows.map((row) => row[1])).toContain(name);
+  for (const name of names) expect(rows.map((row) => row.name)).toContain(name);
+  // Only the best of the three compared programs is marked.
+  const compared = rows.filter(({ name }) => names.slice(0, 3).includes(name));
+  const marked = rows.filter(({ mark }) => mark);
+  expect(marked.map(({ mark }) => mark)).toEqual(["★ Best match of the programs you compared"]);
+  expect(names.slice(0, 3)).toContain(marked[0].name);
+  expect(marked[0].rank).toBe(Math.min(...compared.map(({ rank }) => rank)));
   expect(page.url()).toMatch(/\/compare$/);
 
   // Everything is still there on the results.

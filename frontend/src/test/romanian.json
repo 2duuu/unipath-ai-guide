@@ -83,6 +83,12 @@
     "tryAgain": "Încearcă din nou",
     "exportFeature": "Comparația programelor în PDF și Excel"
   },
+  "excel": {
+    "best": {
+      "compared": "★ Cea mai bună potrivire dintre programele comparate",
+      "results": "★ Cea mai bună potrivire din rezultatele tale"
+    }
+  },
   "universityFacts": {
     "city": "Oraș",
     "ownership": "Publică sau privată",
