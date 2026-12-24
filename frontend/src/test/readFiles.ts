@@ -8,6 +8,7 @@ export interface CellStyle {
   fill: string | null;
   color: string;
   italic: boolean;
+  bold: boolean;
 }
 /** Positions are in points from the top left of the sheet. */
 export interface Picture {
@@ -26,6 +27,8 @@ export interface Sheet {
   /** For the same rows and columns as `rows`. */
   styles: CellStyle[][];
   frozen: { rows: number; columns: number };
+  /** `titles` are the rows and columns repeated on every page, such as "$1:$2". */
+  print: { paper: string; orientation: string; titles: string[] };
   pictures: Picture[];
   /** Where the text of a cell starts, from the left of the sheet, or null when it is centred or on the right. */
   textLeft: (row: number, column: number) => number | null;
@@ -60,13 +63,14 @@ function colorOf(xml: string, name: string, automatic: string | null): string | 
 function readStyles(xml: string): ((index: string) => CellStyle) {
   const fonts = elements(inside(xml, "fonts"), "font").map(({ body }) => ({
     color: colorOf(body, "color", "#000000")!, italic: /<i(\s*\/>|>|\s+val="(1|true)")/.test(body),
+    bold: /<b(\s*\/>|>|\s+val="(1|true)")/.test(body),
   }));
   const fills = elements(inside(xml, "fills"), "fill").map(({ body }) =>
     (/patternType="solid"/.test(body) ? colorOf(body, "fgColor", null) : null));
   const formats = elements(inside(xml, "cellXfs"), "xf").map(({ tag }) => ({
-    ...(fonts[Number(attribute(tag, "fontId"))] ?? { color: "#000000", italic: false }), fill: fills[Number(attribute(tag, "fillId"))] ?? null,
+    ...(fonts[Number(attribute(tag, "fontId"))] ?? { color: "#000000", italic: false, bold: false }), fill: fills[Number(attribute(tag, "fillId"))] ?? null,
   }));
-  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false };
+  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false, bold: false };
 }
 
 function pictureType(bytes: Uint8Array | undefined): Picture["type"] {
@@ -96,7 +100,7 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
   const styleOf = readStyles(xml("xl/styles.xml"));
   const formats = elements(inside(xml("xl/styles.xml"), "cellXfs"), "xf");
   const targets = related("xl/workbook.xml");
-  return [...xml("xl/workbook.xml").matchAll(/<sheet\s[^>]*>/g)].map(([tag]) => {
+  return [...xml("xl/workbook.xml").matchAll(/<sheet\s[^>]*>/g)].map(([tag], position) => {
     const file = targets.get(attribute(tag, "r:id"))!;
     const content = xml(file);
     const relations = related(file);
@@ -156,12 +160,19 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
         };
       });
     });
+    const setup = elements(content, "pageSetup")[0]?.tag ?? "";
+    const titles = elements(xml("xl/workbook.xml"), "definedName").find(({ tag: name }) =>
+      attribute(name, "name") === "_xlnm.Print_Titles" && attribute(name, "localSheetId") === String(position))?.body ?? "";
     const pane = elements(content, "pane").find(({ tag: pane }) => attribute(pane, "state") === "frozen")?.tag ?? "";
     return {
       name: attribute(tag, "name"),
       rows,
       styles: indexes.map((row) => row.map(styleOf)),
       frozen: { rows: Number(attribute(pane, "ySplit")), columns: Number(attribute(pane, "xSplit")) },
+      print: {
+        paper: attribute(setup, "paperSize"), orientation: attribute(setup, "orientation"),
+        titles: titles ? decode(titles).split(",").map((area) => area.slice(area.lastIndexOf("!") + 1)).sort() : [],
+      },
       pictures,
       textLeft: (row, column) => {
         const alignment = elements(formats[Number(indexes[row][column])]?.body ?? "", "alignment")[0]?.tag ?? "";
@@ -197,6 +208,8 @@ export interface PdfPage {
   items: PdfText[];
   /** Filled and drawn paths. */
   shapes: PdfShape[];
+  /** Every piece of text in the order it is written, with its colour as #rrggbb. */
+  written: { text: string; color: string }[];
 }
 
 type Matrix = [number, number, number, number, number, number];
@@ -206,11 +219,12 @@ const multiply = (m: Matrix, n: Matrix): Matrix => [
   m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
 ];
 
-/** The paths in the drawing instructions of a page, each with the box around it. */
-function readShapes({ fnArray, argsArray }: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>): PdfShape[] {
+/** The paths in the drawing instructions of a page, each with the box around it, and the coloured texts. */
+function readDrawing({ fnArray, argsArray }: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>): Pick<PdfPage, "shapes" | "written"> {
   const fills = [OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke];
   const strokes = [OPS.stroke, OPS.closeStroke, ...fills.slice(2)];
   const shapes: PdfShape[] = [];
+  const written: PdfPage["written"] = [];
   let state = { matrix: [1, 0, 0, 1, 0, 0] as Matrix, fill: "#000000", stroke: "#000000" };
   const saved: (typeof state)[] = [];
   fnArray.forEach((operator, index) => {
@@ -220,7 +234,10 @@ function readShapes({ fnArray, argsArray }: { fnArray: number[]; argsArray: unkn
     else if (operator === OPS.transform) state = { ...state, matrix: multiply(state.matrix, args as unknown as Matrix) };
     else if (operator === OPS.setFillRGBColor) state = { ...state, fill: String(args[0]) };
     else if (operator === OPS.setStrokeRGBColor) state = { ...state, stroke: String(args[0]) };
-    else if (operator === OPS.constructPath && args[2]) {
+    else if (operator === OPS.showText) {
+      const text = (args[0] as (number | { unicode?: string })[]).map((glyph) => (typeof glyph === "object" ? glyph?.unicode ?? "" : "")).join("");
+      written.push({ text: text.normalize("NFC"), color: state.fill });
+    } else if (operator === OPS.constructPath && args[2]) {
       const [painted, , box] = args as [number, unknown, ArrayLike<number>];
       const fill = fills.includes(painted) ? state.fill : null;
       const stroke = strokes.includes(painted) ? state.stroke : null;
@@ -230,7 +247,7 @@ function readShapes({ fnArray, argsArray }: { fnArray: number[]; argsArray: unkn
       shapes.push({ left: Math.min(...xs), right: Math.max(...xs), bottom: Math.min(...ys), top: Math.max(...ys), fill, stroke });
     }
   });
-  return shapes;
+  return { shapes, written };
 }
 
 /** Text and shapes of each page. pdf.js leaves out text that starts outside the page. */
@@ -251,7 +268,7 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfPage[]> {
           text: item.str, x: item.transform[4] - left, y: item.transform[5] - bottom, width: item.width,
           size: Math.hypot(item.transform[2], item.transform[3]),
         }] : []),
-      shapes: readShapes(await page.getOperatorList(), OPS),
+      ...readDrawing(await page.getOperatorList(), OPS),
     });
   }
   await task.destroy();

@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCopy, setLanguage } from "@/i18n";
 import {
-  BY_UNIVERSITY, COMPONENTS, LANGUAGES, MIXED, PROGRAMS, RAW_ID, TEXT, countFacts, exportOf, type Language,
+  BY_UNIVERSITY, COMPONENTS, LANGUAGES, MIXED, POINTS, PROGRAMS, RAW_ID, TEXT, countFacts, exportOf, type Language,
 } from "@/test/comparisonFixtures";
 import { count, pdfText, pdfWords, readPdf, squash, type PdfPage, type PdfShape, type PdfText } from "@/test/readFiles";
 import type { ComparisonProgram } from "@/types/quiz";
@@ -207,6 +207,9 @@ const isBlue = (color: string | null) => {
   const [r, g, b] = (color ?? "#000000").slice(1).match(/../g)!.map((part) => parseInt(part, 16));
   return b > g && g > r && b - r > 60;
 };
+/** The logo's square. Blue bars and lines may be on any page. */
+const blueSquares = ({ shapes }: PdfPage) => shapes.filter(({ fill, left, right, bottom, top }) =>
+  isBlue(fill) && right - left > 5 * MM && Math.abs((right - left) / (top - bottom) - 1) < 0.05);
 const around = (shapes: PdfShape[]) => ({
   left: Math.min(...shapes.map(({ left }) => left)),
   right: Math.max(...shapes.map(({ right }) => right)),
@@ -250,9 +253,10 @@ describe.each(LANGUAGES)("first page of the PDF file in %s", (language) => {
     expect(cap.length, "shapes of the graduation cap on the square").toBeGreaterThan(0);
     expect((around(cap).right - around(cap).left) / width).toBeGreaterThan(0.4);
 
+    expect(blueSquares(first), "the logo, as the other pages are searched for it").toHaveLength(1);
     for (const page of others) {
       expect(pdfText([page])).not.toContain("UniHub");
-      expect(page.shapes.filter(({ fill }) => isBlue(fill))).toEqual([]);
+      expect(blueSquares(page)).toEqual([]);
     }
   });
 
@@ -272,6 +276,60 @@ describe.each(LANGUAGES)("first page of the PDF file in %s", (language) => {
       expect(pdfText([second])).toContain(squash(programs[0].program_name));
     }
   }, 60_000);
+
+  // Regression guards: this look was approved after it was made.
+  it.each(LAYOUTS)("lists the strong and weak points of 1 to 3 programs, %s", async (layout) => {
+    for (const n of [1, 2, 3]) {
+      // Few enough points for three programs on one page: three of each, and the third only four strong ones.
+      const programs = chosen(n, layout).map((entry, index) => {
+        const { strengths, weaknesses } = PROGRAMS[[3, 3, 1][index]];
+        return { ...entry, strengths, weaknesses };
+      });
+      const text = pdfText([(await create(language, programs))[0]]);
+      const { strengths, weaknesses } = texts();
+      for (const title of [strengths, weaknesses]) expect(count(text, squash(title)), `${title}, ${n} programs`).toBe(n);
+      for (const code of new Set(programs.flatMap((entry) => [...entry.strengths, ...entry.weaknesses]).map((point) => point.code))) {
+        // The text before a label or number; the rest is tested with the pages about each program.
+        const own = programs.filter((entry) => [...entry.strengths, ...entry.weaknesses].some((point) => point.code === code)).length;
+        expect(count(text, squash(`• ${POINTS[language][code].split("{")[0]}`)), `${code}, ${n} programs`).toBe(own);
+      }
+    }
+  }, 30_000);
+
+  it("has white column titles on a dark blue bar", async () => {
+    const [first] = await pagesFor(3, LAYOUTS[0]);
+    const { excel, scoreLabel } = texts();
+    for (const title of [excel.program, scoreLabel]) {
+      expect(first.written, title).toContainEqual({ text: title, color: "#ffffff" });
+      const item = first.items.find(({ text }) => text === title)!;
+      const bar = first.shapes.find(({ fill, left, right, bottom, top }) =>
+        isBlue(fill) && left <= item.x && right >= item.x + item.width && bottom <= item.y && top >= item.y + 0.7 * item.size);
+      expect(bar, `bar behind "${title}"`).toBeDefined();
+    }
+  });
+
+  it("has a striped grey bar and a grey number for middle values, and a blue bar for the others", async () => {
+    const program = PROGRAMS[1]; // two middle values, seven scored parts
+    const [, page] = await create(language, [program]);
+    const numbers = page.written.filter(({ text }) => /^\d+[.,]\d\s*\/\s*\d+$/.test(text.trim()));
+    expect(numbers).toHaveLength(program.components.length);
+    program.components.forEach(({ id, status }, index) => {
+      const middle = status === "neutral";
+      const [r, g, b] = numbers[index].color.slice(1).match(/../g)!.map((part) => parseInt(part, 16));
+      const grey = Math.max(r, g, b) - Math.min(r, g, b) <= 32 && Math.max(r, g, b) >= 60;
+      expect(grey, `number of ${id}: ${numbers[index].color}`).toBe(middle);
+
+      const name = page.items.find(({ text }) => squash(text) === squash(COMPONENTS[index][language]))!;
+      const row = page.shapes.filter(({ left, bottom, top }) =>
+        left > name.x + name.width && bottom < name.y + name.size && top > name.y);
+      const [, bar] = row.filter(({ fill }) => fill); // the first is the track behind it
+      expect(bar, `bar of ${id}`).toBeDefined();
+      expect(isBlue(bar.fill), `bar of ${id}: ${bar.fill}`).toBe(!middle);
+      const stripes = row.filter(({ stroke, left, right }) => stroke && left >= bar.left - 1 && right <= bar.right + 1);
+      if (middle) expect(stripes.length, `stripes of ${id}`).toBeGreaterThan(3);
+      else expect(stripes, `stripes of ${id}`).toEqual([]);
+    });
+  });
 
   it.each(LAYOUTS)("has larger text and more space for fewer programs, %s", async (layout) => {
     const sizes: number[] = [];
