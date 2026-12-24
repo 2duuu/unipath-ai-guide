@@ -33,6 +33,7 @@ from tests.core.synthetic_quiz_version import (
     FULL_QUESTION,
     PROGRAM_SCORE,
     QUICK_QUESTION,
+    SECOND,
     UNIVERSITY_SCORE,
     register_second_version,
 )
@@ -85,7 +86,7 @@ def client(database):
 
 @pytest.fixture
 def second(monkeypatch):
-    """Version 2 is available, and new quizzes still use version 1."""
+    """The synthetic version is available, and new quizzes still use version 1."""
     register_second_version(monkeypatch)
 
 
@@ -132,10 +133,9 @@ def _token_headers(**claims):
 # --- Which versions exist ---
 
 
-def test_only_todays_quiz_is_available():
+def test_version_1_is_still_todays_quiz():
     from app.quiz.versions import QUIZZES
 
-    assert list(QUIZZES) == [1]
     first = QUIZZES[1]
     assert (first.initial_interview, first.extended_interview) == (InterviewSystem, ExtendedInterviewSystem)
     assert (first.university_engine, first.program_engine) == (MatchingEngine, RefinedMatchingEngine)
@@ -147,7 +147,7 @@ def test_only_todays_quiz_is_available():
 # --- 1. The setting ---
 
 
-@pytest.mark.parametrize("value, version", [(None, 1), ("", 1), ("1", 1), ("2", 2)])
+@pytest.mark.parametrize("value, version", [(None, 1), ("", 1), ("1", 1), (str(SECOND), SECOND)])
 def test_setting_decides_the_version_of_a_new_quiz(second, monkeypatch, value, version):
     from app.quiz.versions import default_quiz_version
 
@@ -164,7 +164,7 @@ def test_an_unavailable_setting_is_an_error_that_names_the_available_versions(se
     with pytest.raises(RuntimeError) as error:
         default_quiz_version()
     message = str(error.value).replace(value, "")  # the rejected value may be repeated
-    assert SETTING in message and "1" in message and "2" in message
+    assert SETTING in message and "1" in message and str(SECOND) in message
 
 
 @pytest.fixture(scope="module")
@@ -174,7 +174,7 @@ def backend(tmp_path_factory):
     return copy
 
 
-@pytest.mark.parametrize("value", ["2", "0", "abc"])
+@pytest.mark.parametrize("value", [str(SECOND), "0", "abc"])
 def test_the_backend_does_not_start_with_an_unavailable_version(backend, value):
     run = backend.start(QUIZ_VERSION=value)
     assert not run.started
@@ -198,18 +198,18 @@ def test_questions_name_their_version(client, language):
 
 
 def test_a_new_quiz_follows_the_setting_without_a_restart(client, second, monkeypatch):
-    for value, version in (("2", 2), ("1", 1)):
+    for value, version in ((str(SECOND), SECOND), ("1", 1)):
         monkeypatch.setenv(SETTING, value)
         body = _ok(client.get(QUICK))
         assert body["quiz_version"] == version
-        assert (_ids(body) == [QUICK_QUESTION]) == (version == 2)
+        assert (_ids(body) == [QUICK_QUESTION]) == (version == SECOND)
 
 
 # --- 3. Submitting the quick quiz ---
 
 
 def test_the_submitted_version_reads_and_scores_the_answers(client, second):
-    body = _ok(_submit(client, SECOND_ANSWERS, quiz_version=2))
+    body = _ok(_submit(client, SECOND_ANSWERS, quiz_version=SECOND))
     assert _score(body) == UNIVERSITY_SCORE
     with SessionLocal() as db:
         assert db.get(StudentProfileDB, body["profile_id"]).fields_of_interest == ["business"]
@@ -218,22 +218,22 @@ def test_the_submitted_version_reads_and_scores_the_answers(client, second):
 @pytest.mark.parametrize("given", [{}, {"quiz_version": 1}], ids=["missing", "version-1"])
 def test_a_quiz_started_as_version_1_stays_version_1_after_the_setting_changes(client, second, monkeypatch, given):
     before = _ok(_submit(client, FIRST_ANSWERS))
-    monkeypatch.setenv(SETTING, "2")
+    monkeypatch.setenv(SETTING, str(SECOND))
     after = _ok(_submit(client, FIRST_ANSWERS, **given))
     assert after["matches"] == before["matches"]
     assert _score(after) != UNIVERSITY_SCORE
     assert _claims(after["profile_token"])["quiz_version"] == 1
 
 
-def test_a_quiz_started_as_version_2_stays_version_2_after_going_back_to_1(client, second, monkeypatch):
+def test_a_quiz_started_as_version_2_stays_that_version_after_going_back_to_1(client, second, monkeypatch):
     monkeypatch.setenv(SETTING, "1")
-    body = _ok(_submit(client, SECOND_ANSWERS, quiz_version=2))
+    body = _ok(_submit(client, SECOND_ANSWERS, quiz_version=SECOND))
     assert _score(body) == UNIVERSITY_SCORE
-    assert _claims(body["profile_token"])["quiz_version"] == 2
+    assert _claims(body["profile_token"])["quiz_version"] == SECOND
 
 
 @pytest.mark.parametrize("signed_in", [False, True], ids=["visitor", "signed-in"])
-@pytest.mark.parametrize("version", [2, *UNAVAILABLE], ids=json.dumps)
+@pytest.mark.parametrize("version", [SECOND, *UNAVAILABLE], ids=json.dumps)
 def test_submitting_an_unavailable_version_stores_nothing(client, database, owner, version, signed_in):
     before = database.rows()
     response = _submit(client, FIRST_ANSWERS, owner if signed_in else None, quiz_version=version)
@@ -244,26 +244,26 @@ def test_submitting_an_unavailable_version_stores_nothing(client, database, owne
 # --- 4. The quiz profile token ---
 
 
-@pytest.mark.parametrize("version, answers", [(1, FIRST_ANSWERS), (2, SECOND_ANSWERS)])
+@pytest.mark.parametrize("version, answers", [(1, FIRST_ANSWERS), (SECOND, SECOND_ANSWERS)])
 def test_the_token_carries_the_version(client, second, version, answers):
     body = _ok(_submit(client, answers, quiz_version=version))
     claims = _claims(body["profile_token"])
     assert claims["quiz_version"] == version and type(claims["quiz_version"]) is int
 
 
-@pytest.mark.parametrize("setting", ["1", "2"])
-@pytest.mark.parametrize("claim, version", [({}, 1), ({"quiz_version": 1}, 1), ({"quiz_version": 2}, 2)],
-                         ids=["no-version", "version-1", "version-2"])
+@pytest.mark.parametrize("setting", ["1", str(SECOND)])
+@pytest.mark.parametrize("claim, version", [({}, 1), ({"quiz_version": 1}, 1), ({"quiz_version": SECOND}, SECOND)],
+                         ids=["no-version", "version-1", "second-version"])
 def test_the_full_quiz_uses_only_the_tokens_version(client, second, monkeypatch, claim, version, setting):
     monkeypatch.setenv(SETTING, setting)
-    headers, other = _token_headers(**claim), 3 - version
+    headers, other = _token_headers(**claim), SECOND + 1 - version
 
     for params in ({}, {"quiz_version": other}):
         questions = _ok(client.get(FULL, headers=headers, params=params))
-        assert (_ids(questions) == [FULL_QUESTION]) == (version == 2)
+        assert (_ids(questions) == [FULL_QUESTION]) == (version == SECOND)
     for body, params in (({}, {}), ({"quiz_version": other}, {}), ({}, {"quiz_version": other})):
         result = _ok(client.post(SUBMIT_FULL, headers=headers, params=params, json={"answers": [], **body}))
-        assert (_score(result) == PROGRAM_SCORE) == (version == 2)
+        assert (_score(result) == PROGRAM_SCORE) == (version == SECOND)
 
 
 def test_the_tokens_version_reads_the_full_quiz_answers(client, second, monkeypatch):
@@ -276,11 +276,11 @@ def test_the_tokens_version_reads_the_full_quiz_answers(client, second, monkeypa
 
     register_second_version(monkeypatch, program_engine=Observed)
     answers = [{"question_id": FULL_QUESTION, "answer": "synthetic"}]
-    _ok(client.post(SUBMIT_FULL, headers=_token_headers(quiz_version=2), json={"answers": answers}))
+    _ok(client.post(SUBMIT_FULL, headers=_token_headers(quiz_version=SECOND), json={"answers": answers}))
     assert seen == ["synthetic"]
 
 
-@pytest.mark.parametrize("version", [2, *UNAVAILABLE], ids=json.dumps)
+@pytest.mark.parametrize("version", [SECOND, *UNAVAILABLE], ids=json.dumps)
 @pytest.mark.parametrize("method, path, body", [
     ("GET", FULL, None), ("POST", SUBMIT_FULL, {"answers": []}), ("POST", FEEDBACK, {"rating": 5, "helpful": True}),
 ], ids=["questions", "full-quiz", "feedback"])
@@ -302,28 +302,28 @@ def test_feedback_works_with_every_available_token(client, claim):
 
 
 def test_saved_results_keep_and_return_their_version(client, second, owner):
-    for version, answers in ((1, FIRST_ANSWERS), (2, SECOND_ANSWERS)):
+    for version, answers in ((1, FIRST_ANSWERS), (SECOND, SECOND_ANSWERS)):
         _ok(_submit(client, answers, owner, quiz_version=version))
     _ok(_submit(client, FIRST_ANSWERS, owner))
     saved = _ok(client.get(RESULTS, headers=owner))["quiz_results"]
     by_id = sorted(saved, key=lambda result: result["id"])
-    assert [result["quiz_version"] for result in by_id] == [1, 2, 1]
+    assert [result["quiz_version"] for result in by_id] == [1, SECOND, 1]
     with SessionLocal() as db:
-        assert [row.quiz_version for row in db.query(QuizResultDB).order_by(QuizResultDB.id)] == [1, 2, 1]
+        assert [row.quiz_version for row in db.query(QuizResultDB).order_by(QuizResultDB.id)] == [1, SECOND, 1]
 
 
 def test_saved_attempts_keep_and_return_their_version(client, second, owner, monkeypatch):
-    monkeypatch.setenv(SETTING, "2")  # must not decide the version of an attempt without one
-    for given in ({"quiz_version": 1}, {"quiz_version": 2}, {}):
+    monkeypatch.setenv(SETTING, str(SECOND))  # must not decide the version of an attempt without one
+    for given in ({"quiz_version": 1}, {"quiz_version": SECOND}, {}):
         _ok(client.post(SAVE, json={**ATTEMPT, **given}, headers=owner))
     saved = _ok(client.get(ATTEMPTS, headers=owner))["quiz_attempts"]
     by_id = sorted(saved, key=lambda attempt: attempt["id"])
-    assert [attempt["quiz_version"] for attempt in by_id] == [1, 2, 1]
+    assert [attempt["quiz_version"] for attempt in by_id] == [1, SECOND, 1]
     with SessionLocal() as db:
-        assert [row.quiz_version for row in db.query(SavedQuizAttemptDB).order_by(SavedQuizAttemptDB.id)] == [1, 2, 1]
+        assert [row.quiz_version for row in db.query(SavedQuizAttemptDB).order_by(SavedQuizAttemptDB.id)] == [1, SECOND, 1]
 
 
-@pytest.mark.parametrize("version", [2, *UNAVAILABLE], ids=json.dumps)
+@pytest.mark.parametrize("version", [SECOND, *UNAVAILABLE], ids=json.dumps)
 def test_saving_an_attempt_of_an_unavailable_version_stores_nothing(client, database, owner, version):
     before = database.rows()
     response = client.post(SAVE, json={**ATTEMPT, "quiz_version": version}, headers=owner)

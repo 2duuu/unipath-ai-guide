@@ -10,6 +10,9 @@ the existing suites keep their current behaviour.
 Under pytest-xdist (`pytest -n auto`) each worker gets its own file, prefixed with
 the worker id (gw0_test_unihub.db, ...), so workers never share one SQLite file. A
 serial run has no PYTEST_XDIST_WORKER and keeps the plain name.
+
+A file left by an earlier run is deleted: `create_all` does not add new columns to it, so it
+would fail tests after a change to the models.
 """
 import os
 from pathlib import Path
@@ -18,3 +21,4 @@ _WORKER = os.environ.get("PYTEST_XDIST_WORKER")
 _PREFIX = f"{_WORKER}_" if _WORKER else ""
 TEST_DB_PATH = Path(__file__).resolve().parents[1] / "data" / f"{_PREFIX}test_unihub.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
+TEST_DB_PATH.unlink(missing_ok=True)

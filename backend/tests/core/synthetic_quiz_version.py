@@ -1,7 +1,8 @@
-"""A second quiz version for tests, because only version 1 exists so far.
+"""A second, synthetic quiz version for tests of the version switch itself.
 
 Contract: docs/decisions/0016-quiz-versions.md. Its questions, scores and reading of answers
-all differ from version 1, so a test can see which version handled a request.
+all differ from version 1, so a test can see which version handled a request. Its number is far
+from the real versions.
 """
 from dataclasses import replace
 
@@ -10,6 +11,7 @@ from app.matching.refined_engine import RefinedMatchingEngine
 from app.quiz.extended import ExtendedInterviewSystem
 from app.quiz.initial import InterviewSystem
 
+SECOND = 99
 QUICK_QUESTION, FULL_QUESTION = "synthetic_v2_field", "synthetic_v2_specialization"
 # Version 1 cannot give these scores to the programs and universities of the tests.
 UNIVERSITY_SCORE, PROGRAM_SCORE = 12.5, 23.5
@@ -48,7 +50,7 @@ class SecondProgramEngine(RefinedMatchingEngine):
 
 
 def register_second_version(monkeypatch, **changes):
-    """Make version 2 available for one test."""
+    """Make the synthetic version available for one test."""
     # Imported here so that a missing module fails the tests, not their collection.
     from app.quiz import versions
 
@@ -57,4 +59,4 @@ def register_second_version(monkeypatch, **changes):
         "university_engine": SecondUniversityEngine, "program_engine": SecondProgramEngine,
         "explainable": False, **changes,
     })
-    monkeypatch.setitem(versions.QUIZZES, 2, second)
+    monkeypatch.setitem(versions.QUIZZES, SECOND, second)

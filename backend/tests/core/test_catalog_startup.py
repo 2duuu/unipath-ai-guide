@@ -14,12 +14,14 @@ from app.db.database import Base
 from tests.core.catalog_backend import (
     CATALOG,
     CATALOG_TABLES,
+    FIRST_TABLES,
     NEW_CATALOG,
     OLD_CATALOG,
     STATE_TABLE,
     STUDENT_TABLES,
     BackendCopy,
     catalog_rows,
+    detail,
     digest,
     file_hash,
     raw_rows,
@@ -63,7 +65,7 @@ def _synthetic_value(column):
 def create_old_database(path):
     """Like unihub.db: an outdated catalog and student data in one file, with unused old
     columns, and without the tables that were added later. All rows are synthetic."""
-    later = {STATE_TABLE, "llm_usage", "login_failures"}
+    later = {STATE_TABLE, "llm_usage", "login_failures", "program_details"}
     engine = create_engine(f"sqlite:///{path}")
     tables = [table for name, table in Base.metadata.tables.items() if name not in later]
     Base.metadata.create_all(bind=engine, tables=tables)
@@ -174,6 +176,7 @@ assert client.post('/api/submit/initial', json={{'answers': {answers!r}}}, heade
 INVALID = {
     "course without a name": ("courses", {"id": 40, "program_id": 30}),
     "two universities with one name": ("universities", {"id": 40, "name": "Synthetic Delta"}),
+    "two values with one program and name": ("program_details", detail(30, "dorm", True)),
 }
 
 
@@ -282,7 +285,7 @@ REAL_CATALOG_DIGEST = "0ad71985e2be02fc9d0bf9406ac228ecf3f368af781206153c830a648
 
 def test_catalog_file_has_the_reviewed_rows():
     assert CATALOG.is_file(), "backend/data/catalog.db is missing"
-    rows = catalog_rows(CATALOG)
+    rows = catalog_rows(CATALOG, FIRST_TABLES)  # program_details: tests/quiz_v2/test_program_data.py
     assert {table: len(items) for table, items in rows.items()} == REAL_CATALOG
     assert digest(rows) == REAL_CATALOG_DIGEST
 
