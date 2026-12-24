@@ -60,8 +60,9 @@ export default function Quiz() {
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>(restored?.answers ?? {});
   const [profileId, setProfileId] = useState<number | null>(restored?.profileId ?? null);
   const [profileToken, setProfileToken] = useState<string | null>(restored?.profileToken ?? null);
-  // The version of the questions on screen; the answers belong to it.
-  const [quizVersion, setQuizVersion] = useState(restored?.quizVersion ?? 1);
+  // The version of the questions on screen, null before the first ones arrive; the answers belong
+  // to it. A ref, so that learning it does not cancel a request for another language.
+  const shownVersion = useRef<number | null>(restored?.quizVersion ?? null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [matches, setMatches] = useState<Match[]>(restored?.matches ?? []);
   const [matchType, setMatchType] = useState<'university' | 'program'>(restored?.matchType ?? 'university');
@@ -110,7 +111,10 @@ export default function Quiz() {
       .then((data) => {
         if (cancelled || data.questions.length === 0) return;
         // New quizzes may use another version by now. These answers belong to the one on screen.
-        if ('quiz_version' in data && data.quiz_version !== quizVersion) return;
+        if ('quiz_version' in data) {
+          if (data.quiz_version !== (shownVersion.current ?? data.quiz_version)) return;
+          shownVersion.current = data.quiz_version;
+        }
         setQuestions(data.questions);
         setCurrentQuestionIndex((index) => Math.min(index, data.questions.length - 1));
       })
@@ -121,7 +125,7 @@ export default function Quiz() {
     return () => {
       cancelled = true;
     };
-  }, [language, step, profileToken, quizVersion]);
+  }, [language, step, profileToken]);
 
   /** The programs that can be compared, by ID. */
   const choices = new Map(
@@ -137,7 +141,7 @@ export default function Quiz() {
     try {
       const data = await getInitialQuestions();
       setQuestions(data.questions);
-      setQuizVersion(data.quiz_version);
+      shownVersion.current = data.quiz_version;
     } catch (err) {
       setError(err instanceof Error ? err.message : getCopy().common.genericError);
     } finally {
@@ -196,6 +200,7 @@ export default function Quiz() {
     setLoading(true);
     setError(null);
     setSessionExpired(false);
+    const quizVersion = shownVersion.current ?? 1;
     
     try {
       const answerArray: Answer[] = Object.entries(answers).map(([question_id, answer]) => ({
@@ -237,7 +242,7 @@ export default function Quiz() {
 
   /** Keep the quiz in localStorage and sign in first; it is saved after that. */
   const saveAfterLogin = (quizType: 'initial' | 'extended') => {
-    savePendingQuiz({ quizType, answers, matches, profileId, quizVersion });
+    savePendingQuiz({ quizType, answers, matches, profileId, quizVersion: shownVersion.current ?? 1 });
     setSignInReason('save');
     navigate(`${ROUTES.login}?redirect=quiz-save`);
   };
@@ -261,7 +266,7 @@ export default function Quiz() {
         score_percentage: score,
         matched_universities: matchedList,
         quiz_answers: answers,
-        quiz_version: quizVersion,
+        quiz_version: shownVersion.current ?? 1,
       });
 
       // An earlier copy that waited for a login must not be saved a second time.
@@ -288,6 +293,7 @@ export default function Quiz() {
     clearQuizResults();
     localStorage.removeItem('quizStarted');
     localStorage.removeItem('quizProgress');
+    shownVersion.current = null;
     setStep('initial');
     setCurrentQuestionIndex(0);
     setAnswers({});
