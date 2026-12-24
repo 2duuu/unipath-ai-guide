@@ -117,12 +117,15 @@ export interface SaveQuizAttemptRequest {
   score_percentage: number;
   matched_universities: string[];
   quiz_answers: Record<string, AnswerValue>;
+  /** The version of the quiz that gave the result. The backend reads a missing one as 1. */
+  quiz_version?: number;
 }
 
 /** One saved result from GET /api/quiz/results. */
 export interface SavedQuizResult {
   id: number;
   quiz_type: string;
+  quiz_version?: number;
   main_match_field: string | null;
   compatibility_score: number | null;
   description: string | null;
@@ -149,10 +152,14 @@ export const matchListName = (match: Match): string =>
 
 export interface InitialQuizResponse {
   questions: Question[];
+  /** Sent back with the answers, so they are read by the same version. */
+  quiz_version: number;
 }
 
 export interface InitialSubmitRequest {
   answers: Answer[];
+  /** The version of the questions. The backend reads a missing one as 1. */
+  quiz_version?: number;
 }
 
 export interface InitialSubmitResponse {

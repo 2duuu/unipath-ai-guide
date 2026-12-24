@@ -31,7 +31,7 @@ export async function autoSavePendingQuiz(): Promise<AutoSaveResult> {
       };
     }
 
-    const { quizType, answers, matches } = pendingData;
+    const { quizType, answers, matches, quizVersion = 1 } = pendingData;
 
     // Extract match information
     const mainMatch = matches[0] 
@@ -56,6 +56,7 @@ export async function autoSavePendingQuiz(): Promise<AutoSaveResult> {
       score_percentage: score,
       matched_universities: matchedList,
       quiz_answers: answers,
+      quiz_version: quizVersion,
     });
 
     // Clear pending data after successful save

@@ -14,6 +14,7 @@ export interface KeptResults {
   answers: Record<string, AnswerValue>;
   profileId: number | null;
   profileToken: string | null;
+  quizVersion: number;
   snapshot: string | null;
   comparison: ComparisonData | null;
 }

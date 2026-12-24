@@ -6,7 +6,7 @@ import logging
 import os
 import secrets
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Any, Optional, Tuple
 import jwt
 from jwt import InvalidTokenError
 from passlib.context import CryptContext
@@ -170,15 +170,18 @@ async def get_current_user_id(token: str = Depends(oauth2_scheme)) -> int:
     return user_id
 
 
-def create_quiz_profile_token(profile_id: int) -> str:
-    """Sign a token that gives access to one quiz profile (docs/decisions/0007)."""
+def create_quiz_profile_token(profile_id: int, quiz_version: int = 1) -> str:
+    """Sign a token that gives access to one quiz profile (docs/decisions/0007, 0016)."""
     expire = datetime.utcnow() + timedelta(hours=QUIZ_PROFILE_TOKEN_EXPIRE_HOURS)
-    claims = {"type": "quiz_profile", "profile_id": profile_id, "exp": expire}
+    claims = {"type": "quiz_profile", "profile_id": profile_id, "quiz_version": quiz_version, "exp": expire}
     return jwt.encode(claims, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def verify_quiz_profile_token(token: str) -> Optional[int]:
-    """The quiz profile ID in a valid quiz profile token, None otherwise."""
+def read_quiz_profile_token(token: str) -> Optional[Tuple[int, Any]]:
+    """The quiz profile ID and quiz version in a valid quiz profile token, None otherwise.
+
+    The caller decides whether the version is available. Older tokens have none: version 1.
+    """
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp"]})
     except InvalidTokenError:
@@ -187,7 +190,13 @@ def verify_quiz_profile_token(token: str) -> Optional[int]:
     # bool is a subclass of int, so compare the exact type.
     if payload.get("type") != "quiz_profile" or type(profile_id) is not int:
         return None
-    return profile_id
+    return profile_id, payload.get("quiz_version", 1)
+
+
+def verify_quiz_profile_token(token: str) -> Optional[int]:
+    """The quiz profile ID in a valid quiz profile token, None otherwise."""
+    claims = read_quiz_profile_token(token)
+    return claims[0] if claims else None
 
 
 def create_results_snapshot(results: dict) -> str:

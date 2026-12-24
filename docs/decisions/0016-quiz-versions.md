@@ -29,11 +29,15 @@ quiz is version 1. This task adds the switch only: questions, scores and results
 6. **Existing databases.** At startup, missing `quiz_version` columns are added without changing
    or removing any row. Starting several workers together, or again later, is safe.
 7. **Explanations.** "Explain my results" uses the rules of the result's own version. If a version
-   has no explanation yet, the request gives the existing "cannot be explained" outcome instead of
-   using another version's rules.
+   has no explanation, or is no longer available, the request is a 409 with
+   `{"detail": "This result cannot be explained"}`, after the ownership checks. No provider is
+   called.
 8. **Website.** The quiz page sends back the version it received, also after the language changes,
    and keeps it with a quiz saved before signing in. A stored quiz without a version is version 1.
-   Nothing visible changes.
+   Nothing visible changes. If the questions fetched for another language are from a different
+   version, the questions on screen stay, so the answers keep matching them.
+
+Only a JSON integer is a valid version: `"1"`, `1.5`, `true` and `null` are rejected.
 
 `quiz_version` is not personal data, but it is still not put in URLs.
 

@@ -23,9 +23,10 @@ Unknown body fields are rejected (422), so a client cannot send its own scores.
 | 401 | Missing or invalid access token | `{"detail": "..."}` |
 | 403 | The user's package lacks `ranked_recommendations`; an unrecognised package counts as free | `{"detail": "Your package does not include this feature"}` |
 | 404 | The result does not exist **or belongs to someone else** (same body) | `{"detail": "Quiz result not found"}` |
+| 409 | The result is from a quiz version that has no explanation, or that is no longer available (`docs/decisions/0016-quiz-versions.md`) | `{"detail": "This result cannot be explained"}` |
 | 422 | Invalid body, including an ID below 1 or above 2^63 - 1 | FastAPI validation error |
 
-Order of checks: 401, 422, 403, 404. Provider problems and an exhausted budget are not
+Order of checks: 401, 422, 403, 404, 409. Provider problems and an exhausted budget are not
 errors: they return 200 with a deterministic explanation and a `fallback_reason`.
 
 ### Response

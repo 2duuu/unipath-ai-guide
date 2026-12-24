@@ -30,8 +30,8 @@ class size, teaching and theory or practice 15, budget 6, learning style 6, inte
 **Before version 2 is merged:** nothing to do. Version 1 is what runs.
 
 **After version 2 is merged:** the design keeps version 1 in the code. Setting `QUIZ_VERSION=1`
-and restarting the backend returns to it. This setting does not exist yet; it is part of
-version 2's first task.
+and restarting the backend returns to it. The setting exists since QUIZ-V2-1
+([decision 0016](../decisions/0016-quiz-versions.md)); so far 1 is its only value.
 
 **If the version 1 code has been removed:** recover the files from Git, on a new branch:
 

@@ -11,6 +11,7 @@ from app.llm.config import LLMSettings, get_llm_settings
 from app.llm.provider import LLMProvider
 from app.llm.schemas import ExplainResultsOutput
 from app.llm.service import explain_results, get_llm_provider
+from app.quiz.versions import QUIZZES
 
 router = APIRouter()
 
@@ -44,6 +45,11 @@ def explain_quiz_results(
         ).first()
         if not result:
             raise HTTPException(status_code=404, detail="Quiz result not found")
+
+        # Another version's rules would explain it wrongly.
+        quiz = QUIZZES.get(result.quiz_version or 1)
+        if quiz is None or not quiz.explainable:
+            raise HTTPException(status_code=409, detail="This result cannot be explained")
 
         return explain_results(db, user_id, tier.value, result, settings, provider)
     finally:

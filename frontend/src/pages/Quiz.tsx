@@ -60,6 +60,8 @@ export default function Quiz() {
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>(restored?.answers ?? {});
   const [profileId, setProfileId] = useState<number | null>(restored?.profileId ?? null);
   const [profileToken, setProfileToken] = useState<string | null>(restored?.profileToken ?? null);
+  // The version of the questions on screen; the answers belong to it.
+  const [quizVersion, setQuizVersion] = useState(restored?.quizVersion ?? 1);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [matches, setMatches] = useState<Match[]>(restored?.matches ?? []);
   const [matchType, setMatchType] = useState<'university' | 'program'>(restored?.matchType ?? 'university');
@@ -107,6 +109,8 @@ export default function Quiz() {
     request
       .then((data) => {
         if (cancelled || data.questions.length === 0) return;
+        // New quizzes may use another version by now. These answers belong to the one on screen.
+        if ('quiz_version' in data && data.quiz_version !== quizVersion) return;
         setQuestions(data.questions);
         setCurrentQuestionIndex((index) => Math.min(index, data.questions.length - 1));
       })
@@ -117,7 +121,7 @@ export default function Quiz() {
     return () => {
       cancelled = true;
     };
-  }, [language, step, profileToken]);
+  }, [language, step, profileToken, quizVersion]);
 
   /** The programs that can be compared, by ID. */
   const choices = new Map(
@@ -133,6 +137,7 @@ export default function Quiz() {
     try {
       const data = await getInitialQuestions();
       setQuestions(data.questions);
+      setQuizVersion(data.quiz_version);
     } catch (err) {
       setError(err instanceof Error ? err.message : getCopy().common.genericError);
     } finally {
@@ -200,7 +205,7 @@ export default function Quiz() {
 
       const generation = resultsGeneration();
       if (step === 'initial') {
-        const data = await submitInitialQuiz({ answers: answerArray });
+        const data = await submitInitialQuiz({ answers: answerArray, quiz_version: quizVersion });
         setProfileId(data.profile_id);
         setProfileToken(data.profile_token);
         setMatches(data.matches);
@@ -208,7 +213,7 @@ export default function Quiz() {
         setStep('results');
         keepResults({
           step: 'results', matchType: data.match_type, matches: data.matches, answers,
-          profileId: data.profile_id, profileToken: data.profile_token, snapshot: null, comparison: null,
+          profileId: data.profile_id, profileToken: data.profile_token, quizVersion, snapshot: null, comparison: null,
         }, generation);
       } else if (step === 'extended' && profileToken) {
         const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
@@ -217,7 +222,7 @@ export default function Quiz() {
         setStep('program-results');
         keepResults({
           step: 'program-results', matchType: data.match_type, matches: data.matches, answers,
-          profileId, profileToken, snapshot: data.snapshot, comparison: data.comparison ?? null,
+          profileId, profileToken, quizVersion, snapshot: data.snapshot, comparison: data.comparison ?? null,
         }, generation);
       }
       // A quiz that waited for a login has earlier answers.
@@ -232,7 +237,7 @@ export default function Quiz() {
 
   /** Keep the quiz in localStorage and sign in first; it is saved after that. */
   const saveAfterLogin = (quizType: 'initial' | 'extended') => {
-    savePendingQuiz({ quizType, answers, matches, profileId });
+    savePendingQuiz({ quizType, answers, matches, profileId, quizVersion });
     setSignInReason('save');
     navigate(`${ROUTES.login}?redirect=quiz-save`);
   };
@@ -255,7 +260,8 @@ export default function Quiz() {
         main_match: mainMatch,
         score_percentage: score,
         matched_universities: matchedList,
-        quiz_answers: answers
+        quiz_answers: answers,
+        quiz_version: quizVersion,
       });
 
       // An earlier copy that waited for a login must not be saved a second time.

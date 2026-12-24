@@ -9,7 +9,7 @@ from app.db.queries import UniversityDatabaseQuery
 from app.domain.models import University, UserProfile
 from app.llm.schemas import UNKNOWN, Evidence
 from app.matching.engine import MatchingEngine
-from app.quiz.initial import InterviewSystem
+from app.quiz.versions import QUIZZES, QuizVersion
 
 PROFILE_FIELDS = {
     "fields_of_interest": "Fields of interest",
@@ -65,11 +65,11 @@ class EvidencePack:
         return [uni for uni in self.universities if uni.university_id is not None]
 
 
-def _build_profile(quiz_answers: Any) -> UserProfile:
+def _build_profile(quiz: QuizVersion, quiz_answers: Any) -> UserProfile:
     """Rebuild the profile. Values that are not known option IDs are dropped by the quiz."""
-    interview = InterviewSystem()
+    interview = quiz.initial_interview()
     if isinstance(quiz_answers, dict):
-        for question_id in PROFILE_FIELDS:
+        for question_id in (question["id"] for question in interview.get_interview_questions()):
             answer = quiz_answers.get(question_id)
             if answer is None:
                 continue
@@ -138,7 +138,8 @@ def _catalog_facts(row: UniversityDB) -> Dict[str, Tuple[str, Optional[str]]]:
 
 
 def build_evidence(db: Session, result: QuizResultDB) -> EvidencePack:
-    profile = _build_profile(result.quiz_answers)
+    quiz = QUIZZES[result.quiz_version or 1]
+    profile = _build_profile(quiz, result.quiz_answers)
     answers = {name: _option_ids(getattr(profile, name)) for name in PROFILE_FIELDS}
     evidence = [
         Evidence(id=f"profile.{name}", label=label, value=", ".join(answers[name]) or UNKNOWN)
@@ -147,7 +148,7 @@ def build_evidence(db: Session, result: QuizResultDB) -> EvidencePack:
     unanswered = [_UNANSWERED[name] for name in PROFILE_FIELDS if not answers[name]]
 
     universities: List[UniversityEvidence] = []
-    engine = MatchingEngine()
+    engine = quiz.university_engine()
     try:
         for rank, name in enumerate(result.matched_universities or [], start=1):
             uni = UniversityEvidence(rank=rank, name=str(name))

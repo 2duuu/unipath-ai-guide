@@ -12,7 +12,7 @@ from app.domain.models import ExtendedUserProfile, UserProfile
 
 SCHEMA_VERSION = "1"
 # Changes whenever the weights or rules of docs/decisions/0011 change.
-SCORING_VERSION = "full-quiz-2"
+SCORING_VERSION = "full-quiz-3"
 
 MAX_POINTS = {
     "field": 25, "academic": 18, "courses": 16, "study_preferences": 15, "budget": 6,

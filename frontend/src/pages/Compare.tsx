@@ -36,8 +36,8 @@ function Programs() {
     .filter(Boolean);
   /** The quiz is saved to the account after login or signup, and the student comes back here. */
   const prepareSignIn = () => {
-    const { answers, matches, profileId } = results;
-    savePendingQuiz({ quizType: 'extended', answers, matches, profileId });
+    const { answers, matches, profileId, quizVersion } = results;
+    savePendingQuiz({ quizType: 'extended', answers, matches, profileId, quizVersion });
     setSignInReason('downloads');
   };
 

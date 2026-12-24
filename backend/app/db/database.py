@@ -1,7 +1,7 @@
 """
 Database configuration and models for UniHub with SQLite/SQLAlchemy.
 """
-from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text
+from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
@@ -168,11 +168,30 @@ def _create_missing_tables():
                 raise
 
 
+def _add_quiz_version_columns():
+    """Databases from before the quiz versions lack these columns (docs/decisions/0016)."""
+    for table in (QuizResultDB.__tablename__, SavedQuizAttemptDB.__tablename__):
+        if _has_column(table, "quiz_version"):
+            continue
+        try:
+            with engine.begin() as connection:
+                connection.execute(text(f"ALTER TABLE {table} ADD COLUMN quiz_version INTEGER"))
+        except DBAPIError:
+            # Another worker that started at the same time may have added it.
+            if not _has_column(table, "quiz_version"):
+                raise
+
+
+def _has_column(table: str, column: str) -> bool:
+    return any(existing["name"] == column for existing in inspect(engine).get_columns(table))
+
+
 def init_db():
-    """Create missing tables and bring the university catalog up to date."""
+    """Create missing tables and columns and bring the university catalog up to date."""
     from app.db.catalog import sync_catalog
     
     _create_missing_tables()
+    _add_quiz_version_columns()
     sync_catalog(engine)
     print("Database initialized successfully!")
 
@@ -261,6 +280,7 @@ class QuizResultDB(Base):
     
     # Quiz type
     quiz_type = Column(String, nullable=False)  # initial, extended
+    quiz_version = Column(Integer)  # empty in results from before the quiz versions: version 1
     
     # Main match result
     main_match_field = Column(String)  # The primary field recommendation
@@ -311,6 +331,7 @@ class SavedQuizAttemptDB(Base):
     # Quiz details
     quiz_label = Column(String, nullable=False)  # "Quick quiz" or "Full quiz"
     quiz_type = Column(String, nullable=False)  # "initial" or "extended"
+    quiz_version = Column(Integer)  # empty in attempts from before the quiz versions: version 1
     num_questions = Column(Integer)  # Number of questions answered
     
     # Results summary

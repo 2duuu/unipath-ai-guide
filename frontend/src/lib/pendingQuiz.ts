@@ -13,6 +13,8 @@ export interface PendingQuizData {
   answers: Record<string, AnswerValue>;
   matches: Match[];
   profileId: number | null;
+  /** Missing in a quiz stored before the quiz versions: version 1. */
+  quizVersion?: number;
   timestamp: number;
 }
 

@@ -10,6 +10,7 @@ from app.api.dependencies import (
     NO_STORE,
     get_account_id,
     get_optional_account_id,
+    get_quiz,
     get_quiz_profile_id,
 )
 from app.api.schemas import (
@@ -46,11 +47,8 @@ from app.domain.models import (
     UserProfile,
 )
 from app.matching.comparison import SCHEMA_VERSION, SCORING_VERSION
-from app.matching.engine import MatchingEngine
-from app.matching.refined_engine import RefinedMatchingEngine
-from app.quiz.extended import ExtendedInterviewSystem
-from app.quiz.initial import InterviewSystem
 from app.quiz.translations import localize_questions, resolve_language
+from app.quiz.versions import QUIZZES, QuizVersion, default_quiz_version
 
 router = APIRouter()
 
@@ -77,6 +75,7 @@ async def get_user_quiz_results(user_id: int = Depends(get_current_user_id)):
                 {
                     "id": result.id,
                     "quiz_type": result.quiz_type,
+                    "quiz_version": result.quiz_version or 1,
                     "main_match_field": result.main_match_field,
                     "compatibility_score": result.compatibility_score,
                     "description": result.description,
@@ -106,6 +105,7 @@ async def get_user_quiz_attempts(user_id: int = Depends(get_current_user_id)):
                     "id": attempt.id,
                     "quiz_label": attempt.quiz_label,
                     "quiz_type": attempt.quiz_type,
+                    "quiz_version": attempt.quiz_version or 1,
                     "num_questions": attempt.num_questions,
                     "main_match": attempt.main_match,
                     "score_percentage": attempt.score_percentage,
@@ -134,6 +134,7 @@ async def save_quiz_attempt(
             student_profile_id=account_id,
             quiz_label=label,
             quiz_type=request.quiz_type,
+            quiz_version=request.quiz_version,
             num_questions=request.num_questions,
             main_match=request.main_match,
             score_percentage=request.score_percentage,
@@ -164,10 +165,11 @@ def _set_language_headers(response: Response, language: str) -> None:
 async def get_initial_questions(response: Response, accept_language: Optional[str] = Header(None)):
     """Get initial quiz questions in the language from the Accept-Language header."""
     language = resolve_language(accept_language)
-    interview = InterviewSystem()
+    quiz_version = default_quiz_version()
+    interview = QUIZZES[quiz_version].initial_interview()
     questions = localize_questions(interview.get_interview_questions(), language)
     _set_language_headers(response, language)
-    return {"questions": questions}
+    return {"questions": questions, "quiz_version": quiz_version}
 
 
 @router.post("/api/submit/initial", response_model=InitialMatchResponse)
@@ -181,9 +183,10 @@ async def submit_initial_quiz(
     Returns profile_id, a token for the full quiz and feedback, and university matches.
     If user is authenticated, saves quiz result to database.
     """
+    quiz = QUIZZES[submission.quiz_version]
     db = SessionLocal()
     try:
-        interview = InterviewSystem()
+        interview = quiz.initial_interview()
         
         # Process each answer
         for answer in submission.answers:
@@ -198,7 +201,7 @@ async def submit_initial_quiz(
         profile = interview.get_profile()
         
         # Get university matches - top 3 only
-        with closing(MatchingEngine()) as matcher:
+        with closing(quiz.university_engine()) as matcher:
             matches = matcher.find_matches(profile, limit=3)
         
         # Extract university names for DB storage
@@ -213,6 +216,7 @@ async def submit_initial_quiz(
             quiz_result = QuizResultDB(
                 student_profile_id=account_id,
                 quiz_type="initial",
+                quiz_version=submission.quiz_version,
                 main_match_field=main_match.university.name if main_match else "N/A",
                 compatibility_score=main_match.match_score if main_match else 0,
                 description=main_match.reasoning if main_match else "No matches found",
@@ -230,7 +234,7 @@ async def submit_initial_quiz(
         
         return {
             "profile_id": profile_id,
-            "profile_token": create_quiz_profile_token(profile_id),
+            "profile_token": create_quiz_profile_token(profile_id, submission.quiz_version),
             "match_type": "university",
             "matches": serialized_matches
         }
@@ -242,6 +246,7 @@ async def submit_initial_quiz(
 async def get_extended_questions(
     response: Response,
     profile_id: int = Depends(get_quiz_profile_id),
+    quiz: QuizVersion = Depends(get_quiz),
     accept_language: Optional[str] = Header(None),
 ):
     """
@@ -278,7 +283,7 @@ async def get_extended_questions(
         db.close()
     
     # Initialize extended interview
-    with closing(ExtendedInterviewSystem(profile)) as extended:
+    with closing(quiz.extended_interview(profile)) as extended:
         # Get extended questions and course interest questions
         extended_questions = extended.get_extended_questions()
         course_questions = extended.get_course_interest_questions(max_courses=10)
@@ -291,7 +296,9 @@ async def get_extended_questions(
 
 @router.post("/api/submit/extended", response_model=FullQuizResponse)
 async def submit_extended_quiz(
-    submission: ExtendedQuizSubmission, profile_id: int = Depends(get_quiz_profile_id)
+    submission: ExtendedQuizSubmission,
+    profile_id: int = Depends(get_quiz_profile_id),
+    quiz: QuizVersion = Depends(get_quiz),
 ):
     """
     Submit extended quiz answers and get refined program matches.
@@ -335,7 +342,7 @@ async def submit_extended_quiz(
         db.close()
     
     # Initialize extended interview with existing profile
-    with closing(ExtendedInterviewSystem(profile)) as extended:
+    with closing(quiz.extended_interview(profile)) as extended:
         # Process extended answers
         for answer in submission.answers:
             # Format answer based on type - convert arrays to comma-separated strings
@@ -350,7 +357,7 @@ async def submit_extended_quiz(
     refined_profile = extended.extended_profile
     
     # Get program-level matches
-    with closing(RefinedMatchingEngine()) as matcher:
+    with closing(quiz.program_engine()) as matcher:
         matches = matcher.find_program_matches(profile, refined_profile, limit=None)
     
     programs = serialize_comparison_programs(matches)
