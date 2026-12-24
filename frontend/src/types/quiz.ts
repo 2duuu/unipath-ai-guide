@@ -5,7 +5,7 @@
 export interface Question {
   id: string;
   question: string;
-  type: 'choice' | 'multiple_choice' | 'text' | 'number' | 'range';
+  type: 'choice' | 'multiple_choice' | 'text' | 'number' | 'range' | 'fields' | 'grades' | 'languages' | 'place';
   field: string;
   options?: string[];
   /** Option labels in the requested language, keyed by option id. */
@@ -14,10 +14,27 @@ export interface Question {
   min?: number;
   max?: number;
   step?: number;
+  /** Quiz version 2 only, from here on. Contract: docs/decisions/0017-quiz-v2-questions-and-scoring.md */
+  optional?: boolean;
+  max_selections?: number;
+  /** Options that cannot be combined with others. */
+  exclusive?: string[];
+  max_length?: number;
+  /** Results to choose from, by diploma, and their labels. */
+  ranges?: Record<string, string[]>;
+  range_labels?: Record<string, Record<string, string>>;
+  levels?: string[];
+  cities?: string[];
 }
 
-/** A single quiz answer: an option ID, several option IDs, free text or a number. */
-export type AnswerValue = string | number | string[];
+export interface FieldsAnswer { options: string[]; main: string }
+/** `range` is missing for a diploma without ranges, or while the student has not chosen one. */
+export interface GradesAnswer { diploma: string; range?: string }
+export interface LanguageLevel { language: string; level: string }
+export interface PlaceAnswer { kind: string; cities?: string[] }
+
+/** A single quiz answer: an option ID, several option IDs, free text or a number; version 2 has the other forms too. */
+export type AnswerValue = string | number | string[] | FieldsAnswer | GradesAnswer | LanguageLevel[] | PlaceAnswer;
 
 export interface Answer {
   question_id: string;
@@ -109,6 +126,59 @@ export interface ComparisonExport extends ComparisonData {
 
 export type Match = UniversityMatch | ProgramMatch;
 
+/** One part of a version 2 score. `points` is null unless it is scored. */
+export interface CriteriaPart {
+  id: string;
+  points: number | null;
+  max_points: number;
+  status: 'scored' | 'unknown' | 'not_asked';
+}
+
+interface CriteriaBase {
+  university_name: string;
+  university_location: string;
+  /** null without enough information. */
+  rank: number | null;
+  match_score: number | null;
+  coverage: { known: number; answered: number };
+  components: CriteriaPart[];
+  grades: string | null;
+  notices: string[];
+  /** Some of the values are invented. */
+  sample_data: boolean;
+}
+
+export interface CriteriaUniversity extends CriteriaBase {
+  university_id: number;
+  matching_programs: number;
+  best_program: { program_id: number; program_name: string; degree_level: string; field: string };
+}
+
+export interface CriteriaProgram extends CriteriaBase {
+  program_id: number;
+  program_name: string;
+  degree_level: string;
+  duration_years: number | null;
+  language: string | null;
+}
+
+export type CriteriaResult = CriteriaUniversity | CriteriaProgram;
+
+/** Results of quiz version 2. */
+export interface CriteriaResults {
+  scoring_version: string;
+  matches: CriteriaResult[];
+  unranked: CriteriaResult[];
+  filtered: { filter: string; removed: number; only: number }[];
+  /** Quick quiz only. */
+  without_programs?: number;
+}
+
+export const isCriteriaResults = (data: object): data is CriteriaResults => 'scoring_version' in data;
+
+/** What a saved attempt needs from a match of any version. */
+export interface SavedMatch { university_name: string; program_name?: string; match_score: number | null }
+
 /** Body of POST /api/quiz/save-attempt. */
 export interface SaveQuizAttemptRequest {
   quiz_type: 'initial' | 'extended';
@@ -147,8 +217,7 @@ export interface SavedQuizAttempt {
 }
 
 /** Name used to list a match in a saved attempt (university first, as before). */
-export const matchListName = (match: Match): string =>
-  match.university_name || ("program_name" in match ? match.program_name : "");
+export const matchListName = (match: SavedMatch): string => match.university_name || match.program_name || "";
 
 export interface InitialQuizResponse {
   questions: Question[];
@@ -170,6 +239,8 @@ export interface InitialSubmitResponse {
   matches: UniversityMatch[];
 }
 
+export type InitialCriteriaResponse = CriteriaResults & Pick<InitialSubmitResponse, 'profile_id' | 'profile_token' | 'match_type'>;
+
 export interface ExtendedQuizResponse {
   questions: Question[];
   /** The full quiz's version is in the profile token. */
@@ -188,6 +259,8 @@ export interface ExtendedSubmitResponse {
   /** Signed results for exports. Keep it in memory only. */
   snapshot: string;
 }
+
+export type ExtendedCriteriaResponse = CriteriaResults & Pick<ExtendedSubmitResponse, 'profile_id' | 'match_type'>;
 
 export interface FeedbackRequest {
   rating: number;

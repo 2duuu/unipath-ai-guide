@@ -5,12 +5,14 @@
  */
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
 import { createStore, useStore } from '@/lib/store';
-import type { AnswerValue, ComparisonData, ComparisonProgram, Match } from '@/types/quiz';
+import type { AnswerValue, ComparisonData, ComparisonProgram, CriteriaResults, Match } from '@/types/quiz';
 
 export interface KeptResults {
   step: 'results' | 'program-results';
   matchType: 'university' | 'program';
   matches: Match[];
+  /** Version 2's results. `matches` is empty then. */
+  criteria?: CriteriaResults | null;
   answers: Record<string, AnswerValue>;
   profileId: number | null;
   profileToken: string | null;

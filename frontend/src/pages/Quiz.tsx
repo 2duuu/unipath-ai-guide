@@ -14,19 +14,25 @@ import { clearPendingQuiz, savePendingQuiz } from '@/lib/pendingQuiz';
 import { clearQuizResults, keepResults, keptResults, programChoice, resultsGeneration, setSignInReason } from '@/lib/keptResults';
 import { programSelection } from '@/lib/comparison/selection';
 import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from '@/components/comparison/controls';
-import { matchListName } from '@/types/quiz';
+import { savedAttempt } from '@/lib/savedAttempt';
+import { finishedAnswers, isAnswered, isCriteriaQuestion, lacksGradeRange } from '@/lib/criteriaQuiz';
+import { CriteriaQuestion } from '@/components/quiz/CriteriaQuestion';
+import { CriteriaResults } from '@/components/quiz/CriteriaResults';
+import { isCriteriaResults } from '@/types/quiz';
 import type {
   Question,
   Answer,
+  InitialQuizResponse,
   AnswerValue,
   Match,
   UniversityMatch,
   ProgramMatch,
+  CriteriaResults as CriteriaResultsData,
 } from '@/types/quiz';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './Quiz.css';
-import { getCopy, useCopy, useLanguage } from '@/i18n';
+import { getCopy, getLanguage, useCopy, useLanguage } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 
 /** Shown when the quiz profile token no longer works. Takes focus so it is noticed. */
@@ -40,6 +46,18 @@ function SessionExpired({ onRestart }: { onRestart: () => void }) {
       <button className="action-button primary" onClick={onRestart}>
         {sessionExpired.restart}
       </button>
+    </div>
+  );
+}
+
+/** Shown when the backend refuses an answer. Takes focus so it is noticed. */
+function RefusedAnswer() {
+  const { invalidAnswer } = useCopy().quiz.v2;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div className="session-expired" role="alert" tabIndex={-1} ref={ref}>
+      {invalidAnswer}
     </div>
   );
 }
@@ -65,6 +83,9 @@ export default function Quiz() {
   const shownVersion = useRef<number | null>(restored?.quizVersion ?? null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [matches, setMatches] = useState<Match[]>(restored?.matches ?? []);
+  // Version 2's results; `matches` stays empty then.
+  const [criteria, setCriteria] = useState<CriteriaResultsData | null>(restored?.criteria ?? null);
+  const [answerRefused, setAnswerRefused] = useState(false);
   const [matchType, setMatchType] = useState<'university' | 'program'>(restored?.matchType ?? 'university');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +119,8 @@ export default function Quiz() {
   // language. Answers are keyed by question/option id, so they and the
   // current position are kept. If the request fails, keep what is shown.
   const questionsLanguage = useRef(language);
+  // The language of the loaded questions, which stay loaded on the results page.
+  const loadedLanguage = useRef(language);
   useEffect(() => {
     if (questionsLanguage.current === language) return;
     questionsLanguage.current = language;
@@ -116,6 +139,7 @@ export default function Quiz() {
           shownVersion.current = data.quiz_version;
         }
         setQuestions(data.questions);
+        loadedLanguage.current = language;
         setCurrentQuestionIndex((index) => Math.min(index, data.questions.length - 1));
       })
       .catch((err) => {
@@ -139,8 +163,10 @@ export default function Quiz() {
     setLoading(true);
     setError(null);
     try {
+      const requested = getLanguage();
       const data = await getInitialQuestions();
       setQuestions(data.questions);
+      loadedLanguage.current = requested;
       shownVersion.current = data.quiz_version;
     } catch (err) {
       setError(err instanceof Error ? err.message : getCopy().common.genericError);
@@ -149,13 +175,40 @@ export default function Quiz() {
     }
   };
 
+  /** Back to the first question of version 2's quick quiz, with every answer. */
+  const editQuickAnswers = async () => {
+    if (questions.length === 0 || loadedLanguage.current !== language) {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getInitialQuestions();
+        if (data.quiz_version !== shownVersion.current) {
+          // The answers belong to questions that are no longer asked.
+          restartWith(data);
+        } else {
+          setQuestions(data.questions);
+          loadedLanguage.current = language;
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : getCopy().common.genericError);
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+    setCurrentQuestionIndex(0);
+    setStep('initial');
+  };
+
   const fetchExtendedQuestions = async (profileToken: string, keepAnswers = false) => {
     setLoading(true);
     setError(null);
     setSessionExpired(false);
     try {
+      const requested = getLanguage();
       const data = await getExtendedQuestions(profileToken);
       setQuestions(data.questions);
+      loadedLanguage.current = requested;
       setCurrentQuestionIndex(0);
       if (!keepAnswers) setAnswers({});
       setStep('extended');
@@ -167,9 +220,12 @@ export default function Quiz() {
     }
   };
 
-  const handleAnswer = (questionId: string, answer: AnswerValue) => {
+  /** undefined removes the answer. */
+  const handleAnswer = (questionId: string, answer: AnswerValue | undefined) => {
+    setAnswerRefused(false);
     setAnswers(prev => {
       const newAnswers = { ...prev, [questionId]: answer };
+      if (answer === undefined) delete newAnswers[questionId];
       // Mark quiz as started when first question is answered
       if (Object.keys(newAnswers).length === 1) {
         localStorage.setItem('quizStarted', 'true');
@@ -179,6 +235,7 @@ export default function Quiz() {
   };
 
   const handleNext = () => {
+    setAnswerRefused(false);
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
       // Scroll to top of the page
@@ -189,6 +246,7 @@ export default function Quiz() {
   };
 
   const handlePrevious = () => {
+    setAnswerRefused(false);
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex(prev => prev - 1);
       // Scroll to top of the page
@@ -201,9 +259,10 @@ export default function Quiz() {
     setError(null);
     setSessionExpired(false);
     const quizVersion = shownVersion.current ?? 1;
+    const given = questions.some(isCriteriaQuestion) ? finishedAnswers(questions, answers) : answers;
     
     try {
-      const answerArray: Answer[] = Object.entries(answers).map(([question_id, answer]) => ({
+      const answerArray: Answer[] = Object.entries(given).map(([question_id, answer]) => ({
         question_id,
         answer
       }));
@@ -213,36 +272,59 @@ export default function Quiz() {
         const data = await submitInitialQuiz({ answers: answerArray, quiz_version: quizVersion });
         setProfileId(data.profile_id);
         setProfileToken(data.profile_token);
-        setMatches(data.matches);
+        const shown = showResults(data, given);
         setMatchType(data.match_type);
         setStep('results');
         keepResults({
-          step: 'results', matchType: data.match_type, matches: data.matches, answers,
+          step: 'results', matchType: data.match_type, ...shown,
           profileId: data.profile_id, profileToken: data.profile_token, quizVersion, snapshot: null, comparison: null,
         }, generation);
       } else if (step === 'extended' && profileToken) {
         const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
-        setMatches(data.matches);
+        const shown = showResults(data, given);
         setMatchType(data.match_type);
         setStep('program-results');
         keepResults({
-          step: 'program-results', matchType: data.match_type, matches: data.matches, answers,
-          profileId, profileToken, quizVersion, snapshot: data.snapshot, comparison: data.comparison ?? null,
+          step: 'program-results', matchType: data.match_type, ...shown,
+          profileId, profileToken, quizVersion,
+          snapshot: isCriteriaResults(data) ? null : data.snapshot,
+          comparison: isCriteriaResults(data) ? null : data.comparison ?? null,
         }, generation);
       }
       // A quiz that waited for a login has earlier answers.
       clearPendingQuiz();
     } catch (err) {
       if (step === 'extended' && isSessionExpired(err)) setSessionExpired(true);
+      else if (err instanceof ApiError && err.questionId !== undefined) {
+        // Stay in the quiz, at the refused question if it is one of these.
+        const refused = questions.findIndex(({ id }) => id === err.questionId);
+        if (refused >= 0) setCurrentQuestionIndex(refused);
+        setAnswerRefused(true);
+      }
       else setError(err instanceof Error ? err.message : en.common.genericError);
     } finally {
       setLoading(false);
     }
   };
 
+  /** Shows new results of either version, and returns what to keep of them. */
+  const showResults = (data: { matches: Match[] } | CriteriaResultsData, given: Record<string, AnswerValue>) => {
+    const shown = isCriteriaResults(data)
+      ? { matches: [], criteria: data, answers: given }
+      : { matches: data.matches, criteria: null, answers: given };
+    setMatches(shown.matches);
+    setCriteria(shown.criteria);
+    setAnswers(given);
+    return shown;
+  };
+
+  /** What saving needs. Results without a score are not saved. */
+  const attempt = (quizType: 'initial' | 'extended') =>
+    ({ quizType, answers, matches: criteria?.matches ?? matches, quizVersion: shownVersion.current ?? 1 });
+
   /** Keep the quiz in localStorage and sign in first; it is saved after that. */
   const saveAfterLogin = (quizType: 'initial' | 'extended') => {
-    savePendingQuiz({ quizType, answers, matches, profileId, quizVersion: shownVersion.current ?? 1 });
+    savePendingQuiz({ ...attempt(quizType), profileId });
     setSignInReason('save');
     navigate(`${ROUTES.login}?redirect=quiz-save`);
   };
@@ -255,19 +337,7 @@ export default function Quiz() {
 
     setSavingQuiz(true);
     try {
-      const mainMatch = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).university_name : (matches[0] as ProgramMatch).program_name) : q.noMatch;
-      const score = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).match_score : (matches[0] as ProgramMatch).match_score) : 0;
-      const matchedList = matches.map(matchListName);
-
-      await saveQuizAttempt({
-        quiz_type: quizType,
-        num_questions: Object.keys(answers).length,
-        main_match: mainMatch,
-        score_percentage: score,
-        matched_universities: matchedList,
-        quiz_answers: answers,
-        quiz_version: shownVersion.current ?? 1,
-      });
+      await saveQuizAttempt(savedAttempt(attempt(quizType)));
 
       // An earlier copy that waited for a login must not be saved a second time.
       clearPendingQuiz();
@@ -288,7 +358,7 @@ export default function Quiz() {
   };
 
   /** Clear everything the quiz knows about the student, on the page and in the browser. */
-  const restartQuiz = () => {
+  const clearQuiz = () => {
     clearPendingQuiz();
     clearQuizResults();
     localStorage.removeItem('quizStarted');
@@ -298,13 +368,27 @@ export default function Quiz() {
     setCurrentQuestionIndex(0);
     setAnswers({});
     setMatches([]);
+    setCriteria(null);
+    setAnswerRefused(false);
     setProfileId(null);
     setProfileToken(null);
     setSessionExpired(false);
     setRating(0);
     setHelpful(null);
     setComments('');
+  };
+
+  const restartQuiz = () => {
+    clearQuiz();
     fetchInitialQuestions();
+  };
+
+  /** Starts over with questions that have just arrived. */
+  const restartWith = (data: InitialQuizResponse) => {
+    clearQuiz();
+    setQuestions(data.questions);
+    loadedLanguage.current = language;
+    shownVersion.current = data.quiz_version;
   };
 
   const handleSubmitFeedback = async () => {
@@ -331,7 +415,8 @@ export default function Quiz() {
   };
 
   const renderQuestion = (question: Question) => {
-    const currentAnswer = answers[question.id];
+    // Version 1 has only these kinds of answers.
+    const currentAnswer = answers[question.id] as string | number | string[];
 
     switch (question.type) {
       case 'choice':
@@ -550,6 +635,10 @@ export default function Quiz() {
   // Question screen
   if ((step === 'initial' || step === 'extended') && questions.length > 0) {
     const currentQuestion = questions[currentQuestionIndex];
+    const currentAnswer = answers[currentQuestion.id];
+    const isLast = currentQuestionIndex === questions.length - 1;
+    const isCriteria = isCriteriaQuestion(currentQuestion);
+    const isSkipped = isCriteria && !isAnswered(currentQuestion, currentAnswer);
     const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
     return (
@@ -566,11 +655,21 @@ export default function Quiz() {
             </p>
           </div>
 
-          <div className="question-container">
-            <h2 className="question-text">{currentQuestion.question}</h2>
-            {renderQuestion(currentQuestion)}
-          </div>
+          {isCriteria ? (
+            <CriteriaQuestion
+              key={currentQuestion.id}
+              question={currentQuestion}
+              answer={currentAnswer}
+              onChange={(answer) => handleAnswer(currentQuestion.id, answer)}
+            />
+          ) : (
+            <div className="question-container">
+              <h2 className="question-text">{currentQuestion.question}</h2>
+              {renderQuestion(currentQuestion)}
+            </div>
+          )}
 
+          {answerRefused && <RefusedAnswer />}
           {expiredNotice}
 
           <div className="navigation-buttons">
@@ -584,9 +683,9 @@ export default function Quiz() {
             <button
               className="nav-button primary"
               onClick={handleNext}
-              disabled={!answers[currentQuestion.id]}
+              disabled={isCriteria ? lacksGradeRange(currentQuestion, currentAnswer) : !currentAnswer}
             >
-              {currentQuestionIndex === questions.length - 1 ? q.submit : q.next}
+              {isLast ? q.submit : isSkipped && !lacksGradeRange(currentQuestion, currentAnswer) ? q.v2.skip : q.next}
             </button>
           </div>
         </div>
@@ -603,10 +702,10 @@ export default function Quiz() {
         <div className="quiz-container">
           <div className="results-header">
             <h1 ref={headingRef} tabIndex={-1}>{q.universityResultsTitle}</h1>
-            <p>{q.universityResultsIntro}</p>
+            <p>{criteria ? q.v2.scoreMeaning : q.universityResultsIntro}</p>
           </div>
 
-          {renderMatches()}
+          {criteria ? <CriteriaResults results={criteria} /> : renderMatches()}
 
           {expiredNotice}
 
@@ -630,6 +729,11 @@ export default function Quiz() {
             >
               {q.giveFeedback}
             </button>
+            {criteria && (
+              <button className="action-button secondary" onClick={editQuickAnswers}>
+                {en.comparison.editAnswers}
+              </button>
+            )}
             <button className="action-button secondary" onClick={restartQuiz}>
               {en.comparison.startOver}
             </button>
@@ -648,10 +752,10 @@ export default function Quiz() {
         <div className="quiz-container">
           <div className="results-header">
             <h1 ref={headingRef} tabIndex={-1}>{q.programResultsTitle}</h1>
-            <p>{q.programResultsIntro}</p>
+            <p>{criteria ? q.v2.scoreMeaning : q.programResultsIntro}</p>
           </div>
 
-          {renderMatches()}
+          {criteria ? <CriteriaResults results={criteria} /> : renderMatches()}
 
           {choices.size > 0 && (
             <>

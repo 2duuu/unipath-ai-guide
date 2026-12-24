@@ -3,7 +3,7 @@
  * Used when non-authenticated users try to save quiz results
  */
 
-import type { AnswerValue, Match } from '@/types/quiz';
+import type { AnswerValue, SavedMatch } from '@/types/quiz';
 
 const PENDING_QUIZ_KEY = 'pendingQuizSave';
 const EXPIRATION_TIME = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
@@ -11,7 +11,7 @@ const EXPIRATION_TIME = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
 export interface PendingQuizData {
   quizType: 'initial' | 'extended';
   answers: Record<string, AnswerValue>;
-  matches: Match[];
+  matches: SavedMatch[];
   profileId: number | null;
   /** Missing in a quiz stored before the quiz versions: version 1. */
   quizVersion?: number;

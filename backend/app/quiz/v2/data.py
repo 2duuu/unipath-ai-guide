@@ -22,6 +22,8 @@ from app.quiz.v2.questions import (
 logger = logging.getLogger(__name__)
 
 REAL = ("official", "editorial")
+# The catalog spells some cities in two ways.
+CITY_NAMES = {"Bucuresti": "Bucharest"}
 SAMPLE_SETTING = "QUIZ_SAMPLE_DATA"
 SAMPLE_PATH = BASE_DIR / "data" / "sample_program_details.json"
 
@@ -140,7 +142,7 @@ class ProgramData:
     name: str
     university_id: int
     university_name: str
-    city: Optional[str]
+    stored_city: Optional[str]  # for display; `city` is for comparing
     country_name: Optional[str]
     degree_level: Optional[str]
     duration_years: Optional[int]
@@ -148,6 +150,10 @@ class ProgramData:
     details: Dict[str, Any]
     courses: Tuple[Tuple[int, str], ...]  # ID and name
     has_sample: bool
+
+    @property
+    def city(self) -> Optional[str]:
+        return CITY_NAMES.get(self.stored_city, self.stored_city)
 
     @property
     def degree(self) -> Optional[str]:
@@ -208,7 +214,7 @@ def _program(program: ProgramDB, university: UniversityDB, stored: dict, sample:
                 if name not in stored and _is_valid(program.id, name, value)}
     return ProgramData(
         id=program.id, name=program.name, university_id=university.id, university_name=university.name,
-        city=university.city, country_name=university.country, degree_level=program.degree_level,
+        stored_city=university.city, country_name=university.country, degree_level=program.degree_level,
         duration_years=program.duration_years, language=program.language, details={**known, **invented},
         courses=courses, has_sample=bool(invented),
     )

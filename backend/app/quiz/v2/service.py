@@ -97,7 +97,7 @@ def _lists(entries: List[Dict[str, Any]], shown: int) -> Dict[str, Any]:
 
 
 def _location(result: Result) -> str:
-    return ", ".join(filter(None, (result.program.city, result.program.country_name)))
+    return ", ".join(filter(None, (result.program.stored_city, result.program.country_name)))
 
 
 def _score(result: Result) -> Dict[str, Any]:

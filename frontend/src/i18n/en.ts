@@ -10,6 +10,10 @@
 import { PackageFeature, PackageTier } from "@/lib/packages";
 import { makeFormat } from "./format";
 
+/** What one of version 2's filters removed, and how many programs only it removed. */
+const leftOut = (what: string, removed: number, only: number) =>
+  `${what}: ${removed} ${removed === 1 ? "program" : "programs"}, of which ${only} only for this reason`;
+
 export const en = {
   format: makeFormat("en-GB"),
 
@@ -771,6 +775,94 @@ export const en = {
       submit: "Send feedback",
       incomplete: "Please answer all the feedback questions",
       thanks: "Thank you for your feedback!",
+    },
+
+    /** Quiz version 2 (docs/decisions/0018-quiz-v2-pages.md). The questions themselves come from the API. */
+    v2: {
+      skip: "Skip",
+      clearAnswer: "Clear my answer",
+      limit: (max: number) => `You have chosen ${max}, which is the most you can choose. Remove one to choose another.`,
+      mainField: "Which one interests you most?",
+      gradeRange: "Your result, or the one you expect",
+      gradeRangeMissing: "Choose your result to continue, or clear your answer to skip this question.",
+      noLevel: "I don't study in it",
+      levels: {
+        B1: "B1 (intermediate)",
+        B2: "B2 (upper intermediate)",
+        C1: "C1 (advanced)",
+        C2: "C2 (proficient)",
+        native: "My native language",
+      } as Record<string, string>,
+      cities: "Which cities?",
+      invalidAnswer: "We couldn't accept your answer to this question. Your answers are still here: please check this one and submit again.",
+      scoreMeaning: "The score shows how well a program matches your answers. It is not a chance of admission.",
+      sampleNotice: "Some values on this page are invented, so that the quiz can be tried out. Do not use these results for a real decision.",
+      sampleTag: "Contains invented values",
+      noneRanked: "We don't have enough information yet to rank any result for you.",
+      noMatch: "Nothing fits all your answers. Edit your answers to see more results.",
+      unrankedTitle: "Not enough information yet",
+      unrankedIntro: "These may suit you too, but we have too little information about them to give a score. This says nothing about how good they are.",
+      filteredTitle: "What your answers left out",
+      filtered: {
+        degree: (removed: number, only: number) => leftOut("Another degree", removed, only),
+        fields: (removed: number, only: number) => leftOut("Another field, or one we don't know yet", removed, only),
+        languages: (removed: number, only: number) => leftOut("A teaching language you didn't choose, or a higher level than yours", removed, only),
+        over_budget: (removed: number, only: number) => leftOut("Costs more than your budget", removed, only),
+        other_country: (removed: number, only: number) => leftOut("In a country you didn't choose", removed, only),
+        entrance_exam: (removed: number, only: number) => leftOut("Has an entrance exam", removed, only),
+        no_dorm: (removed: number, only: number) => leftOut("Has no dorm", removed, only),
+      } as Record<string, (removed: number, only: number) => string>,
+      withoutPrograms: (n: number) =>
+        `We don't have the programs of ${n} ${n === 1 ? "university" : "universities"} yet, so they are not in these results.`,
+      rank: (n: number) => `Rank ${n}`,
+      score: (n: number) => `${n} out of 100`,
+      coverage: (known: number, answered: number) => `Based on ${known} of ${answered} ${answered === 1 ? "criterion" : "criteria"}`,
+      coverageNone: "You didn't answer any question that counts towards the score.",
+      bestProgram: (name: string) => `Best matching program: ${name}`,
+      matchingPrograms: (n: number) => `${n} ${n === 1 ? "program fits" : "programs fit"} your answers`,
+      duration: "⏱️ Duration:",
+      years: (n: number) => `${n} ${n === 1 ? "year" : "years"}`,
+      matches: "What matches",
+      mismatches: "What does not match",
+      unknowns: "What we don't know",
+      gradesLabel: {
+        meets: "Your grades are in the published range or better.",
+        slightly_below: "Your grades are slightly below the published range.",
+        below: "Your grades are below the published range.",
+        unknown: "We don't know the grades this program asks for with your diploma.",
+      } as Record<string, string>,
+      notices: {
+        degree_unknown: "We don't know which degree this is.",
+        language_level_unknown: "Check which language level is required. We don't know it.",
+        language_unknown: "Check the teaching language. We don't know all of it.",
+        cost_unknown: "We don't know if the cost fits your budget.",
+        country_unknown: "We don't know the country.",
+        entrance_exam_unknown: "We don't know if there is an entrance exam.",
+        dorm_unknown: "We don't know if there is a dorm.",
+        assumed_eu_fee: "The cost uses the tuition fee for EU and EEA citizens.",
+      } as Record<string, string>,
+      allCriteria: "All criteria",
+      criterion: "Criterion",
+      points: "Points",
+      pointsOf: (points: string, max: string) => `${points} of ${max} points`,
+      parts: {
+        field: "Field",
+        courses: "Courses",
+        subjects: "School subjects",
+        activities: "Activities",
+        combine_fields: "Combining fields",
+        theory_practice: "Theory and practice",
+        teaching_formats: "Teaching formats",
+        class_size: "Class size",
+        career_goal: "Career goal",
+        work_preferences: "Type of work",
+        work_abroad: "Working abroad",
+        cost: "Yearly cost",
+        support: "Financial support and dorm",
+        country: "Country",
+        city: "City",
+        grades: "Grades",
+      } as Record<string, string>,
     },
   },
 

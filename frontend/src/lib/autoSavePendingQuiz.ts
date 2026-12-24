@@ -4,7 +4,7 @@
 
 import { loadPendingQuiz, clearPendingQuiz } from './pendingQuiz';
 import { saveQuizAttempt } from '@/services/api';
-import { matchListName, type UniversityMatch, type ProgramMatch } from '@/types/quiz';
+import { savedAttempt } from './savedAttempt';
 import { getCopy } from '@/i18n';
 
 export interface AutoSaveResult {
@@ -31,33 +31,8 @@ export async function autoSavePendingQuiz(): Promise<AutoSaveResult> {
       };
     }
 
-    const { quizType, answers, matches, quizVersion = 1 } = pendingData;
-
-    // Extract match information
-    const mainMatch = matches[0] 
-      ? (quizType === 'initial' 
-          ? (matches[0] as UniversityMatch).university_name 
-          : (matches[0] as ProgramMatch).program_name) 
-      : en.quiz.noMatch;
-    
-    const score = matches[0] 
-      ? (quizType === 'initial' 
-          ? (matches[0] as UniversityMatch).match_score 
-          : (matches[0] as ProgramMatch).match_score) 
-      : 0;
-    
-    const matchedList = matches.map(matchListName);
-
     // Save to backend
-    await saveQuizAttempt({
-      quiz_type: quizType,
-      num_questions: Object.keys(answers).length,
-      main_match: mainMatch,
-      score_percentage: score,
-      matched_universities: matchedList,
-      quiz_answers: answers,
-      quiz_version: quizVersion,
-    });
+    await saveQuizAttempt(savedAttempt(pendingData));
 
     // Clear pending data after successful save
     clearPendingQuiz();
@@ -67,7 +42,7 @@ export async function autoSavePendingQuiz(): Promise<AutoSaveResult> {
 
     return {
       success: true,
-      message: en.quiz.savedToProfile(quizType),
+      message: en.quiz.savedToProfile(pendingData.quizType),
     };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : en.common.unknownError;
