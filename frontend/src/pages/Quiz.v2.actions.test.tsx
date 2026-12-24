@@ -8,7 +8,7 @@ import { LANGUAGES } from "@/test/comparisonFixtures";
 import { address, click, expectPath, openSite, server, stored, visit, visited } from "@/test/quizResults";
 import {
   FULL_ANSWERS, KINDS, PENDING, PRIVATE_TEXT, QUICK_ANSWERS, SAVE, SUBMIT_FULL, SUBMIT_QUICK, answersOf, card, complete,
-  expectAnswer, findQuestion, findResults, give, goOn, nameOf, offer, openResultsV2, openV2, pageText, queryGroup, question,
+  expectAnswer, findQuestion, findResults, give, goBack, goOn, nameOf, offer, openResultsV2, openV2, pageText, queryGroup, question,
   replyWith, response, sameAnswers, saved, signIn, startFull, submitted, switchTo, takeQuiz, type Kind,
 } from "@/test/quizV2";
 import { v2Copy } from "@/test/quizV2Copy";
@@ -225,41 +225,79 @@ describe.each(KINDS)("starting over from the %s quiz's results", (kind) => {
 });
 
 describe.each(KINDS)("an answer that the backend refuses in the %s quiz", (kind) => {
-  it.each(LANGUAGES)("is explained in %s and keeps every answer", async (language) => {
+  const ids = idsOf(kind);
+  const REFUSED = 2; // in the middle of both quizzes
+
+  /** Answers everything and submits; the backend refuses the answer to `questionId`. */
+  async function submitRefused(questionId: string, language: "en" | "ro" = "en") {
     replyWith("quick", response("quick"));
     replyWith("full", response("full"));
     const copy = await openV2(idsOf("quick"), language);
     if (kind === "full") {
       await complete(copy, "quick", QUICK_ANSWERS, language);
-      await startFull(copy, idsOf("full"), language);
+      await startFull(copy, ids, language);
     }
-    const ids = idsOf(kind);
     for (const id of ids) {
       await findQuestion(id, language);
       give(copy, id, answersOf(kind)[id], language);
       if (id !== ids.at(-1)) goOn(copy);
     }
-    const detail = { message: "This answer is not valid", question_id: ids[0] };
+    const detail = { message: "This answer is not valid", question_id: questionId };
     server.failures[submitUrl(kind)] = { status: 422, detail: detail as unknown as string };
     goOn(copy);
-
-    expect(await screen.findByText(v2Copy(copy).invalidAnswer)).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(v2Copy(copy).invalidAnswer);
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(pageText()).not.toMatch(/\[object|This answer is not valid/);
-
-    // The student goes on from the question that the page shows, with everything in place.
     server.failures = {};
-    const shown = () => ids.findIndex((id) => queryGroup(question(id, language).question) !== null);
-    for (let step = 0; step < ids.length && shown() >= 0; step++) {
-      const at = shown();
-      expectAnswer(copy, ids[at], answersOf(kind)[ids[at]], language);
+    return copy;
+  }
+  async function expectShown(copy: Copy, position: number, language: "en" | "ro" = "en") {
+    await findQuestion(ids[position], language);
+    expect(screen.getByText(copy.quiz.progress(position + 1, ids.length))).toBeInTheDocument();
+    expectAnswer(copy, ids[position], answersOf(kind)[ids[position]], language);
+  }
+  /** Goes on from this question and submits the same answers again. */
+  async function submitAgain(copy: Copy, position: number, language: "en" | "ro" = "en") {
+    for (let at = position; at < ids.length; at++) {
+      await expectShown(copy, at, language);
       goOn(copy);
-      if (at < ids.length - 1) await findQuestion(ids[at + 1], language);
-      else break;
+      expect(screen.queryByText(v2Copy(copy).invalidAnswer)).not.toBeInTheDocument();
     }
     await findResults(copy, kind);
     const [first, second] = submitted(kind);
     expect(second).toEqual(first);
     expect(second.answers).toEqual(sameAnswers(answersOf(kind)));
+  }
+
+  it.each(LANGUAGES)("opens its question in %s with every answer, until the student moves on", async (language) => {
+    const copy = await submitRefused(ids[REFUSED], language);
+    await submitAgain(copy, REFUSED, language);
+  });
+
+  it("stays on the current question if the refused one is not in the quiz", async () => {
+    const copy = await submitRefused("unknown_question");
+    await submitAgain(copy, ids.length - 1);
+  });
+
+  it("no longer says so after going back", async () => {
+    const copy = await submitRefused(ids[REFUSED]);
+    goBack(copy);
+    await expectShown(copy, REFUSED - 1);
+    expect(screen.queryByText(v2Copy(copy).invalidAnswer)).not.toBeInTheDocument();
+  });
+
+  it("no longer says so after the answer changes, and sends the new one", async () => {
+    const copy = await submitRefused(ids[REFUSED]);
+    const changed = kind === "quick" ? { subjects: ["mathematics", "physics", "music"] } : { interest_text: "another synthetic wish" };
+    give(copy, ids[REFUSED], kind === "quick" ? ["music"] : "another synthetic wish");
+    expect(screen.queryByText(v2Copy(copy).invalidAnswer)).not.toBeInTheDocument();
+    for (let at = REFUSED; at < ids.length; at++) {
+      await findQuestion(ids[at]);
+      goOn(copy);
+    }
+    await findResults(copy, kind);
+    expect(submitted(kind).at(-1)!.answers).toEqual(sameAnswers({ ...answersOf(kind), ...changed }));
   });
 });
 

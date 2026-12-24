@@ -194,6 +194,15 @@ def test_cities_are_those_of_the_catalogs_programs(student, catalog):
     assert sorted(place["cities"]) == ["Cluj-Napoca", "Iasi"]
 
 
+@pytest.mark.parametrize("stored", [("Bucuresti",), ("Bucharest", "Bucuresti")])
+def test_bucharest_is_offered_once(student, stored):
+    """The catalog spells it in two ways."""
+    for number, city in enumerate((*stored, "Iasi"), start=1):
+        add_university(number, program(number), city=city)
+    [place] = [question for question in student.full_questions({}) if question["id"] == "place"]
+    assert place["cities"] == ["Bucharest", "Iasi"]
+
+
 # --- Course ratings ---
 
 

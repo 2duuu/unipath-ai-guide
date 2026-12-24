@@ -4,7 +4,7 @@
  */
 type Count = (n: number) => string;
 export type V2Copy = Record<
-  | "skip" | "mainField" | "gradeRange" | "gradeRangeMissing" | "noLevel" | "cities" | "scoreMeaning" | "sampleNotice"
+  | "skip" | "mainField" | "gradeRange" | "gradeRangeMissing" | "noLevel" | "clearAnswer" | "cities" | "scoreMeaning" | "sampleNotice"
   | "noneRanked" | "noMatch" | "unrankedTitle" | "unrankedIntro" | "filteredTitle" | "coverageNone" | "matches"
   | "mismatches" | "unknowns" | "sampleTag" | "allCriteria" | "invalidAnswer",
   string

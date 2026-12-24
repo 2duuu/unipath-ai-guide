@@ -23,7 +23,7 @@ function textsOf(language: Language): Record<string, string> {
 }
 
 const PLAIN: (keyof V2Copy)[] = [
-  "skip", "mainField", "gradeRange", "gradeRangeMissing", "noLevel", "cities", "scoreMeaning", "sampleNotice", "noneRanked",
+  "skip", "mainField", "gradeRange", "gradeRangeMissing", "noLevel", "clearAnswer", "cities", "scoreMeaning", "sampleNotice", "noneRanked",
   "noMatch", "unrankedTitle", "unrankedIntro", "filteredTitle", "coverageNone", "matches", "mismatches", "unknowns", "sampleTag",
   "allCriteria", "invalidAnswer",
 ];

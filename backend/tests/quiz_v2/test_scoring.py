@@ -324,6 +324,17 @@ def test_specific_cities(student, city, expected):
     _assert_part(part(result, "city"), expected)
 
 
+def test_both_spellings_of_bucharest_are_one_city(student):
+    stored = {1: "Bucharest", 2: "Bucuresti", 3: "Iasi"}
+    for number, city in stored.items():
+        add_university(number, program(number), city=city)
+    body = student.full({}, {"place": {"kind": "cities", "cities": ["Bucharest"]}})
+    results = {result["program_id"]: result for result in [*body["matches"], *body["unranked"]]}
+    for number, expected in {1: 1, 2: 1, 3: 0}.items():
+        _assert_part(part(results[number], "city"), expected)
+        assert results[number]["university_location"] == f"{stored[number]}, Romania"
+
+
 # --- Grades ---
 
 

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
-import { openQuiz, option, server } from "@/test/quizResults";
+import { click, openQuiz, option, server } from "@/test/quizResults";
 import {
   COURSE, EXTENDED, FULL_ANSWERS, INITIAL, KINDS, QUICK_ANSWERS, answersOf, cityBox, control, expectAnswer, findQuestion,
   findResults, forward, give, goBack, goOn, group, levelSelect, openV2, queryGroup, question, radio, replyWith, response,
@@ -125,6 +125,48 @@ describe("skipping", () => {
     const copy = await openQuestion(kind === "quick" ? "degree" : "class_size");
     await send(copy, kind);
     expect(submitted(kind)).toEqual([kind === "quick" ? { quiz_version: 2, answers: {} } : { answers: {} }]);
+  });
+});
+
+it("says \"Submit\" on the last question, answered or not", async () => {
+  const copy = await openV2(["degree"]);
+  expect(forward(copy)).toHaveAccessibleName(copy.quiz.submit);
+  fireEvent.click(control("degree", "master"));
+  expect(forward(copy)).toHaveAccessibleName(copy.quiz.submit);
+});
+
+describe("clearing an answer", () => {
+  const clearButton = (copy: Copy) => screen.queryByRole("button", { name: v2Copy(copy).clearAnswer });
+
+  it.each<[string, string, Answers[string]]>([
+    ["a choice", "degree", "master"],
+    ["\"not sure\"", "degree", "not_sure"],
+    ["a course rating", COURSE, "none"],
+    ["a diploma without a range", "grades", { diploma: "ib" }],
+    ["a diploma with a range", "grades", { diploma: "ro_bac", range: "9_9.49" }],
+    ["a kind of place", "place", { kind: "small_town" }],
+    ["\"specific cities\" without a city", "place", { kind: "cities" }],
+    ["specific cities", "place", { kind: "cities", cities: ["Bucharest"] }],
+  ])("removes %s", async (_, id, answer) => {
+    const copy = await openQuestion(id);
+    expect(clearButton(copy)).toBeNull();
+    give(copy, id, answer);
+    click(v2Copy(copy).clearAnswer);
+
+    expectAnswer(copy, id, undefined);
+    expect(queryGroup(v2Copy(copy).gradeRange)).toBeNull();
+    expect(queryGroup(v2Copy(copy).cities)).toBeNull();
+    expect(clearButton(copy)).toBeNull();
+    expectSkip(copy);
+    expect(control(id, question(id).options[0])).toHaveFocus();
+    expect(await send(copy, id in QUICK_ANSWERS ? "quick" : "full")).toEqual({});
+  });
+
+  it.each(["subjects", "fields", "languages", "interest_text"])("has no button for %s, which can be cleared directly", async (id) => {
+    const copy = await openQuestion(id);
+    expect(v2Copy(copy).clearAnswer).toBeTruthy();
+    give(copy, id, { ...QUICK_ANSWERS, ...FULL_ANSWERS }[id]);
+    expect(clearButton(copy)).toBeNull();
   });
 });
 
