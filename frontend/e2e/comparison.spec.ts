@@ -506,6 +506,30 @@ test("two students in two tabs of one browser each keep their own quiz", async (
   await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
 });
 
+test("signing out in one tab signs out the other, also when someone else signs in right after", async ({ page, context }) => {
+  const [first, second] = [await createAccount(page), await createAccount(page)];
+  await page.goto("/login");
+  await logIn(page, first.username);
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/account");
+  await other.getByRole("button", { name: "Log out" }).click();
+  await expect.poll(() => other.evaluate(() => localStorage.getItem("access_token"))).toBeNull();
+  await other.goto("/login");
+  await logIn(other, second.username);
+
+  await finishQuiz(page, byPointer);
+  await expect(page.locator(".quiz-container")).toContainText("Sign in or create an account and this quiz is saved in it.");
+  for (const { access_token } of [first, second]) {
+    for (const list of ["attempts", "results"]) {
+      const reply = await page.request.get(`/api/quiz/${list}`, { headers: { Authorization: `Bearer ${access_token}` } });
+      expect(await reply.json()).toEqual({ [`quiz_${list}`]: [] });
+    }
+  }
+});
+
 test("comparing and exporting work in Romanian", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("unihub.language", "ro"));
   await openProgramResults(page);

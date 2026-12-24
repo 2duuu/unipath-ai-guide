@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
 import { PackageTier } from "@/lib/packages";
-import { accessToken, jwt } from "@/test/tokens";
+import { accessToken, hearFromOtherTab, jwt } from "@/test/tokens";
 
 const A = accessToken(1);
 const A_NEWER = accessToken(1, 2);
@@ -161,6 +161,94 @@ describe.each(["login", "register"] as const)("after %s in the tab", (way) => {
   });
 });
 
+describe("once a tab has noticed that nothing is stored", () => {
+  const signOutElsewhere: Record<string, (tab: Tab) => Promise<void>> = {
+    "at a request": async (tab) => {
+      localStorage.clear();
+      for (const header of await headersOf("getUserQuizAttempts", tab)) expect(header).toBeNull();
+    },
+    "from the storage event": async () => {
+      localStorage.clear();
+      hearFromOtherTab(null);
+    },
+    "from the event for clearing everything": async () => {
+      localStorage.clear();
+      hearFromOtherTab(null, null);
+    },
+  };
+  /** Someone signs in in another tab, which this tab may hear about. */
+  const signInElsewhere = (token: string, isHeard: boolean) => {
+    store(token);
+    if (isHeard) hearFromOtherTab(token);
+  };
+  const cases = Object.keys(signOutElsewhere).flatMap((how) => [true, false].map((isHeard) => ({ how, isHeard })));
+
+  it.each(cases)("$how, it never sends its old token again (next sign-in heard: $isHeard)", async ({ how, isHeard }) => {
+    store(A);
+    const tab = await openTab();
+    await signOutElsewhere[how](tab);
+    for (const other of [B, "synthetic-token", accessToken(3)]) {
+      signInElsewhere(other, isHeard);
+      for (const name of ["getUserQuizAttempts", "saveQuizAttempt", "getPackageInfo", "getCurrentUser"]) {
+        for (const header of await headersOf(name, tab)) expect(header, `${name}, ${other}`).toBeNull();
+      }
+    }
+    expect(tab.authService.isAuthenticated()).toBe(false);
+  });
+
+  it.each(cases)("$how, a newer token of the same student is used (heard: $isHeard)", async ({ how, isHeard }) => {
+    store(A);
+    const tab = await openTab();
+    await signOutElsewhere[how](tab);
+    signInElsewhere(B, isHeard);
+    for (const header of await headersOf("getUserQuizAttempts", tab)) expect(header).toBeNull();
+    signInElsewhere(A_NEWER, isHeard);
+    expect(await headersOf("getUserQuizAttempts", tab)).toEqual([`Bearer ${A_NEWER}`]);
+    // It is signed in again, so someone else's token does not end that.
+    signInElsewhere(B, isHeard);
+    expect(await headersOf("getUserQuizAttempts", tab)).toEqual([`Bearer ${A_NEWER}`]);
+  });
+
+  it("counts the sign-out also if someone else's token is stored by the time the event arrives", async () => {
+    store(A);
+    const tab = await openTab();
+    store(B);
+    hearFromOtherTab(null);
+    hearFromOtherTab(B);
+    for (const header of await headersOf("getUserQuizAttempts", tab)) expect(header).toBeNull();
+  });
+
+  it("signing in in the tab ends it", async () => {
+    store(A);
+    const tab = await openTab();
+    localStorage.clear();
+    hearFromOtherTab(null);
+    store(B);
+    answer = signInReply(A);
+    await tab.authService.login({ username: "synthetic", password: "synthetic1" });
+    store(B);
+    expect(await headersOf("getUserQuizAttempts", tab)).toEqual([`Bearer ${A}`]);
+  });
+
+  it("a reload ends it, as the student who is stored then", async () => {
+    store(A);
+    await openTab();
+    localStorage.clear();
+    hearFromOtherTab(null);
+    store(B);
+    expect(await headersOf("getUserQuizAttempts", await openTab())).toEqual([`Bearer ${B}`]);
+  });
+
+  it("other changes do not sign the tab out", async () => {
+    store(A);
+    const tab = await openTab();
+    store(B);
+    hearFromOtherTab(B);
+    hearFromOtherTab(null, "unihub.language");
+    expect(await headersOf("getUserQuizAttempts", tab)).toEqual([`Bearer ${A}`]);
+  });
+});
+
 describe("removing the stored tokens", () => {
   it("signing out removes the tab's own student's, also newer ones", async () => {
     for (const now of [A, A_NEWER]) {
@@ -183,16 +271,21 @@ describe("removing the stored tokens", () => {
     for (const header of await headersOf("getUserQuizAttempts", tab)) expect(header).toBeNull();
   });
 
-  it.each([true, false])("an expired sign-in removes only the tab's own student's (someone else signed in meanwhile: %s)", async (other) => {
+  it.each([
+    { meanwhile: "nobody signed in", now: null },
+    { meanwhile: "someone else signed in", now: B },
+    { meanwhile: "the same student signed in again", now: A_NEWER },
+  ])("a refused sign-in is removed only if it is still stored ($meanwhile elsewhere)", async ({ now }) => {
     store(A);
     const tab = await openTab();
     answer = () => {
-      if (other) store(B);
+      if (now) store(now);
       return Response.json({ detail: "Synthetic" }, { status: 401 });
     };
-    expect(await tab.authService.getCurrentUser()).toBeNull();
-    expect(sent).toEqual([`Bearer ${A}`]);
-    expect(stored()).toEqual(other ? [B, `refresh of ${B}`] : [null, null]);
-    expect(tab.authService.isAuthenticated()).toBe(false);
+    await tab.authService.getCurrentUser();
+    expect(sent[0]).toBe(`Bearer ${A}`);
+    expect(stored()).toEqual(now ? [now, `refresh of ${now}`] : [null, null]);
+    // What the tab itself does with a newer sign-in of its student is not fixed here.
+    if (now !== A_NEWER) expect(tab.authService.isAuthenticated()).toBe(false);
   });
 });

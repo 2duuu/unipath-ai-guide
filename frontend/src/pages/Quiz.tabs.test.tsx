@@ -10,7 +10,7 @@ import {
   signOut, textOf, visit,
 } from "@/test/quizResults";
 import { LANGUAGES, PROGRAMS, SHOWN, exportOf, fullQuizResponse, type Language } from "@/test/comparisonFixtures";
-import { accessToken } from "@/test/tokens";
+import { accessToken, hearFromOtherTab } from "@/test/tokens";
 
 const builders = vi.hoisted(() => ({ excel: vi.fn(async () => new Blob(["excel"])) }));
 vi.mock("@/lib/comparison/excel", () => ({ createExcelBlob: builders.excel }));
@@ -103,6 +103,26 @@ describe("two students in two tabs", () => {
     await waitFor(() => expect(server.fetched).toEqual(expect.arrayContaining([PACKAGE_INFO, "/api/user/invoices"])));
     for (const url of ["/api/quiz/attempts", "/api/quiz/results"]) expect(new Set(headersOf(url))).toEqual(new Set([`Bearer ${A}`]));
     expect(new Set(server.fetchedAs)).toEqual(new Set([`Bearer ${A}`]));
+  });
+
+  it("saves nothing for either student after this one signed out and someone else signed in in another tab", async () => {
+    store(A);
+    accept(A, B);
+    const copy = await openQuiz();
+    await settle();
+    server.sent = []; // this student's own requests until now
+    forget();
+    hearFromOtherTab(null);
+    store(B);
+    hearFromOtherTab(B);
+    await finishQuickQuiz(copy);
+    await finishFullQuiz(copy);
+    await quizPageSays(ui.quizSignedOut);
+    for (const url of ACCOUNT_URLS) expect(headersOf(url).filter(Boolean)).toEqual([]);
+    expect(saved()).toEqual([]);
+    expect(server.account).toBeNull();
+    await openCompare();
+    await waitFor(() => expect(textOf(panel())).toContain(ui.inThisTab));
   });
 
   it("goes on with a newer sign-in of the same student from another tab", async () => {
@@ -260,6 +280,29 @@ describe.each(LANGUAGES)("when the sign-in ends while the tab is open, in %s", (
     expect(inTab()).toBeNull();
     await reload("/compare", language);
     await waitFor(() => expect(page.panel()).toHaveTextContent(words.takeQuiz));
+  });
+
+  it.each(["was refused", "was removed in another tab"])("keeps saying that saved results are saved after the sign-in %s", async (how) => {
+    store(A);
+    accept(A);
+    await openResults(language);
+    await waitFor(() => expect(server.account).not.toBeNull());
+    await settle();
+    if (how === "was refused") accept(A_NEWER);
+    else {
+      forget();
+      hearFromOtherTab(null);
+    }
+    const isSaved = () => {
+      expect(textOf(page.panel())).toContain(words.savedOn.split("{date}")[0]);
+      expect(textOf(page.panel())).not.toContain(words.inThisTab);
+      expect(textOf(page.panel())).not.toContain(words.notSaved);
+    };
+    await page.openCompare();
+    isSaved();
+    click(words.delete);
+    await alertLink();
+    isSaved();
   });
 
   it("\"Start over\" empties the quiz, and the results wait on the comparison page with the same message", async () => {
