@@ -124,8 +124,13 @@ def _flag(value: Optional[bool]) -> Score:
     return UNKNOWN if value is None else int(value)
 
 
+def tuition_fee(answers: dict, program: ProgramData) -> Optional[float]:
+    """The yearly fee for the student's citizenship; EU and EEA if not answered."""
+    return program.details.get("tuition_eur", {}).get(answers.get("citizenship", "eu_eea"))
+
+
 def _yearly_cost(answers: dict, program: ProgramData) -> Optional[Fraction]:
-    tuition = program.details.get("tuition_eur", {}).get(answers.get("citizenship", "eu_eea"))
+    tuition = tuition_fee(answers, program)
     living = program.details.get("living_costs_eur")
     return None if tuition is None or living is None else Fraction(tuition) + Fraction(living)
 

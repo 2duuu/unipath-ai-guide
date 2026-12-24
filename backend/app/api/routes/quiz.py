@@ -53,6 +53,7 @@ from app.quiz.translations import localize_questions, resolve_language
 from app.quiz.v2 import questions as v2_questions
 from app.quiz.v2 import service as v2
 from app.quiz.v2.answers import InvalidAnswer
+from app.quiz.v2.comparison import SCHEMA_VERSION as V2_SCHEMA_VERSION
 from app.quiz.versions import QUIZZES, CriteriaQuiz, QuizVersion, default_quiz_version
 
 router = APIRouter()
@@ -65,6 +66,8 @@ SHOWN_PROGRAMS = 10
 
 def shown_comparison(results: dict) -> dict:
     """The part of a snapshot's results that the site shows."""
+    if results["schema_version"] == V2_SCHEMA_VERSION:
+        return v2.shown_comparison(results)
     programs = results["programs"]
     return {
         "schema_version": results["schema_version"],

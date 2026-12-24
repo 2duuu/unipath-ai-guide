@@ -88,8 +88,9 @@ class CriteriaMatchResponse(MatchResponse):
     unranked: List[Dict[str, Any]]
     total: Dict[str, int]
     filtered: List[Dict[str, Any]]
-    comparison: None
-    snapshot: None
+    # Only in the full quiz (docs/decisions/0019)
+    comparison: Optional[Dict[str, Any]]
+    snapshot: Optional[str]
 
 
 class InitialCriteriaMatchResponse(CriteriaMatchResponse):

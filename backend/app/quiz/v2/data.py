@@ -9,7 +9,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -136,6 +136,15 @@ def _read_sample(path: Path) -> Dict[Tuple[int, str], Any]:
 
 
 @dataclass(frozen=True)
+class Source:
+    """Where a stored value comes from."""
+    basis: str
+    url: Optional[str]
+    retrieved_at: Optional[str]
+    academic_year: Optional[str]
+
+
+@dataclass(frozen=True)
 class ProgramData:
     """A program with its known values. `details` has no entry for an unknown one."""
     id: int
@@ -149,7 +158,15 @@ class ProgramData:
     language: Optional[str]  # as stored
     details: Dict[str, Any]
     courses: Tuple[Tuple[int, str], ...]  # ID and name
-    has_sample: bool
+    # Of the details from program_details
+    sources: Dict[str, Source]
+    invented: FrozenSet[str]  # the names of details with a sample value
+    ownership: Optional[str]  # as stored
+    website: Optional[str]
+
+    @property
+    def has_sample(self) -> bool:
+        return bool(self.invented)
 
     @property
     def city(self) -> Optional[str]:
@@ -184,13 +201,13 @@ class Catalog:
 
 
 def load_catalog(db: Session) -> Catalog:
-    courses, details = defaultdict(list), defaultdict(dict)
+    courses, details, sources = defaultdict(list), defaultdict(dict), defaultdict(dict)
     for id, program_id, name in db.query(CourseDB.id, CourseDB.program_id, CourseDB.name).order_by(CourseDB.id):
         courses[program_id].append((id, name))
-    stored = db.query(ProgramDetailDB.program_id, ProgramDetailDB.name, ProgramDetailDB.value)
     # Sample values never count as real ones, even if they get into the catalog.
-    for program_id, name, value in stored.filter(ProgramDetailDB.basis.in_(REAL)):
-        details[program_id][name] = value
+    for row in db.query(ProgramDetailDB).filter(ProgramDetailDB.basis.in_(REAL)):
+        details[row.program_id][row.name] = row.value
+        sources[row.program_id][row.name] = Source(row.basis, row.source_url, row.retrieved_at, row.academic_year)
     samples = defaultdict(dict)
     for (program_id, name), value in sample_details().items():
         samples[program_id][name] = value
@@ -198,14 +215,16 @@ def load_catalog(db: Session) -> Catalog:
     universities = {university.id: university for university in db.query(UniversityDB)}
     programs = [
         _program(program, universities[program.university_id], details[program.id], samples[program.id],
-                 tuple(courses[program.id]))
+                 tuple(courses[program.id]), sources[program.id])
         for program in db.query(ProgramDB).order_by(ProgramDB.id) if program.university_id in universities
     ]
     with_programs = {program.university_id for program in programs}
     return Catalog(programs, len(universities) - len(with_programs))
 
 
-def _program(program: ProgramDB, university: UniversityDB, stored: dict, sample: dict, courses: tuple) -> ProgramData:
+def _program(
+    program: ProgramDB, university: UniversityDB, stored: dict, sample: dict, courses: tuple, sources: dict,
+) -> ProgramData:
     if program.theory_practice_balance is not None:
         stored = {"theory_practice": program.theory_practice_balance, **stored}
     # A sample value never replaces a stored one, even if the stored one turns out to be invalid.
@@ -216,7 +235,8 @@ def _program(program: ProgramDB, university: UniversityDB, stored: dict, sample:
         id=program.id, name=program.name, university_id=university.id, university_name=university.name,
         stored_city=university.city, country_name=university.country, degree_level=program.degree_level,
         duration_years=program.duration_years, language=program.language, details={**known, **invented},
-        courses=courses, has_sample=bool(invented),
+        courses=courses, sources=sources, invented=frozenset(invented), ownership=university.type,
+        website=university.website,
     )
 
 
