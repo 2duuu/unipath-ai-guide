@@ -632,7 +632,7 @@ compare the programs from it at any time. **What is kept** is the comparison onl
   Deleting either also deletes the other: the row of the same account with quiz type `initial` and the
   same answers, the closest in time if there are several. Nothing else is deleted.
 
-**What the student is told**, on**What the student is told** about the comparison, on `/compare` (Programs tab, with results). The quiz's
+**What the student is told** about the comparison, on `/compare` (Programs tab, with results). The quiz's
 results show only the text above:
 
 | When | English | Romanian |
@@ -739,8 +739,8 @@ link "Compare programs" / "Compară programe" to `/compare`.
   - The list fills the page: the space left over is shared between the programs, not left at the
     bottom. The notes on how to read the file are at the bottom of the page, above the page number.
     That the index is not an admission chance stays at the top.
-  - With one to three programs the page also lists their strong and weak points and, with one or two, facts
-    if they fit. Facts are written as everywhere else, with "Unknown" and "Not verified".
+  - With one to three programs the page also lists their strong and weak points and, with one or two, facts,
+    each only if they fit for every program; the program's own page always has all of them. Facts are written as everywhere else, with "Unknown" and "Not verified".
   - No text overlaps other text or leaves the margins, also with long names.
 
 ### Package menu

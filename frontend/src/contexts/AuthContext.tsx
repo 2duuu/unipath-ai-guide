@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { clearResults } from '@/lib/keptResults';
-import { clearPendingQuiz } from '@/lib/pendingQuiz';
+import { clearResults, signedInAs } from '@/lib/keptResults';
 import { authService, User, LoginRequest, RegisterRequest } from '@/services/auth';
 
 interface AuthContextType {
@@ -31,11 +30,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Earlier versions kept a quiz here for a later sign-in.
+    localStorage.removeItem('pendingQuizSave');
     // Check if user is already logged in on mount
     const initAuth = async () => {
       try {
         if (authService.isAuthenticated()) {
           const currentUser = await authService.getCurrentUser();
+          if (currentUser) signedInAs(currentUser.id);
           setUser(currentUser);
         }
       } catch (error) {
@@ -50,12 +52,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = async (data: LoginRequest) => {
     const response = await authService.login(data);
+    signedInAs(response.user.id);
     setUser(response.user);
     return response.user;
   };
 
   const register = async (data: RegisterRequest) => {
     const response = await authService.register(data);
+    signedInAs(response.user.id);
     setUser(response.user);
     return response.user;
   };
@@ -64,7 +68,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     authService.logout();
     // The next person on this computer must not get this student's quiz.
     clearResults();
-    clearPendingQuiz();
     setUser(null);
   };
 

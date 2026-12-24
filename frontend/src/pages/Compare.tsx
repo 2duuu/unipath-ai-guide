@@ -11,18 +11,32 @@ import { Slots } from '@/components/comparison/Slots';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, programSelection, universitySelection, useSelection } from '@/lib/comparison/selection';
-import { programChoice, setSignInReason, useKeptResults } from '@/lib/keptResults';
-import { savePendingQuiz } from '@/lib/pendingQuiz';
+import { useAuth } from '@/contexts/AuthContext';
+import { deleteComparison, loadComparison, useComparison } from '@/lib/keptComparison';
+import { clearQuizResults, programChoice, setSignInReason, useKeptResults } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import { getUniversities, type University } from '@/services/universities';
 
-function Programs() {
-  const c = useCopy().comparison;
-  const results = useKeptResults();
+function Programs({ onDeleted }: { onDeleted: () => void }) {
+  const copy = useCopy();
+  const c = copy.comparison;
+  const quizResults = useKeptResults();
+  const { kept, loading, deleting, failed } = useComparison();
+  const { user, loading: signingIn } = useAuth();
   const { selected } = useSelection(programSelection);
-  const data = results?.comparison;
+  const data = kept?.comparison;
 
-  if (!data?.programs.length || !results.snapshot) {
+  // Until the sign-in is checked, the results in the tab could be another student's.
+  if (signingIn || loading) return <p role="status" className="comparison-empty">{c.kept.loading}</p>;
+  if (failed === 'load') {
+    return (
+      <div role="alert" className="comparison-limit">
+        <p>{c.kept.loadFailed}</p>
+        <button type="button" className="compare-button" onClick={() => void loadComparison()}>{copy.common.tryAgain}</button>
+      </div>
+    );
+  }
+  if (!data?.programs.length) {
     return (
       <div className="comparison-empty">
         <p>{c.page.noResults}</p>
@@ -34,17 +48,24 @@ function Programs() {
   const programs = selected
     .map(({ id }) => data.programs.find((program) => program.program_id === id))
     .filter(Boolean);
-  /** The quiz is saved to the account after login or signup, and the student comes back here. */
-  const prepareSignIn = () => {
-    const { answers, matches, profileId } = results;
-    savePendingQuiz({ quizType: 'extended', answers, matches, profileId });
-    setSignInReason('downloads');
+  const remove = async () => {
+    if (!window.confirm(c.kept.confirmDelete)) return;
+    if (!(await deleteComparison())) return;
+    clearQuizResults();
+    onDeleted();
   };
 
   return (
     <>
-      <p className="comparison-back"><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>
+      {quizResults && <p className="comparison-back"><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>}
       <p>{c.intro.programs(MAX_COMPARED)} {c.scoreMeaning} <strong>{c.notAdmission}</strong></p>
+      <div className="comparison-kept">
+        <p className="comparison-small">
+          {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user ? '' : c.kept.inTab}
+        </p>
+        <button type="button" className="comparison-quiet" disabled={deleting} onClick={() => void remove()}>{c.kept.delete}</button>
+      </div>
+      {failed === 'delete' && <p role="alert" className="comparison-limit">{c.kept.deleteFailed}</p>}
       <SelectionStatus selection={programSelection} />
       <Slots selection={programSelection} choices={data.programs.map(programChoice)} />
       {programs.length === 0 ? (
@@ -58,11 +79,11 @@ function Programs() {
         </>
       )}
       <ComparisonExports
-        key={results.snapshot}
+        key={kept.snapshot}
         data={data}
         selected={selected.map(({ id }) => id)}
-        snapshot={results.snapshot}
-        onSignIn={prepareSignIn}
+        snapshot={kept.snapshot}
+        onSignIn={() => setSignInReason('downloads')}
       />
     </>
   );
@@ -71,7 +92,7 @@ function Programs() {
 function Universities() {
   const copy = useCopy();
   const c = copy.comparison;
-  const results = useKeptResults();
+  const { kept } = useComparison();
   const { selected } = useSelection(universitySelection);
   const [universities, setUniversities] = useState<University[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -110,7 +131,7 @@ function Universities() {
             <>
               <div className="compared-programs" role="group" aria-label={c.listLabel.universities} tabIndex={0}>
                 {compared.map((university) => (
-                  <ComparedUniversity key={university.id} university={university} results={results?.comparison ?? null} />
+                  <ComparedUniversity key={university.id} university={university} results={kept?.comparison ?? null} />
                 ))}
               </div>
               <p className="comparison-small">{c.factsNote} {c.about.unknown}</p>
@@ -152,7 +173,7 @@ export default function Compare() {
               <TabsTrigger value="programs">{c.page.tabs.programs}</TabsTrigger>
               <TabsTrigger value="universities">{c.page.tabs.universities}</TabsTrigger>
             </TabsList>
-            <TabsContent value="programs"><Programs /></TabsContent>
+            <TabsContent value="programs"><Programs onDeleted={() => headingRef.current?.focus()} /></TabsContent>
             <TabsContent value="universities"><Universities /></TabsContent>
           </Tabs>
         </div>

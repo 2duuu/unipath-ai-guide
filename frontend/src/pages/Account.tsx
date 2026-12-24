@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
-import { User, FileText, Calendar, CreditCard, LogOut, Download, ChevronRight, Loader2, Package, Lock, AlertTriangle } from "lucide-react";
+import { User, FileText, Calendar, CreditCard, LogOut, Download, ChevronRight, Loader2, Package, Lock, AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,6 +11,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { getUserQuizResults, getUserQuizAttempts } from "@/services/api";
+import { deleteSavedQuiz } from "@/services/savedQuizzes";
 import type { SavedQuizAttempt, SavedQuizResult } from "@/types/quiz";
 import { ExplanationPanel } from "@/components/llm/ExplanationPanel";
 import { PackageInfoCard } from "@/components/packages/PackageInfoCard";
@@ -47,6 +48,9 @@ const Account = () => {
   const [quizResults, setQuizResults] = useState<SavedQuizResult[]>([]);
   const [quizAttempts, setQuizAttempts] = useState<SavedQuizAttempt[]>([]);
   const [loadingQuizResults, setLoadingQuizResults] = useState(false);
+  const [deletion, setDeletion] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const resultsTabRef = useRef<HTMLButtonElement>(null);
+  const historyTabRef = useRef<HTMLButtonElement>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
@@ -113,6 +117,39 @@ const Account = () => {
       setLoadingQuizResults(false);
     }
   };
+
+  const handleDeleteQuiz = async (list: "attempts" | "results", quiz: SavedQuizAttempt | SavedQuizResult) => {
+    const note = quiz.quiz_type === "initial" ? "" : ` ${t.comparisonStays}`;
+    if (!window.confirm(`${t.confirmDeleteQuiz}${note}`)) return;
+    setDeletion("busy");
+    try {
+      await deleteSavedQuiz(list, quiz.id);
+    } catch {
+      setDeletion("failed");
+      return;
+    }
+    setDeletion("done");
+    // The button goes away, so focus moves to the tab of the list.
+    (list === "attempts" ? historyTabRef : resultsTabRef).current?.focus();
+    if (list === "attempts") setQuizAttempts((quizzes) => quizzes.filter(({ id }) => id !== quiz.id));
+    else setQuizResults((quizzes) => quizzes.filter(({ id }) => id !== quiz.id));
+    // A quick quiz has a second copy in the other list.
+    await fetchQuizResults();
+  };
+
+  const deleteButton = (list: "attempts" | "results", quiz: SavedQuizAttempt | SavedQuizResult) => (
+    <Button
+      variant="outline"
+      size="sm"
+      className="mt-3 gap-2"
+      disabled={deletion === "busy"}
+      aria-label={t.deleteQuizNamed(t.quizTypeLabel(quiz.quiz_type), en.format.dateTime(quiz.created_at))}
+      onClick={() => handleDeleteQuiz(list, quiz)}
+    >
+      <Trash2 className="w-4 h-4" aria-hidden="true" />
+      {t.deleteQuiz}
+    </Button>
+  );
 
   const fetchInvoices = async () => {
     setLoadingInvoices(true);
@@ -283,18 +320,29 @@ const Account = () => {
                           {t.tabs.info}
                         </TabsTrigger>
                         <TabsTrigger
+                          ref={resultsTabRef}
                           value="ai-results"
                           className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
                         >
                           {t.tabs.aiResults}
                         </TabsTrigger>
                         <TabsTrigger
+                          ref={historyTabRef}
                           value="history"
                           className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
                         >
                           {t.tabs.history}
                         </TabsTrigger>
                       </TabsList>
+
+                      <p role="status" className={deletion === "done" ? "px-6 pt-4 text-sm text-muted-foreground" : "sr-only"}>
+                        {deletion === "done" ? t.quizDeleted : ""}
+                      </p>
+                      {deletion === "failed" && (
+                        <p role="alert" className="mx-6 mt-4 rounded-md border border-amber-600 bg-amber-50 p-3 text-sm text-amber-900">
+                          {t.deleteQuizFailed}
+                        </p>
+                      )}
 
                       <TabsContent value="user-info" className="p-6">
                         <div className="space-y-6">
@@ -389,6 +437,7 @@ const Account = () => {
                                     )}
                                   </Button>
                                   {canExplainResults && <ExplanationPanel quizResultId={result.id} />}
+                                  <div>{deleteButton("results", result)}</div>
                                 </CardContent>
                               </Card>
                             </div>
@@ -440,6 +489,7 @@ const Account = () => {
                                       <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
                                     )}
                                   </Button>
+                                  {deleteButton("attempts", attempt)}
                                 </CardContent>
                               </Card>
                             ))}

@@ -726,3 +726,23 @@
     width: 100%;
   }
 }
+
+/* Where the results are kept, and the button that deletes them. */
+.comparison .comparison-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.comparison .comparison-quiet {
+  min-height: 2rem;
+  font-size: 0.875rem;
+  color: var(--muted-text);
+  text-decoration: underline;
+}
+
+.comparison .comparison-quiet:hover {
+  color: #1a1a2e;
+}

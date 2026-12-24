@@ -10,6 +10,7 @@ const FONT = { fontFamily: 'Calibri', fontSize: 11 };
 const ROW_LINE = 15;
 const ROW_PADDING = 12;
 const LINE = '#DFE6F0';
+const GOLD = '#FFEDB3';
 const border = { bottomBorderColor: LINE, bottomBorderStyle: 'thin' } as const;
 
 /** Text is always typed as text, so a value that starts with "=" is never a formula. */
@@ -125,10 +126,22 @@ const MAIN_FACTS = [
   'accommodation_monthly_eur', 'university_type', 'ownership',
 ];
 
-export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
+/** The best of the selected programs, or of the whole file when there is nothing to choose between. */
+function bestMatch(programs: ComparisonProgram[], selected: number[]) {
+  const compared = programs.filter((program) => selected.includes(program.program_id));
+  const [best] = [...(compared.length > 1 ? compared : programs)].sort((a, b) => a.rank - b.rank);
+  return { best, isOfCompared: compared.length > 1 };
+}
+
+/** `selected` holds the IDs of the programs in the comparison. */
+export async function createExcelBlob(data: ComparisonExport, selected: number[] = []): Promise<Blob> {
   const copy = getCopy();
   const c = copy.comparison;
   const programs = byUniversity(data.programs);
+  const { best, isOfCompared } = bestMatch(programs, selected);
+  /** The cells that name the best match have a gold background. */
+  const highlighted = (program: ComparisonProgram, cell: CellObject): CellObject =>
+    (program === best ? { ...cell, backgroundColor: GOLD } : cell);
 
   const factCell = (program: ComparisonProgram, key: string) => {
     const fact = program.facts[key];
@@ -149,12 +162,15 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
 
   const columns: Column[] = [
     { name: c.excel.rank, width: 8, cell: (p) => number(p.rank, '0') },
-    { name: c.excel.program, width: 32, cell: (p) => ({ ...text(p.program_name), fontWeight: 'bold' }) },
+    { name: c.excel.program, width: 32, cell: (p) => highlighted(p, {
+      ...text(p === best ? `${p.program_name}\n${isOfCompared ? c.excel.bestCompared : c.excel.bestInResults}` : p.program_name),
+      fontWeight: 'bold',
+    }) },
     {
       name: c.excel.score, width: 17, isScore: true,
-      cell: (p) => ({ ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', fontSize: 14, textColor: '#1D5FA8' }),
+      cell: (p) => highlighted(p, { ...number(Math.round(p.match_score), '0'), fontWeight: 'bold', fontSize: 14, textColor: '#1D5FA8' }),
     },
-    { name: c.excel.university, width: 40, cell: (p) => text(p.university_name) },
+    { name: c.excel.university, width: 40, cell: (p) => highlighted(p, text(p.university_name)) },
     ...MAIN_FACTS.map((key) => ({
       name: c.facts[key], width: 16, cell: (p: ComparisonProgram) => factCell(p, key),
     })),
@@ -201,6 +217,7 @@ export async function createExcelBlob(data: ComparisonExport): Promise<Blob> {
     c.about.points,
     c.about.colors,
     c.about.otherColors,
+    c.about.gold,
     c.rounded,
   ];
 

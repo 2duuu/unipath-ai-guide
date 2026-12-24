@@ -326,6 +326,15 @@ class SavedQuizAttemptDB(Base):
     updated_at = Column(String)
 
 
+class LatestResultsDB(Base):
+    """The comparison from an account's latest full quiz, as the student saw it. Never holds answers."""
+    __tablename__ = "latest_results"
+    
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), primary_key=True, autoincrement=False)
+    results = Column(JSON, nullable=False)  # the content of a results snapshot
+    saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"

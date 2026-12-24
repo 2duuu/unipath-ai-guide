@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ApiError,
   getInitialQuestions,
@@ -7,14 +7,14 @@ import {
   getExtendedQuestions,
   submitExtendedQuiz,
   submitFeedback,
-  saveQuizAttempt,
 } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { clearPendingQuiz, savePendingQuiz } from '@/lib/pendingQuiz';
+import { addFinishedQuiz, dropFinishedQuizzes } from '@/lib/finishedQuizzes';
+import { deleteComparison, keepComparison, useComparison } from '@/lib/keptComparison';
 import { clearQuizResults, keepResults, keptResults, programChoice, resultsGeneration, setSignInReason } from '@/lib/keptResults';
 import { programSelection } from '@/lib/comparison/selection';
 import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from '@/components/comparison/controls';
-import { matchListName } from '@/types/quiz';
+import { QuizSaving } from '@/components/quiz/QuizSaving';
 import type {
   Question,
   Answer,
@@ -49,8 +49,7 @@ const isSessionExpired = (err: unknown) => err instanceof ApiError && err.status
 export default function Quiz() {
   const en = useCopy();
   const q = en.quiz;
-  const { user } = useAuth();
-  const navigate = useNavigate();
+  const { loading: signingIn } = useAuth();
   
   // State management. Earlier results are shown again after a visit to another page.
   const [restored] = useState(keptResults);
@@ -65,7 +64,7 @@ export default function Quiz() {
   const [matchType, setMatchType] = useState<'university' | 'program'>(restored?.matchType ?? 'university');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savingQuiz, setSavingQuiz] = useState(false);
+  const compared = useComparison();
   
   // Feedback state
   const [rating, setRating] = useState(0);
@@ -121,7 +120,7 @@ export default function Quiz() {
 
   /** The programs that can be compared, by ID. */
   const choices = new Map(
-    (keptResults()?.comparison?.programs ?? []).map((program) => [program.program_id, programChoice(program)]),
+    (compared.kept?.comparison.programs ?? []).map((program) => [program.program_id, programChoice(program)]),
   );
 
   const optionLabel = (question: Question, option: string) =>
@@ -201,6 +200,7 @@ export default function Quiz() {
       const generation = resultsGeneration();
       if (step === 'initial') {
         const data = await submitInitialQuiz({ answers: answerArray });
+        if (generation !== resultsGeneration()) return; // the student signed out meanwhile
         setProfileId(data.profile_id);
         setProfileToken(data.profile_token);
         setMatches(data.matches);
@@ -208,20 +208,22 @@ export default function Quiz() {
         setStep('results');
         keepResults({
           step: 'results', matchType: data.match_type, matches: data.matches, answers,
-          profileId: data.profile_id, profileToken: data.profile_token, snapshot: null, comparison: null,
-        }, generation);
+          profileId: data.profile_id, profileToken: data.profile_token,
+        });
+        addFinishedQuiz({ type: 'initial', answers, matches: data.matches });
       } else if (step === 'extended' && profileToken) {
         const data = await submitExtendedQuiz({ answers: answerArray }, profileToken);
+        if (generation !== resultsGeneration()) return;
         setMatches(data.matches);
         setMatchType(data.match_type);
         setStep('program-results');
         keepResults({
           step: 'program-results', matchType: data.match_type, matches: data.matches, answers,
-          profileId, profileToken, snapshot: data.snapshot, comparison: data.comparison ?? null,
-        }, generation);
+          profileId, profileToken,
+        });
+        if (data.comparison && data.snapshot) keepComparison(data.comparison, data.snapshot);
+        addFinishedQuiz({ type: 'extended', answers, matches: data.matches });
       }
-      // A quiz that waited for a login has earlier answers.
-      clearPendingQuiz();
     } catch (err) {
       if (step === 'extended' && isSessionExpired(err)) setSessionExpired(true);
       else setError(err instanceof Error ? err.message : en.common.genericError);
@@ -230,55 +232,8 @@ export default function Quiz() {
     }
   };
 
-  /** Keep the quiz in localStorage and sign in first; it is saved after that. */
-  const saveAfterLogin = (quizType: 'initial' | 'extended') => {
-    savePendingQuiz({ quizType, answers, matches, profileId });
-    setSignInReason('save');
-    navigate(`${ROUTES.login}?redirect=quiz-save`);
-  };
-
-  const handleSaveQuizAttempt = async (quizType: 'initial' | 'extended') => {
-    if (!user?.id) {
-      saveAfterLogin(quizType);
-      return;
-    }
-
-    setSavingQuiz(true);
-    try {
-      const mainMatch = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).university_name : (matches[0] as ProgramMatch).program_name) : q.noMatch;
-      const score = matches[0] ? (quizType === 'initial' ? (matches[0] as UniversityMatch).match_score : (matches[0] as ProgramMatch).match_score) : 0;
-      const matchedList = matches.map(matchListName);
-
-      await saveQuizAttempt({
-        quiz_type: quizType,
-        num_questions: Object.keys(answers).length,
-        main_match: mainMatch,
-        score_percentage: score,
-        matched_universities: matchedList,
-        quiz_answers: answers
-      });
-
-      // An earlier copy that waited for a login must not be saved a second time.
-      clearPendingQuiz();
-
-      // Dispatch event to refresh quiz results in Account page
-      window.dispatchEvent(new CustomEvent('quizSaved'));
-
-      alert(q.savedAlert);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        saveAfterLogin(quizType);
-        return;
-      }
-      alert(q.saveFailed(err instanceof Error ? err.message : en.common.unknownError));
-    } finally {
-      setSavingQuiz(false);
-    }
-  };
-
-  /** Clear everything the quiz knows about the student, on the page and in the browser. */
+  /** An empty quiz. The comparison stays. */
   const restartQuiz = () => {
-    clearPendingQuiz();
     clearQuizResults();
     localStorage.removeItem('quizStarted');
     localStorage.removeItem('quizProgress');
@@ -293,6 +248,20 @@ export default function Quiz() {
     setHelpful(null);
     setComments('');
     fetchInitialQuestions();
+  };
+
+  /** After the session expired. The programs that were selected go, the results stay to choose from. */
+  const startAgain = () => {
+    programSelection.clear();
+    restartQuiz();
+  };
+
+  /** Clear everything the quiz knows about the student, on the page, in the browser and in the comparison. */
+  const startOver = () => {
+    dropFinishedQuizzes();
+    programSelection.clear();
+    void deleteComparison();
+    restartQuiz();
   };
 
   const handleSubmitFeedback = async () => {
@@ -504,7 +473,7 @@ export default function Quiz() {
     );
   };
 
-  const expiredNotice = sessionExpired && <SessionExpired onRestart={restartQuiz} />;
+  const expiredNotice = sessionExpired && <SessionExpired onRestart={startAgain} />;
 
   // Main render
   if (loading) {
@@ -554,6 +523,15 @@ export default function Quiz() {
             </p>
           </div>
 
+          {compared.failed === 'delete' && (
+            <p role="alert" className="quiz-notice">{en.comparison.kept.deleteFailed}</p>
+          )}
+          {step === 'initial' && currentQuestionIndex === 0 && !signingIn && compared.kept && !compared.deleting && (
+            <p className="quiz-notice">
+              {en.comparison.kept.already} <Link to={ROUTES.compare}>{en.comparison.kept.compare}</Link>
+            </p>
+          )}
+
           <div className="question-container">
             <h2 className="question-text">{currentQuestion.question}</h2>
             {renderQuestion(currentQuestion)}
@@ -598,14 +576,9 @@ export default function Quiz() {
 
           {expiredNotice}
 
+          <QuizSaving />
+
           <div className="results-actions">
-            <button
-              className="action-button primary"
-              onClick={() => handleSaveQuizAttempt('initial')}
-              disabled={savingQuiz}
-            >
-              {savingQuiz ? q.saving : q.saveQuick}
-            </button>
             <button
               className="action-button primary"
               onClick={() => profileToken && fetchExtendedQuestions(profileToken)}
@@ -618,7 +591,7 @@ export default function Quiz() {
             >
               {q.giveFeedback}
             </button>
-            <button className="action-button secondary" onClick={restartQuiz}>
+            <button className="action-button secondary" onClick={startOver}>
               {en.comparison.startOver}
             </button>
           </div>
@@ -653,14 +626,9 @@ export default function Quiz() {
 
           {expiredNotice}
 
+          <QuizSaving />
+
           <div className="results-actions">
-            <button
-              className="action-button primary"
-              onClick={() => handleSaveQuizAttempt('extended')}
-              disabled={savingQuiz}
-            >
-              {savingQuiz ? q.saving : q.saveFull}
-            </button>
             <button
               className="action-button secondary"
               onClick={() => setStep('feedback')}
@@ -673,7 +641,7 @@ export default function Quiz() {
             >
               {en.comparison.editAnswers}
             </button>
-            <button className="action-button secondary" onClick={restartQuiz}>
+            <button className="action-button secondary" onClick={startOver}>
               {en.comparison.startOver}
             </button>
           </div>
