@@ -16,12 +16,14 @@ can serve e-mails later.
 ## The bell
 
 In the header of every page, for signed-in students whose package includes the feature (`can_edit`). It is visible without opening a menu,
-on desktop and on phones. While the entries are not loaded, or if loading fails, there is no bell and no message.
+on desktop and on phones. While the entries are not loaded, or if loading fails, there is no bell and no message. Once they are loaded, it stays if a later load fails.
+  It appears as soon as the student gets such a package, without a reload.
 
 - **A date needs attention** if it is not done and is overdue, or comes within the chosen number of days of the student's calendar ("In 3 days" is within 3).
   Marking it as done or deleting it takes it off.
 - The button is named "Reminders: 3 dates" ("Reminders: none" without any) and shows the number, if there is one. It is not announced
   when it changes. It follows changes on the page at once, and time at least every minute.
+- After several quick choices of the setting below, the last one counts.
 - It opens a panel, by keyboard too; Escape closes it and focus returns to the bell. The panel has:
   - the heading "Reminders";
   - the dates that need attention, first to end first, each with title, program (or "Personal") and what is left, with the words of 0021;
@@ -42,10 +44,11 @@ does not follow later changes: download it again after you change something. Som
 - One event per date that is neither done nor over:
   - `UID` `application-date-{id}@unihub`, always the same for a date, so that a calendar can replace the event; `DTSTAMP` in UTC;
   - without a time, or if the browser does not know its time zone: `DTSTART;VALUE=DATE`; with a time: `DTSTART` in UTC. No invented duration;
-  - `SUMMARY`: the title; `DESCRIPTION`: the program and university (or "Personal"), the note, and "Added by you", each on its own line, in the page's language;
+  - `SUMMARY`: the title; `DESCRIPTION`: the program and university (or "Personal"), the note, and "Added by you", each on its own line, in the page's language.
+    If the browser does not know the time zone, the time and the zone as the student entered them, such as "09:30 (Synthetic/Nowhere)", are a line before the note;
   - `TRANSP:TRANSPARENT`, because a deadline does not make anyone busy;
   - a `VALARM` with `ACTION:DISPLAY` and a `DESCRIPTION` for each of 7, 3 and 1 days that is not more than the student's choice. With a time, `TRIGGER:-P3D`; without one, at 9:00
-    of that day, `TRIGGER:-PT63H` for 3 days.
+    of that day, `TRIGGER:-PT63H` for 3 days. An alarm whose moment has passed at the download is left out, because some calendars would show it at once.
 
 ## Texts
 
