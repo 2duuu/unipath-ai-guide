@@ -45,9 +45,10 @@ export interface ProgramMatch {
   university_name: string;
   university_location: string;
   degree_level: string;
-  duration_years: number;
-  language: string;
-  tuition_annual: number;
+  duration_years: number | null;
+  language: string | null;
+  /** null: no tuition in the catalog has a recorded source. */
+  tuition_annual: number | null;
   match_score: number;
   match_type: 'safety' | 'target' | 'reach';
   reasoning: string;
@@ -55,6 +56,55 @@ export interface ProgramMatch {
   reasoning_translations?: Record<string, string>;
   strength_rating: number;
   field: string;
+}
+
+/** Contract for the types below: "Program comparison and exports" in docs/contracts.md. */
+export interface ComparisonComponent {
+  id: string;
+  points: number;
+  max_points: number;
+  status: 'scored' | 'neutral' | 'not_scored';
+  note: string | null;
+}
+
+export interface ComparisonPoint {
+  code: string;
+  params: Record<string, string | number>;
+}
+
+export interface ComparisonFact {
+  value: string | number | null;
+  status: 'verified' | 'not_verified' | 'unknown';
+  source_url: string | null;
+  retrieved_at: string | null;
+  academic_year: string | null;
+}
+
+export interface ComparisonProgram {
+  rank: number;
+  program_id: number;
+  program_name: string;
+  university_id: number;
+  university_name: string;
+  field: string;
+  match_score: number;
+  components: ComparisonComponent[];
+  strengths: ComparisonPoint[];
+  weaknesses: ComparisonPoint[];
+  facts: Record<string, ComparisonFact>;
+  official_url: string | null;
+}
+
+export interface ComparisonData {
+  schema_version: string;
+  scoring_version: string;
+  /** Every program that matched, not only the ones listed. */
+  total: number;
+  programs: ComparisonProgram[];
+}
+
+export interface ComparisonExport extends ComparisonData {
+  format: 'pdf' | 'xlsx';
 }
 
 export type Match = UniversityMatch | ProgramMatch;
@@ -125,6 +175,9 @@ export interface ExtendedSubmitResponse {
   profile_id: number;
   match_type: 'program';
   matches: ProgramMatch[];
+  comparison: ComparisonData;
+  /** Signed results for exports. Keep it in memory only. */
+  snapshot: string;
 }
 
 export interface FeedbackRequest {

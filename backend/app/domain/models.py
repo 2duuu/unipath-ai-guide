@@ -162,9 +162,9 @@ class ProgramMatch(BaseModel):
     program_name: str
     field: str  # Will be FieldOfInterest value as string
     degree_level: str  # bachelor, master, phd
-    language: str
-    duration_years: int
-    tuition_annual: int  # EUR
+    language: Optional[str] = None  # None if the catalog has no value
+    duration_years: Optional[int] = None
+    tuition_annual: int  # EUR; used by the score, not shown (docs/decisions/0013)
     match_score: float = Field(ge=0.0, le=100.0)
     reasoning: str  # English
     # Explanation per interface language, e.g. {"en": ..., "ro": ...}; {} if unknown.
@@ -172,6 +172,8 @@ class ProgramMatch(BaseModel):
     match_type: str  # "safety", "target", "reach"
     strength_rating: Optional[float] = None  # From database (1-10 scale)
     specific_courses: List[str] = []  # Related course names from the program
+    # What the comparison says about it (app/matching/comparison.py), without rank and score.
+    comparison: Dict[str, Any] = Field(default_factory=dict)
     
     class Config:
         use_enum_values = True

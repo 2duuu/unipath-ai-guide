@@ -1,0 +1,30 @@
+/** The university catalog. Contract: docs/contracts.md */
+import type { ComparisonFact } from '@/types/quiz';
+
+export interface University {
+  id: number;
+  name: string;
+  name_en: string;
+  city: string;
+  country: string;
+  description: string;
+  /** Description per interface language ({ en, ro }); may be missing. */
+  description_translations?: Record<string, string>;
+  tuition_annual_eur: number | null;
+  tuition_annual_ron: number | null;
+  acceptance_rate: number | null;
+  student_count: number | null;
+  type: string;
+  programs_count: number;
+  program_fields: string[];
+  website: string;
+  national_rank: number | null;
+  comparison: { facts: Record<string, ComparisonFact>; official_url: string | null };
+}
+
+export async function getUniversities(): Promise<University[]> {
+  const response = await fetch('/api/universities');
+  if (!response.ok) throw new Error('Failed to fetch universities');
+  const data = await response.json();
+  return data.universities || [];
+}

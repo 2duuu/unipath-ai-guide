@@ -2,9 +2,9 @@
 from contextlib import closing
 from datetime import datetime
 
-from typing import Optional
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response
 
 from app.api.dependencies import (
     NO_STORE,
@@ -15,14 +15,22 @@ from app.api.dependencies import (
 from app.api.schemas import (
     ExtendedQuizSubmission,
     FeedbackRequest,
+    FullQuizResponse,
     InitialMatchResponse,
     InitialQuizSubmission,
-    MatchResponse,
     QuestionResponse,
     SaveQuizAttemptRequest,
 )
-from app.api.serializers import serialize_program_match, serialize_university_match
-from app.core.security import create_quiz_profile_token, get_current_user_id
+from app.api.serializers import (
+    serialize_comparison_programs,
+    serialize_program_match,
+    serialize_university_match,
+)
+from app.core.security import (
+    create_quiz_profile_token,
+    create_results_snapshot,
+    get_current_user_id,
+)
 from app.db.database import (
     QuizResultDB,
     SavedQuizAttemptDB,
@@ -37,6 +45,7 @@ from app.domain.models import (
     LocationPreference,
     UserProfile,
 )
+from app.matching.comparison import SCHEMA_VERSION, SCORING_VERSION
 from app.matching.engine import MatchingEngine
 from app.matching.refined_engine import RefinedMatchingEngine
 from app.quiz.extended import ExtendedInterviewSystem
@@ -44,6 +53,22 @@ from app.quiz.initial import InterviewSystem
 from app.quiz.translations import localize_questions, resolve_language
 
 router = APIRouter()
+
+QuizId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+
+# Programs shown on the full quiz's results page; paid exports hold all of them.
+SHOWN_PROGRAMS = 10
+
+
+def shown_comparison(results: dict) -> dict:
+    """The part of a snapshot's results that the site shows."""
+    programs = results["programs"]
+    return {
+        "schema_version": results["schema_version"],
+        "scoring_version": results["scoring_version"],
+        "total": len(programs),
+        "programs": programs[:SHOWN_PROGRAMS],
+    }
 
 
 def quiz_attempt_label(quiz_type: str) -> str:
@@ -141,6 +166,48 @@ async def save_quiz_attempt(
         }
     finally:
         db.close()
+
+
+def _delete_saved_quiz(table, other_table, quiz_id: int, account_id: int) -> None:
+    """Delete one of the account's quizzes, with the second copy that a quick quiz has."""
+    db = SessionLocal()
+    try:
+        quiz = db.query(table).filter(table.id == quiz_id, table.student_profile_id == account_id).first()
+        if quiz is None:
+            raise HTTPException(404, "Quiz not found", headers=NO_STORE)
+        if quiz.quiz_type == "initial" and quiz.quiz_answers is not None:
+            others = db.query(other_table).filter(
+                other_table.student_profile_id == account_id, other_table.quiz_type == "initial")
+            copies = [other for other in others if other.quiz_answers == quiz.quiz_answers]
+            if copies:
+                db.delete(min(copies, key=lambda copy: _seconds_apart(copy.created_at, quiz.created_at)))
+        db.delete(quiz)
+        db.commit()
+    finally:
+        db.close()
+
+
+def _seconds_apart(first: Optional[str], second: Optional[str]) -> float:
+    try:
+        return abs((datetime.fromisoformat(first) - datetime.fromisoformat(second)).total_seconds())
+    except (TypeError, ValueError):  # a row without a usable date
+        return float("inf")
+
+
+@router.delete("/api/quiz/attempts/{quiz_id}")
+def delete_quiz_attempt(quiz_id: QuizId, response: Response, account_id: int = Depends(get_account_id)):
+    """Delete a quiz from the signed-in user's history."""
+    _delete_saved_quiz(SavedQuizAttemptDB, QuizResultDB, quiz_id, account_id)
+    response.headers.update(NO_STORE)
+    return {"deleted": True}
+
+
+@router.delete("/api/quiz/results/{quiz_id}")
+def delete_quiz_result(quiz_id: QuizId, response: Response, account_id: int = Depends(get_account_id)):
+    """Delete one of the signed-in user's quiz results."""
+    _delete_saved_quiz(QuizResultDB, SavedQuizAttemptDB, quiz_id, account_id)
+    response.headers.update(NO_STORE)
+    return {"deleted": True}
 
 
 def _set_language_headers(response: Response, language: str) -> None:
@@ -277,13 +344,14 @@ async def get_extended_questions(
     return {"questions": localize_questions(all_questions, language)}
 
 
-@router.post("/api/submit/extended", response_model=MatchResponse)
+@router.post("/api/submit/extended", response_model=FullQuizResponse)
 async def submit_extended_quiz(
     submission: ExtendedQuizSubmission, profile_id: int = Depends(get_quiz_profile_id)
 ):
     """
     Submit extended quiz answers and get refined program matches.
-    Returns profile_id and list of program matches.
+    Returns the best program matches, their comparison data and a signed snapshot of all
+    matches for exports (docs/contracts.md).
     """
     # Load profile from database
     db = SessionLocal()
@@ -338,15 +406,17 @@ async def submit_extended_quiz(
     
     # Get program-level matches
     with closing(RefinedMatchingEngine()) as matcher:
-        matches = matcher.find_program_matches(profile, refined_profile, limit=10)
+        matches = matcher.find_program_matches(profile, refined_profile, limit=None)
     
-    # Serialize matches
-    serialized_matches = [serialize_program_match(m) for m in matches]
+    programs = serialize_comparison_programs(matches)
+    versions = {"schema_version": SCHEMA_VERSION, "scoring_version": SCORING_VERSION}
     
     return {
         "profile_id": profile_id,
         "match_type": "program",
-        "matches": serialized_matches
+        "matches": [serialize_program_match(m) for m in matches[:SHOWN_PROGRAMS]],
+        "comparison": shown_comparison({**versions, "programs": programs}),
+        "snapshot": create_results_snapshot({**versions, "programs": programs}),
     }
 
 

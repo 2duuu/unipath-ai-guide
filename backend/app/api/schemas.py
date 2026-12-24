@@ -1,7 +1,7 @@
 """Request and response models for the HTTP API."""
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt, validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt, model_validator, validator
 
 
 class AnswerRequest(BaseModel):
@@ -57,6 +57,37 @@ class MatchResponse(BaseModel):
 class InitialMatchResponse(MatchResponse):
     # Needed for the full quiz and feedback; the plain ID gives no access.
     profile_token: str
+
+
+class FullQuizResponse(MatchResponse):
+    comparison: Dict[str, Any]
+    # Signed; holds every matched program. Exports send it back.
+    snapshot: str
+
+
+ProgramId = Annotated[StrictInt, Field(ge=1, le=2**63 - 1)]
+
+
+class SaveResultsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot: str = Field(min_length=1, max_length=1_000_000)
+
+
+class ComparisonExportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    format: Literal["pdf", "xlsx"]
+    snapshot: str = Field(min_length=1, max_length=1_000_000)
+    program_ids: Optional[List[ProgramId]] = Field(default=None, min_length=1, max_length=50)
+
+    @model_validator(mode="after")
+    def check_program_ids(self):
+        if (self.format == "pdf") != (self.program_ids is not None):
+            raise ValueError("program_ids is required for pdf and not allowed for xlsx")
+        if self.program_ids and len(set(self.program_ids)) != len(self.program_ids):
+            raise ValueError("program_ids must not repeat")
+        return self
 
 
 class ExplainResultsRequest(BaseModel):

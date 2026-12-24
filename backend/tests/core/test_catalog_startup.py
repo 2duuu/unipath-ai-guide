@@ -274,13 +274,13 @@ def test_workers_starting_together_copy_a_changed_catalog_once(backend):
 
 # --- The real catalog ---
 
-# Computed from unihub.db before it was removed. Update these only for an intended change to
-# catalog.db, after reviewing that change.
+# Update these only for an intended change to catalog.db, after reviewing that change. Last:
+# the program links in docs/decisions/0012, applied to a temporary copy of the catalog.
 REAL_CATALOG = {"universities": 89, "programs": 37, "courses": 203, "admission_criteria": 0}
-REAL_CATALOG_DIGEST = "fbe740eb25ab63c7af2ec5fbf40da2742bd8f31f1fe22ed211d13be62c11817f"
+REAL_CATALOG_DIGEST = "0ad71985e2be02fc9d0bf9406ac228ecf3f368af781206153c830a648d8ffa5b"
 
 
-def test_catalog_file_has_the_rows_that_unihub_db_had():
+def test_catalog_file_has_the_reviewed_rows():
     assert CATALOG.is_file(), "backend/data/catalog.db is missing"
     rows = catalog_rows(CATALOG)
     assert {table: len(items) for table, items in rows.items()} == REAL_CATALOG
@@ -316,22 +316,25 @@ for field, duration in (("stem", "bachelor"), ("business", "master"), ("arts_hum
         match["match_score"] = round(match["match_score"], 6)
     result[field + ": full quiz"] = matches
 """
-# Digests of the API's responses with unihub.db as the working database. Those of the full
-# quiz were computed again from the weights and reasons in docs/decisions/0011.
+# Digests of the API's responses, computed from a temporary copy of the catalog with the
+# program links in docs/decisions/0012. Compared with the old links, only these differ: the
+# programs listed for a university, quick quiz results derived from them, and the university
+# named in course questions and full quiz matches. In the full quiz matches `tuition_annual`
+# was then set to null (docs/decisions/0013); nothing else in them changes.
 API_DIGESTS = {
-    "universities: all": "6adf4472bc74155059cb9f038127f9cb71660edf7179d4159940b7699d66b984",
-    "universities: city": "ac927afde8f0cde24b448bc2ae792a18442d797b9986f1e87939dd957c759c1b",
-    "universities: field": "fe9c0085e1579a56d922a736bdc2fa3b294ff97eab2565db5b661acbd7dac68a",
-    "universities: search": "43fc2b17689676753293cd1eeccee4ae0c22f92c58955574866b966c88b303de",
-    "stem: quick quiz": "407043c212e333df5029f4cc10af572751550796c03f788e943410234bcf6286",
-    "stem: full quiz questions": "82e8b3b0c84390b446418278a392bcb6b02eeea21d03087f1fda1d3f14e549e2",
-    "stem: full quiz": "0e94d75ac80242f42bb88f68c8917e0b96346bc98ab823b4315a5c4fd30d6995",
-    "business: quick quiz": "c012fc6456b1c3fca545eb442b6cf0b377069a6b2d0cc6afbb1f31120e4574eb",
-    "business: full quiz questions": "6378ac83c16bf7eb18f51288fe5a7c3f7438b5b437433d39c00904b8df2ada22",
-    "business: full quiz": "a8c5eb83c17fee5effaa6b2cb4df596e22decc7511fee29c02877209f84b122e",
-    "arts_humanities: quick quiz": "6cb36d67c6f143d2324f4d3925fd7cd1e269ae4727c57f76139192be0e397eeb",
-    "arts_humanities: full quiz questions": "c583a0379ae3b1cf8d8f8e39e088c1010b8d645473069188d78eb382c4540bc5",
-    "arts_humanities: full quiz": "5ba11e062d9f88f9e257d341b73b7cc9b471e6c27cde27ced44e046a7bb64efb",
+    "universities: all": "69b24e8fc693ddf3ed541ca5fc9f5406ab4f701cfa30fe88e78a9b027ca49f78",
+    "universities: city": "aaa09d4db08e0347bd57c2ef8662bf94ed8e8be73197faf46bc8707c87fe91db",
+    "universities: field": "400f85ef2e8c146f03684ff5ba30ee4eb6a160c552b5e7bd942e2f5f7009f181",
+    "universities: search": "562d7a60b2475fcfda7a24ae37d90344adf9e2100a7f99084611d3f6360d7bbe",
+    "stem: quick quiz": "8aa9e2fd9dc91477d84f31191ad686dfc2075f6ebe7eb1d7ad328ffb694f8aa1",
+    "stem: full quiz questions": "0dc1b44fc2e72612f2213274a9a0ec5c0c8e99baa75778c711a1e0d2c46f45c9",
+    "stem: full quiz": "000a7da07ecb0771eccbc5a558bbf437e005b2cd798790ec5bdcdcdf4df21f36",
+    "business: quick quiz": "5bca7b6d0ab3dd7dfa1f38a3f96c277deb671f86d95bc2fc5d7601340c38f7ed",
+    "business: full quiz questions": "d8a14c778187dc59cdfde4999561149a5364d17177a2669a1b1b593e2c4c63bd",
+    "business: full quiz": "f2cf9ff508b729563518886008f68ff1ed783cd3cb5dc8fc06cc47ac5f968e67",
+    "arts_humanities: quick quiz": "23558fda721da6375c2d6ca39d7437c0ad488464e6fb676c0f7cb1927ede4701",
+    "arts_humanities: full quiz questions": "50fea15634352368647a64cd484c4a03d485d5adc3cfa773f85ee184e0d400de",
+    "arts_humanities: full quiz": "8b363f3d818df84e6ccd73b0d3e88460e54cf51fad57cf7b605134f5e2251dcb",
 }
 
 
@@ -344,5 +347,51 @@ def real_catalog_responses(tmp_path_factory):
 
 
 @pytest.mark.parametrize("response", API_DIGESTS)
-def test_api_results_are_the_same_as_with_unihub_db(real_catalog_responses, response):
-    assert digest(real_catalog_responses[response]) == API_DIGESTS[response]
+def test_api_results_match_the_reviewed_catalog(real_catalog_responses, response):
+    body = real_catalog_responses[response]
+    if response.startswith("universities: "):
+        # Added later and checked in full below, so the digest still proves that nothing else changed.
+        body = {**body, "universities": [
+            {key: value for key, value in university.items() if key != "comparison"} for university in body["universities"]]}
+    assert digest(body) == API_DIGESTS[response]
+
+
+def _comparison(row):
+    """What docs/contracts.md ("Comparison page", "Universities") says for a university in the catalog."""
+    values = {
+        "city": row["city"] if (row["city"] or "").strip() else None,
+        "ownership": row["type"] if row["type"] in ("public", "private") else None,
+        "student_count": row["student_count"] or None,
+        "founded_year": row["founded_year"] or None,
+        "teaching_languages": None,
+        "tuition_annual_eur": None,
+    }
+    return {
+        "facts": {key: {"value": value, "status": "unknown" if value is None else "not_verified",
+                        "source_url": None, "retrieved_at": None, "academic_year": None} for key, value in values.items()},
+        "official_url": row["website"] if (row["website"] or "").startswith(("http://", "https://")) else None,
+    }
+
+
+@pytest.mark.parametrize("response", [name for name in API_DIGESTS if name.startswith("universities: ")])
+def test_every_real_university_has_its_comparison_facts(real_catalog_responses, response):
+    rows = {row["id"]: row for row in catalog_rows(CATALOG)["universities"]}
+    universities = real_catalog_responses[response]["universities"]
+    assert universities
+    assert {u["id"]: u.get("comparison") for u in universities} == {u["id"]: _comparison(rows[u["id"]]) for u in universities}
+
+
+# The university is not part of a program's score, so repairing the links (0012) must not change
+# these. They were computed with the old links.
+SCORING_KEYS = ("program_id", "match_score", "match_type", "reasoning", "reasoning_translations")
+SCORING_DIGESTS = {
+    "stem": "51e5983f4fbbadf4ecc0da9fbc7aeb306a767d2a6fc9cd5773f6d0295958deb4",
+    "business": "db7da13e10794e47f4c15389fdaa062bf8b05c655c83827ecfc0e81cf33702db",
+    "arts_humanities": "ac2b463ee813539fa71eafae05138c25d9ba0986a51ae8a016788f112dbb73e7",
+}
+
+
+@pytest.mark.parametrize("field", SCORING_DIGESTS)
+def test_program_links_do_not_change_full_quiz_scores_or_order(real_catalog_responses, field):
+    matches = real_catalog_responses[field + ": full quiz"]
+    assert digest([{key: match[key] for key in SCORING_KEYS} for match in matches]) == SCORING_DIGESTS[field]

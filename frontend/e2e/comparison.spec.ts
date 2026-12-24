@@ -1,0 +1,738 @@
+/**
+ * Student journeys: results or universities list -> comparison page -> export, against the real
+ * API and catalog. Names and texts come from docs/contracts.md, "Program comparison and exports"
+ * and "Comparison page".
+ */
+import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pdfText, pdfWords, readPdf, readXlsx, squash } from "../src/test/readFiles";
+
+type Press = (target: Locator) => Promise<void>;
+const byPointer: Press = (target) => target.click();
+/** Reaches the target with Tab only, then presses Enter. */
+const byKeyboard: Press = async (target) => {
+  await tabTo(target);
+  await target.page().keyboard.press("Enter");
+};
+
+async function tabTo(target: Locator) {
+  const focused = () => target.evaluate((element) => element === document.activeElement);
+  for (let presses = 0; presses < 300; presses++) {
+    if (await focused()) return;
+    await target.page().keyboard.press("Tab");
+  }
+  throw new Error(`Tab does not reach ${target}`);
+}
+
+/** Chooses an entry of the open picker, whether the entries are buttons or options of the search field. */
+async function pickByKeyboard(page: Page, picker: Locator, name: string | RegExp) {
+  const button = picker.getByRole("button", { name }).first();
+  await expect(button.or(picker.getByRole("option", { name }).first())).toBeVisible();
+  if (await button.isVisible()) return byKeyboard(button);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+}
+
+/** Answers every question with its first option and waits for the results. */
+async function finishQuiz(page: Page, press: Press) {
+  for (let answered = 0; answered < 40; answered++) {
+    const progress = await page.locator(".progress-text").innerText();
+    const options = page.locator(".option-button");
+    if (await options.count()) {
+      await press(options.first());
+    } else {
+      await press(page.locator(".text-input"));
+      await page.keyboard.type("robotics");
+    }
+    await press(page.locator(".nav-button.primary"));
+    await expect(async () => {
+      const done = await page.locator(".results-header").isVisible();
+      expect(done || (await page.locator(".progress-text").innerText({ timeout: 100 })) !== progress).toBe(true);
+    }).toPass({ timeout: 20_000 });
+    if (await page.locator(".results-header").isVisible()) return;
+  }
+  throw new Error("The quiz did not finish within 40 questions");
+}
+
+async function openProgramResults(page: Page, press = byPointer) {
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, press);
+  // The main action on the quick quiz's results starts the full quiz.
+  await press(page.locator(".results-actions .action-button.primary").last());
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, press);
+  await expect(page.locator(".match-card").nth(3)).toBeVisible(); // enough to pass the limit
+}
+
+const card = (page: Page, index: number) => page.locator(".match-card").nth(index);
+const programName = (page: Page, index: number) => card(page, index).locator("h3").innerText();
+const addButton = (page: Page, index: number) => card(page, index).getByRole("button", { name: /^(Add to comparison|Adaugă la comparație): / });
+
+const slots = (page: Page) => page.getByRole("list", { name: /^(Your selection|Selecția ta)$/ }).getByRole("listitem");
+const articles = (page: Page) => page.getByRole("tabpanel").getByRole("article");
+
+/** From the results to the comparison page. */
+async function openCompare(page: Page, press = byPointer) {
+  await press(page.getByRole("link", { name: /^(Compare programs|Compară programe) \(\d (of|din) 3\)$/ }));
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Compare|Compară)$/);
+}
+async function backToResults(page: Page, press = byPointer) {
+  await press(page.getByRole("link", { name: "Back to your results" }));
+  await expect(page).toHaveURL(/\/quiz$/);
+  await expect(card(page, 0)).toBeVisible();
+}
+
+/** On a narrow screen the articles scroll with the keyboard inside their group, and the page does not. */
+async function expectScrollableArticles(page: Page) {
+  const scroller = articles(page).first().locator("xpath=ancestor::*[@tabindex='0'][1]");
+  await scroller.focus();
+  await expect(scroller).toBeFocused();
+  expect(await scroller.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await articles(page).last().scrollIntoViewIfNeeded();
+  await expect(articles(page).last()).toBeInViewport();
+}
+
+const PASSWORD = "synthetic-password-1";
+async function createAccount(page: Page) {
+  const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const response = await page.request.post("/api/auth/register", {
+    data: { username, email: `${username}@example.com`, password: PASSWORD },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  const { access_token } = await response.json();
+  return { username, access_token: String(access_token) };
+}
+
+/** Fills in the open login page. */
+async function logIn(page: Page, username: string, press = byPointer) {
+  await expect(page).toHaveURL(/\/login/);
+  for (const [field, value] of [["#username", username], ["#password", PASSWORD]]) {
+    await tabTo(page.locator(field));
+    await page.keyboard.type(value);
+  }
+  await press(page.locator("form button[type=submit]"));
+  await expect(page).not.toHaveURL(/\/login/);
+}
+
+/**
+ * Creates an account and signs in on the comparison page, through the link after a download. The
+ * student is back there afterwards. A sign-in in another tab would not count in this one.
+ */
+async function signIn(page: Page, press = byPointer) {
+  const { username, access_token } = await createAccount(page);
+  await press(page.getByRole("button", { name: /^(Download|Descarcă) Excel$/ }));
+  await press(page.getByRole("alert").getByRole("link", { name: /^(Sign in|Autentifică-te)$/ }));
+  await logIn(page, username, press);
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  return () => claimPackageWith(page, access_token);
+}
+
+async function claimPackageWith(page: Page, accessToken: string) {
+  const claim = await page.request.post("/api/user/claim-package", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { package_tier: "decision_clarity" },
+  });
+  expect(claim.ok(), await claim.text()).toBe(true);
+}
+
+async function download(page: Page, button: Locator, press = byPointer) {
+  const [file] = await Promise.all([page.waitForEvent("download"), press(button)]);
+  return { name: file.suggestedFilename(), bytes: new Uint8Array(await readFile(await file.path())) };
+}
+
+const expectNoPageOverflow = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+});
+
+test("a student compares programs and exports them once the package allows it", async ({ page, isMobile }) => {
+  test.slow();
+  await openProgramResults(page);
+  const names: string[] = [];
+  const scores: string[] = [];
+  for (const index of [0, 1, 2, 3]) {
+    names.push(await programName(page, index));
+    scores.push(await card(page, index).locator(".score-circle").innerText());
+    await addButton(page, index).click();
+  }
+  await expect(page.getByRole("alert")).toContainText("You can compare up to 3 programs.");
+  await page.getByRole("button", { name: "Keep my selection" }).click();
+  await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
+  await expectNoPageOverflow(page);
+
+  await openCompare(page);
+  await expect(articles(page)).toHaveCount(3);
+  for (const index of [0, 1, 2]) {
+    await expect(articles(page).nth(index)).toContainText(names[index]);
+    await expect(articles(page).nth(index)).toContainText(scores[index]);
+    await expect(articles(page).nth(index).getByText("Unknown", { exact: true }).first()).toBeVisible(); // tuition, at least
+  }
+  const total = Number(/\b\d+ of (\d+)\b/.exec(await articles(page).first().innerText())?.[1]);
+  expect(total).toBeGreaterThanOrEqual(4);
+  await expectNoPageOverflow(page);
+  if (isMobile) await expectScrollableArticles(page);
+
+  const pdf = page.getByRole("button", { name: "Download PDF" });
+  const excel = page.getByRole("button", { name: "Download Excel" });
+  await excel.click();
+  await expect(page.getByRole("alert").getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("alert").getByRole("link", { name: "Sign in" })).not.toHaveAttribute("target", "_blank");
+
+  const claimPackage = await signIn(page);
+  for (const button of [pdf, excel]) {
+    const [refusal] = await Promise.all([page.waitForResponse("**/api/exports/comparison"), button.click()]);
+    expect(refusal.status()).toBe(403);
+    await expect(page.getByRole("alert").getByRole("link", { name: "See packages" })).toHaveAttribute("target", "_blank");
+  }
+  await expect(articles(page)).toHaveCount(3);
+
+  await claimPackage();
+  // A fourth program goes only into the PDF.
+  await page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox", { checked: false }).first().check();
+  const document = await download(page, pdf);
+  expect(document.name).toMatch(/^UniHub_comparison_\d{4}-\d{2}-\d{2}\.pdf$/);
+  const pages = await readPdf(document.bytes);
+  const text = pdfText(pages);
+  for (const name of names.slice(0, 3)) expect(text).toContain(squash(name));
+  expect(pdfWords(pages).match(new RegExp(`\\b\\d+ of ${total}\\b`, "g"))?.length).toBeGreaterThanOrEqual(4);
+
+  const workbook = await download(page, excel);
+  expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const [programs] = readXlsx(workbook.bytes);
+  // The first two rows are the title and the header.
+  const rows = programs.rows.slice(2).map(([rank, program, , university]) => {
+    const [name, mark] = String(program).split("\n");
+    return { rank: Number(rank), name, mark, university: String(university) };
+  });
+  // Every matched program with its overall rank, by university: the one with the best match first.
+  expect(rows.map(({ rank }) => rank).sort((a, b) => a - b)).toEqual(Array.from({ length: total }, (_, index) => index + 1));
+  const best = (university: string) => Math.min(...rows.filter((row) => row.university === university).map(({ rank }) => rank));
+  expect(rows).toEqual([...rows].sort((a, b) => best(a.university) - best(b.university) || a.rank - b.rank));
+  expect(new Set(rows.map(({ university }) => university)).size).toBeLessThan(rows.length); // some share a university
+  for (const name of names) expect(rows.map((row) => row.name)).toContain(name);
+  // Only the best of the three compared programs is marked.
+  const compared = rows.filter(({ name }) => names.slice(0, 3).includes(name));
+  const marked = rows.filter(({ mark }) => mark);
+  expect(marked.map(({ mark }) => mark)).toEqual(["★ Best match of the programs you compared"]);
+  expect(names.slice(0, 3)).toContain(marked[0].name);
+  expect(marked[0].rank).toBe(Math.min(...compared.map(({ rank }) => rank)));
+  expect(page.url()).toMatch(/\/compare$/);
+
+  // Everything is still there on the results.
+  await backToResults(page);
+  await expect(page.getByRole("link", { name: "Compare programs (3 of 3)" })).toBeVisible();
+});
+
+test("a student who creates an account from the downloads keeps the quiz and the comparison", async ({ page }) => {
+  test.slow();
+  await openProgramResults(page);
+  const names = [await programName(page, 2), await programName(page, 0)];
+  const shown = await page.locator(".match-card").count();
+  await addButton(page, 2).click();
+  await addButton(page, 0).click();
+  await openCompare(page);
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("alert").getByRole("link", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(/\/login(\?|$)/);
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/signup(\?|$)/);
+  // The sign-in page has a #username too, so wait for the form itself.
+  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+  const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  await page.locator("#username").fill(username);
+  await page.locator("#email").fill(`${username}@example.com`);
+  await page.locator("#password").fill("synthetic-password-1");
+  await page.locator("#confirmPassword").fill("synthetic-password-1");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(articles(page)).toHaveCount(2);
+  for (const [position, name] of names.entries()) await expect(articles(page).nth(position)).toContainText(name);
+  const heading = page.getByRole("heading", { level: 1, name: "Compare" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+
+  const token = await page.evaluate(() => localStorage.getItem("access_token"));
+  const saved = await page.request.get("/api/quiz/attempts", { headers: { Authorization: `Bearer ${token}` } });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  const { quiz_attempts: attempts } = await saved.json();
+  // Both quizzes, the latest first.
+  expect(attempts.map(({ quiz_type }: { quiz_type: string }) => quiz_type)).toEqual(["extended", "initial"]);
+  expect(attempts[0]).toMatchObject({ quiz_type: "extended", main_match: names[1] });
+  expect(attempts[0].matched_universities).toHaveLength(shown);
+  expect(await page.evaluate(() => localStorage.getItem("pendingQuizSave"))).toBeNull();
+
+  await claimPackageWith(page, token!);
+  const pdf = await download(page, page.getByRole("button", { name: "Download PDF" }));
+  const text = pdfText(await readPdf(pdf.bytes));
+  for (const name of names) expect(text).toContain(squash(name));
+  await backToResults(page);
+  await expect(page.locator(".match-card")).toHaveCount(shown);
+});
+
+test("the whole journey works with the keyboard alone", async ({ page }) => {
+  test.slow();
+  await openProgramResults(page, byKeyboard);
+  const names = await Promise.all([0, 1, 2, 3].map((index) => programName(page, index)));
+  for (const index of [0, 1, 2, 3]) await byKeyboard(addButton(page, index));
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeFocused();
+  await byKeyboard(alert.getByRole("button", { name: /^Replace / }).nth(1));
+  await openCompare(page, byKeyboard);
+  for (const [position, index] of [0, 3, 2].entries()) await expect(articles(page).nth(position)).toContainText(names[index]);
+
+  await byKeyboard(slots(page).first().getByRole("button", { name: /^Remove from comparison: / }));
+  await expect(articles(page)).toHaveCount(2);
+  const empty = slots(page).nth(2).getByRole("button", { name: "Add a program" });
+  await expect(empty).toBeFocused();
+  await page.keyboard.press("Enter");
+  const picker = page.getByRole("dialog", { name: "Choose a program" });
+  await tabTo(picker.getByLabel("Search by name"));
+  // The list reacts first: within a few milliseconds of opening, sooner than anyone can press it, Escape is ignored.
+  await page.keyboard.type("zzzz");
+  await expect(picker).toContainText("Nothing matches your search.");
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(empty).toBeFocused();
+  await page.keyboard.press("Enter");
+  await tabTo(picker.getByLabel("Search by name"));
+  await page.keyboard.type(names[1]);
+  await pickByKeyboard(page, picker, names[1]);
+  await expect(slots(page).nth(2).getByRole("button", { name: `Change: ${names[1]}` })).toBeFocused();
+  await expect(articles(page).nth(2)).toContainText(names[1]);
+
+  const tab = page.getByRole("tab", { name: "Programs" });
+  await page.keyboard.press("Shift+Tab");
+  await tabTo(tab);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter"); // for tabs that open only on request
+  await expect(page).toHaveURL(/\/compare\?tab=universities$/);
+  await byKeyboard(slots(page).first().getByRole("button", { name: "Add a university" }));
+  const universities = page.getByRole("dialog", { name: "Choose a university" });
+  await tabTo(universities.getByLabel("Search by name"));
+  await page.keyboard.type("babes");
+  await pickByKeyboard(page, universities, /Babe[sș]/);
+  await expect(slots(page).first().getByRole("button", { name: /^Change: .*Babe[sș]/ })).toBeFocused();
+  await expect(articles(page)).toContainText(/Babe[sș]/);
+  await tabTo(page.getByRole("tab", { name: "Universities" }));
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/compare$/);
+
+  const claimPackage = await signIn(page, byKeyboard);
+  await claimPackage();
+  const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").first();
+  const checked = await box.isChecked();
+  await tabTo(box);
+  await page.keyboard.press("Space");
+  await expect(box).toBeChecked({ checked: !checked });
+  const pdf = await download(page, page.getByRole("button", { name: "Download PDF" }), byKeyboard);
+  expect(pdf.name).toMatch(/\.pdf$/);
+  const excel = await download(page, page.getByRole("button", { name: "Download Excel" }), byKeyboard);
+  expect(excel.name).toMatch(/\.xlsx$/);
+});
+
+// WCAG 2.2, 2.4.11: the fixed page header must not cover the focus.
+test("tabbing backwards never hides the focused control", async ({ page }) => {
+  test.slow();
+  /** Tabs backwards from one control to another and names every control that was hidden. */
+  const hiddenBetween = async (last: Locator, first: Locator) => {
+    await last.focus();
+    const hidden: string[] = [];
+    for (let presses = 0; presses < 60; presses++) {
+      await page.keyboard.press("Shift+Tab");
+      const isVisible = () => page.evaluate(() => {
+        const focused = document.activeElement!;
+        const box = focused.getBoundingClientRect();
+        const parts = [0.05, 0.25, 0.5, 0.75, 0.95];
+        return parts.some((x) => parts.some((y) =>
+          focused.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
+      });
+      // Scrolling to the control can take a moment.
+      await expect.poll(isVisible, { timeout: 1000 }).toBe(true).catch(async () => {
+        hidden.push(await page.evaluate(() => {
+          const focused = document.activeElement!;
+          return (focused.closest("label") ?? focused).textContent ?? "";
+        }));
+      });
+      if (await first.evaluate((element) => element === document.activeElement)) break;
+    }
+    await expect(first).toBeFocused();
+    return hidden;
+  };
+
+  await openProgramResults(page);
+  for (const index of [0, 1, 2]) await addButton(page, index).click();
+  const firstOnCard = card(page, 0).getByRole("button", { name: /^Remove from comparison: / });
+  expect(await hiddenBetween(page.getByRole("button", { name: "Start over" }), firstOnCard)).toEqual([]);
+  await openCompare(page);
+  const firstInSlot = slots(page).first().getByRole("button").first();
+  expect(await hiddenBetween(page.getByRole("button", { name: "Download Excel" }), firstInSlot)).toEqual([]);
+});
+
+test("starting over leaves an empty quiz, also after a reload", async ({ page }) => {
+  await openProgramResults(page);
+  await addButton(page, 0).click();
+  await page.getByRole("button", { name: "Start over" }).click();
+
+  const expectEmptyQuiz = async () => {
+    await expect(page.locator(".question-text")).toBeVisible();
+    await expect(page.locator(".progress-text")).toContainText(/\b1\b/);
+    await expect(page.locator(".option-button.selected")).toHaveCount(0);
+    await expect(page.locator(".nav-button.primary")).toBeDisabled();
+    await expect(page.getByRole("link", { name: /^Compare programs/ })).toHaveCount(0);
+  };
+  await expectEmptyQuiz();
+  const keys = ["quizStarted", "quizProgress"];
+  expect(await page.evaluate((names) => names.map((name) => localStorage.getItem(name)), keys)).toEqual([null, null]);
+  await page.reload();
+  await expectEmptyQuiz();
+  await page.goto("/compare");
+  await expect(page.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signed out, the comparison survives a reload until the student starts over", async ({ page }) => {
+  test.slow();
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await expect(page.locator(".quiz-container")).toContainText("Sign in or create an account and this quiz is saved in it.");
+  await openCompare(page);
+  await page.reload();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("These results stay in this tab until you close it.");
+  await slots(page).first().getByRole("button", { name: "Add a program" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a program" });
+  await picker.getByLabel("Search by name").fill(name);
+  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
+  await expect(articles(page)).toHaveCount(1);
+  await expect(articles(page)).toContainText(name);
+  await expectNoPageOverflow(page);
+  expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain("comparisonResults");
+
+  await page.goto("/quiz");
+  await expect(page.locator(".quiz-container")).toContainText("You already have results.");
+  await finishQuiz(page, byPointer);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.locator(".question-text")).toBeVisible();
+  await page.goto("/compare");
+  await expect(panel).toContainText("Take the full quiz to compare the programs that match you.");
+  await page.reload();
+  await expect(panel).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signed in, the comparison is there on another device without the quiz, until it is deleted", async ({ page, browser }) => {
+  test.slow();
+  const { username, access_token } = await createAccount(page);
+  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await expect(page.locator(".quiz-container")).toContainText("This quiz is saved in your account.");
+  await openCompare(page);
+  await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto("/login");
+  await other.locator("#username").fill(username);
+  await other.locator("#password").fill(PASSWORD);
+  await other.locator("form button[type=submit]").click();
+  await expect(other).not.toHaveURL(/\/login/);
+  await other.goto("/compare");
+  await slots(other).first().getByRole("button", { name: "Add a program" }).click();
+  const picker = other.getByRole("dialog", { name: "Choose a program" });
+  await picker.getByLabel("Search by name").fill(name);
+  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
+  await expect(articles(other)).toContainText(name);
+  // The newly signed results work in a download.
+  await claimPackageWith(other, access_token);
+  const excel = await download(other, other.getByRole("button", { name: "Download Excel" }));
+  expect(readXlsx(excel.bytes)[0].rows.slice(2).map((row) => String(row[1]).split("\n")[0])).toContain(name);
+
+  other.on("dialog", (dialog) => dialog.accept());
+  await other.getByRole("button", { name: "Delete these results" }).click();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+  await other.reload();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+  await context.close();
+});
+
+test("two students in two tabs of one browser each keep their own quiz", async ({ page, context }) => {
+  test.slow();
+  const [first, second] = [await createAccount(page), await createAccount(page)];
+  await page.goto("/login");
+  await logIn(page, first.username);
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+
+  // Meanwhile someone else signs in in another tab.
+  const other = await context.newPage();
+  await other.goto("/login");
+  await logIn(other, second.username);
+  await other.goto("/compare");
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+
+  await finishQuiz(page, byPointer);
+  await page.locator(".results-actions .action-button.primary").last().click();
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, byPointer);
+  await expect(page.locator(".quiz-container")).toContainText("This quiz is saved in your account.");
+  await openCompare(page);
+  await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
+
+  const saved = async (token: string) => {
+    const get = async (path: string) =>
+      (await page.request.get(`/api/quiz/${path}`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const [{ quiz_attempts }, { quiz_results }, { comparison }] = await Promise.all(["attempts", "results", "latest-results"].map(get));
+    return { attempts: quiz_attempts.map((quiz: { quiz_type: string }) => quiz.quiz_type), results: quiz_results.length, hasComparison: comparison !== null };
+  };
+  expect(await saved(second.access_token)).toEqual({ attempts: [], results: 0, hasComparison: false });
+  expect(await saved(first.access_token)).toEqual({ attempts: ["extended", "initial"], results: 1, hasComparison: true });
+
+  // The other tab still belongs to the second student.
+  await other.reload();
+  await expect(other.getByRole("tabpanel")).toContainText("Take the full quiz to compare the programs that match you.");
+});
+
+test("signing out in one tab signs out the other, also when someone else signs in right after", async ({ page, context }) => {
+  const [first, second] = [await createAccount(page), await createAccount(page)];
+  await page.goto("/login");
+  await logIn(page, first.username);
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/account");
+  await other.getByRole("button", { name: "Log out" }).click();
+  await expect.poll(() => other.evaluate(() => localStorage.getItem("access_token"))).toBeNull();
+  await other.goto("/login");
+  await logIn(other, second.username);
+
+  await finishQuiz(page, byPointer);
+  await expect(page.locator(".quiz-container")).toContainText("Sign in or create an account and this quiz is saved in it.");
+  for (const { access_token } of [first, second]) {
+    for (const list of ["attempts", "results"]) {
+      const reply = await page.request.get(`/api/quiz/${list}`, { headers: { Authorization: `Bearer ${access_token}` } });
+      expect(await reply.json()).toEqual({ [`quiz_${list}`]: [] });
+    }
+  }
+});
+
+test("leaving a page while the sign-in is being checked does not sign the student out", async ({ page }) => {
+  const { username } = await createAccount(page);
+  await page.goto("/login");
+  await logIn(page, username);
+
+  // The first check never gets an answer, as on a slow connection.
+  let checks = 0;
+  await page.route("**/api/auth/me", async (route) => {
+    checks += 1;
+    if (checks > 1) await route.continue();
+  });
+  await page.goto("/");
+  await expect.poll(() => checks).toBe(1);
+  await page.goto("/account");
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  expect(checks).toBe(2);
+  expect(await page.evaluate(() => localStorage.getItem("access_token"))).not.toBeNull();
+});
+
+test("comparing and exporting work in Romanian", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("unihub.language", "ro"));
+  await openProgramResults(page);
+  const name = await programName(page, 0);
+  await addButton(page, 0).click();
+  await openCompare(page);
+  await expect(articles(page)).toContainText(name);
+  const main = page.locator("body");
+  await expect(main).toContainText("Nu este o șansă de admitere.");
+  await expect(main).not.toContainText(/Unknown|Not verified|Not scored|admission chance/);
+  await expect(slots(page).nth(1).getByRole("button", { name: "Adaugă un program" })).toBeVisible();
+  await expectNoPageOverflow(page);
+
+  const claimPackage = await signIn(page);
+  await claimPackage();
+  const pdf = await download(page, page.getByRole("button", { name: "Descarcă PDF" }));
+  expect(pdf.name).toMatch(/^UniHub_comparatie_\d{4}-\d{2}-\d{2}\.pdf$/);
+  const text = pdfText(await readPdf(pdf.bytes));
+  expect(text).toContain(squash(name));
+  expect(text.toLowerCase()).toContain(squash("nu este o șansă de admitere"));
+
+  const excel = await download(page, page.getByRole("button", { name: "Descarcă Excel" }));
+  expect(excel.name).toMatch(/^UniHub_programe_\d{4}-\d{2}-\d{2}\.xlsx$/);
+  expect(readXlsx(excel.bytes).map((sheet) => sheet.name)).toEqual(["Programe", "Date și surse", "Despre acest fișier"]);
+});
+
+test("a student compares universities from the list without taking the quiz", async ({ page, isMobile }) => {
+  await page.goto("/universities");
+  const names = page.locator("h3.font-display");
+  await expect(names.first()).toBeVisible();
+  const add = page.getByRole("button", { name: /^Add to comparison: / });
+  const added: string[] = [];
+  for (let index = 0; index < 4; index++) {
+    // The first one not added yet, because an added one has another button.
+    added.push((await add.first().getAttribute("aria-label") ?? await add.first().innerText()).replace("Add to comparison: ", ""));
+    await add.first().click();
+  }
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("You can compare up to 3 universities.");
+  await alert.getByRole("button", { name: `Replace ${added[1]}` }).click();
+  await expectNoPageOverflow(page);
+  await page.getByRole("link", { name: "Compare universities (3 of 3)" }).click();
+
+  await expect(page).toHaveURL(/\/compare\?tab=universities$/);
+  await expect(articles(page)).toHaveCount(3);
+  for (const [position, name] of [added[0], added[3], added[2]].entries()) {
+    const article = articles(page).nth(position);
+    await expect(article).toContainText(name);
+    await expect(article).toContainText("Take the full quiz to see your matches here.");
+    await expect(article).toContainText("Tuition per year (EUR)");
+    await expect(article.getByText("Unknown", { exact: true }).first()).toBeVisible();
+    await expect(article).not.toContainText(/acceptance|rank|Preference match index/i);
+  }
+  await expectNoPageOverflow(page);
+  if (isMobile) await expectScrollableArticles(page);
+
+  await slots(page).first().getByRole("button", { name: `Change: ${added[0]}` }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a university" });
+  await expectNoPageOverflow(page);
+  await picker.getByLabel("Search by name").fill("babes");
+  await picker.getByRole("button", { name: /Babe[sș]/ }).or(picker.getByRole("option", { name: /Babe[sș]/ })).first().click();
+  await expect(picker).toHaveCount(0);
+  await expect(articles(page).first()).toContainText(/Babe[sș]/);
+
+  await page.reload();
+  await expect(slots(page).getByRole("button", { name: "Add a university" })).toHaveCount(3);
+});
+
+test("the bar in the universities list does not block the cards beside its link", async ({ page }) => {
+  await page.goto("/universities");
+  const add = page.getByRole("button", { name: /^Add to comparison: / });
+  await add.first().click();
+  const link = page.getByRole("link", { name: "Compare universities (1 of 3)" });
+  const button = add.nth(8);
+  // Scroll until the button is level with the link, which covers only its middle or nothing of it.
+  await expect(async () => {
+    const [at, bar] = [(await button.boundingBox())!, (await link.boundingBox())!];
+    await page.mouse.wheel(0, at.y - bar.y);
+    await page.waitForTimeout(200);
+    expect(Math.abs((await button.boundingBox())!.y - bar.y)).toBeLessThan(5);
+  }).toPass({ timeout: 10_000 });
+  const { x, y, height } = (await button.boundingBox())!;
+  expect(x + 12).toBeLessThan((await link.boundingBox())!.x);
+  await page.mouse.click(x + 12, y + height / 2);
+  await expect(page.getByRole("link", { name: "Compare universities (2 of 3)" })).toBeVisible();
+});
+
+/** Scrolls down, follows a header link to the page that is already open, and expects only a scroll to the top. */
+async function expectOnlyScrollsUp(page: Page, isMobile: boolean, link: string, inMenu = true) {
+  const header = page.getByRole("navigation").first();
+  const menu = header.getByRole("button", { name: "Toggle navigation menu" });
+  const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+  const url = page.url();
+  await expect(async () => {
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(100);
+    expect(await scrolled()).toBeGreaterThan(100);
+  }).toPass({ timeout: 10_000 });
+  if (isMobile && inMenu) {
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+  }
+
+  let pageLoads = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) pageLoads++;
+  });
+  await header.getByRole("link", { name: link, exact: true }).click();
+  await page.waitForTimeout(500); // a reload would have started by now
+  expect(pageLoads, "times the site was loaded again").toBe(0);
+  await expect.poll(scrolled).toBe(0);
+  expect(page.url()).toBe(url);
+  if (isMobile) await expect(menu).toHaveAttribute("aria-expanded", "false");
+}
+
+test("the header link to the open universities list scrolls up and keeps the comparison", async ({ page, isMobile }) => {
+  await page.goto("/universities");
+  await page.getByRole("button", { name: /^Add to comparison: / }).first().click();
+  const compare = page.getByRole("link", { name: "Compare universities (1 of 3)" });
+  await expect(compare).toBeVisible();
+  await expectOnlyScrollsUp(page, isMobile, "Universities");
+  await expect(compare).toBeVisible();
+});
+
+test("the header link to the open quiz scrolls up and keeps the results", async ({ page, isMobile }) => {
+  await page.goto("/quiz");
+  await expect(page.locator(".question-text")).toBeVisible();
+  await finishQuiz(page, byPointer);
+  const first = await programName(page, 0);
+  await expectOnlyScrollsUp(page, isMobile, "Start quiz");
+  expect(await programName(page, 0)).toBe(first);
+});
+
+test("the logo on the open home page scrolls up", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await expectOnlyScrollsUp(page, isMobile, "UniHub", false);
+});
+
+/** Opens the signed-in student's mobile menu and returns its last link and what the student sees of it. */
+async function openMobileMenu(page: Page, viewport: { width: number; height: number }) {
+  await page.setViewportSize(viewport);
+  const { access_token } = await createAccount(page);
+  await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+  await page.goto("/universities");
+  const header = page.getByRole("navigation").first();
+  const toggle = header.getByRole("button", { name: "Toggle navigation menu" });
+  await toggle.click();
+  await expect(header.getByRole("link", { name: "My account" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Free", exact: true })).toBeVisible();
+  await page.waitForTimeout(400); // the menu opens with a short animation
+  return {
+    header,
+    toggle,
+    link: header.getByRole("link", { name: "Start quiz", exact: true }),
+    label: header.getByText("Start quiz", { exact: true }).filter({ visible: true }),
+  };
+}
+
+const SIDEWAYS_PHONE = { width: 640, height: 360 };
+
+test("on a short screen the mobile menu scrolls to its last link", async ({ page }) => {
+  const { header, link, label } = await openMobileMenu(page, SIDEWAYS_PHONE);
+  const { y, height } = (await header.boundingBox())!;
+  expect.soft(y + height, "bottom of the open menu").toBeLessThanOrEqual(SIDEWAYS_PHONE.height);
+
+  // Scroll with the pointer over the menu, as a finger or a wheel does. The page stays where it is.
+  await header.getByRole("link", { name: "Home", exact: true }).hover();
+  await page.mouse.wheel(0, 1000);
+  await expect(label).toBeInViewport({ ratio: 0.99 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/quiz$/);
+});
+
+test("on a short screen the keyboard reaches the last link of the mobile menu", async ({ page }) => {
+  const { toggle, link, label } = await openMobileMenu(page, SIDEWAYS_PHONE);
+  await toggle.focus();
+  await tabTo(link);
+  await expect(label).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/quiz$/);
+});
+
+test("on a tall phone the whole mobile menu shows without scrolling", async ({ page }) => {
+  const { label } = await openMobileMenu(page, { width: 412, height: 839 });
+  await expect(label).toBeInViewport({ ratio: 0.99 });
+});

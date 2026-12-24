@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from app.catalog.descriptions import description_translations
 from app.db.database import SessionLocal
+from app.matching.comparison import describe_university
 
 router = APIRouter()
 
@@ -73,7 +74,8 @@ async def get_universities(
                 "programs_count": programs_count,
                 "program_fields": program_fields,
                 "website": uni.website,
-                "national_rank": uni.national_rank
+                "national_rank": uni.national_rank,
+                "comparison": describe_university(uni),
             })
         
         return {"universities": result, "total": len(result)}

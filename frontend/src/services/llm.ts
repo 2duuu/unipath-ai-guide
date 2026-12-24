@@ -2,6 +2,7 @@
  * API client for LLM-backed features. Contract: docs/contracts.md
  */
 import { getCopy } from '@/i18n';
+import { tabToken } from '@/services/tabSignIn';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -55,7 +56,7 @@ const errorMessage = (status: number): string => {
 
 /** Explain one of the current user's saved quiz results. */
 export async function explainResults(quizResultId: number): Promise<ExplainResultsResponse> {
-  const token = localStorage.getItem('access_token');
+  const token = tabToken();
   if (!token) {
     throw new Error(getCopy().explanation.errors.signIn);
   }

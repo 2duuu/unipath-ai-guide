@@ -1,0 +1,125 @@
+{
+  "components": {
+    "field": "Domenii de interes",
+    "academic": "Note",
+    "courses": "Interes pentru cursuri",
+    "study_preferences": "Preferințe de studiu",
+    "budget": "Buget",
+    "learning_style": "Stil de învățare",
+    "interdisciplinary": "Interese interdisciplinare",
+    "international": "Planuri internaționale",
+    "location": "Locație"
+  },
+  "text": {
+    "unknown": "Necunoscut",
+    "notVerified": "Neverificat",
+    "notScored": "Nepunctat",
+    "none": "Niciunul"
+  },
+  "closeness": {
+    "best": "Cea mai bună potrivire",
+    "under": "La mai puțin de 1 punct sub cea mai bună potrivire",
+    "one": "La aproximativ 1 punct sub cea mai bună potrivire"
+  },
+  "points": {
+    "field_interest": "Se potrivește cu interesul tău pentru {label}",
+    "course_interest": "Te interesează mult {n} dintre cursurile sale",
+    "course_low_interest": "Ai arătat puțin interes pentru cursurile sale",
+    "study_preferences": "Se potrivește cu majoritatea preferințelor tale de studiu și carieră",
+    "study_style": "Se potrivește cu preferința ta pentru {label}",
+    "study_style_mismatch": "S-ar putea să nu se potrivească cu felul în care preferi să studiezi",
+    "interdisciplinary": "Se potrivește cu interesele tale interdisciplinare",
+    "interdisciplinary_mismatch": "Legătură slabă cu interesele tale interdisciplinare",
+    "international": "Se potrivește cu planurile tale internaționale",
+    "international_mismatch": "S-ar putea să nu se potrivească cu planurile tale internaționale",
+    "location": "Se află în regiunea preferată",
+    "location_mismatch": "În afara regiunii preferate"
+  },
+  "program": {
+    "name": "Științe și țesături: învățare în câmp",
+    "university": "Universitatea Exemplu Țărănești",
+    "city": "Mănăștur-Test"
+  },
+  "ui": {
+    "add": "Adaugă la comparație",
+    "remove": "Elimină din comparație",
+    "empty": "Nu ai adăugat încă niciun program.",
+    "score": "Indice de potrivire cu preferințele",
+    "noChance": "Nu este o șansă de admitere.",
+    "limit": "Poți compara cel mult 3 programe.",
+    "replace": "Înlocuiește",
+    "keep": "Păstrează selecția",
+    "edit": "Modifică răspunsurile",
+    "reset": "Ia-o de la capăt",
+    "pdf": "Descarcă PDF",
+    "excel": "Descarcă Excel",
+    "of": "din",
+    "group": "Programe în PDF",
+    "signIn": "Autentifică-te",
+    "signInHint": "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate.",
+    "packages": "Vezi pachetele",
+    "heading": "Compară",
+    "programs": "Programe",
+    "universities": "Universități",
+    "takeQuiz": "Fă testul complet ca să compari programele care ți se potrivesc.",
+    "goToQuiz": "Mergi la test",
+    "backToResults": "Înapoi la rezultate",
+    "comparePrograms": "Compară programe",
+    "compareUniversities": "Compară universități",
+    "selection": "Selecția ta",
+    "addProgram": "Adaugă un program",
+    "addUniversity": "Adaugă o universitate",
+    "change": "Schimbă",
+    "chooseProgram": "Alege un program",
+    "chooseUniversity": "Alege o universitate",
+    "search": "Caută după nume",
+    "nothingFound": "Nimic nu se potrivește căutării.",
+    "limitUniversities": "Poți compara cel mult 3 universități.",
+    "yourMatches": "Potrivirile tale",
+    "matchesHere": "dintre programele din rezultatele tale",
+    "bestMatch": "Cea mai bună potrivire",
+    "noMatchHere": "Niciun program din rezultatele tale nu este la această universitate.",
+    "quizForMatches": "Fă testul complet ca să vezi aici potrivirile tale.",
+    "tryAgain": "Încearcă din nou",
+    "exportFeature": "Comparația programelor în PDF și Excel",
+    "loadingResults": "Se încarcă rezultatele tale…",
+    "loadFailed": "Nu am putut încărca rezultatele salvate.",
+    "deleteFailed": "Nu am putut șterge rezultatele salvate în cont. Te rugăm să încerci din nou.",
+    "savedOn": "Salvate în contul tău pe {date}, ca să poți compara oricând fără să refaci testul.",
+    "inThisTab": "Aceste rezultate rămân în această filă până o închizi. Autentifică-te și se salvează în contul tău.",
+    "notSaved": "Nu am putut salva aceste rezultate în cont. Rămân în această filă până o închizi.",
+    "delete": "Șterge aceste rezultate",
+    "confirmDelete": "Ștergi aceste rezultate? Ca să compari din nou programe, ar trebui să refaci testul.",
+    "alreadyResults": "Ai deja rezultate.",
+    "quizSaved": "Acest test este salvat în contul tău.",
+    "quizSignedOut": "Autentifică-te sau creează un cont și acest test se salvează în el.",
+    "quizNotSaved": "Nu am putut salva acest test în contul tău.",
+    "deleteAfterSignIn": "Autentificarea ta a expirat. Autentifică-te din nou, apoi șterge aceste rezultate."
+  },
+  "account": {
+    "delete": "Șterge",
+    "confirm": "Ștergi acest test și răspunsurile lui din cont? Acțiunea nu poate fi anulată.",
+    "comparisonStays": "Programele salvate pentru comparație rămân. Le poți șterge pe pagina Compară.",
+    "deleted": "Testul a fost șters.",
+    "failed": "Nu am putut șterge acest test. Te rugăm să încerci din nou."
+  },
+  "excel": {
+    "best": {
+      "compared": "★ Cea mai bună potrivire dintre programele comparate",
+      "results": "★ Cea mai bună potrivire din rezultatele tale"
+    }
+  },
+  "universityFacts": {
+    "city": "Oraș",
+    "ownership": "Publică sau privată",
+    "student_count": "Studenți",
+    "founded_year": "Anul înființării",
+    "teaching_languages": "Limbi de predare",
+    "tuition_annual_eur": "Taxă pe an (EUR)"
+  },
+  "ownership": {
+    "public": "Publică",
+    "private": "Privată"
+  },
+  "university": "Șoimi Exemplu"
+}

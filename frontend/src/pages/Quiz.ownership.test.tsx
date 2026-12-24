@@ -43,12 +43,15 @@ const SUCCESS: Record<string, unknown> = {
   "/api/questions/initial": { questions: [QUESTION] },
   "/api/questions/extended": { questions: [QUESTION] },
   [SUBMIT]: { profile_id: 1, profile_token: "synthetic-profile-token", match_type: "university", matches: [UNIVERSITY_MATCH] },
-  "/api/submit/extended": { match_type: "program", matches: [PROGRAM_MATCH] },
+  "/api/submit/extended": { match_type: "program", comparison: { schema_version: "1", scoring_version: "full-quiz-2", total: 0, programs: [] }, snapshot: "synthetic.snapshot", matches: [PROGRAM_MATCH] },
   [SAVE]: { success: true },
+  // This quiz has no programs to compare, so the account has no comparison.
+  "/api/quiz/latest-results": { saved_at: null, comparison: null, snapshot: null },
 };
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   sent = [];
   override = () => undefined;
   vi.stubGlobal("alert", vi.fn());
@@ -114,7 +117,20 @@ async function renderApp({ token, path = "/quiz" }: { token?: string; path?: str
 type App = Awaited<ReturnType<typeof renderApp>>;
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const location = () => screen.getByTestId("location").textContent;
-const pending = () => JSON.parse(localStorage.getItem("pendingQuizSave") ?? "null");
+const pending = () => localStorage.getItem("pendingQuizSave");
+const SAVED = "This quiz is saved in your account.";
+const SIGNED_OUT = "Sign in or create an account and this quiz is saved in it.";
+const NOT_SAVED = "We could not save this quiz in your account.";
+const says = (text: string) =>
+  waitFor(() => expect(screen.getAllByRole("status").map((element) => element.textContent).join(" ")).toContain(text));
+/** From the results, through the link after the text for signed-out students. */
+async function goToSignIn(app: App) {
+  await says(SIGNED_OUT);
+  fireEvent.click(screen.getByRole("link", { name: "Sign in" }));
+  await waitFor(() => expect(location()).toBe(app.ROUTES.login));
+}
+const QUICK = { quiz_type: "initial", main_match: "Example University", quiz_answers: ANSWERS };
+const FULL = { quiz_type: "extended", main_match: "Example Program", quiz_answers: ANSWERS };
 
 async function answerAndSubmit({ copy }: App) {
   await screen.findByText(QUESTION.question);
@@ -149,23 +165,33 @@ describe("signed-in student", () => {
     expect(sentTo(SUBMIT)[0].body).not.toHaveProperty("user_id");
   });
 
-  it("saves the quiz with the token and without a user_id", async () => {
+  it("saves each finished quiz once, with the token and without a user_id", async () => {
     const app = await renderApp({ token: "valid-token" });
     await finishQuickQuiz(app);
-    click(app.copy.quiz.saveQuick);
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(app.copy.quiz.savedAlert));
+    await says(SAVED);
     expect(sentTo(SAVE)).toHaveLength(1);
-    expect(sentTo(SAVE)[0].authorization).toBe("Bearer valid-token");
-    expect(sentTo(SAVE)[0].body).not.toHaveProperty("user_id");
-    expect(sentTo(SAVE)[0].body).toMatchObject({ quiz_type: "initial", main_match: "Example University", quiz_answers: ANSWERS });
+    expect(sentTo(SAVE)[0].body).toMatchObject(QUICK);
+    click(app.copy.quiz.takeExtended);
+    await answerAndSubmit(app);
+    await screen.findByText("Synthetic program reasoning");
+    await waitFor(() => expect(sentTo(SAVE)).toHaveLength(2));
+    await says(SAVED);
+    expect(sentTo(SAVE)[1].body).toMatchObject(FULL);
+    for (const { authorization, body } of sentTo(SAVE)) {
+      expect(authorization).toBe("Bearer valid-token");
+      expect(body).not.toHaveProperty("user_id");
+    }
+    expect(sentTo(SAVE)).toHaveLength(2);
+    expect(alert).not.toHaveBeenCalled();
   });
 
-  it("stays on the results and shows the error when saving fails for another reason", async () => {
+  it("stays on the results and says so when saving fails for another reason", async () => {
     const app = await renderApp({ token: "valid-token" });
     override = ({ url }) => (url === SAVE ? { status: 500, data: { detail: "synthetic failure" } } : undefined);
     await finishQuickQuiz(app);
-    click(app.copy.quiz.saveQuick);
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(app.copy.quiz.saveFailed(app.copy.common.genericError)));
+    await says(NOT_SAVED);
+    expect(document.body).not.toHaveTextContent("synthetic failure");
+    expect(alert).not.toHaveBeenCalled();
     expect(location()).toBe(app.ROUTES.quiz);
     expect(screen.getByText("Synthetic reasoning")).toBeInTheDocument();
     expect(pending()).toBeNull();
@@ -183,55 +209,47 @@ describe("token expired during the quiz", () => {
   });
 
   it.each([
-    { quizType: "initial", finish: finishQuickQuiz, button: "saveQuick" as const, matches: [UNIVERSITY_MATCH] },
-    { quizType: "extended", finish: finishFullQuiz, button: "saveFull" as const, matches: [PROGRAM_MATCH] },
-  ])("keeps the $quizType quiz as pending and goes to sign-in when saving gets 401", async ({ quizType, finish, button, matches }) => {
+    { quizType: "quick", finish: finishQuickQuiz, expected: [QUICK] },
+    { quizType: "full", finish: finishFullQuiz, expected: [QUICK, FULL] },
+  ])("counts a 401 for the $quizType quiz as signed out, and saves with the new token after signing in again", async ({ finish, expected }) => {
     const app = await renderApp({ token: "expired-token" });
-    override = ({ url }) => (url === SAVE ? EXPIRED : undefined);
+    override = rejectExpired;
     await finish(app);
-    click(app.copy.quiz[button]);
-    await waitFor(() => expect(location()).toBe(`${app.ROUTES.login}?redirect=quiz-save`));
-    expect(pending()).toMatchObject({ quizType, answers: ANSWERS, matches, profileId: 1 });
+    await goToSignIn(app);
+    expect(pending()).toBeNull();
     expect(alert).not.toHaveBeenCalled();
-  });
-
-  it("saves the pending quiz with the new token after signing in again", async () => {
-    const app = await renderApp({ token: "expired-token" });
-    override = ({ url, authorization }) => (url === SAVE && authorization !== "Bearer new-token" ? EXPIRED : undefined);
-    await finishQuickQuiz(app);
-    click(app.copy.quiz.saveQuick);
-    await waitFor(() => expect(location()).toBe(`${app.ROUTES.login}?redirect=quiz-save`));
     await signIn();
-    await waitFor(() => expect(location()).toBe(app.ROUTES.account));
-    expect(sentTo(SAVE).at(-1)?.authorization).toBe("Bearer new-token");
+    await waitFor(() => expect(location()).toBe(app.ROUTES.quiz));
+    await says(SAVED);
+    const accepted = sentTo(SAVE).filter(({ authorization }) => authorization === "Bearer new-token");
+    expect(accepted.map(({ body }) => body)).toEqual(expected.map((body) => expect.objectContaining(body)));
     expect(pending()).toBeNull();
   });
 });
 
 describe("visitor", () => {
-  it("gets matches, then goes to sign-in with the quiz pending when saving", async () => {
+  it("gets matches, and nothing is sent or stored for an account", async () => {
     const app = await renderApp();
     await finishQuickQuiz(app);
     expect(sentTo(SUBMIT)).toHaveLength(1);
     expect(sentTo(SUBMIT)[0].authorization).toBeUndefined();
     expect(sentTo(SUBMIT)[0].body).not.toHaveProperty("user_id");
-    click(app.copy.quiz.saveQuick);
-    await waitFor(() => expect(location()).toBe(`${app.ROUTES.login}?redirect=quiz-save`));
-    expect(pending()).toMatchObject({ quizType: "initial", answers: ANSWERS });
+    await goToSignIn(app);
+    expect(pending()).toBeNull();
     expect(sentTo(SAVE)).toEqual([]);
   });
 
-  it("has the pending quiz saved with the token, without a user_id, after signing in", async () => {
+  it("has the quiz saved with the token, without a user_id, after signing in", async () => {
     const app = await renderApp();
     await finishQuickQuiz(app);
-    click(app.copy.quiz.saveQuick);
-    await waitFor(() => expect(location()).toBe(`${app.ROUTES.login}?redirect=quiz-save`));
+    await goToSignIn(app);
     await signIn();
-    await waitFor(() => expect(location()).toBe(app.ROUTES.account));
+    await waitFor(() => expect(location()).toBe(app.ROUTES.quiz));
+    await says(SAVED);
     expect(sentTo(SAVE)).toHaveLength(1);
     expect(sentTo(SAVE)[0].authorization).toBe("Bearer new-token");
     expect(sentTo(SAVE)[0].body).not.toHaveProperty("user_id");
-    expect(sentTo(SAVE)[0].body).toMatchObject({ quiz_type: "initial", quiz_answers: ANSWERS });
+    expect(sentTo(SAVE)[0].body).toMatchObject(QUICK);
     expect(pending()).toBeNull();
   });
 });

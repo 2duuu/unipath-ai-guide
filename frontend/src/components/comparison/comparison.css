@@ -1,0 +1,748 @@
+.compare-button {
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  border: 2px solid var(--compare-line, #4f46a5);
+  border-radius: 10px;
+  background: white;
+  color: var(--compare-text, #4338a0);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.compare-button:hover,
+.compare-button.selected {
+  background: var(--compare-tint, #ecebfa);
+}
+
+/* Keeps focused controls clear of the fixed page header and the jump button. */
+.comparison :is(a, button, input, h1, [tabindex]),
+.comparison-limit,
+.match-card .compare-button,
+.results-actions .action-button {
+  scroll-margin-block: 6rem;
+}
+
+.match-card .compare-button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.compare-button:focus-visible,
+.comparison-picker :is(button, input):focus-visible,
+.comparison :is(a, button, input, h1, [tabindex]):focus-visible,
+.results-actions .action-button:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.comparison-jump {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.comparison-jump .compare-button {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* The logo's blue, as in the PDF and the Excel file. */
+.comparison-page,
+.comparison-picker {
+  --ink: #1a1a2e;
+  --navy: #1f3a5f;
+  --blue: #1d5fa8;
+  --mist: #f3f7fc;
+  --line: #d5dce8;
+  --muted-text: #5a6272;
+  --compare-line: #8fb0d6;
+  --compare-text: var(--blue);
+  --compare-tint: #edf3fa;
+}
+
+/* Below the fixed page header. */
+.comparison-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 6rem 1rem 2rem;
+}
+
+.compare-link {
+  display: inline-block;
+}
+
+.comparison-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.comparison-picker {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: white;
+  color: #333;
+  transform: translate(-50%, -50%);
+}
+
+.comparison-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.comparison-picker h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.comparison-picker label {
+  font-weight: 600;
+}
+
+.comparison-picker input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #6b6b80;
+  border-radius: 10px;
+  font-weight: 400;
+}
+
+.comparison-picker ul {
+  overflow-y: auto;
+}
+
+.comparison-picker li button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.comparison-picker li button:hover {
+  background: #edf3fa;
+}
+
+/* The universities list is long, so the bar stays in view. */
+.comparison-bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  /* The cards beside the link stay usable. */
+  pointer-events: none;
+}
+
+.comparison-bar > * {
+  pointer-events: auto;
+}
+
+.comparison-bar .compare-link {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.comparison-bar .comparison-limit {
+  max-width: 40rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  margin: 0;
+}
+
+/* The buttons and the link show the change; this text would cover the cards. */
+.comparison-bar .comparison-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.comparison-limit {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #451a03;
+}
+
+.comparison-limit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.comparison {
+  margin: 1rem 0 2rem;
+  color: var(--ink);
+}
+
+.comparison h1 {
+  margin-bottom: 1rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.comparison p {
+  margin: 0.5rem 0;
+}
+
+.comparison a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.comparison .comparison-small,
+.comparison .breakdown-note {
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+
+.comparison .comparison-small {
+  max-width: 80ch;
+}
+
+/* "Unknown" and "None", as in the Excel file. */
+.comparison .comparison-missing {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted-text);
+}
+
+.comparison-status {
+  font-weight: 600;
+  color: #166534;
+}
+
+.comparison .comparison-status:empty {
+  margin: 0;
+}
+
+.comparison-empty {
+  padding: 2rem 1rem;
+  border-radius: 12px;
+  background: white;
+  text-align: center;
+}
+
+/* The tabs sit on one line across the page. */
+.comparison .comparison-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 1.75rem;
+  height: auto;
+  margin-bottom: 1rem;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.comparison .comparison-tabs button {
+  min-height: 48px;
+  padding: 0.5rem 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 1.05rem;
+  color: var(--muted-text);
+}
+
+.comparison .comparison-tabs button:hover {
+  color: var(--blue);
+}
+
+.comparison .comparison-tabs button[data-state="active"] {
+  border-bottom-color: var(--blue);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* Three columns: a slot on top and what it holds below it. */
+.comparison-slots,
+.compared-programs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+
+.comparison-slots {
+  margin-top: 1.5rem;
+}
+
+.comparison-slot {
+  display: flex;
+  min-height: 3.75rem;
+}
+
+.comparison-slot.filled {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.comparison-slot-name {
+  overflow-wrap: anywhere;
+  color: var(--muted-text);
+}
+
+.comparison-slot-name strong {
+  color: var(--ink);
+}
+
+.comparison-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.comparison-slot-actions .compare-button {
+  border-width: 1px;
+  padding: 0.5rem 0.75rem;
+}
+
+.comparison-slot-add {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px dashed #6f8fb5;
+  border-radius: 12px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.comparison-slot-add:hover {
+  background: var(--compare-tint);
+}
+
+/* The rows of the columns line up through subgrid, so each line can be read across. */
+.compared-programs {
+  margin: 0 0 1.5rem;
+}
+
+.compared-program {
+  display: grid;
+  grid-row: 1 / span 25;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.compared-program > div {
+  padding: 0 1.25rem 1.5rem;
+}
+
+.compared-breakdown,
+.compared-fact-list,
+.breakdown,
+.compared-facts {
+  display: grid;
+  grid-template-rows: subgrid;
+}
+
+.compared-breakdown {
+  grid-row: span 10;
+}
+
+.breakdown {
+  grid-row: span 9;
+}
+
+.compared-program > .compared-fact-list {
+  grid-row: span 12;
+  padding-bottom: 1rem;
+}
+
+.compared-facts {
+  grid-row: span 10;
+}
+
+.compared-program.compared-university-card {
+  grid-row: 1 / span 10;
+}
+
+.compared-university-card > .compared-fact-list {
+  grid-row: span 8;
+}
+
+.compared-university-card .compared-facts {
+  grid-row: span 6;
+}
+
+/* The dark header with white text is the same in the PDF and the Excel file. */
+.compared-program > .compared-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+  background: var(--navy);
+  color: white;
+}
+
+.compared-program h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.compared-program h4 {
+  margin-bottom: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.compared-summary .compared-university,
+.compared-summary .compared-closeness,
+.compared-score dt {
+  color: #d3e0f0;
+}
+
+.compared-score {
+  display: flex;
+  margin-top: auto;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.75rem;
+}
+
+.compared-score > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.compared-score dt {
+  font-size: 0.875rem;
+}
+
+.compared-score dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.compared-score .compared-index {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.compared-summary .compared-closeness {
+  margin: 0;
+}
+
+.breakdown > li {
+  padding-bottom: 0.9rem;
+}
+
+.breakdown > li:last-child {
+  padding-bottom: 0;
+}
+
+.breakdown-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.breakdown-label strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A middle value, not a real comparison. */
+.breakdown-label strong:not(.scored) {
+  font-weight: 400;
+  color: var(--muted-text);
+}
+
+.breakdown-track {
+  height: 8px;
+  margin-top: 0.3rem;
+  border-radius: 4px;
+  background: #e3eaf3;
+  overflow: hidden;
+}
+
+.breakdown-bar {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--blue);
+}
+
+.breakdown-bar.neutral {
+  background: repeating-linear-gradient(45deg, #7f9cbf 0 3px, #d3e0f0 3px 7px);
+}
+
+.comparison .breakdown-note {
+  margin: 0.25rem 0 0;
+}
+
+.comparison-points {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.comparison-points li::marker {
+  color: var(--blue);
+}
+
+.compared-facts > div {
+  padding: 0.5rem 0;
+  border-top: 1px solid #e3eaf3;
+}
+
+.compared-facts dt {
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+
+.compared-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  font-weight: 600;
+}
+
+.fact-status {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #7a4500;
+  white-space: nowrap;
+}
+
+.fact-status.verified {
+  color: #14532d;
+}
+
+.comparison-exports {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #e6eef8;
+}
+
+.comparison-exports h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.comparison-files {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem 3rem;
+  margin-top: 1.25rem;
+}
+
+.comparison-files > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.comparison-files p {
+  margin: 0;
+}
+
+.comparison-files > div,
+.comparison-exports fieldset,
+.comparison-exports label span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.comparison-exports legend {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.comparison-exports label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 32px;
+  padding: 0.35rem 0;
+}
+
+.comparison-exports input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  accent-color: var(--blue);
+}
+
+.comparison-exports .action-button.primary {
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+}
+
+.comparison-exports .action-button.primary:hover:not(:disabled) {
+  background: var(--navy);
+}
+
+.comparison-exports .action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (min-width: 901px) {
+  /* The name is in the header right below the slot. */
+  .comparison-slots:has(~ .compared-programs) .comparison-slot-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .comparison-slots:has(~ .compared-programs) .filled .comparison-slot-actions {
+    flex: 1;
+  }
+
+  .comparison-slots:has(~ .compared-programs) .comparison-slot-add {
+    margin-bottom: 0.75rem;
+  }
+
+  .comparison-slots:has(~ .compared-programs) .filled {
+    padding-bottom: 0.75rem;
+  }
+
+  .comparison-slot-actions > :first-child {
+    flex: 1;
+  }
+
+  .comparison-slots:not(:has(~ .compared-programs)) .comparison-slot {
+    min-height: 7rem;
+    margin-bottom: 1rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .comparison h1 {
+    font-size: 1.9rem;
+  }
+
+  /* One list, a line for each slot. */
+  .comparison-slots {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 1rem 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .comparison-slot {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .comparison-slot.filled {
+    flex-wrap: wrap;
+  }
+
+  .comparison-slot-name {
+    flex: 1 1 min(9rem, 100%);
+    min-width: 0;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  .comparison-slot + .comparison-slot {
+    border-top: 1px solid var(--line);
+  }
+
+  /* Cards to swipe or scroll; the page itself never scrolls sideways. */
+  .compared-programs {
+    grid-template-columns: none;
+    grid-auto-columns: 86%;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .compared-program {
+    scroll-snap-align: start;
+  }
+
+  .compared-programs > .compared-program:only-child {
+    grid-column: 1;
+  }
+
+  .comparison-exports {
+    padding: 1.25rem 1rem;
+  }
+
+  .comparison-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparison-files .action-button {
+    width: 100%;
+  }
+}
+
+/* Where the results are kept, and the button that deletes them. */
+.comparison .comparison-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.comparison .comparison-quiet {
+  min-height: 2rem;
+  font-size: 0.875rem;
+  color: var(--muted-text);
+  text-decoration: underline;
+}
+
+.comparison .comparison-quiet:hover {
+  color: #1a1a2e;
+}

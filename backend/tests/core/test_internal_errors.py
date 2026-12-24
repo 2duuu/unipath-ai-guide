@@ -23,6 +23,7 @@ from app.db.database import (
     CourseDB,
     ProgramDB,
     QuizResultDB,
+    SavedQuizAttemptDB,
     SessionLocal,
     StudentProfileDB,
     UniversityDB,
@@ -30,7 +31,7 @@ from app.db.database import (
 from app.llm.config import LLMSettings, get_llm_settings
 from app.main import app
 from app.quiz.initial import InterviewSystem
-from tests.core.quiz_profile_tokens import profile_headers
+from tests.core.quiz_profile_tokens import profile_headers, signed_token
 from tests.core.synthetic_backend import ObservedApp, temporary_database
 
 SECRET = "synthetic_secret_7c41"
@@ -78,8 +79,29 @@ ENDPOINTS = {
     "upgrade-package": ("POST", "/api/user/upgrade-package", SIGNED_IN, UPGRADE),
     "package-info": ("GET", "/api/user/package-info", SIGNED_IN, None),
     "explain-results": ("POST", "/api/llm/explain-results", SIGNED_IN, {"quiz_result_id": RESULT_ID}),
+    "comparison-export": ("POST", "/api/exports/comparison", SIGNED_IN,
+                          {"format": "pdf", "snapshot": SECRET, "program_ids": [1]}),
+    "save-latest-results": ("PUT", "/api/quiz/latest-results", SIGNED_IN, {"snapshot": signed_token({
+        "type": "results_snapshot",
+        "results": {"schema_version": "1", "scoring_version": "full-quiz-2", "programs": []},
+    })}),
+    "latest-results": ("GET", "/api/quiz/latest-results", SIGNED_IN, None),
+    "delete-latest-results": ("DELETE", "/api/quiz/latest-results", SIGNED_IN, None),
+    # The account has both copies of one quick quiz, so each request deletes two rows.
+    "delete-attempt": ("DELETE", f"/api/quiz/attempts/{RESULT_ID}", SIGNED_IN, None),
+    "delete-result": ("DELETE", f"/api/quiz/results/{RESULT_ID}", SIGNED_IN, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
+
+
+def _shape(path):
+    """The same for a path with an ID and for its template, whatever the parameter is called."""
+    return re.sub(r"\{[^}]*\}|/\d+$", lambda match: "/*" if match[0][0] == "/" else "*", path.split("?")[0])
+
+
+def _template(path):
+    """The path as the app declares it, which is what the log may name."""
+    return next((known for known in app.openapi()["paths"] if _shape(known) == _shape(path)), f"no route for {_shape(path)}")
 
 
 class SyntheticFailure(Exception):
@@ -124,6 +146,12 @@ class Site:
                 QuizResultDB(
                     id=RESULT_ID, student_profile_id=ACCOUNT_ID, quiz_type="initial",
                     matched_universities=["Synthetic STEM"], quiz_answers={"fields_of_interest": ["stem"]},
+                    created_at="2026-01-15T10:00:00",
+                ),
+                SavedQuizAttemptDB(
+                    id=RESULT_ID, student_profile_id=ACCOUNT_ID, quiz_type="initial", quiz_label="Quick quiz",
+                    matched_universities=["Synthetic STEM"], quiz_answers={"fields_of_interest": ["stem"]},
+                    created_at="2026-01-15T10:00:01",
                 ),
             ])
             db.commit()
@@ -176,10 +204,10 @@ def site(tmp_path, monkeypatch, caplog):
 
 
 def test_every_endpoint_is_covered():
-    covered = {(method, path.split("?")[0]) for method, path, *_ in ENDPOINTS.values()}
+    covered = {(method, _shape(path)) for method, path, *_ in ENDPOINTS.values()}
     covered |= {("GET", "/api/questions/initial")}  # below: it sends no SQL
     cannot_fail = {("GET", "/"), ("GET", "/api/health")}  # they return a constant
-    actual = {(method.upper(), path) for path, item in app.openapi()["paths"].items() for method in item}
+    actual = {(method.upper(), _shape(path)) for path, item in app.openapi()["paths"].items() for method in item}
     assert covered | cannot_fail == actual
 
 
@@ -194,7 +222,7 @@ def test_database_error_is_hidden(site, name):
     # Changing a package fails before its first SQL statement: the request has no `package_tier`.
     error_type = "AttributeError" if name == "upgrade-package" else "OperationalError"
     method, path, *_ = ENDPOINTS[name]
-    site.assert_hidden(site.send(name), method, path.split("?")[0], error_type)
+    site.assert_hidden(site.send(name), method, _template(path), error_type)
 
 
 @every_endpoint
@@ -229,7 +257,7 @@ def test_failure_at_any_statement_is_hidden_and_leaves_no_partial_data(site, nam
         response = site.send(name)
         if name == "full-quiz-questions" and response.status_code == 200:
             continue  # the questions about courses are optional; without them the quiz still works
-        site.assert_hidden(response, method, path.split("?")[0], "SyntheticFailure")
+        site.assert_hidden(response, method, _template(path), "SyntheticFailure")
         if failing.split()[0] in ("INSERT", "UPDATE", "DELETE"):
             assert database.rows() == before, f"partial data after failing at: {failing.split('(')[0]}"
 
@@ -242,7 +270,7 @@ def test_failing_quick_quiz_questions_are_hidden(site, monkeypatch):
 
 @pytest.fixture
 def synthetic_routes():
-    """No real route has an ID in its path yet, so two are added for the test."""
+    """Routes that fail outside the database."""
     routes = list(app.router.routes)
 
     @app.get("/api/synthetic/{item_id}")
@@ -318,13 +346,15 @@ def test_server_output_has_one_line_and_no_traceback(tmp_path):
 ])
 def test_malformed_course_id_is_ignored(site, question_id):
     def submit(extra):
-        return site.client.post(
+        response = site.client.post(
             "/api/submit/extended", json={"answers": FULL_ANSWERS + extra}, headers=site.headers[QUIZ])
+        assert response.status_code == 200, response.text
+        # The snapshot holds an expiry time, so two equal results can have different tokens.
+        return {key: value for key, value in response.json().items() if key != "snapshot"}
 
     expected = submit([])
-    assert expected.status_code == 200 and expected.json()["matches"]
-    response = submit([{"question_id": question_id, "answer": "high"}])
-    assert (response.status_code, response.json()) == (200, expected.json())
+    assert expected["matches"]
+    assert submit([{"question_id": question_id, "answer": "high"}]) == expected
 
 
 @pytest.mark.parametrize("method, path, sender, body, status, detail", [
