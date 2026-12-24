@@ -113,7 +113,7 @@ Each one is usable alone and follows the test-first workflow.
 
 | Step | Result |
 | --- | --- |
-| APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
+| APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
 | APPLY-2 | Notifications on the site and the calendar file |
 | APPLY-3 | Document checklist |
 | APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
@@ -128,4 +128,5 @@ Each one is usable alone and follows the test-first workflow.
 3. **AI and texts:** the AI does not write. It asks the right questions, guides section by section, suggests better formulations and gives feedback.
    Passing AI detectors is not a goal of the first steps. Later the site checks a finished letter and helps the student to put
    AI-like sentences into their own words; see "Own-words check".
-4. **Uploads:** not now. The page has the place for them and says that they are not available yet.
+4. **Uploads:** not now. Their place is a page of its own, "Documents", away from the deadlines. It says that they are not available yet, and
+   the CV and motivation letter come there later.

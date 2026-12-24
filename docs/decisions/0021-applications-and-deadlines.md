@@ -57,11 +57,25 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of 
 - **Forms:** add an application (program and university), add and edit a date (application or "Personal", title, date, optional time with time
   zone, preset to the student's own, note). Errors are next to their field, focus goes to the first one, and a failed request keeps
   what was typed. Deleting an application asks first and says how many dates go with it.
-- **Document review:** a section with the button "Upload a document". It opens no file dialog and says: "Not available yet. Document
-  review will come in a later version. Please do not send us documents for now."
 - **"Add to my applications: {program}, {university}"** on every program of version 2's full results and of the comparison, only when the
   account may edit. Afterwards it says that the program is there and links to the page.
+- **Details:** "Next 7 days" is up to day 7 of the student's calendar, "Next 30 days" up to day 30. Started minutes count as whole ones, so
+  the last minute is "In 1 minute". A date with a time that ended on the same day says "Earlier today". An hour that the clocks repeat counts
+  from its first time. While a form is open, the other forms cannot be opened, so that nothing typed is lost. Applications have their own list. A typed
+  application cannot be renamed on the page yet, only through the API. Signed in, the header is a menu below 1280 px.
 - Never: a proposed date, a required document or a statement about the university that the student did not enter.
+
+## Page `/documents`
+
+"Documents" / "Documente". The owner decided that documents do not belong next to the deadlines. The CV and the motivation letter come here
+later (APPLY-4), so for now the page says that this is their place. It is open to everyone, also signed out, and shows nothing about packages.
+
+- A section "Document review" with the button "Upload a document". It opens no file dialog, sends nothing and says: "Not available yet. Document
+  review will come in a later version. Please do not send us documents for now."
+- Links to it, only for signed-in students like "Compare programs": in the header's package menu and in the mobile menu.
+- `/applications` has no document section, upload button or notice.
+
+## Texts
 
 | English | Romanian |
 | --- | --- |
@@ -73,6 +87,7 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of 
 | Overdue, Next 7 days, Next 30 days, Later, Done | Depășite, Următoarele 7 zile, Următoarele 30 de zile, Mai târziu, Finalizate |
 | Personal | Personal |
 | Added by you | Adăugat de tine |
+| Documents | Documente |
 | Document review | Verificarea documentelor |
 | Upload a document | Încarcă un document |
 | Not available yet. Document review will come in a later version. Please do not send us documents for now. | Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată. |
