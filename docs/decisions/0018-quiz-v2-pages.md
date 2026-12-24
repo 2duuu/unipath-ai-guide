@@ -4,7 +4,8 @@ Status: accepted (part of the design approved by the owner on 2026-12-24). Task 
 in [0017](0017-quiz-v2-questions-and-scoring.md). Version 1's pages do not change.
 
 `/quiz` stays the only page. It shows version 2's questions and results when the backend sends them
-(`quiz_version` 2, `scoring_version` present). All new interface text is under `quiz.v2` in `en.ts`
+(a question has `optional: true`; a result has `scoring_version`). The number of the version
+alone does not decide it, because the full quiz's questions carry none. All new interface text is under `quiz.v2` in `en.ts`
 and `ro.ts`. The backend's `question`, `labels`, `descriptions` and `range_labels` are shown as they
 are, without the capital letters of version 1.
 
@@ -31,6 +32,10 @@ are, without the capital letters of version 1.
 - `place`: radio buttons; for `cities`, checkboxes with `cities` (group `cities`). Without a city the
   question is not answered.
 - `text`: a text field with `max_length`.
+- **Clearing:** `choice`, `grades` and `place` have a button (`clearAnswer`) as soon as something is
+  chosen, because a radio button cannot be cleared again and a diploma without a range would block
+  the quiz. It removes the whole answer, "Next" reads "Skip" again, and focus moves to the first
+  radio button.
 - `countries` is long: "Anywhere in Europe" is shown first.
 - Going back and forth and switching the language keep all answers. Unanswered questions are not sent.
 
@@ -77,7 +82,9 @@ In this order, for universities (quick quiz) and programs (full quiz):
 - Saving sends the names and score of the ranked results. Without any, the main match is `quiz.noMatch`
   and the score 0. The saved results on the account page need no change.
 - An answer that the backend refuses (422 with an object as `detail`) shows `quiz.v2.invalidAnswer`,
-  never "[object Object]", and keeps the answers.
+  never "[object Object]". The quiz stays open at the refused question (`question_id`; the current one
+  if it is not in the quiz) with every answer, and the message, an alert, takes focus. It goes away
+  when the student changes an answer or moves on, and the quiz can be submitted again.
 
 ## Acceptance
 

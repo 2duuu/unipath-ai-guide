@@ -225,6 +225,10 @@ is not ranked. If nothing was answered, no program is ranked.
 - A university without any program in the catalog cannot be compared. It is never listed as a bad
   match; the response only counts these universities.
 
+**One name per city:** the catalog spells Bucharest in two ways ("Bucharest" and "Bucuresti"). Version 2
+uses "Bucharest" for both, in the question's `cities` and in the scoring. `university_location` is
+shown as stored.
+
 ## Filters
 
 Only a known value removes a program; unknown ones stay, with a notice. The one exception is `fields`:
