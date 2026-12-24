@@ -530,6 +530,25 @@ test("signing out in one tab signs out the other, also when someone else signs i
   }
 });
 
+test("leaving a page while the sign-in is being checked does not sign the student out", async ({ page }) => {
+  const { username } = await createAccount(page);
+  await page.goto("/login");
+  await logIn(page, username);
+
+  // The first check never gets an answer, as on a slow connection.
+  let checks = 0;
+  await page.route("**/api/auth/me", async (route) => {
+    checks += 1;
+    if (checks > 1) await route.continue();
+  });
+  await page.goto("/");
+  await expect.poll(() => checks).toBe(1);
+  await page.goto("/account");
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  expect(checks).toBe(2);
+  expect(await page.evaluate(() => localStorage.getItem("access_token"))).not.toBeNull();
+});
+
 test("comparing and exporting work in Romanian", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("unihub.language", "ro"));
   await openProgramResults(page);

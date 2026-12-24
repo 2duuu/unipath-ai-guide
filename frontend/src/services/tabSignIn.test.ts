@@ -288,4 +288,35 @@ describe("removing the stored tokens", () => {
     // What the tab itself does with a newer sign-in of its student is not fixed here.
     if (now !== A_NEWER) expect(tab.authService.isAuthenticated()).toBe(false);
   });
+
+  it.each([
+    { failure: "the connection fails", fail: () => Promise.reject(new TypeError("Failed to fetch")) },
+    { failure: "the page is left before the answer", fail: () => Promise.reject(new DOMException("Synthetic", "AbortError")) },
+    { failure: "the server fails with 500", fail: () => Response.json({ detail: "Synthetic" }, { status: 500 }) },
+    { failure: "the server is unavailable with 503", fail: () => Response.json({ detail: "Synthetic" }, { status: 503 }) },
+  ])("a sign-in that could not be checked stays stored for a reload ($failure)", async ({ fail }) => {
+    store(A);
+    const tab = await openTab();
+    answer = fail;
+    expect(await tab.authService.getCurrentUser()).toBeNull();
+    expect(sent).toEqual([`Bearer ${A}`]);
+    // Until the reload the tab counts as signed out.
+    expect(tab.authService.isAuthenticated()).toBe(false);
+    for (const header of await headersOf("getUserQuizAttempts", tab)) expect(header).toBeNull();
+    expect(stored()).toEqual([A, `refresh of ${A}`]);
+
+    answer = () => Response.json({ id: 1 });
+    const reloaded = await openTab();
+    expect(await reloaded.authService.getCurrentUser()).toEqual({ id: 1 });
+    expect(reloaded.authService.isAuthenticated()).toBe(true);
+  });
+
+  it("a sign-in that the server refuses with 401 is gone, also after a reload", async () => {
+    store(A);
+    const tab = await openTab();
+    answer = () => Response.json({ detail: "Synthetic" }, { status: 401 });
+    expect(await tab.authService.getCurrentUser()).toBeNull();
+    expect(stored()).toEqual([null, null]);
+    expect((await openTab()).authService.isAuthenticated()).toBe(false);
+  });
 });
