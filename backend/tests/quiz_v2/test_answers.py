@@ -8,6 +8,7 @@ import logging
 import pytest
 
 from app.db.database import SessionLocal, StudentProfileDB
+from tests.quiz_v2.comparison_contract import results_in
 from tests.quiz_v2.contract import BY_FIELD, FULL, QUICK
 from tests.quiz_v2.helpers import SUBMIT_FULL, SUBMIT_QUICK, add_university, ok, only, part, program
 
@@ -300,7 +301,9 @@ def _skipped_forms(questions):
 
 
 def _without_profile(body):
-    return {key: value for key, value in body.items() if key not in ("profile_id", "profile_token")}
+    """The snapshot is compared by its content, because its expiry changes every second."""
+    rest = {key: value for key, value in body.items() if key not in ("profile_id", "profile_token")}
+    return {**rest, "snapshot": body["snapshot"] and results_in(body["snapshot"])}
 
 
 @pytest.fixture

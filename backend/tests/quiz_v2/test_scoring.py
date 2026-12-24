@@ -429,7 +429,8 @@ def test_the_shape_of_a_full_quiz_response(student):
     assert set(body) == {
         "profile_id", "match_type", "scoring_version", "matches", "unranked", "total", "filtered", "comparison", "snapshot"}
     assert (body["match_type"], body["scoring_version"]) == ("program", SCORING_VERSION)
-    assert (body["comparison"], body["snapshot"]) == (None, None)
+    # Their contents: test_comparison.py
+    assert (type(body["comparison"]), type(body["snapshot"])) == (dict, str)
     assert (body["total"], body["unranked"], body["filtered"]) == ({"ranked": 1, "unranked": 0}, [], [])
     [result] = body["matches"]
     assert set(result) == PROGRAM_KEYS
