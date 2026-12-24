@@ -54,26 +54,38 @@ def test_the_full_quiz_adds_to_the_quick_quizs_answers(student):
     points = {name: part(result, name)["points"] for name in ("field", "subjects", "class_size", "cost", "grades")}
     assert points == {"field": 20, "subjects": 4, "class_size": 3, "cost": 8, "grades": 8}
     stored = _stored(body["profile_id"])
-    assert {name: stored[name] for name in (*QUICK_ANSWERS, *FULL_ANSWERS)} == {**QUICK_ANSWERS, **FULL_ANSWERS}
+    assert stored == {**QUICK_ANSWERS, **FULL_ANSWERS}
+
+
+def test_unanswered_questions_are_not_stored(student):
+    skipped = {"degree": "not_sure", "activities": [], "career_goal": None, "countries": ["not_sure"]}
+    assert _stored(student.quick({**QUICK_ANSWERS, **skipped})["profile_id"]) == QUICK_ANSWERS
 
 
 def test_the_full_quiz_cannot_change_a_quick_answer(student):
-    """Whether it is refused or ignored, the answer stays."""
     add_university(1, program(1, DETAILS))
     headers = student.start(QUICK_ANSWERS)
-    student.submit_full(headers, {"budget": "up_to_25000", "subjects": ["art"]})
+    refused = student.submit_full(headers, {"class_size": "small", "subjects": ["art"]})
+    assert refused.status_code == 422
     body = ok(student.submit_full(headers, {}))
-    stored = _stored(body["profile_id"])
-    assert (stored["budget"], stored["subjects"]) == ("up_to_5000", ["mathematics", "physics"])
+    assert _stored(body["profile_id"]) == QUICK_ANSWERS
     assert part(only(body), "subjects")["points"] == 4
 
 
-def test_submitting_the_full_quiz_again_uses_the_new_answers(student):
-    add_university(1, program(1, DETAILS))
+@pytest.mark.parametrize("second, status, points", [
+    ({"class_size": "large"}, "scored", 0), ({"class_size": "not_sure"}, "not_asked", None), ({}, "not_asked", None),
+], ids=["changed", "cleared", "left-out"])
+def test_submitting_the_full_quiz_again_replaces_its_answers(student, second, status, points):
+    add_university(1, program(1, DETAILS, courses=[1]))
     headers = student.start(QUICK_ANSWERS)
-    sizes = [part(only(ok(student.submit_full(headers, {"class_size": size}))), "class_size")["points"]
-             for size in ("small", "large")]
-    assert sizes == [3, 0]
+    first = only(ok(student.submit_full(headers, {**FULL_ANSWERS, "course_interest_1": "high"})))
+    assert (part(first, "class_size")["points"], part(first, "courses")["points"]) == (3, 10)
+    body = ok(student.submit_full(headers, second))
+    size = part(only(body), "class_size")
+    assert (size["status"], size["points"]) == (status, points)
+    assert part(only(body), "courses")["status"] == "not_asked"
+    kept = second if status == "scored" else {}
+    assert _stored(body["profile_id"]) == {**QUICK_ANSWERS, **kept}
 
 
 def test_version_1_does_not_use_the_column(client, database):
@@ -110,6 +122,7 @@ def test_a_signed_in_students_quick_result_is_saved_as_version_2(client, student
     assert (saved["quiz_version"], saved["quiz_type"]) == (2, "initial")
     assert saved["matched_universities"] == names
     assert saved["main_match_field"] == names[0]
+    assert saved["description"] is None
     assert saved["compatibility_score"] == pytest.approx(body["matches"][0]["match_score"])
     with SessionLocal() as db:
         assert db.query(QuizResultDB).one().quiz_answers == answers

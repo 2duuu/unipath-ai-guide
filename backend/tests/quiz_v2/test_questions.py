@@ -51,8 +51,7 @@ def _assert_defined(question, main_field=None):
     assert question["optional"] is True
     given = list(question["options"])
     if kind in ("choice", "multiple_choice"):
-        assert given.count(NOT_SURE) == 1
-        given.remove(NOT_SURE)
+        assert given.pop() == NOT_SURE
     if question["id"] == "countries":  # the contract does not order the EU countries
         assert (sorted(given), given[-1]) == (sorted(options), "anywhere")
     else:
@@ -147,10 +146,9 @@ def test_every_grade_range_has_a_label(client, catalog, second_version, language
     questions = {q["id"]: q for q in _quick_questions(client, language)["questions"]}
     labels = questions["grades"]["range_labels"]
     for diploma, ranges in RANGES.items():
-        # The contract does not say whether the labels are grouped by diploma.
-        own = labels.get(diploma, labels)
+        assert set(labels[diploma]) == set(ranges)
         for name in ranges:
-            assert own[name].strip() and "_" not in own[name], (diploma, name)
+            assert labels[diploma][name].strip() and "_" not in labels[diploma][name], (diploma, name)
 
 
 # --- Full quiz ---
@@ -223,7 +221,7 @@ def test_course_questions_come_last_two_from_each_of_the_three_best_programs(stu
     assert [q["id"] for q in courses] == [f"course_interest_{number}" for number in expected]
     for number, question in zip(expected, courses):
         assert f"Course {number}" in question["question"]
-        assert [option for option in question["options"] if option != NOT_SURE] == COURSE_OPTIONS
+        assert question["options"] == COURSE_OPTIONS  # without not_sure: a skipped rating is left out
         assert (question["type"], question["optional"]) == ("choice", True)
         _texts(question)
         # Students judge the course, so nothing tells them whose it is.
@@ -242,3 +240,16 @@ def test_course_questions_only_use_programs_that_pass_the_filters(student, datab
     _add_course_programs()
     questions = student.full_questions({**RATE_ANSWERS, "degree": "master"})
     assert [q["id"] for q in questions] == full_question_ids("computing_it")
+
+
+@pytest.mark.parametrize("answers, expected", [
+    # 1 and 2 know nothing about the subjects, so they are not ranked. 3 and 4 are, whatever their score.
+    ({"subjects": ["art"]}, [40, 41, 30, 31, 10, 11]),
+    ({}, [10, 11, 20, 21, 30, 31]),
+], ids=["ranked-then-unranked", "nothing-ranked"])
+def test_unranked_programs_give_course_questions_after_the_ranked_ones(student, database, answers, expected):
+    known = {3: {"subjects": ["history"]}, 4: {"subjects": ["art"]}}
+    add_university(1, *[
+        program(number, known.get(number), courses=[number * 10, number * 10 + 1]) for number in (1, 2, 3, 4)])
+    ids = [question["id"] for question in student.full_questions(answers)]
+    assert ids == [*full_question_ids(None), *[f"course_interest_{number}" for number in expected]]
