@@ -39,6 +39,7 @@ All project documentation lives in this folder. Start with
 - [`packages/PACKAGE_IMPLEMENTATION_SUMMARY.md`](packages/PACKAGE_IMPLEMENTATION_SUMMARY.md)
 - [`packages/PACKAGE_QUICK_REFERENCE.md`](packages/PACKAGE_QUICK_REFERENCE.md)
 - [`packages/PACKAGE_VISUAL_GUIDE.md`](packages/PACKAGE_VISUAL_GUIDE.md)
+- [`applications/cost-calculator-design.md`](applications/cost-calculator-design.md): planned service that calculates the real cost of studying, per month and at the start
 
 ## Testing
 
