@@ -9,6 +9,7 @@ import HowItWorks from "./pages/HowItWorks";
 import Quiz from "./pages/Quiz";
 import Packages from "./pages/Packages";
 import Faculties from "./pages/Faculties";
+import Compare from "./pages/Compare";
 import Contact from "./pages/Contact";
 import Account from "./pages/Account";
 import Login from "./pages/Login";
@@ -39,6 +40,7 @@ const App = () => (
           <Route path={ROUTES.packages} element={<Packages />} />
           <Route path={ROUTES.checkout} element={<PackageCheckout />} />
           <Route path={ROUTES.universities} element={<Faculties />} />
+          <Route path={ROUTES.compare} element={<Compare />} />
           <Route path={ROUTES.contact} element={<Contact />} />
           <Route path={ROUTES.account} element={<Account />} />
           <Route path={ROUTES.login} element={<Login />} />

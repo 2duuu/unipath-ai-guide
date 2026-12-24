@@ -78,6 +78,8 @@ ENDPOINTS = {
     "upgrade-package": ("POST", "/api/user/upgrade-package", SIGNED_IN, UPGRADE),
     "package-info": ("GET", "/api/user/package-info", SIGNED_IN, None),
     "explain-results": ("POST", "/api/llm/explain-results", SIGNED_IN, {"quiz_result_id": RESULT_ID}),
+    "comparison-export": ("POST", "/api/exports/comparison", SIGNED_IN,
+                          {"format": "pdf", "snapshot": SECRET, "program_ids": [1]}),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
@@ -318,13 +320,15 @@ def test_server_output_has_one_line_and_no_traceback(tmp_path):
 ])
 def test_malformed_course_id_is_ignored(site, question_id):
     def submit(extra):
-        return site.client.post(
+        response = site.client.post(
             "/api/submit/extended", json={"answers": FULL_ANSWERS + extra}, headers=site.headers[QUIZ])
+        assert response.status_code == 200, response.text
+        # The snapshot holds an expiry time, so two equal results can have different tokens.
+        return {key: value for key, value in response.json().items() if key != "snapshot"}
 
     expected = submit([])
-    assert expected.status_code == 200 and expected.json()["matches"]
-    response = submit([{"question_id": question_id, "answer": "high"}])
-    assert (response.status_code, response.json()) == (200, expected.json())
+    assert expected["matches"]
+    assert submit([{"question_id": question_id, "answer": "high"}]) == expected
 
 
 @pytest.mark.parametrize("method, path, sender, body, status, detail", [

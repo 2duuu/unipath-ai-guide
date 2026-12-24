@@ -2,11 +2,12 @@
 Refined matching engine for program-specific recommendations.
 Uses extended profile to match students with specific programs (not just universities).
 """
-from typing import List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 from app.domain.models import UserProfile, ExtendedUserProfile, ProgramMatch, FieldOfInterest
 from app.db.queries import UniversityDatabaseQuery
 from app.db.database import ProgramDB, UniversityDB, CourseDB
 from app.matching.engine import score_country_preference
+from app.matching.comparison import describe_program
 from app.matching.explanations import Explanation, Reason, translations_of
 
 # How well a program's stored theory/practice balance suits a learning style answer (0-1).
@@ -45,7 +46,8 @@ class RefinedMatchingEngine:
         profile: UserProfile,
         extended_profile: ExtendedUserProfile,
         program: ProgramDB,
-        university: UniversityDB
+        university: UniversityDB,
+        points: Optional[Dict[str, float]] = None
     ) -> Tuple[float, str, str]:
         """
         Enhanced scoring algorithm for programs (0-100 points):
@@ -61,16 +63,21 @@ class RefinedMatchingEngine:
         
         Total: 100 points (docs/decisions/0011-full-quiz-scoring.md)
         
+        If given, points is filled with what each part adds, by component ID.
+        
         Returns:
             (score, match_type, reasoning)
         """
+        points = {} if points is None else points
+        points.update(academic=0.0, budget=0.0)  # these two can be skipped
         score = 0.0
         reasoning_parts = []
         
         # 1. Base Academic Fit (18 points)
         if profile.gpa:
             gpa_score = self._score_academic_fit(profile, program)
-            score += gpa_score * 18
+            points["academic"] = gpa_score * 18
+            score += points["academic"]
             
             if gpa_score > 0.8:
                 reasoning_parts.append(("excellent_academic_match", {}))
@@ -84,7 +91,8 @@ class RefinedMatchingEngine:
         specialization_score = self._score_specialization_fit(
             extended_profile, program, chosen_fields
         )
-        score += specialization_score * 25
+        points["field"] = specialization_score * 25
+        score += points["field"]
         
         if specialization_score > 0.8:
             reasoning_parts.append(("perfect_match_for", {"program": program.name}))
@@ -93,7 +101,8 @@ class RefinedMatchingEngine:
         
         # 3. Course Interest Alignment (16 points)
         course_score, course_reason = self._score_course_interest(extended_profile, program)
-        score += course_score * 16
+        points["courses"] = course_score * 16
+        score += points["courses"]
         if course_reason:
             reasoning_parts.append(course_reason)
         
@@ -101,7 +110,8 @@ class RefinedMatchingEngine:
         learning_score = self._score_learning_style_match(
             extended_profile, program
         )
-        score += learning_score * 15
+        points["study_preferences"] = learning_score * 15
+        score += points["study_preferences"]
         
         if learning_score > 0.7:
             reasoning_parts.append(("learning_preferences", {}))
@@ -110,7 +120,8 @@ class RefinedMatchingEngine:
         interdisciplinary_score = self._score_interdisciplinary_match(
             extended_profile, program
         )
-        score += interdisciplinary_score * 5
+        points["interdisciplinary"] = interdisciplinary_score * 5
+        score += points["interdisciplinary"]
         
         if interdisciplinary_score > 0.8:
             reasoning_parts.append(("interdisciplinary_interests", {}))
@@ -119,7 +130,8 @@ class RefinedMatchingEngine:
         geographic_score = self._score_geographic_focus(
             extended_profile, program
         )
-        score += geographic_score * 5
+        points["international"] = geographic_score * 5
+        score += points["international"]
         
         if geographic_score > 0.8:
             reasoning_parts.append(("international_goals", {}))
@@ -131,19 +143,21 @@ class RefinedMatchingEngine:
             # Use program-specific tuition, fallback to university average (all in EUR)
             tuition_eur = program.tuition_annual_eur or university.tuition_eu or 2000
             if tuition_eur <= profile.budget_max:
-                score += 6
+                points["budget"] = 6.0
                 reasoning_parts.append(("within_budget", {}))
             else:
                 budget_diff = int(tuition_eur - profile.budget_max)
                 if budget_diff < 2000:
-                    score += 3
+                    points["budget"] = 3.0
                     reasoning_parts.append(("slightly_over_budget", {}))
                 else:
                     reasoning_parts.append(("over_budget_by", {"amount": budget_diff}))
+            score += points["budget"]
         
         # 8. Learning Style (6 points)
         style_score = self._score_learning_style(extended_profile, program)
-        score += style_score * 6
+        points["learning_style"] = style_score * 6
+        score += points["learning_style"]
         if style_score == 1.0:
             reasoning_parts.append(("study_preference", {"style": extended_profile.learning_style}))
         elif style_score == 0.0:
@@ -153,7 +167,8 @@ class RefinedMatchingEngine:
         location = profile.location_preference
         location = location.value if hasattr(location, 'value') else location
         location_score = self._score_location(location, university)
-        score += location_score * 4
+        points["location"] = location_score * 4
+        score += points["location"]
         if location_score == 1.0 and location != "no_preference":
             reasoning_parts.append(("location_preference", {"location": location}))
         elif location_score == 0.0 and ("geographic_mismatch", {}) not in reasoning_parts:
@@ -724,7 +739,7 @@ class RefinedMatchingEngine:
         self, 
         profile: UserProfile,
         extended_profile: ExtendedUserProfile,
-        limit: int = 12
+        limit: Optional[int] = 12
     ) -> List[ProgramMatch]:
         """
         Find matching programs (not just universities) based on extended profile.
@@ -732,7 +747,7 @@ class RefinedMatchingEngine:
         Args:
             profile: Initial user profile
             extended_profile: Extended profile from in-depth quiz
-            limit: Maximum number of matches to return
+            limit: Maximum number of matches to return, or None for all
         
         Returns:
             List of ProgramMatch objects sorted by score
@@ -766,9 +781,11 @@ class RefinedMatchingEngine:
         # This allows programs like "Information Engineering" to be considered
         # even if they don't match specialization keywords exactly
         
+        chosen_fields = _chosen_fields(profile, extended_profile)
+        
         # Search for programs (without specialization keyword filtering)
         programs_with_unis = self.db_query.search_programs(
-            fields=_chosen_fields(profile, extended_profile),
+            fields=chosen_fields,
             specialization_keywords=None,  # Removed - specialization used for scoring only
             degree_level=degree_level,
             language=language_filter,
@@ -778,9 +795,11 @@ class RefinedMatchingEngine:
         # Score each program
         matches = []
         for program, university in programs_with_unis:
+            points: Dict[str, float] = {}
             score, match_type, reasoning = self.calculate_program_score(
-                profile, extended_profile, program, university
+                profile, extended_profile, program, university, points
             )
+            courses = self.db_query.get_courses_by_program_id(program.id)
             
             # Get tuition in EUR - use program-specific tuition
             tuition_eur = program.tuition_annual_eur or university.tuition_eu or 2000
@@ -803,7 +822,10 @@ class RefinedMatchingEngine:
                 reasoning_translations=translations_of(reasoning),
                 match_type=match_type,
                 strength_rating=program.strength_rating,
-                specific_courses=[course.name for course in self.db_query.get_courses_by_program_id(program.id)]
+                specific_courses=[course.name for course in courses],
+                comparison=describe_program(
+                    points, profile, extended_profile, program, university, courses, chosen_fields
+                )
             )
             
             matches.append(match)

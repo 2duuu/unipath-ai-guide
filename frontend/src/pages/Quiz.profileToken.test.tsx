@@ -32,7 +32,7 @@ const SUCCESS: Record<string, unknown> = {
     profile_id: 1, profile_token: TOKEN, match_type: "university", matches: [match("Synthetic quick result")],
   },
   [QUESTIONS]: { questions: [question("full")] },
-  [SUBMIT]: { profile_id: 1, match_type: "program", matches: [match("Synthetic full result")] },
+  [SUBMIT]: { profile_id: 1, match_type: "program", comparison: { schema_version: "1", scoring_version: "full-quiz-2", total: 0, programs: [] }, snapshot: "synthetic.snapshot", matches: [match("Synthetic full result")] },
   [FEEDBACK]: { status: "success" },
 };
 

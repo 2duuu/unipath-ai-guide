@@ -11,6 +11,7 @@ export const ROUTES = {
   packages: "/packages",
   checkout: "/packages/checkout",
   universities: "/universities",
+  compare: "/compare",
   contact: "/contact",
   account: "/account",
   login: "/login",

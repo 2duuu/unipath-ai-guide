@@ -12,5 +12,8 @@ export function makeFormat(locale: string) {
     date: (value: string | Date) => formatDate(value),
     dateTime: (value: string | Date) => formatDate(value, true),
     number: (value: number) => value.toLocaleString(locale),
+    /** Always one decimal, for example 20.0. */
+    decimal: (value: number) =>
+      value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
   };
 }

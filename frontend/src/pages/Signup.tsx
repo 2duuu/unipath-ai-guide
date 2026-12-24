@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { ROUTES } from '@/lib/routes';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { autoSavePendingQuiz } from '@/lib/autoSavePendingQuiz';
-import { hasPendingQuiz } from '@/lib/pendingQuiz';
+import { finishSignIn } from '@/lib/afterSignIn';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,31 +63,14 @@ export default function Signup() {
 
     try {
       const { confirmPassword, ...registerData } = formData;
-      const userData = await register(registerData);
-      
-      // Check if there's a pending quiz to save
-      if (hasPendingQuiz() && userData?.id) {
-        const result = await autoSavePendingQuiz();
-        
-        if (result.success) {
-          toast({
-            title: en.auth.quizSavedTitle,
-            description: result.message,
-          });
-          navigate(ROUTES.account); // Redirect to account page
-        } else if (result.error) {
-          toast({
-            title: en.common.warning,
-            description: result.error,
-            variant: 'destructive',
-          });
-          navigate(ROUTES.account); // Still redirect to account page
-        } else {
-          navigate('/'); // No pending quiz, go to home
-        }
-      } else {
-        navigate('/'); // No pending quiz, go to home
+      await register(registerData);
+      const { saved, path, state } = await finishSignIn();
+      if (saved?.success) {
+        toast({ title: en.auth.quizSavedTitle, description: saved.message });
+      } else if (saved?.error) {
+        toast({ title: en.common.warning, description: saved.error, variant: 'destructive' });
       }
+      navigate(path, { state });
     } catch (err) {
       setError((err instanceof Error && err.message) || t.failed);
     } finally {

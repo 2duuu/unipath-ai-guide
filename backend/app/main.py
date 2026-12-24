@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import HideUnexpectedErrors
-from app.api.routes import auth, llm, packages, quiz, system, universities
+from app.api.routes import auth, exports, llm, packages, quiz, system, universities
 from app.db.database import init_db
 
 app = FastAPI(title="UniHub API", version="1.0.0")
@@ -37,6 +37,7 @@ app.include_router(quiz.router)
 app.include_router(universities.router)
 app.include_router(packages.router)
 app.include_router(llm.router)
+app.include_router(exports.router)
 
 
 if __name__ == "__main__":
