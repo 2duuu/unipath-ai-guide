@@ -95,6 +95,13 @@
     "quizSignedOut": "Autentifică-te sau creează un cont și acest test se salvează în el.",
     "quizNotSaved": "Nu am putut salva acest test în contul tău."
   },
+  "account": {
+    "delete": "Șterge",
+    "confirm": "Ștergi acest test și răspunsurile lui din cont? Acțiunea nu poate fi anulată.",
+    "comparisonStays": "Programele salvate pentru comparație rămân. Le poți șterge pe pagina Compară.",
+    "deleted": "Testul a fost șters.",
+    "failed": "Nu am putut șterge acest test. Te rugăm să încerci din nou."
+  },
   "excel": {
     "best": {
       "compared": "★ Cea mai bună potrivire dintre programele comparate",
