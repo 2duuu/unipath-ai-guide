@@ -1,6 +1,7 @@
 # Quiz version 2: design
 
-Status: **proposed**, waiting for the owner's approval. Nothing here is implemented.
+Status: **approved by the owner on 2026-12-24**, including the suggestions under "Decisions".
+Nothing here is implemented yet.
 
 Version 1 is kept, see [`quiz-v1-backup.md`](quiz-v1-backup.md).
 
@@ -230,12 +231,14 @@ Each task follows the test-first workflow in `CLAUDE.md`.
 - Deadline calendar with reminders, using the same scraped deadlines
 - CV and motivation letter training, help with asking for recommendation letters, document review
 
-## Decisions for the owner
+## Decisions
 
-1. **Weights:** is the table above a good starting point?
-2. **"Safety, target, reach" labels:** version 1 shows them from grades and acceptance rates.
-   They can read as admission predictions. Suggested: replace them in version 2 with "meets the
-   published level", "slightly below" and "unknown".
-3. **Length:** the quick quiz grows from 8 to 11 questions. Suggested: accept, because most
-   answers are one click.
-4. **Citizenship group:** suggested as optional, because fees and documents can depend on it.
+Approved by the owner on 2026-12-24:
+
+1. **Weights:** the table above is the starting point. It still has to be tested.
+2. **"Safety, target, reach" labels:** version 2 replaces them with "meets the published level",
+   "slightly below" and "unknown", because they can read as admission predictions. Version 1
+   keeps them.
+3. **Length:** the quick quiz grows from 8 to 11 questions.
+4. **Citizenship group:** asked as an optional question, because fees and documents can depend
+   on it. It never affects the score directly.
