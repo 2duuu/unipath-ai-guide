@@ -53,7 +53,7 @@ from the results, the comparison or the catalog, or typed in, so that any progra
 
 #### Letters that read as the student's own
 
-The owner wants letters to pass AI detectors. The way to that is a letter that the student really wrote:
+Passing AI detectors is not a goal of these steps (owner, 2026-12-24). The goal is a letter that the student really wrote:
 
 - The site has no "write it for me", and suggestions stay at the level of a phrase.
 - A check points to general sentences that could stand in anyone's letter, and asks for a detail that only the student knows.
@@ -95,5 +95,6 @@ Each one is usable alone and follows the test-first workflow.
 1. **Package:** Application Prep and higher, as the packages page says.
 2. **Reminders:** a countdown and notifications on the site now; e-mail in the future.
 3. **AI and texts:** the AI does not write. It asks the right questions, guides section by section, suggests better formulations and gives feedback.
-   Letters should pass AI detectors; see "Letters that read as the student's own".
+   Passing AI detectors is not part of this work. The owner raised ways around detectors as a future idea; it is not designed, and the
+   risk for students (a rejected application if a university finds out) has to be weighed first.
 4. **Uploads:** not now. The page has the place for them and says that they are not available yet.
