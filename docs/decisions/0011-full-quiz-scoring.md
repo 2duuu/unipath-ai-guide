@@ -36,7 +36,23 @@ admission.
 | Learning style | 0 | 6 |
 | Location | 0 | 4 |
 
-Only the weights of the first three change, not how each part is calculated.
+Only the weights of the first three change, not how each part is calculated. Interest in
+courses was corrected later, see below.
+
+## Interest in courses
+
+The quiz asks about at most two courses of a program, so only rated courses count.
+
+- high = 1, medium = 0.6, low = 0.3, none = 0. The part's score is the average over the
+  program's rated courses, and unrated courses are ignored.
+- A program with no rated courses, or no courses in the catalog, scores 0.5 and gives no
+  reason.
+- When exactly one course is rated high, the reason names that course, whatever the other
+  ratings are. The other reasons do not change.
+
+Correction (COURSE-RATING-1): the sum was divided by all of the program's courses, so two
+"high" ratings out of five courses scored 0.4, less than not rating the program at all. The
+reason could also name a course the student had not rated high.
 
 ## Learning style
 
