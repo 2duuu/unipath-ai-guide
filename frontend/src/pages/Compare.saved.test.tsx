@@ -200,6 +200,7 @@ describe("signed in", () => {
     await followHeaderLogIn(copy);
     await authenticate(copy, way);
     await expectPath("/quiz");
+    await screen.findByRole("heading", { name: copy.quiz.programResultsTitle });
     await waitFor(() => expect(requests("PUT")).toHaveLength(1));
     expect(JSON.parse(requests("PUT")[0].data)).toEqual({ snapshot: SNAPSHOT });
     expect(requests("PUT")[0].headers.get("Authorization")).toBe("Bearer new-token");
