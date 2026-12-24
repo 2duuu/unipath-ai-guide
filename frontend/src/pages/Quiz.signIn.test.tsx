@@ -29,6 +29,7 @@ const ATTEMPT = {
   score_percentage: A.match_score,
   matched_universities: SHOWN.map((program) => program.university_name),
   quiz_answers: { full: "first_option" },
+  quiz_version: 1,
 };
 
 let downloads: string[];
@@ -129,7 +130,7 @@ describe.each(LANGUAGES)("\"Sign in\" under the downloads in %s", (language) => 
     await expectPath("/login");
     expect(pending()).toEqual({
       quizType: "extended", answers: ATTEMPT.quiz_answers, matches: fullQuizResponse().matches, profileId: 1,
-      timestamp: expect.any(Number),
+      quizVersion: 1, timestamp: expect.any(Number),
     });
     expect(saved()).toEqual([]);
   });
@@ -457,7 +458,7 @@ describe("how long the results are kept", () => {
 
     const keys = new Set(stored.map((entry) => entry.slice(0, entry.indexOf("="))));
     expect([...keys].sort()).toEqual(["access_token", PENDING, "quizStarted", "refresh_token", "unihub.language"]);
-    expect(Object.keys(pending()).sort()).toEqual(["answers", "matches", "profileId", "quizType", "timestamp"]);
+    expect(Object.keys(pending()).sort()).toEqual(["answers", "matches", "profileId", "quizType", "quizVersion", "timestamp"]);
     const places = [stored, visited, server.fetched, server.sent.map(({ url, params }) => JSON.stringify([url, params])),
       logs.flatMap((log) => log.mock.calls.map((call) => call.map(String).join(" ")))].flat().join("\n");
     expect(places).not.toContain(SNAPSHOT);

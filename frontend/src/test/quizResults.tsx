@@ -80,7 +80,7 @@ beforeEach(() => {
   server.fetched = [];
   server.failures = {};
   server.replies = {
-    "/api/questions/initial": { questions: [question("quick")] },
+    "/api/questions/initial": { questions: [question("quick")], quiz_version: 1 },
     "/api/submit/initial": {
       profile_id: 1, profile_token: "synthetic.profile.token", match_type: "university",
       matches: [{
