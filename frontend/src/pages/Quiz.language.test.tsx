@@ -10,7 +10,9 @@ import { MemoryRouter } from "react-router-dom";
 const getInitialQuestions = vi.fn();
 const submitInitialQuiz = vi.fn();
 
-vi.mock("@/services/api", () => ({
+vi.mock("@/services/api", async (importOriginal) => ({
+  // The rest is real, such as the check for a sign-in after a finished quiz.
+  ...(await importOriginal<typeof import("@/services/api")>()),
   getInitialQuestions: (...args: unknown[]) => getInitialQuestions(...args),
   submitInitialQuiz: (...args: unknown[]) => submitInitialQuiz(...args),
   getExtendedQuestions: vi.fn(),
