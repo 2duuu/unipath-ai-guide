@@ -1,6 +1,6 @@
 /** What is left until a date. Contract: "Page /applications" in docs/decisions/0021-applications-and-deadlines.md */
 import type { Copy } from '@/i18n';
-import type { ApplicationDate } from '@/services/applications';
+import { keyOf, type DatedEntry } from '@/lib/documents';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -46,7 +46,7 @@ export type Group = 'overdue' | 'week' | 'month' | 'later' | 'done';
 export const GROUPS: Group[] = ['overdue', 'week', 'month', 'later', 'done'];
 
 export interface Deadline {
-  date: ApplicationDate;
+  date: DatedEntry;
   /** For a date with a time. */
   moment: Date | null;
   /** The calendar day on which it is for the student. */
@@ -61,7 +61,7 @@ export interface Deadline {
   group: Group;
 }
 
-function deadline(date: ApplicationDate, now: number): Deadline {
+function deadline(date: DatedEntry, now: number): Deadline {
   const at = date.time && date.time_zone ? momentOf(date.date, date.time, date.time_zone) : null;
   const moment = at === null ? null : new Date(at);
   const day = moment ?? dayOf(date.date);
@@ -73,8 +73,8 @@ function deadline(date: ApplicationDate, now: number): Deadline {
 }
 
 /** All dates, the first to end first. */
-export const deadlines = (dates: ApplicationDate[], now: number): Deadline[] =>
-  dates.map((date) => deadline(date, now)).sort((a, b) => a.end - b.end || a.date.id - b.date.id);
+export const deadlines = (dates: DatedEntry[], now: number): Deadline[] =>
+  dates.map((date) => deadline(date, now)).sort((a, b) => a.end - b.end || a.date.id - b.date.id || keyOf(a.date).localeCompare(keyOf(b.date)));
 
 export interface DialPart {
   unit: 'days' | 'hours' | 'minutes' | 'word';

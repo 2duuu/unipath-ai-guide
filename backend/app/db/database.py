@@ -414,6 +414,23 @@ class ApplicationDateDB(Base):
     created_at = Column(String)  # ISO 8601, UTC; empty in rows from before this column
 
 
+class ApplicationDocumentDB(Base):
+    """A document on the checklist of an application, never its content. Contract: docs/decisions/0024-document-checklist.md"""
+    __tablename__ = "student_application_documents"
+    # A general document is there once; typed ones have no kind and may repeat.
+    __table_args__ = (UniqueConstraint("application_id", "kind"), {"sqlite_autoincrement": True})  # as above
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    application_id = Column(Integer, ForeignKey("student_applications.id"), nullable=False, index=True)
+    kind = Column(String)  # of a general document, whose name depends on the page's language
+    name = Column(String)  # typed by the student; exactly one of the two is set
+    status = Column(String, nullable=False)  # todo, in_progress, ready, sent
+    due_date = Column(String)  # YYYY-MM-DD
+    note = Column(Text)
+    created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"

@@ -1,4 +1,4 @@
-"""A student's applications and their own dates. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022"""
+"""A student's applications with their dates and documents. Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022 and 0024"""
 from datetime import datetime
 from typing import Annotated, Iterator
 
@@ -6,18 +6,26 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.application_schemas import MAX_ID, ChangedDate, NewApplication, NewDate, Settings, TypedApplication
+from app.api.application_schemas import (
+    MAX_ID, ChangedDate, ChangedDocument, NewApplication, NewDate, NewDocuments, Settings, TypedApplication,
+)
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.core.packages import PackageFeature, has_feature_access
-from app.db.database import ApplicationDateDB, ApplicationDB, ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
+from app.db.database import (
+    ApplicationDateDB, ApplicationDB, ApplicationDocumentDB, ProgramDB, SessionLocal, StudentProfileDB, UniversityDB,
+)
 
 MAX_APPLICATIONS = 50
 MAX_DATES = 500
+MAX_DOCUMENTS = 30  # per application
 DEFAULT_REMINDER_DAYS = 7
 
 APPLICATIONS = "/api/applications"
 DATES = "/api/application-dates"
+DOCUMENTS = "/api/application-documents"
 SETTINGS = "/api/application-settings"
+# Official dates and requirements will name their source here.
+ADDED_BY_STUDENT = {"source": "student", "source_url": None, "academic_year": None}
 EntryId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 
@@ -75,19 +83,33 @@ def _application(entry: ApplicationDB) -> dict:
 
 def _date(entry: ApplicationDateDB) -> dict:
     keys = ("id", "application_id", "title", "date", "time", "time_zone", "note", "done", "created_at")
-    # Official dates will name their source here.
-    return {**{key: getattr(entry, key) for key in keys}, "source": "student", "source_url": None, "academic_year": None}
+    return {**{key: getattr(entry, key) for key in keys}, **ADDED_BY_STUDENT}
+
+
+def _document(entry: ApplicationDocumentDB) -> dict:
+    keys = ("id", "application_id", "kind", "name", "status", "due_date", "note", "created_at")
+    return {**{key: getattr(entry, key) for key in keys}, **ADDED_BY_STUDENT}
+
+
+def _commit_documents(db: Session) -> None:
+    try:
+        db.commit()
+    except IntegrityError:  # the table allows a general document once per application
+        db.rollback()
+        raise _error(409, "This document is already in the checklist") from None
 
 
 @router.get(APPLICATIONS)
 def list_applications(db: Database, account_id: int = Depends(get_account_id)):
     applications = db.query(ApplicationDB).filter(ApplicationDB.student_profile_id == account_id).order_by(ApplicationDB.id)
     dates = db.query(ApplicationDateDB).filter(ApplicationDateDB.student_profile_id == account_id)
+    documents = db.query(ApplicationDocumentDB).filter(ApplicationDocumentDB.student_profile_id == account_id)
     reminder_days = db.query(StudentProfileDB.reminder_days).filter(StudentProfileDB.id == account_id).scalar()
     return {
         "can_edit": _can_edit(account_id),
         "applications": [_application(entry) for entry in applications],
         "dates": [_date(entry) for entry in sorted(dates, key=lambda each: (each.date, each.time or "", each.id))],
+        "documents": [_document(entry) for entry in documents.order_by(ApplicationDocumentDB.id)],
         "reminder_days": reminder_days or DEFAULT_REMINDER_DAYS,
     }
 
@@ -141,7 +163,8 @@ def change_application(
 @router.delete(f"{APPLICATIONS}/{{entry_id}}")
 def delete_application(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
     entry = _own(db, ApplicationDB, entry_id, account_id)
-    db.query(ApplicationDateDB).filter(ApplicationDateDB.application_id == entry.id).delete()
+    for table in (ApplicationDateDB, ApplicationDocumentDB):
+        db.query(table).filter(table.application_id == entry.id).delete()
     db.delete(entry)
     db.commit()
     return {"deleted": True}
@@ -174,5 +197,43 @@ def change_date(
 @router.delete(f"{DATES}/{{entry_id}}")
 def delete_date(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
     db.delete(_own(db, ApplicationDateDB, entry_id, account_id))
+    db.commit()
+    return {"deleted": True}
+
+
+@router.post(DOCUMENTS, status_code=201)
+def add_documents(request: NewDocuments, db: Database, account_id: int = Depends(get_editor_id)):
+    """Adds all of them or none."""
+    application = _own(db, ApplicationDB, request.application_id, account_id)
+    there = db.query(ApplicationDocumentDB).filter(ApplicationDocumentDB.application_id == application.id).count()
+    if there + len(request.documents) > MAX_DOCUMENTS:
+        raise _error(409, f"You can have at most {MAX_DOCUMENTS}")
+    now = _now()
+    added = []
+    for document in request.documents:
+        entry = ApplicationDocumentDB(
+            student_profile_id=account_id, application_id=application.id, status="todo", due_date=request.due_date,
+            created_at=now, **document.model_dump(),
+        )
+        db.add(entry)
+        added.append(entry)
+    _commit_documents(db)
+    return {"documents": [_document(entry) for entry in added]}
+
+
+@router.put(f"{DOCUMENTS}/{{entry_id}}")
+def change_document(
+    entry_id: EntryId, request: ChangedDocument, db: Database, account_id: int = Depends(get_editor_id)
+):
+    entry = _own(db, ApplicationDocumentDB, entry_id, account_id)
+    for name, value in request.model_dump().items():
+        setattr(entry, name, value)
+    _commit_documents(db)
+    return _document(entry)
+
+
+@router.delete(f"{DOCUMENTS}/{{entry_id}}")
+def delete_document(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
+    db.delete(_own(db, ApplicationDocumentDB, entry_id, account_id))
     db.commit()
     return {"deleted": True}

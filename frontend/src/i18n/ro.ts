@@ -1284,8 +1284,13 @@ export const ro: Copy = {
       dates: (n: number) => (n === 0 ? "Nicio dată" : count(n, "dată", "date")),
     },
     confirmDate: (title: string) => `Ștergi „${title}”? Nu poți anula această acțiune.`,
-    confirmApplication: (name: string, dates: number) =>
-      `Ștergi „${name}”? ${dates === 0 ? "" : dates === 1 ? "Odată cu ea se șterge 1 dată. " : `Odată cu ea se șterg ${count(dates, "dată", "date")}. `}Nu poți anula această acțiune.`,
+    confirmApplication: (name: string, dates: number, documents: number) => {
+      const gone = [
+        ...(dates ? [count(dates, "dată", "date")] : []),
+        ...(documents ? [count(documents, "document", "documente")] : []),
+      ].join(" și ");
+      return `Ștergi „${name}”? ${gone && `Odată cu ea se ${dates + documents === 1 ? "șterge" : "șterg"} ${gone}. `}Nu poți anula această acțiune.`;
+    },
     form: {
       newApplication: "Candidatură nouă",
       newDate: "Dată nouă",
@@ -1354,7 +1359,41 @@ export const ro: Copy = {
 
   documents: {
     title: "Documente",
-    intro: "Aici va fi locul documentelor tale. Ajutorul pentru CV și scrisoarea de motivație va veni aici într-o versiune viitoare.",
+    intro: "Vezi de ce ai nevoie pentru fiecare candidatură, ce este gata și ce urmează.",
+    signInHint: "Lista ta se salvează în cont și doar tu o poți vedea. Păstrează nume și date, niciodată documentele.",
+    notIncluded: "Adăugarea și modificarea documentelor fac parte din pachetul Prepare to Apply și din cele superioare.",
+    noApplications: "Lista ta începe cu o candidatură. Adaugă un program la care vrei să candidezi, apoi revino aici pentru documentele lui.",
+    progress: (ready: number, total: number) => `${ready} din ${total} gata`,
+    none: "Niciun document încă",
+    next: (document: string, left: string) => `Urmează: ${document}, ${left}`,
+    empty: "Începe prin a alege documentele de care ai nevoie. Le poți adăuga și pe ale tale.",
+    add: "Adaugă documente",
+    choose: "Alege din lista generală",
+    general: "Lista este generală, iar noi nu știm ce cere această universitate. Site-ul ei oficial decide.",
+    kinds: {
+      diploma: "Diplomă",
+      identity: "Act de identitate",
+      language_certificate: "Certificat de limbă",
+      cv: "CV",
+      motivation_letter: "Scrisoare de motivație",
+      recommendation_letter: "Scrisoare de recomandare",
+    },
+    another: "Alt document (opțional)",
+    dueForAll: "Termen pentru toate (opțional)",
+    chooseError: "Alege un document sau scrie unul.",
+    change: "Modifică documentul",
+    name: "Nume",
+    nameError: "Completează numele.",
+    status: "Stare",
+    statuses: { todo: "De făcut", in_progress: "În lucru", ready: "Gata", sent: "Trimis" },
+    due: "Termen (opțional)",
+    dueOn: (date: string) => `Termen: ${date}`,
+    limit: "Nu am putut salva: documentul este deja în această listă sau lista este plină.",
+    asDate: (name: string) => `Document: ${name}`,
+    line: (ready: number, total: number) => (total === 0 ? "Documente: niciunul încă" : `Documente: ${ready} din ${total} gata`),
+    open: "Deschide documentele",
+    noGoogle: "Documentele nu au link către Google Calendar, pentru că numele lor nu sunt trimise la Google.",
+    writingLater: "Ajutorul pentru CV și scrisoarea de motivație va veni aici într-o versiune viitoare.",
     review: "Verificarea documentelor",
     upload: "Încarcă un document",
     notAvailable: "Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată.",

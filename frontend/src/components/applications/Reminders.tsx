@@ -9,13 +9,14 @@ import { useNow } from '@/hooks/use-now';
 import { useCopy } from '@/i18n';
 import { chooseReminderDays, type Failure } from '@/lib/applications';
 import { deadlines, needsAttention, whatIsLeft } from '@/lib/deadlines';
+import { allDates, keyOf } from '@/lib/documents';
 import { ROUTES } from '@/lib/routes';
 import { REMINDER_DAYS, type Entries, type ReminderDays } from '@/services/applications';
 import './reminders.css';
 
 const HEADING = 'reminders-heading';
 
-function BellWithPanel({ entries: { applications, dates }, reminderDays }: { entries: Entries; reminderDays: ReminderDays }) {
+function BellWithPanel({ entries, reminderDays }: { entries: Entries; reminderDays: ReminderDays }) {
   const copy = useCopy();
   const t = copy.applications.reminders;
   const now = useNow();
@@ -25,8 +26,8 @@ function BellWithPanel({ entries: { applications, dates }, reminderDays }: { ent
   /** The page takes focus then, not the bell. */
   const isLeaving = useRef(false);
 
-  const nameOf = namesOf(applications, copy);
-  const shown = deadlines(dates, now).filter((each) => needsAttention(each, reminderDays));
+  const nameOf = namesOf(entries.applications, copy);
+  const shown = deadlines(allDates(entries, copy), now).filter((each) => needsAttention(each, reminderDays));
 
   const open = (next: boolean) => {
     setFailure(null);
@@ -62,7 +63,7 @@ function BellWithPanel({ entries: { applications, dates }, reminderDays }: { ent
         {shown.length === 0 ? <p>{t.none(reminderDays)}</p> : (
           <ul>
             {shown.map((each) => (
-              <li key={each.date.id} className={each.isOver ? 'overdue' : undefined}>
+              <li key={keyOf(each.date)} className={each.isOver ? 'overdue' : undefined}>
                 <strong>{each.date.title}</strong>
                 <p>{nameOf(each.date.application_id)}</p>
                 <p className="reminders-left">{whatIsLeft(each, copy)}</p>

@@ -1,6 +1,7 @@
-"""Databases from before applications, own deadlines and reminders get what they need and keep everything else.
+"""Databases from before applications, own deadlines, reminders and documents get what they need and keep everything else.
 
-Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022-reminders-and-google-calendar.md.
+Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022-reminders-and-google-calendar.md and
+0024-document-checklist.md.
 Every start is the real app in its own process, on a synthetic database that holds student data.
 """
 import sqlite3
@@ -42,9 +43,23 @@ response = client.get("/api/applications", headers=headers)
 assert response.status_code == 200, response.status_code
 result = response.json()
 REMINDERS = result.pop("reminder_days", None)
+DOCUMENTS = result.pop("documents", None)
 """
 READ_REMINDERS = READ + """
 result = REMINDERS
+"""
+READ_DOCUMENTS = READ + """
+result = DOCUMENTS
+"""
+ADD_DOCUMENTS = READ + """
+for application in result["applications"]:
+    body = {"application_id": application["id"], "documents": [{"kind": "diploma"}, {"name": "Știință"}], "due_date": "2027-03-01"}
+    response = client.post("/api/application-documents", json=body, headers=headers)
+    assert response.status_code == 201, response.status_code
+[document, *_] = client.get("/api/applications", headers=headers).json()["documents"]
+body = {"kind": "diploma", "status": "ready", "due_date": None, "note": "Notă"}
+response = client.put(f"/api/application-documents/{document['id']}", json=body, headers=headers)
+assert response.status_code == 200, response.status_code
 """
 CHOOSE_3 = SIGNED_IN + """
 response = client.put("/api/application-settings", json={"reminder_days": 3}, headers=headers)
@@ -178,3 +193,39 @@ def test_workers_starting_together_on_an_older_database_all_start(backend):
     assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
     assert backend.start_ok(READ_REMINDERS) == 7
     assert backend.start_ok(READ) == added
+
+
+@pytest.mark.parametrize("prepare", [lambda backend: backend.start_ok(ADD), _add_applications], ids=["now", "with-applications"])
+def test_an_older_database_gets_an_empty_checklist_and_keeps_documents_after_a_restart(backend, prepare):
+    prepare(backend)
+    # Whatever the table is called, a database from before this step does not have it.
+    _remove_later_parts(backend.database, (*EARLIER_TABLES, *APPLICATION_TABLES))
+    tables = (*EARLIER_TABLES, *APPLICATION_TABLES)
+    before = _earlier_data(backend.database, tables)
+    assert (len(before["student_applications"]), len(before["student_application_dates"])) == (3, 3)
+
+    assert backend.start_ok(READ_DOCUMENTS) == []
+    assert _earlier_data(backend.database, tables) == before
+    entries = backend.start_ok(READ)
+
+    added = backend.start_ok(ADD_DOCUMENTS + READ_DOCUMENTS)
+    assert [(document["kind"], document["name"]) for document in added] == [("diploma", None), (None, "Știință")] * 3
+    assert (added[0]["status"], added[0]["note"], added[1]["status"]) == ("ready", "Notă", "todo")
+    assert backend.start_ok(READ_DOCUMENTS) == added
+    assert backend.start_ok(READ) == entries
+    assert _earlier_data(backend.database, tables) == before
+
+
+def test_a_changed_catalog_keeps_the_documents(backend):
+    backend.start_ok(ADD)
+    added = backend.start_ok(ADD_DOCUMENTS + READ_DOCUMENTS)
+    assert len(added) == 6
+    write_catalog(backend.catalog, NEW_CATALOG)
+    assert backend.start_ok(READ_DOCUMENTS) == added
+
+
+def test_workers_starting_together_all_get_the_checklist(backend):
+    _add_applications(backend)
+    runs = backend.start_together(4)
+    assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
+    assert backend.start_ok(READ_DOCUMENTS) == []

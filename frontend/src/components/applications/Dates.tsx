@@ -1,12 +1,15 @@
 /** The countdown, the list by what is left, and the month view. */
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { enGB, ro } from 'date-fns/locale';
 import { DeadlinePath } from '@/components/applications/DeadlinePath';
 import { Stopwatch } from '@/components/applications/Stopwatch';
 import { Calendar } from '@/components/ui/calendar';
 import { useCopy, useLanguage, type Copy } from '@/i18n';
 import { GROUPS, isToCome, leftParts, ownZone, passedShare, pathProgress, whatIsLeft, type Deadline } from '@/lib/deadlines';
+import { keyOf } from '@/lib/documents';
 import { googleCalendarLink } from '@/lib/googleCalendar';
+import { ROUTES } from '@/lib/routes';
 import type { Application, ApplicationDate } from '@/services/applications';
 
 /** The program of a date, or "Personal". */
@@ -33,11 +36,24 @@ function When({ deadline: { date: { date, time, time_zone: zone }, moment } }: {
   );
 }
 
+/** To the checklist of an application. The address does not say which one. */
+export function DocumentsLink({ applicationId, name }: { applicationId: number; name: string }) {
+  const { applications: t, documents } = useCopy();
+  return (
+    <Link to={ROUTES.documents} state={{ focusHeading: true, application: applicationId }} aria-label={t.named(documents.open, name)}>
+      {documents.open}
+    </Link>
+  );
+}
+
+/** Whether it has a link to Google Calendar. Names of documents never go into an address. */
+export const hasGoogleLink = (deadline: Deadline) => isToCome(deadline) && !deadline.date.isDocument;
+
 /** What the student wrote goes to Google only when they follow it. */
 function GoogleCalendarLink({ deadline, nameOf }: { deadline: Deadline; nameOf: NameOf }) {
   const copy = useCopy();
   const t = copy.applications;
-  if (!isToCome(deadline)) return null;
+  if (!hasGoogleLink(deadline)) return null;
   return (
     <a
       className="applications-google"
@@ -55,7 +71,7 @@ export function Countdown({ deadline, nameOf, now }: { deadline: Deadline; nameO
   const copy = useCopy();
   return (
     <section className="applications-countdown" aria-labelledby="applications-next">
-      <Stopwatch key={`stopwatch-${deadline.date.id}`} part={leftParts(deadline, copy)[0]} ring={passedShare(deadline, now)} />
+      <Stopwatch key={`stopwatch-${keyOf(deadline.date)}`} part={leftParts(deadline, copy)[0]} ring={passedShare(deadline, now)} />
       <div>
         <h2 id="applications-next">{copy.applications.next}</h2>
         <p className="sr-only">{whatIsLeft(deadline, copy)}</p>
@@ -64,7 +80,7 @@ export function Countdown({ deadline, nameOf, now }: { deadline: Deadline; nameO
         <When deadline={deadline} />
         <GoogleCalendarLink deadline={deadline} nameOf={nameOf} />
       </div>
-      <DeadlinePath key={deadline.date.id} progress={pathProgress(deadline, now)} />
+      <DeadlinePath key={keyOf(deadline.date)} progress={pathProgress(deadline, now)} />
     </section>
   );
 }
@@ -92,11 +108,14 @@ function Item({ deadline, nameOf, actions }: { deadline: Deadline; nameOf: NameO
         <When deadline={deadline} />
         {date.note && <p className="applications-note">{date.note}</p>}
         <p className="applications-small">{t.addedByYou}</p>
+        {date.isDocument && date.application_id !== null && (
+          <p><DocumentsLink applicationId={date.application_id} name={nameOf(date.application_id)} /></p>
+        )}
         <GoogleCalendarLink deadline={deadline} nameOf={nameOf} />
       </div>
       <div className="applications-date-side">
         {!date.done && <p className="applications-date-left">{whatIsLeft(deadline, copy)}</p>}
-        {actions.edit && (
+        {actions.edit && !date.isDocument && (
           <label className="applications-done">
             <input
               type="checkbox"
@@ -108,7 +127,7 @@ function Item({ deadline, nameOf, actions }: { deadline: Deadline; nameOf: NameO
             {t.done}
           </label>
         )}
-        <div className="applications-date-buttons">
+        {!date.isDocument && <div className="applications-date-buttons">
           {actions.edit && (
             <button
               type="button"
@@ -124,7 +143,7 @@ function Item({ deadline, nameOf, actions }: { deadline: Deadline; nameOf: NameO
           <button type="button" className="applications-quiet" aria-label={t.named(t.delete, date.title)} onClick={() => actions.remove(date)}>
             {t.delete}
           </button>
-        </div>
+        </div>}
       </div>
     </li>
   );
@@ -141,7 +160,7 @@ export function DateList({ dates, nameOf, actions }: { dates: Deadline[]; nameOf
           <section key={group} aria-labelledby={`applications-${group}`}>
             <h2 id={`applications-${group}`}>{t.groups[group]}</h2>
             <ul className="applications-dates">
-              {items.map((each) => <Item key={each.date.id} deadline={each} nameOf={nameOf} actions={actions} />)}
+              {items.map((each) => <Item key={keyOf(each.date)} deadline={each} nameOf={nameOf} actions={actions} />)}
             </ul>
           </section>
         );
@@ -195,7 +214,7 @@ export function MonthView({ dates, nameOf }: { dates: Deadline[]; nameOf: NameOf
           {listed.length ? (
             <ul>
               {listed.map((each) => (
-                <li key={each.date.id}>
+                <li key={keyOf(each.date)}>
                   <strong>{each.date.title}</strong>
                   <p>{nameOf(each.date.application_id)}</p>
                   <When deadline={each} />

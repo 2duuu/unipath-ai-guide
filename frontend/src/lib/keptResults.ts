@@ -23,7 +23,7 @@ export interface KeptResults {
 }
 
 /** Why the student went to sign in. It decides where they go next: from the downloads, and to delete results, to /compare. */
-export type SignInReason = 'downloads' | 'applications' | null;
+export type SignInReason = 'downloads' | 'applications' | 'documents' | null;
 
 const results = createStore<KeptResults | null>(null);
 let signInReason: SignInReason = null;
