@@ -103,6 +103,7 @@ export function TrackDeadline(program: Program) {
       )}
       <Dialog open={isOpen} onOpenChange={change}>
         <DialogContent
+          className="max-h-full overflow-y-auto"
           onCloseAutoFocus={(event) => {
             // To the button, or to the link that took its place.
             event.preventDefault();
