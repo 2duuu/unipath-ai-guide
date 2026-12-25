@@ -124,6 +124,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   the link to Google Calendar has the date filled in (Google itself is never reached), in English and Romanian, with the keyboard on desktop and 360 px wide on mobile.
 - Header: nothing wraps, is cut off, overlaps or scrolls sideways at nine widths from 320 to 1440 px, signed in and out, in English and
   Romanian, also in the open mobile menu; and the profile panel with the keyboard alone.
+- Services: the package menu fits without scrolling in a window 720 px high, the mobile menu has no sideways overflow at 320 px, in English and
+  Romanian, and both work with the keyboard alone, without a stop at what is coming soon.
 - The path and the stopwatch in the countdown: each stands still within 5 seconds, and at once with reduced motion.
 - Universities page: the catalog list, search, and the empty search result.
 

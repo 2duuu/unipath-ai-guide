@@ -1,0 +1,44 @@
+{
+  "en": {
+    "free": "Free",
+    "soon": "Coming soon",
+    "includedIn": "Included in",
+    "everythingIn": "Everything in",
+    "names": {
+      "quiz": "Quiz and results",
+      "compare": "Compare programs",
+      "cost_calculator": "Cost calculator",
+      "ai_chat": "AI chat",
+      "applications": "My applications",
+      "documents": "Documents",
+      "cv_letters": "CV and letters",
+      "counselling": "Counselling"
+    },
+    "extras": [
+      "Your quiz results explained",
+      "PDF and Excel files of your comparison"
+    ],
+    "oldPromises": "trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
+  },
+  "ro": {
+    "free": "Gratuit",
+    "soon": "În curând",
+    "includedIn": "Inclus în",
+    "everythingIn": "Tot ce include pachetul",
+    "names": {
+      "quiz": "Test și rezultate",
+      "compare": "Compară programe",
+      "cost_calculator": "Calculator de costuri",
+      "ai_chat": "Chat cu AI",
+      "applications": "Candidaturile mele",
+      "documents": "Documente",
+      "cv_letters": "CV și scrisori",
+      "counselling": "Consiliere"
+    },
+    "extras": [
+      "Explicații pentru rezultatele testului",
+      "Fișiere PDF și Excel cu comparația ta"
+    ],
+    "oldPromises": "compromis|verificarea (cerin|potriv)|strategi|depuner|(rezuma|raport)\\S* (PDF|scris)|comparații(le)? AI|pregătire pentru|feedback|dificult|incertitudin|1 la 1"
+  }
+}

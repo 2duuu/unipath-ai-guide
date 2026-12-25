@@ -6,7 +6,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Info, CreditCard, ArrowLeft, Loader2, AlertTriangle, TrendingUp, TrendingDown, X, ArrowRight, BadgeCheck } from 'lucide-react';
+import { CheckCircle2, Clock, CreditCard, ArrowLeft, Loader2, AlertTriangle, TrendingUp, TrendingDown, X, ArrowRight, BadgeCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -23,6 +23,8 @@ import { PackageTier, PACKAGE_DETAILS, isDowngrade, isUpgrade } from '@/lib/pack
 import { claimPackage, getPackageInfo } from '@/services/packages';
 import { useToast } from '@/hooks/use-toast';
 import { useCopy } from "@/i18n";
+import { PackageLines } from "@/components/packages/PackageLines";
+import { isPackageSoon, linesBetween, packageLines, packageName } from "@/lib/services";
 import { ROUTES, checkoutPath } from '@/lib/routes';
 
 const PACKAGE_TIERS: readonly string[] = Object.values(PackageTier);
@@ -31,11 +33,9 @@ const PACKAGE_TIERS: readonly string[] = Object.values(PackageTier);
 const parseTier = (value: string | null): PackageTier | null =>
   value !== null && PACKAGE_TIERS.includes(value) ? (value as PackageTier) : null;
 
-const PackageCheckout = () => {
+const Checkout = () => {
   const en = useCopy();
   const t = en.checkout;
-  const PACKAGE_FEATURES = t.features;
-  const PACKAGE_BENEFITS = t.benefits;
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -50,7 +50,9 @@ const PackageCheckout = () => {
   
   const isOwnedPackage = currentPackage && packageTierParam && currentPackage === packageTierParam;
   const isDowngradeFlow = fromTierParam && packageTierParam && isDowngrade(fromTierParam, packageTierParam);
-  const isUpgradeFlow = fromTierParam && packageTierParam && isUpgrade(fromTierParam, packageTierParam) && !isOwnedPackage;
+  // It cannot be confirmed while nothing that it adds is ready; who has it keeps it.
+  const isSoon = packageTierParam !== null && !isOwnedPackage && isPackageSoon(en, packageTierParam);
+  const isUpgradeFlow = !isSoon && fromTierParam && packageTierParam && isUpgrade(fromTierParam, packageTierParam) && !isOwnedPackage;
 
   useEffect(() => {
     if (!packageTierParam) {
@@ -73,8 +75,7 @@ const PackageCheckout = () => {
   if (!packageTierParam) return null;
 
   const packageDetails = PACKAGE_DETAILS[packageTierParam];
-  const features = PACKAGE_FEATURES[packageTierParam] || [];
-  const benefits = PACKAGE_BENEFITS[packageTierParam] || [];
+  const name = packageName(en, packageTierParam);
 
   // Calculate upgrade price (difference between packages)
   const getUpgradePrice = (): number => {
@@ -120,6 +121,7 @@ const PackageCheckout = () => {
   };
 
   const handlePaymentConfirm = async () => {
+    if (isSoon) return;
     setShowPaymentDialog(false);
     setIsProcessing(true);
 
@@ -188,6 +190,11 @@ const PackageCheckout = () => {
                           <BadgeCheck className="h-5 w-5 text-blue-500" />
                           <span className="text-sm font-semibold text-blue-500">{t.currentPackage}</span>
                         </>
+                      ) : isSoon ? (
+                        <>
+                          <Clock className="h-5 w-5 text-muted-foreground" />
+                          <span className="text-sm font-semibold text-muted-foreground">{en.services.soon}</span>
+                        </>
                       ) : (
                         <>
                           <TrendingUp className="h-5 w-5 text-green-600" />
@@ -195,21 +202,21 @@ const PackageCheckout = () => {
                         </>
                       )}
                     </div>
-                    <CardTitle className="text-3xl">{packageDetails.displayName}</CardTitle>
+                    <CardTitle className="text-3xl">{name}</CardTitle>
                     <div className="text-lg text-muted-foreground mt-2">
                       {en.packages.descriptions[packageTierParam]}
                     </div>
                     {isDowngradeFlow && fromTierParam && (
                       <div className="mt-4 p-3 bg-orange-50 dark:bg-orange-950 rounded-lg border border-orange-200 dark:border-orange-800">
                         <p className="text-sm text-orange-800 dark:text-orange-200">
-                          <strong>{t.warningLabel}</strong> {t.downgradeNotice(PACKAGE_DETAILS[fromTierParam].displayName, packageDetails.displayName)}
+                          <strong>{t.warningLabel}</strong> {t.downgradeNotice(packageName(en, fromTierParam), name)}
                         </p>
                       </div>
                     )}
                     {isUpgradeFlow && fromTierParam && (
                       <div className="mt-4 p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
                         <p className="text-sm text-green-800 dark:text-green-200">
-                          <strong>{t.upgradeLabel}</strong> {t.upgradeNotice(PACKAGE_DETAILS[fromTierParam].displayName, packageDetails.displayName)}
+                          <strong>{t.upgradeLabel}</strong> {t.upgradeNotice(packageName(en, fromTierParam), name)}
                         </p>
                       </div>
                     )}
@@ -232,21 +239,11 @@ const PackageCheckout = () => {
                               {t.newFeaturesTitle}
                             </h3>
                             <p className="text-sm text-green-800 dark:text-green-200 mb-3">
-                              {t.newFeaturesIntro(packageDetails.displayName)}
+                              {t.newFeaturesIntro(name)}
                             </p>
                           </div>
                         </div>
-                        <ul className="space-y-2 ml-8">
-                          {PACKAGE_FEATURES[packageTierParam]
-                            ?.filter(feature => !PACKAGE_FEATURES[fromTierParam]?.includes(feature))
-                            .map((feature, i) => (
-                              <li key={i} className="flex items-start gap-2 text-sm text-green-800 dark:text-green-200">
-                                <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
-                                <span>{feature}</span>
-                              </li>
-                            ))
-                          }
-                        </ul>
+                        <PackageLines lines={linesBetween(en, fromTierParam, packageTierParam)} />
                       </div>
                     )}
                     
@@ -260,57 +257,18 @@ const PackageCheckout = () => {
                               {t.lostFeaturesTitle}
                             </h3>
                             <p className="text-sm text-orange-800 dark:text-orange-200 mb-3">
-                              {t.lostFeaturesIntro(packageDetails.displayName)}
+                              {t.lostFeaturesIntro(name)}
                             </p>
                           </div>
                         </div>
-                        <ul className="space-y-2 ml-8">
-                          {PACKAGE_FEATURES[fromTierParam]
-                            ?.filter(feature => !PACKAGE_FEATURES[packageTierParam]?.includes(feature))
-                            .map((feature, i) => (
-                              <li key={i} className="flex items-start gap-2 text-sm text-orange-800 dark:text-orange-200">
-                                <X className="w-4 h-4 text-orange-600 dark:text-orange-400 mt-0.5 flex-shrink-0" />
-                                <span>{feature}</span>
-                              </li>
-                            ))
-                          }
-                        </ul>
+                        <PackageLines lost lines={linesBetween(en, packageTierParam, fromTierParam)} />
                       </div>
                     )}
                     
-                    {/* Main Benefits Grid */}
-                    <div>
-                      <h3 className="font-semibold text-lg mb-4">
-                        {isDowngradeFlow ? t.benefitsTitle.downgrade : isUpgradeFlow ? t.benefitsTitle.upgrade : isOwnedPackage ? t.benefitsTitle.owned : t.benefitsTitle.default}
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {benefits.slice(0, 6).map((benefit, index) => (
-                          <div key={index} className="p-4 rounded-lg bg-muted">
-                            <div className="flex items-start gap-2">
-                              <CheckCircle2 className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-                              <div>
-                                <div className="font-medium text-sm">{benefit.title}</div>
-                                <div className="text-xs text-muted-foreground mt-1">
-                                  {benefit.description}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
                     {/* What You Get */}
                     <div>
                       <h3 className="font-semibold text-lg mb-4">{t.whatYouGet}</h3>
-                      <div className="space-y-2">
-                        {features.map((feature, index) => (
-                          <div key={index} className="flex items-start gap-2">
-                            <Info className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                            <span className="text-sm">{feature}</span>
-                          </div>
-                        ))}
-                      </div>
+                      <PackageLines lines={packageLines(en, packageTierParam)} />
                     </div>
 
                     {/* Disclaimer */}
@@ -348,6 +306,11 @@ const PackageCheckout = () => {
                           <BadgeCheck className="h-5 w-5 text-blue-500" />
                           <span>{t.summaryTitle.owned}</span>
                         </>
+                      ) : isSoon ? (
+                        <>
+                          <Clock className="h-5 w-5 text-muted-foreground" />
+                          <span>{en.services.soon}</span>
+                        </>
                       ) : (
                         <>
                           <TrendingUp className="h-5 w-5 text-green-600" />
@@ -362,6 +325,8 @@ const PackageCheckout = () => {
                         ? t.summaryText.upgrade
                         : isOwnedPackage
                         ? t.summaryText.owned
+                        : isSoon
+                        ? en.services.notReady
                         : t.summaryText.default}
                     </p>
                   </CardHeader>
@@ -401,16 +366,18 @@ const PackageCheckout = () => {
                     {!isOwnedPackage && (
                       <Button
                         onClick={handleConfirmPurchase}
-                        disabled={isProcessing}
+                        disabled={isProcessing || isSoon}
                         className="w-full"
                         size="lg"
-                        variant={isDowngradeFlow ? 'destructive' : 'default'}
+                        variant={isSoon ? 'secondary' : isDowngradeFlow ? 'destructive' : 'default'}
                       >
                         {isProcessing ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             {en.common.processing}
                           </>
+                        ) : isSoon ? (
+                          en.services.soon
                         ) : isDowngradeFlow ? (
                           <>
                             <TrendingDown className="mr-2 h-4 w-4" />
@@ -475,10 +442,10 @@ const PackageCheckout = () => {
             </DialogTitle>
             <DialogDescription className="pt-4">
               {isDowngradeFlow
-                ? t.dialogDescription.downgrade(packageDetails.displayName)
+                ? t.dialogDescription.downgrade(name)
                 : isUpgradeFlow
-                ? t.dialogDescription.upgrade(packageDetails.displayName)
-                : t.dialogDescription.default(packageDetails.displayName)}
+                ? t.dialogDescription.upgrade(name)
+                : t.dialogDescription.default(name)}
             </DialogDescription>
           </DialogHeader>
           
@@ -488,7 +455,7 @@ const PackageCheckout = () => {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>{t.packageLabel}</span>
-                  <span className="font-medium">{packageDetails.displayName}</span>
+                  <span className="font-medium">{name}</span>
                 </div>
                 {isUpgradeFlow && fromTierParam && upgradePrice !== parseFloat(packageDetails.price) && (
                   <>
@@ -556,10 +523,10 @@ const PackageCheckout = () => {
             </DialogTitle>
             <DialogDescription className="pt-4">
               {isDowngradeFlow
-                ? t.successDescription.downgrade(packageDetails.displayName)
+                ? t.successDescription.downgrade(name)
                 : isUpgradeFlow
-                ? t.successDescription.upgrade(packageDetails.displayName)
-                : t.successDescription.default(packageDetails.displayName)}
+                ? t.successDescription.upgrade(name)
+                : t.successDescription.default(name)}
             </DialogDescription>
           </DialogHeader>
           
@@ -611,6 +578,12 @@ const PackageCheckout = () => {
       <Footer />
     </div>
   );
+};
+
+/** Another address is another purchase: open windows and unfinished steps do not carry over to it. */
+const PackageCheckout = () => {
+  const [searchParams] = useSearchParams();
+  return <Checkout key={searchParams.toString()} />;
 };
 
 export default PackageCheckout;

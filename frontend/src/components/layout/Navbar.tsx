@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Columns3, FileText, Menu, X, GraduationCap, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
+import { Menu, X, GraduationCap, Package, Crown, Lock, Check, ChevronDown, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPackageInfo } from "@/services/packages";
-import { PackageInfo, PackageTier, PACKAGE_DETAILS, PackageFeature, hasFeature } from "@/lib/packages";
+import { PackageInfo, PackageTier } from "@/lib/packages";
+import { SERVICES, isLocked, packageName, serviceName, type Service } from "@/lib/services";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,13 +20,29 @@ import { Profile } from "@/components/applications/Reminders";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ROUTES } from "@/lib/routes";
 
-const ALL_FEATURES = Object.values(PackageFeature);
+/** What an entry of either menu shows for a service: its state as an icon and in words. */
+const ServiceEntry = ({ service, tier }: { service: Service; tier: PackageTier }) => {
+  const en = useCopy();
+  const locked = isLocked(service, tier);
+  const [Icon, color, note] =
+    service.path === null ? [Clock, "text-slate-600 group-focus:text-accent-foreground", en.services.soon]
+    : locked ? [Lock, "text-slate-600 group-focus:text-accent-foreground", packageName(en, service.package)]
+    : [Check, "text-green-600", null];
+  return (
+    <>
+      <Icon aria-hidden="true" className={`w-4 h-4 shrink-0 ${color}`} />
+      <span className={`text-sm flex-1 ${note ? "text-slate-600 group-focus:text-accent-foreground" : ""}`}>{serviceName(en, service.id)}</span>{" "}
+      {note && <span className="text-xs text-slate-600 group-focus:text-accent-foreground">{note}</span>}
+    </>
+  );
+};
 
 const Navbar = () => {
   const en = useCopy();
-  const FEATURE_LABELS = en.packageFeatures;
+  /** A locked service says which package it is in. */
+  const lockedLabel = (service: Service, tier: PackageTier) =>
+    isLocked(service, tier) ? en.services.includedIn(serviceName(en, service.id), packageName(en, service.package)) : undefined;
 
-  const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthenticated } = useAuth();
@@ -101,33 +118,6 @@ const Navbar = () => {
     }
   };
 
-  const handleFeatureClick = (feature: PackageFeature, isLocked: boolean) => {
-    if (isLocked) {
-      navigate(ROUTES.packages);
-    } else {
-      // Navigate to specific feature pages when unlocked
-      switch (feature) {
-        case PackageFeature.BASIC_QUIZ:
-          navigate(ROUTES.quiz);
-          break;
-        case PackageFeature.UNIVERSITY_RECOMMENDATIONS:
-          navigate(ROUTES.universities);
-          break;
-        case PackageFeature.COMPARISON_EXPORT:
-          navigate(ROUTES.compare);
-          break;
-        case PackageFeature.DEADLINE_TIMELINE:
-          navigate(ROUTES.applications);
-          break;
-        case PackageFeature.DOCUMENT_CHECKS:
-          navigate(ROUTES.documents);
-          break;
-        default:
-          navigate(ROUTES.packages);
-      }
-    }
-  };
-
   return (
     <motion.nav
       onClick={scrollOnSamePage}
@@ -181,7 +171,7 @@ const Navbar = () => {
                     className={`gap-2 ${getPackageColor(packageInfo.package_tier)}`}
                   >
                     {getPackageIcon(packageInfo.package_tier)}
-                    {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
+                    {packageName(en, packageInfo.package_tier)}
                     <ChevronDown className="w-4 h-4 ml-1" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -193,41 +183,19 @@ const Navbar = () => {
                     )}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to={ROUTES.compare} className="flex items-start gap-3 py-3 cursor-pointer">
-                      <Columns3 aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
-                      <span className="text-sm flex-1">{en.nav.comparePrograms}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to={ROUTES.documents} className="flex items-start gap-3 py-3 cursor-pointer">
-                      <FileText aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
-                      <span className="text-sm flex-1">{en.documents.title}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <div className="max-h-[400px] overflow-y-auto">
-                    {ALL_FEATURES.map((feature) => {
-                      const isUnlocked = hasFeature(packageInfo, feature);
-                      return (
-                        <DropdownMenuItem
-                          key={feature}
-                          onClick={() => handleFeatureClick(feature, !isUnlocked)}
-                          className="flex items-start gap-3 py-3 cursor-pointer"
-                        >
-                          <div className="mt-0.5">
-                            {isUnlocked ? (
-                              <Check className="w-4 h-4 text-green-600" />
-                            ) : (
-                              <Lock className="w-4 h-4 text-muted-foreground" />
-                            )}
-                          </div>
-                          <span className={`text-sm flex-1 ${!isUnlocked ? 'text-muted-foreground' : ''}`}>
-                            {FEATURE_LABELS[feature]}
-                          </span>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </div>
+                  {SERVICES.map((service) =>
+                    service.path === null ? (
+                      <DropdownMenuItem key={service.id} disabled className="gap-3 py-2.5 data-[disabled]:opacity-100">
+                        <ServiceEntry service={service} tier={packageInfo.package_tier} />
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem key={service.id} asChild className="group gap-3 py-2.5 cursor-pointer">
+                        <Link to={service.path} aria-label={lockedLabel(service, packageInfo.package_tier)}>
+                          <ServiceEntry service={service} tier={packageInfo.package_tier} />
+                        </Link>
+                      </DropdownMenuItem>
+                    ),
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to={ROUTES.packages} className="w-full cursor-pointer text-primary font-medium">
@@ -293,22 +261,31 @@ const Navbar = () => {
                       <Button asChild variant="ghost" className={getPackageColor(packageInfo.package_tier)}>
                         <Link to={ROUTES.packages} onClick={() => setIsOpen(false)}>
                           {getPackageIcon(packageInfo.package_tier)}
-                          {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
+                          {packageName(en, packageInfo.package_tier)}
                         </Link>
                       </Button>
                     )}
-                    <Button asChild variant="outline">
-                      <Link to={ROUTES.compare} onClick={() => setIsOpen(false)}>
-                        <Columns3 aria-hidden="true" />
-                        {en.nav.comparePrograms}
-                      </Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <Link to={ROUTES.documents} onClick={() => setIsOpen(false)}>
-                        <FileText aria-hidden="true" />
-                        {en.documents.title}
-                      </Link>
-                    </Button>
+                    {packageInfo && (
+                      <div className="space-y-1">
+                        {SERVICES.map((service) =>
+                          service.path === null ? (
+                            <div key={service.id} className="flex items-center gap-2 px-2 sm:px-4 py-2">
+                              <ServiceEntry service={service} tier={packageInfo.package_tier} />
+                            </div>
+                          ) : (
+                            <Link
+                              key={service.id}
+                              to={service.path}
+                              onClick={() => setIsOpen(false)}
+                              aria-label={lockedLabel(service, packageInfo.package_tier)}
+                              className="flex items-center gap-2 px-2 sm:px-4 py-2 hover:bg-primary/5 rounded-lg transition-colors"
+                            >
+                              <ServiceEntry service={service} tier={packageInfo.package_tier} />
+                            </Link>
+                          ),
+                        )}
+                      </div>
+                    )}
                   </>
                 ) : (
                   <Button asChild variant="outline">

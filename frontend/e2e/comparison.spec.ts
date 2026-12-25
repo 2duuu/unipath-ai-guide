@@ -687,7 +687,7 @@ test("the logo on the open home page scrolls up", async ({ page, isMobile }) => 
   await expectOnlyScrollsUp(page, isMobile, "UniHub", false);
 });
 
-/** Opens the signed-in student's mobile menu and returns its last link and what the student sees of it. */
+/** Opens the signed-in student's mobile menu and returns its last link and its last entry, a service that is coming soon (0026). */
 async function openMobileMenu(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
   const { access_token } = await createAccount(page);
@@ -698,42 +698,42 @@ async function openMobileMenu(page: Page, viewport: { width: number; height: num
   await toggle.click();
   await expect(header.getByRole("link", { name: "Compare programs", exact: true })).toBeVisible();
   await expect(header.getByRole("link", { name: "Free", exact: true })).toBeVisible();
-  await expect(header.getByRole("link").last()).toHaveAccessibleName("Documents");
+  await expect(header.getByRole("link").last()).toHaveAccessibleName("Documents. Included in Prepare to Apply");
   await page.waitForTimeout(400); // the menu opens with a short animation
   return {
     header,
     toggle,
-    link: header.getByRole("link", { name: "Documents", exact: true }),
-    label: header.getByText("Documents", { exact: true }).filter({ visible: true }),
+    link: header.getByRole("link", { name: "Documents. Included in Prepare to Apply", exact: true }),
+    last: header.getByText("Counselling").filter({ visible: true }).first(),
   };
 }
 
 const SIDEWAYS_PHONE = { width: 640, height: 360 };
 
-test("on a short screen the mobile menu scrolls to its last link", async ({ page }) => {
-  const { header, link, label } = await openMobileMenu(page, SIDEWAYS_PHONE);
+test("on a short screen the mobile menu scrolls to its last entry", async ({ page }) => {
+  const { header, link, last } = await openMobileMenu(page, SIDEWAYS_PHONE);
   const { y, height } = (await header.boundingBox())!;
   expect.soft(y + height, "bottom of the open menu").toBeLessThanOrEqual(SIDEWAYS_PHONE.height);
 
   // Scroll with the pointer over the menu, as a finger or a wheel does. The page stays where it is.
   await header.getByRole("link", { name: "Home", exact: true }).hover();
   await page.mouse.wheel(0, 1000);
-  await expect(label).toBeInViewport({ ratio: 0.99 });
+  await expect(last).toBeInViewport({ ratio: 0.99 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await link.click();
   await expect(page).toHaveURL(/\/documents$/);
 });
 
 test("on a short screen the keyboard reaches the last link of the mobile menu", async ({ page }) => {
-  const { toggle, link, label } = await openMobileMenu(page, SIDEWAYS_PHONE);
+  const { toggle, link } = await openMobileMenu(page, SIDEWAYS_PHONE);
   await toggle.focus();
   await tabTo(link);
-  await expect(label).toBeInViewport({ ratio: 0.99 });
+  await expect(link).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/documents$/);
 });
 
-test("on a tall phone the whole mobile menu shows without scrolling", async ({ page }) => {
-  const { label } = await openMobileMenu(page, { width: 412, height: 839 });
-  await expect(label).toBeInViewport({ ratio: 0.99 });
+test("on a tall phone every link of the mobile menu shows without scrolling", async ({ page }) => {
+  const { link } = await openMobileMenu(page, { width: 412, height: 839 });
+  await expect(link).toBeInViewport({ ratio: 0.99 });
 });

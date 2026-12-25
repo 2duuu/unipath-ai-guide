@@ -1,6 +1,6 @@
 /**
  * The order of the header, the profile button with its panel, and the mobile menu
- * (docs/decisions/0025-navbar-order-and-profile-panel.md). Everything is real except HTTP and the clock.
+ * (docs/decisions/0025-navbar-order-and-profile-panel.md, for the services 0026-one-list-of-services.md). Everything is real except HTTP and the clock.
  * The reminders in the panel: Applications.reminders.test.tsx. Widths and what is visible: e2e/navbar.spec.ts.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -62,8 +62,10 @@ describe.each(LANGUAGES)("the header in %s", (language) => {
     const copy = await openSite("/contact", language);
     await waitFor(() => expect(header().querySelector("[aria-haspopup=menu]")).not.toBeNull()); // the package is known
     const menu = await openMenu(copy);
-    // The profile stays beside the menu and is not in it.
-    expect(names(menu)).toEqual([...middle(copy), copy.nav.startQuiz, ...SWITCH, tier(copy), copy.nav.comparePrograms, TEXT[language].documents]);
+    // The profile stays beside the menu and is not in it. The services come last (0026); their names are in Navbar.services.test.tsx.
+    const services = ["/quiz", "/compare", "/applications", "/documents"];
+    expect(names(menu.slice(0, -services.length))).toEqual([...middle(copy), copy.nav.startQuiz, ...SWITCH, tier(copy)]);
+    expect(menu.slice(-services.length).map((each) => each.getAttribute("href"))).toEqual(services);
     expect(within(header()).getAllByRole("button", { name: new RegExp(`^${profile}`) })).not.toEqual([]);
     expect(header().querySelector("a[href='/account']")).toBeNull();
   });
@@ -87,7 +89,7 @@ describe.each(LANGUAGES)("the header in %s", (language) => {
       // The page to sign in has no header.
       expect(screen.queryByRole("button", { name: copy.nav.toggleMenu, expanded: true }), pathname).toBeNull();
     }
-    expect(left).toBe(isSignedIn ? 9 : 7);
+    expect(left).toBe(isSignedIn ? 11 : 7);
   });
 
   it.each([true, false])("has no button inside a link, also in the menu, signed in: %s", async (isSignedIn) => {

@@ -41,7 +41,6 @@ export interface PackageInfo {
 
 export interface PackageDetails {
   name: string;
-  displayName: string;
   price: string;
   tier: PackageTier;
 }
@@ -49,25 +48,21 @@ export interface PackageDetails {
 export const PACKAGE_DETAILS: Record<PackageTier, PackageDetails> = {
   [PackageTier.FREE]: {
     name: 'Free',
-    displayName: 'Academic Orientation',
     price: '0',
     tier: PackageTier.FREE,
   },
   [PackageTier.DECISION_CLARITY]: {
     name: 'Choose Confidently',
-    displayName: 'Decision & Clarity',
     price: '36.30',
     tier: PackageTier.DECISION_CLARITY,
   },
   [PackageTier.APPLICATION_PREP]: {
     name: 'Prepare to Apply',
-    displayName: 'Application Preparation',
     price: '121',
     tier: PackageTier.APPLICATION_PREP,
   },
   [PackageTier.GUIDED_SUPPORT]: {
     name: 'Apply with Support',
-    displayName: 'Guided Application Support',
     price: '484',
     tier: PackageTier.GUIDED_SUPPORT,
   },
@@ -79,10 +74,6 @@ export function hasFeature(packageInfo: PackageInfo, feature: PackageFeature): b
 
 export function canDownloadPDF(packageInfo: PackageInfo): boolean {
   return hasFeature(packageInfo, PackageFeature.PDF_SUMMARY);
-}
-
-export function getPackageDisplayName(tier: PackageTier): string {
-  return PACKAGE_DETAILS[tier]?.displayName || 'Unknown';
 }
 
 // Package tier hierarchy (lower number = lower tier)

@@ -32,7 +32,7 @@ For every signed-in student, on every page. It is visible without opening the mo
 
 ## The mobile menu
 
-- First the five links, then, signed in: Start quiz, language, package, Compare programs, Documents; signed out: Start quiz, language, Log in.
+- First the five links, then, signed in: Start quiz, language, package, the services (0026); signed out: Start quiz, language, Log in.
 - "My account" is not in it any more: the profile is beside the menu button.
 - The entries do not touch each other. Every link closes the menu.
 - Opening the menu does not hide the profile.
