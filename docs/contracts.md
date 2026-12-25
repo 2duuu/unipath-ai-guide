@@ -214,14 +214,16 @@ Quiz version 2 returns schema version 2: `docs/decisions/0019-quiz-v2-comparison
     "total": 21,
     "programs": ["one ComparisonProgram per entry in matches, same order"]
   },
-  "snapshot": "<signed token>"
+  "snapshot": "<encrypted text>"
 }
 ```
 
 - `total` counts every program that matched, not only the 10 returned.
 - `tuition_annual` is `null` in every program match, because no tuition has a recorded source.
 - `matches` empty: `total` 0, `programs` `[]`, and `snapshot` still present.
-- `snapshot` is a JWT with `type: "results_snapshot"`, a 24-hour expiry and all `total` programs.
+- `snapshot` is encrypted, so only the server can read it. It lasts 24 hours and holds all `total` programs with all points.
+- What a student without the full comparison gets, and `access`, `locked` and `fit`, are in
+  [decision 0027](decisions/0027-free-and-full-comparison.md).
   It holds no answers, profile ID or account ID. It never works as an access or quiz profile
   token, and those never work as a snapshot.
 
@@ -315,7 +317,7 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 `POST /api/exports/comparison`, with `Authorization: Bearer <access token>`
 
 ```json
-{ "format": "pdf", "snapshot": "<signed token>", "program_ids": [14, 3] }
+{ "format": "pdf", "snapshot": "<encrypted text>", "program_ids": [14, 3] }
 ```
 
 - `format` is `"pdf"` or `"xlsx"`. For `pdf`, `program_ids` is required: 1 to 50 different IDs.
@@ -328,7 +330,7 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 | 401 | Missing or invalid access token, or the account is gone | `{"detail": "..."}` |
 | 422 | Invalid body | FastAPI validation error |
 | 403 | The package lacks `comparison_export`; an unrecognised package counts as free | `{"detail": "Your package does not include this feature"}` |
-| 400 | The snapshot is malformed, expired, wrongly signed or of another type | `{"detail": "These results are invalid or have expired"}` |
+| 400 | The snapshot is malformed, expired, changed or of another type | `{"detail": "These results are invalid or have expired"}` |
 | 404 | A `program_ids` entry is not in the snapshot | `{"detail": "Program not found in these results"}` |
 
 Checks run in that order. 200, 400, 403 and 404 have `Cache-Control: no-store`. The body, and so the
@@ -563,13 +565,13 @@ compare the programs from it at any time. **What is kept** is the comparison onl
 
 | Request | Result |
 | --- | --- |
-| `PUT /api/quiz/latest-results`, body `{"snapshot": "<signed token>"}` | 200 `{"saved_at": "<ISO 8601, UTC, with Z>"}`. Replaces the account's earlier results. 400 `{"detail": "These results are invalid or have expired"}` for a bad snapshot, 422 for unknown fields or a snapshot outside 1 to 1,000,000 characters; neither changes what is saved |
+| `PUT /api/quiz/latest-results`, body `{"snapshot": "<encrypted text>"}` | 200 `{"saved_at": "<ISO 8601, UTC, with Z>", "comparison"}`, the comparison as in `GET`. Replaces the account's earlier results. 400 `{"detail": "These results are invalid or have expired"}` for a bad snapshot, 422 for unknown fields or a snapshot outside 1 to 1,000,000 characters; neither changes what is saved |
 | `GET /api/quiz/latest-results` | 200 `{"saved_at", "comparison", "snapshot"}`, or all three `null` if nothing is saved, or if the saved `schema_version` is not the current one |
 | `DELETE /api/quiz/latest-results` | 200 `{"deleted": true}`, or `false` if there was nothing |
 
 - One row per account. An account never sees or changes another account's row.
 - `comparison` has the same shape and the same programs as the full quiz response, and `snapshot` is newly
-  signed for 24 hours over the same results, so downloads work later too. Scores are not calculated
+  encrypted for 24 hours over the same results, so downloads work later too. Scores are not calculated
   again: they are what the student saw, also after the catalog changes.
 - Snapshots, results and answers are never logged.
 

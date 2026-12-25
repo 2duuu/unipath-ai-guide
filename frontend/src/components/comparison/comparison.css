@@ -510,7 +510,13 @@
   background: var(--mist);
 }
 
+.breakdown:has(+ .breakdown-closed) > li:last-child {
+  padding-bottom: 0.9rem;
+}
+
 .breakdown-closed > li {
+  /* Keeps the text for screen readers inside the area that scrolls. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

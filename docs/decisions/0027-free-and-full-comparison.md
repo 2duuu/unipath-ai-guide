@@ -55,3 +55,12 @@ The points and the files are what the server protects.
 - The package lists of 0026: Choose Confidently has "The full comparison: points of every part, 3 programs, PDF and Excel" / "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel"
   instead of "PDF and Excel files of your comparison".
 - English and Romanian. Nothing says or suggests an admission chance, and the index is explained as today.
+
+## Details settled while building
+
+- Version 1's parts that are `neutral` or `not_scored` are locked too: they are not among the exceptions above, and their notes stay readable.
+- A part is locked or "Unknown" for each program on its own. One that is unknown for one program and has points for another is "Unknown" only in the first.
+- With only a few known parts, a student can sometimes work out a locked part's points from the index. That is accepted: the index is free.
+- Results that a tab kept from before this decision have no `access`, and the server refuses their snapshot. The site drops them; results saved in an account come back from there.
+- A student who goes back to the free package keeps the points in quick quiz results that are already open, until a new quiz. They had the package when they got them.
+- **For SERV-2:** `app/llm/evidence.py` holds points and maximums. Free explanations must not say a locked part's points.
