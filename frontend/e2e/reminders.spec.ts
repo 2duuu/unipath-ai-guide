@@ -76,7 +76,7 @@ for (const language of ["en", "ro"] as const) {
     }
 
     const heading = page.getByRole("heading", { name: title, exact: true });
-    // The smallest element with the heading, the sentence and the link. The header has the same link outside the panel.
+    // The smallest element with the heading, the sentence and the link.
     const panel = page.locator("*").filter({ has: heading }).filter({ hasText: own.reminders.onlyHere })
       .filter({ has: page.getByRole("link", { name: own.title, exact: true }) }).last();
     await press(bell(names[1]));
@@ -145,5 +145,34 @@ for (const language of ["en", "ro"] as const) {
     expect(await opened.evaluate(() => window.opener)).toBeNull();
     await expect(page).toHaveURL(/\/applications$/);
     expect(problems).toEqual([]);
+  });
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`the path in the countdown, with motion: ${reducedMotion}`, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ reducedMotion });
+    await signIn(page);
+    await page.goto("/applications");
+    const path = page.getByTestId("deadline-path");
+    await path.scrollIntoViewIfNeeded();
+    const first = await path.screenshot();
+    const running = () => path.evaluate((element) =>
+      element.getAnimations({ subtree: true }).filter(({ playState }) => playState === "running").length + element.querySelectorAll("animate, animateMotion, animateTransform").length);
+    await expect(path).toHaveAttribute("data-progress", "0.375"); // the exam in 5 days
+    if (reducedMotion === "reduce") expect(await running()).toBe(0);
+    await page.waitForTimeout(5_000);
+    expect(await running()).toBe(0);
+    const last = await path.screenshot();
+    // In its place at once, or on its way there.
+    expect(first.equals(last)).toBe(reducedMotion === "reduce");
+    await page.waitForTimeout(700);
+    expect((await path.screenshot()).equals(last), "everything stands still").toBe(true);
+
+    // Beside the text, or below it on a phone.
+    const [picture, title] = await Promise.all([path.boundingBox(), page.getByText(EXAM, { exact: true }).first().boundingBox()]);
+    if (isMobile) expect(picture!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
+    else expect(picture!.x).toBeGreaterThan(title!.x);
+    await noOverflow(page);
   });
 }

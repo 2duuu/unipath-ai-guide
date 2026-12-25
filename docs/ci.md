@@ -112,11 +112,12 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   same comparison and results, and the quiz is in the account.
 - Comparing universities: added from the universities list, without the quiz.
 - Reset: "Start over" clears answers, results and saved state, also after a reload.
-- My applications: from signed out to an account with the package, an application, a date with its countdown, a reload,
+- My applications: from signed out to an account with the package, through the profile to the page, an application, a date with its countdown, a reload,
   done and deleted, in English and Romanian, with the keyboard alone on desktop and 360 px wide on mobile.
 - Documents page: the upload button only says that it is not available yet.
 - Reminders: the bell shows a date on any page without opening a menu, the choice of days stays after a reload, and
   the link to Google Calendar has the date filled in (Google itself is never reached), in English and Romanian, with the keyboard on desktop and 360 px wide on mobile.
+- The path in the countdown: it stands still within 5 seconds, and at once with reduced motion.
 - Universities page: the catalog list, search, and the empty search result.
 
 The selectors use page structure (classes, roles), not visible text, so the same

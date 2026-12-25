@@ -11,7 +11,7 @@ test.use({ timezoneId: ZONE });
 
 interface Texts {
   meta: { locale: string };
-  nav: { toggleMenu: string };
+  nav: { toggleMenu: string; myAccount: string };
   auth: { login: { signUp: string }; signup: { submit: string } };
   checkout: { confirmPackage: string; confirmUpgrade: string; confirmPayment: string };
 }
@@ -111,8 +111,17 @@ for (const language of ["en", "ro"] as const) {
     ]);
     expect(claimed.ok()).toBe(true);
     await page.goto("/contact");
+    // The page belongs to the profile: the header has no link of its own to it.
     if (isMobile) await press(button(texts.nav.toggleMenu));
-    await press(page.locator("nav").getByRole("link", { name: own.title, exact: true }).filter({ visible: true }));
+    await expect(page.locator("nav a[href='/account']").filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator("nav").getByRole("link", { name: own.title, exact: true })).toHaveCount(0);
+    await press(page.locator("nav a[href='/account']").filter({ visible: true }).first());
+    const profileLink = page.getByRole("main").getByRole("link", { name: own.title, exact: true });
+    await press(profileLink);
+    await expect(heading).toBeVisible();
+    await noOverflow(page);
+    await press(page.getByRole("main").getByRole("link", { name: texts.nav.myAccount, exact: true }));
+    await press(profileLink);
     await expect(heading).toBeVisible();
 
     // An application and a date.

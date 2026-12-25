@@ -1,5 +1,5 @@
 /**
- * Who sees what on "My applications", the month view and the link in the header
+ * Who sees what on "My applications", the month view and the way to the page
  * (docs/decisions/0021-applications-and-deadlines.md, "Page /applications"). Everything is real except HTTP and the clock.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import {
   APPLICATIONS, TEXT, account, addApplication, addDate, announced, buttons, clock, deleteApplicationButton, emptyAccount, findItem,
   groups, itemButton, links, loose, mentions, onPage, openPage, pageHeading, pageText, pressAndAnswer, resetClock, signedIn,
 } from "@/test/applications";
+import { findBell } from "@/test/reminders";
 import { WAYS, address, authenticate, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
 
 beforeEach(() => clock("2027-01-10T10:00:00Z"));
@@ -182,43 +183,67 @@ describe.each(LANGUAGES)("documents in %s", (language) => {
   });
 });
 
-describe.each(LANGUAGES)("the link in the header in %s", (language) => {
+describe.each(LANGUAGES)("the way to the page in %s", (language) => {
   const { title } = TEXT[language];
   const headerLinks = () => screen.queryAllByRole("link", { name: title }).filter((link) => !onPage(link));
+  const [pageLinksTo, backLinks] = ["/applications", "/account"].map((path) => () => links(path));
 
-  it.each([true, false])("is there for a signed-in student, with the package: %s", async (canEdit) => {
+  it.each([true, false])("is in the list of the profile, after the profile itself, with the package: %s", async (canEdit) => {
     signedIn({ canEdit });
-    await openSite("/contact", language);
-    const link = await waitFor(() => {
-      expect(headerLinks()).toHaveLength(1);
-      return headerLinks()[0];
-    });
+    const copy = await openSite("/account", language);
+    await waitFor(() => expect(pageLinksTo()).toHaveLength(1));
+    const [link] = pageLinksTo();
+    expect(link).toHaveAccessibleName(title);
+    const list = [...link.closest("nav, aside, ul")!.querySelectorAll("a, button")];
+    expect(textOf(list[list.indexOf(link) - 1])).toBe(copy.account.sidebar.profile);
     fireEvent.click(link);
     await expectPath("/applications");
     await pageHeading(language);
   });
 
-  it("is in the mobile menu, which closes", async () => {
-    signedIn();
-    const copy = await openSite("/contact", language);
-    const toggle = () => screen.getByRole("button", { name: copy.nav.toggleMenu });
-    const before = headerLinks();
-    fireEvent.click(toggle());
-    const link = await waitFor(() => {
-      const added = headerLinks().filter((each) => !before.includes(each));
-      expect(added).toHaveLength(1);
-      return added[0];
-    });
-    fireEvent.click(link);
-    await expectPath("/applications");
-    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+  it.each([true, false])("leads back to the profile from above the heading, with the package: %s", async (canEdit) => {
+    signedIn({ canEdit });
+    const copy = await openPage(language);
+    await waitFor(() => expect(backLinks()).toHaveLength(1));
+    const [back] = backLinks();
+    expect(back).toHaveAccessibleName(copy.nav.myAccount);
+    expect(back.compareDocumentPosition(await pageHeading(language)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(back);
+    await expectPath("/account");
+    await waitFor(() => expect(pageLinksTo()).toHaveLength(1));
   });
 
-  it("is only there while someone is signed in", async () => {
+  it("has no link back for a signed-out student, also after signing out there", async () => {
     signedIn();
-    await openSite("/contact", language);
-    await waitFor(() => expect(headerLinks()).not.toEqual([]));
+    await openPage(language);
+    await waitFor(() => expect(backLinks()).toHaveLength(1));
     act(() => signOut());
+    await waitFor(() => expect(links("/login")).not.toEqual([]));
+    expect(backLinks()).toEqual([]);
+  });
+
+  it("is not in the header or its mobile menu", async () => {
+    signedIn();
+    const copy = await openSite("/contact", language);
+    await findBell(language, 0); // the account is known
     expect(headerLinks()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: copy.nav.toggleMenu }));
+    // The menu is open: it has the link to the account.
+    await waitFor(() => expect(screen.getAllByRole("link", { name: copy.nav.myAccount })).not.toEqual([]));
+    expect(headerLinks()).toEqual([]);
+  });
+
+  it("is in the header's list of package features", async () => {
+    signedIn();
+    const copy = await openSite("/contact", language);
+    const menu = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>("nav [aria-haspopup=menu]");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: copy.packageFeatures.deadline_timeline }));
+    await expectPath("/applications");
+    await pageHeading(language);
   });
 });
