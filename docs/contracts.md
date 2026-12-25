@@ -222,10 +222,10 @@ Quiz version 2 returns schema version 2: `docs/decisions/0019-quiz-v2-comparison
 - `tuition_annual` is `null` in every program match, because no tuition has a recorded source.
 - `matches` empty: `total` 0, `programs` `[]`, and `snapshot` still present.
 - `snapshot` is encrypted, so only the server can read it. It lasts 24 hours and holds all `total` programs with all points.
-- What a student without the full comparison gets, and `access`, `locked` and `fit`, are in
-  [decision 0027](decisions/0027-free-and-full-comparison.md).
   It holds no answers, profile ID or account ID. It never works as an access or quiz profile
   token, and those never work as a snapshot.
+- What a student without the full comparison gets, and `access`, `locked` and `fit`, are in
+  [decision 0027](decisions/0027-free-and-full-comparison.md).
 
 ### ComparisonProgram
 
