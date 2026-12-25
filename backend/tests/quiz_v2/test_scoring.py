@@ -427,7 +427,7 @@ def test_the_shape_of_a_full_quiz_response(student):
     add_university(1, details, name="Synthetic University", city="Iasi", country="Romania")
     body = student.full(EXAMPLE_QUICK, EXAMPLE_FULL)
     assert set(body) == {
-        "profile_id", "match_type", "scoring_version", "matches", "unranked", "total", "filtered", "comparison", "snapshot"}
+        "access", "profile_id", "match_type", "scoring_version", "matches", "unranked", "total", "filtered", "comparison", "snapshot"}
     assert (body["match_type"], body["scoring_version"]) == ("program", SCORING_VERSION)
     # Their contents: test_comparison.py
     assert (type(body["comparison"]), type(body["snapshot"])) == (dict, str)

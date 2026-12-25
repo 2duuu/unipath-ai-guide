@@ -1,9 +1,9 @@
 """The comparison data of version 2, copied by hand from docs/decisions/0019-quiz-v2-comparison.md."""
 from app.db.database import SessionLocal
-from tests.core.test_program_comparison import snapshot_claims
+from tests.core.access_contract import results_in  # noqa: F401
 
 SCHEMA_VERSION = "2"
-COMPARISON_KEYS = {"schema_version", "scoring_version", "total", "total_unranked", "in_file", "programs"}
+COMPARISON_KEYS = {"access", "schema_version", "scoring_version", "total", "total_unranked", "in_file", "programs"}
 # Equal to those of the same program in the results
 SHARED_KEYS = {
     "rank", "program_id", "program_name", "university_name", "field", "match_score", "coverage", "components", "grades",
@@ -55,8 +55,3 @@ def facts_of(body):
     """The facts of the only program."""
     [program] = compared(body).values()
     return program["facts"]
-
-
-def results_in(token):
-    """What a snapshot holds."""
-    return snapshot_claims(token)["results"]

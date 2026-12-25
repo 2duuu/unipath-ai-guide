@@ -1,5 +1,6 @@
 """A synthetic catalog and a student who takes version 2 over HTTP. Every value is invented."""
 from app.db.database import CourseDB, ProgramDB, SessionLocal, UniversityDB
+from tests.core.access_contract import sign_in
 from tests.core.quiz_profile_tokens import HEADER
 
 QUICK, SUBMIT_QUICK = "/api/questions/initial", "/api/submit/initial"
@@ -46,10 +47,11 @@ def ok(response):
 
 
 class Student:
-    """Answers are written as {question ID: answer}."""
+    """Answers are written as {question ID: answer}. The full quiz is taken with the full comparison."""
 
     def __init__(self, client):
         self.client = client
+        self.account = sign_in()
 
     def submit_quick(self, answers, headers=None):
         return self.client.post(
@@ -67,7 +69,7 @@ class Student:
         return ok(self.client.get(FULL, headers={**self.start(answers), "Accept-Language": language}))["questions"]
 
     def submit_full(self, headers, answers):
-        return self.client.post(SUBMIT_FULL, headers=headers, json={"answers": answer_list(answers)})
+        return self.client.post(SUBMIT_FULL, headers={**self.account, **headers}, json={"answers": answer_list(answers)})
 
     def full(self, quick, full=None):
         """The full quiz's results after both quizzes: programs."""

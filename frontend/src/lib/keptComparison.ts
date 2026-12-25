@@ -3,7 +3,7 @@
  * (sessionStorage) and, for signed-in students, in their account. It never holds the answers.
  * Contract: "Results that stay" in docs/contracts.md
  */
-import { programSelection } from '@/lib/comparison/selection';
+import { BASIC_MAX_COMPARED, MAX_COMPARED, programSelection } from '@/lib/comparison/selection';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError } from '@/services/api';
 import { deleteLatestResults, loadLatestResults, saveLatestResults } from '@/services/savedQuizzes';
@@ -13,7 +13,7 @@ const TAB_KEY = 'comparisonResults';
 
 export interface KeptComparison {
   comparison: ComparisonData;
-  /** Signed by the server; downloads send it back. */
+  /** Encrypted by the server; downloads send it back. */
   snapshot: string;
   /** Whose results these are, saved or not. Null if nobody has signed in since the quiz. */
   account: number | null;
@@ -35,7 +35,8 @@ function readTab(): KeptComparison | null {
     const content = sessionStorage.getItem(TAB_KEY);
     if (content === null) return null;
     const kept = JSON.parse(content);
-    if (Array.isArray(kept?.comparison?.programs) && typeof kept.snapshot === 'string') {
+    // Results from before the free comparison (0027) have no access, and the server refuses their snapshot.
+    if (Array.isArray(kept?.comparison?.programs) && ['basic', 'full'].includes(kept.comparison.access) && typeof kept.snapshot === 'string') {
       return {
         comparison: kept.comparison,
         snapshot: kept.snapshot,
@@ -61,6 +62,10 @@ function writeTab(kept: KeptComparison | null) {
 
 const idle = { loading: false, deleting: false, failed: null } as const;
 const store = createStore<State>({ kept: readTab(), ...idle });
+const followAccess = () =>
+  programSelection.setMax(store.get().kept?.comparison.access === 'basic' ? BASIC_MAX_COMPARED : MAX_COMPARED);
+followAccess();
+store.subscribe(followAccess);
 /** The account of the student in this tab, also after the sign-in has ended. */
 let account: number | null = null;
 /** Changes when someone signs in or out, so that late answers for the person before are ignored. */
@@ -97,9 +102,10 @@ const save = () => {
     const isCurrent = () => session === own && store.get().kept === kept;
     if (!isCurrent()) return;
     try {
-      const { saved_at: savedAt } = await saveLatestResults(kept.snapshot);
+      const { saved_at: savedAt, comparison } = await saveLatestResults(kept.snapshot);
       if (!isCurrent()) return;
-      const saved = { ...kept, savedAt };
+      // What the account's package includes, which can be more than before signing in. A server from before a release has none.
+      const saved = { ...kept, comparison: comparison ?? kept.comparison, savedAt };
       writeTab(saved);
       update({ kept: saved, failed: null });
     } catch (error) {
@@ -109,12 +115,16 @@ const save = () => {
   });
 };
 
+/** The latest load. The answer to an earlier one can be from before the package changed. */
+let latestLoad = 0;
+
 /** Ask the account for its results. Those in the tab stay visible meanwhile. */
 export async function loadComparison(): Promise<void> {
   const { kept } = store.get();
   const own = session;
+  const load = ++latestLoad;
   update({ loading: !kept, failed: null });
-  const isCurrent = () => session === own && store.get().kept === kept && !store.get().deleting;
+  const isCurrent = () => session === own && latestLoad === load && store.get().kept === kept && !store.get().deleting;
   try {
     const { comparison, snapshot, saved_at: savedAt } = await loadLatestResults();
     if (isCurrent()) keep(comparison && snapshot ? { comparison, snapshot, account, savedAt } : null);
@@ -123,6 +133,16 @@ export async function loadComparison(): Promise<void> {
     if (isCurrent()) update({ loading: false, failed: kept ? null : 'load' });
   }
 }
+
+/** The package has changed, so the server shows more or less of the same results. Unsaved ones are saved, never replaced. */
+async function followPackage(): Promise<void> {
+  const own = session;
+  await queue; // a save that started with the package before
+  if (session !== own || account === null) return;
+  const { kept } = store.get();
+  await (kept && !kept.savedAt ? save() : loadComparison());
+}
+window.addEventListener('packageUpdated', () => void followPackage());
 
 /** Results of a new full quiz. They replace the earlier ones, also in the account. */
 export function keepComparison(comparison: ComparisonData, snapshot: string): void {

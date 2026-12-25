@@ -347,6 +347,100 @@
   background: var(--compare-tint);
 }
 
+/* Leads to the box about the full comparison. */
+.comparison .comparison-slot-locked {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border: 2px dashed #b9c6d8;
+  border-radius: 12px;
+  color: var(--muted-text);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.comparison .comparison-slot-locked:hover {
+  background: var(--compare-tint);
+}
+
+/* Two programs, and beside them what the package adds. */
+.compared-basic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 1rem;
+}
+
+.compared-basic > :first-child {
+  grid-column: span 2;
+}
+
+.compared-basic > .compared-programs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.comparison .compared-basic > .comparison-empty {
+  margin: 0;
+}
+
+.comparison-full {
+  position: sticky;
+  top: 6rem;
+  margin-bottom: 1.5rem;
+  padding: 1.5rem 1.25rem;
+  border: 2px solid var(--blue);
+  border-radius: 12px;
+  background: white;
+}
+
+.comparison-full h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--navy);
+}
+
+.comparison-full ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.comparison-full li {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.comparison-full svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+  color: var(--blue);
+}
+
+.comparison .comparison-full-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.comparison .comparison-full-link:hover {
+  background: var(--navy);
+}
+
 /* The rows of the columns line up through subgrid, so each line can be read across. */
 .compared-programs {
   margin: 0 0 1.5rem;
@@ -404,6 +498,45 @@
 
 .compared-university-card .compared-facts {
   grid-row: span 6;
+}
+
+/* The parts whose points are in a higher package, in one box. */
+.breakdown-closed {
+  display: grid;
+  grid-row: span var(--parts);
+  grid-template-rows: subgrid;
+  padding: 0.25rem 0.75rem;
+  border-radius: 10px;
+  background: var(--mist);
+}
+
+.breakdown:has(+ .breakdown-closed) > li:last-child {
+  padding-bottom: 0.9rem;
+}
+
+.breakdown-closed > li {
+  /* Keeps the text for screen readers inside the area that scrolls. */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  min-height: 2.15rem;
+  color: var(--muted-text);
+}
+
+.breakdown-closed > li + li {
+  border-top: 1px solid #e3eaf3;
+}
+
+.breakdown-closed .breakdown-note {
+  flex-basis: 100%;
+}
+
+.breakdown-closed svg {
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 /* The dark header with white text is the same in the PDF and the Excel file. */
@@ -661,7 +794,7 @@
 
 @media (min-width: 901px) {
   /* The name is in the header right below the slot. */
-  .comparison-slots:has(~ .compared-programs) .comparison-slot-name {
+  .comparison-slots:has(~ .compared-programs, ~ .compared-basic:not(.empty)) .comparison-slot-name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -669,15 +802,15 @@
     clip-path: inset(50%);
   }
 
-  .comparison-slots:has(~ .compared-programs) .filled .comparison-slot-actions {
+  .comparison-slots:has(~ .compared-programs, ~ .compared-basic:not(.empty)) .filled .comparison-slot-actions {
     flex: 1;
   }
 
-  .comparison-slots:has(~ .compared-programs) .comparison-slot-add {
+  .comparison-slots:has(~ .compared-programs, ~ .compared-basic:not(.empty)) :is(.comparison-slot-add, .comparison-slot-locked) {
     margin-bottom: 0.75rem;
   }
 
-  .comparison-slots:has(~ .compared-programs) .filled {
+  .comparison-slots:has(~ .compared-programs, ~ .compared-basic:not(.empty)) .filled {
     padding-bottom: 0.75rem;
   }
 
@@ -685,7 +818,7 @@
     flex: 1;
   }
 
-  .comparison-slots:not(:has(~ .compared-programs)) .comparison-slot {
+  .comparison-slots:not(:has(~ .compared-programs, ~ .compared-basic:not(.empty))) .comparison-slot {
     min-height: 7rem;
     margin-bottom: 1rem;
   }
@@ -740,6 +873,27 @@
 
   .compared-programs > .compared-program:only-child {
     grid-column: 1;
+  }
+
+  .comparison .comparison-slot-locked {
+    border: 0;
+  }
+
+  .compared-basic {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compared-basic > :first-child {
+    grid-column: auto;
+  }
+
+  .compared-basic > .compared-programs {
+    grid-template-columns: none;
+  }
+
+  .comparison-full {
+    position: static;
+    margin-top: 1rem;
   }
 
   .comparison-exports {

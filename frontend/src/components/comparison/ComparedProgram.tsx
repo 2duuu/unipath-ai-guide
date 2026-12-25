@@ -1,7 +1,9 @@
 /** One program in a comparison: its score parts, what fits and what does not, and catalog facts. */
 import type { CSSProperties } from 'react';
+import { Lock } from 'lucide-react';
 import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { useCopy } from '@/i18n';
+import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
 import type { List, Part, View } from '@/lib/comparison/view';
 import type { ComparisonProgram } from '@/types/quiz';
 import { FactList } from './FactList';
@@ -19,6 +21,23 @@ function PartItem({ part: { name, score, status, points, max, note } }: { part: 
           style={{ width: `${points === null ? 0 : Math.min(100, (points / max) * 100)}%` }}
         />
       </div>
+      {note && <p className="breakdown-note">{note}</p>}
+    </li>
+  );
+}
+
+/** Without the full comparison: a lock instead of the points. What is unknown says so. */
+function ClosedPart({ part: { name, score, isLocked, note } }: { part: Part }) {
+  const { full } = useCopy().comparison;
+  return (
+    <li>
+      <span>{name}</span>{' '}
+      {isLocked ? (
+        <span>
+          <Lock aria-hidden="true" />
+          <span className="sr-only">{full.includedIn(FULL_COMPARISON_PACKAGE)}</span>
+        </span>
+      ) : <span className="comparison-missing">{score}</span>}
       {note && <p className="breakdown-note">{note}</p>}
     </li>
   );
@@ -42,6 +61,8 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
   const c = useCopy().comparison;
   const headingId = `compared-program-${program.program_id}`;
   const parts = view.parts(program);
+  const open = view.isFull ? parts : parts.filter(({ id }) => id === 'field');
+  const closed = view.isFull ? [] : parts.filter(({ id }) => id !== 'field');
   const lists = view.lists(program);
   const care = view.care(program);
   const tag = view.tag(program);
@@ -76,7 +97,18 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
       <div className="compared-breakdown">
         <h4>{c.breakdown}</h4>
         {parts.length ? (
-          <ul className="breakdown">{parts.map((part) => <PartItem key={part.id} part={part} />)}</ul>
+          <>
+            {open.length > 0 && (
+              <ul className="breakdown" style={{ '--parts': open.length } as CSSProperties}>
+                {open.map((part) => <PartItem key={part.id} part={part} />)}
+              </ul>
+            )}
+            {closed.length > 0 && (
+              <ul className="breakdown-closed" style={{ '--parts': closed.length } as CSSProperties}>
+                {closed.map((part) => <ClosedPart key={part.id} part={part} />)}
+              </ul>
+            )}
+          </>
         ) : (
           <p className="comparison-missing">{c.none}</p>
         )}

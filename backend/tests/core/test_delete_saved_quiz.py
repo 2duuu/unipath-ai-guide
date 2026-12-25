@@ -160,8 +160,7 @@ def test_nothing_else_in_the_database_changes(site):
 
 @pytest.mark.parametrize("quiz_type", ["initial", "extended"])
 def test_the_saved_comparison_stays(site, quiz_type):
-    snapshot = signed_token({"type": "results_snapshot", "results": {
-        "schema_version": "1", "scoring_version": "full-quiz-2", "programs": []}})
+    snapshot = security.create_results_snapshot({"schema_version": "1", "scoring_version": "full-quiz-2", "programs": []})
     headers = site.headers(site.owner)
     saved = site.client.put("/api/quiz/latest-results", json={"snapshot": snapshot}, headers=headers)
     assert saved.status_code == 200, saved.text

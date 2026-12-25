@@ -80,7 +80,10 @@ export interface ComparisonComponent {
   id: string;
   /** Version 2: null unless scored. */
   points: number | null;
-  max_points: number;
+  /** null: not in the student's package, or nothing to score without it. */
+  max_points: number | null;
+  /** The points are in a higher package. */
+  locked?: true;
   /** Version 1: scored, neutral or not_scored. Version 2: scored, unknown or not_asked. */
   status: 'scored' | 'neutral' | 'not_scored' | 'unknown' | 'not_asked';
   /** Version 1 only. */
@@ -101,6 +104,12 @@ export interface ComparisonFact {
   academic_year: string | null;
 }
 
+/** The parts that match and those that do not, from the server when it leaves out the points. */
+export interface CriteriaFit { matches: string[]; mismatches: string[] }
+
+/** What the student's package includes (docs/decisions/0027-free-and-full-comparison.md). */
+export type Access = 'basic' | 'full';
+
 export interface ComparisonProgram {
   /** Version 2: null without a score. */
   rank: number | null;
@@ -116,6 +125,7 @@ export interface ComparisonProgram {
   weaknesses?: ComparisonPoint[];
   /** Version 2 only, as in its results. */
   coverage?: { known: number; answered: number };
+  fit?: CriteriaFit;
   grades?: string | null;
   notices?: string[];
   sample_data?: boolean;
@@ -126,6 +136,8 @@ export interface ComparisonProgram {
 export interface ComparisonData {
   /** "1" for quiz version 1, "2" for version 2 (docs/decisions/0019-quiz-v2-comparison.md). */
   schema_version: string;
+  /** Not in the export. */
+  access?: Access;
   scoring_version: string;
   /** Every program that matched, not only the ones listed. In version 2 those with a score. */
   total: number;
@@ -145,7 +157,8 @@ export type Match = UniversityMatch | ProgramMatch;
 export interface CriteriaPart {
   id: string;
   points: number | null;
-  max_points: number;
+  max_points: number | null;
+  locked?: true;
   status: 'scored' | 'unknown' | 'not_asked';
 }
 
@@ -157,6 +170,7 @@ interface CriteriaBase {
   match_score: number | null;
   coverage: { known: number; answered: number };
   components: CriteriaPart[];
+  fit?: CriteriaFit;
   grades: string | null;
   notices: string[];
   /** Some of the values are invented. */
@@ -181,6 +195,7 @@ export type CriteriaResult = CriteriaUniversity | CriteriaProgram;
 
 /** Results of quiz version 2. */
 export interface CriteriaResults {
+  access?: Access;
   scoring_version: string;
   matches: CriteriaResult[];
   unranked: CriteriaResult[];

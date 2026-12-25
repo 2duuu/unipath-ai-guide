@@ -19,9 +19,9 @@ def test_the_shape_of_a_quick_quiz_response(student):
     details = {**ALL, "quiz_field": "arts_design"}
     add_university(7, program(3, details), program(4, HALF), name="Synthetic University", city="Iasi", country="Romania")
     add_university(8)
-    body = student.quick(ART)
+    body = student.quick(ART, student.account)
     assert set(body) == {
-        "profile_id", "profile_token", "match_type", "scoring_version", "matches", "unranked", "total",
+        "access", "profile_id", "profile_token", "match_type", "scoring_version", "matches", "unranked", "total",
         "without_programs", "filtered", "comparison", "snapshot"}
     assert (body["match_type"], body["scoring_version"]) == ("university", SCORING_VERSION)
     assert (body["comparison"], body["snapshot"]) == (None, None)
@@ -146,7 +146,7 @@ def test_both_quizzes_agree(student):
     add_university(1, program(1, {**HALF, **levels}), program(2, {**ALL, **levels}))
     add_university(2, program(3, {**ALL, **levels}), country="Germany")
     add_university(3, program(4, {**HALF, **levels, "language_level": "B1"}))
-    universities, programs = student.quick(answers), student.full(answers)
+    universities, programs = student.quick(answers, student.account), student.full(answers)
     best = {result["program_id"]: result for result in programs["matches"]}
     assert _best(universities["matches"]) == [2, 4, 3]
     assert program_ids(programs["matches"]) == [2, 1, 4, 3]

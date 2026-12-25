@@ -20,7 +20,7 @@ const request = async <T>(method: 'get' | 'put' | 'delete', url: string, data?: 
 };
 
 export const loadLatestResults = () => request<AccountResults>('get', LATEST);
-export const saveLatestResults = (snapshot: string) => request<{ saved_at: string }>('put', LATEST, { snapshot });
+export const saveLatestResults = (snapshot: string) => request<{ saved_at: string; comparison: ComparisonData }>('put', LATEST, { snapshot });
 export const deleteLatestResults = () => request<{ deleted: boolean }>('delete', LATEST);
 
 /** A quiz in the account's history (attempts) or under "AI results" (results). */

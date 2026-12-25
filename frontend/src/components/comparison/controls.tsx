@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, useSelection, type Choice, type Selection } from '@/lib/comparison/selection';
+import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
 import { ROUTES } from '@/lib/routes';
 import './comparison.css';
 
@@ -39,10 +40,10 @@ export function SelectionStatus({ selection }: { selection: Selection }) {
   return <p role="status" className="comparison-status">{announced}</p>;
 }
 
-/** Shown when a fourth item is added. */
+/** Shown when one more than the limit is added. */
 export function LimitMessage({ selection }: { selection: Selection }) {
   const c = useCopy().comparison;
-  const { selected, waiting } = useSelection(selection);
+  const { selected, waiting, max } = useSelection(selection);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
@@ -60,8 +61,11 @@ export function LimitMessage({ selection }: { selection: Selection }) {
 
   return (
     <div className="comparison-limit" role="alert" tabIndex={-1} ref={ref}>
-      <p><strong>{c.limit.message[selection.kind](MAX_COMPARED)}</strong></p>
+      <p><strong>{c.limit.message[selection.kind](max)}</strong></p>
       <p>{c.limit.hint(choice.name)}</p>
+      {max < MAX_COMPARED && (
+        <p>{c.full.third(FULL_COMPARISON_PACKAGE)} <Link to={ROUTES.packages} className="underline">{c.full.see}</Link></p>
+      )}
       <div className="comparison-limit-actions">
         {selected.map((current) => (
           <button
@@ -82,7 +86,7 @@ export function LimitMessage({ selection }: { selection: Selection }) {
 /** Link to the comparison page, with the number of selected items. */
 export function CompareLink({ selection }: { selection: Selection }) {
   const c = useCopy().comparison;
-  const { selected } = useSelection(selection);
+  const { selected, max } = useSelection(selection);
   const isPrograms = selection.kind === 'programs';
   return (
     <Link
@@ -90,7 +94,7 @@ export function CompareLink({ selection }: { selection: Selection }) {
       className="compare-button compare-link"
       to={isPrograms ? ROUTES.compare : `${ROUTES.compare}?tab=universities`}
     >
-      {c.open[selection.kind](selected.length, MAX_COMPARED)}
+      {c.open[selection.kind](selected.length, max)}
     </Link>
   );
 }

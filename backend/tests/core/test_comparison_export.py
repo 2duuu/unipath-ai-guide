@@ -1,17 +1,17 @@
 """The paid export of the full quiz results.
 
 Contract: "Program comparison and exports" in docs/contracts.md. The snapshot comes from a real
-full quiz; altered ones are its own claims, signed again.
+full quiz; altered ones hold the same results.
 """
 import json
 import logging
 from datetime import timedelta
 
-import jwt
 import pytest
 
 from app.core import security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
+from tests.core.access_contract import changed, expired_snapshot, results_in, server_with_key, snapshot_of
 from tests.core.quiz_profile_tokens import signed_token
 from tests.core.synthetic_backend import ObservedApp, temporary_database
 from tests.core.test_full_quiz_style_location import _add
@@ -23,7 +23,6 @@ from tests.core.test_program_comparison import (
     PROGRAM_KEYS,
     assert_nothing_hidden_is_shown,
     compared,
-    snapshot_claims,
     submit_full_quiz,
 )
 
@@ -119,8 +118,7 @@ def test_export_keeps_what_the_student_saw_when_the_catalog_changes(exporter):
 
 def test_results_from_before_a_scoring_change_keep_their_version(exporter):
     """A snapshot lives for a day, so a student can still export one from before an update."""
-    claims = snapshot_claims(exporter.snapshot)
-    snapshot = signed_token({**claims, "results": {**claims["results"], "scoring_version": "full-quiz-2"}})
+    snapshot = snapshot_of({**results_in(exporter.snapshot), "scoring_version": "full-quiz-2"})
     program_id = compared(exporter.results)[0]["program_id"]
     for choice in ({}, {"format": "pdf", "program_ids": [program_id]}):
         current, earlier = exporter.export(**choice), exporter.export(snapshot=snapshot, **choice)
@@ -246,33 +244,25 @@ def test_the_limits_themselves_are_allowed(exporter, body, expected):
 
 
 @pytest.mark.parametrize("kind", [
-    "malformed", "not ASCII", "expired", "no expiry", "wrong key", "unsigned", "no signature", "changed content",
-    "no type", "unknown type", "access type", "quiz profile type", "no programs", "access token",
+    "malformed", "not ASCII", "expired", "wrong key", "cut off", "changed content", "signed the old way",
+    "quiz profile token", "access token",
 ])
-def test_unusable_snapshots(exporter, kind):
-    claims = snapshot_claims(exporter.snapshot)
-    header, _, signature = exporter.snapshot.split(".")
-    altered = signed_token({**claims, "synthetic": 1})
+def test_unusable_snapshots(exporter, kind, monkeypatch):
+    results = results_in(exporter.snapshot)
     snapshot = {
         "malformed": lambda: "not-a-jwt",
         "not ASCII": lambda: "ășț",
-        "expired": lambda: signed_token(claims, expires_in=timedelta(minutes=-5)),
-        "no expiry": lambda: jwt.encode(
-            {key: value for key, value in claims.items() if key != "exp"}, security.SECRET_KEY, security.ALGORITHM),
-        "wrong key": lambda: signed_token(claims, key="a-different-synthetic-key-of-32-chars"),
-        "unsigned": lambda: jwt.encode(claims, None, algorithm="none"),
-        "no signature": lambda: exporter.snapshot.rsplit(".", 1)[0] + ".",
-        "changed content": lambda: ".".join([header, altered.split(".")[1], signature]),
-        "no type": lambda: signed_token({key: value for key, value in claims.items() if key != "type"}),
-        "unknown type": lambda: signed_token({**claims, "type": "synthetic"}),
-        "access type": lambda: signed_token({**claims, "type": "access", "user_id": exporter.account_id}),
-        "quiz profile type": lambda: signed_token({**claims, "type": "quiz_profile", "profile_id": 1}),
-        "no programs": lambda: signed_token({"type": "results_snapshot"}),
+        "expired": lambda: expired_snapshot(results, monkeypatch),
+        "wrong key": lambda: server_with_key("a-different-synthetic-key-of-32-chars", monkeypatch).create_results_snapshot(results),
+        "cut off": lambda: exporter.snapshot[:-9],
+        "changed content": lambda: changed(exporter.snapshot),
+        "signed the old way": lambda: signed_token({"type": "results_snapshot", "results": results}),
+        "quiz profile token": lambda: signed_token({"type": "quiz_profile", "profile_id": 1, "results": results}),
         "access token": lambda: exporter.headers["Authorization"].removeprefix("Bearer "),
     }[kind]()
     assert _result(exporter.send(snapshot=snapshot)) == (400, BAD_SNAPSHOT)
-    # The same claims, signed again without a change, work.
-    assert exporter.send(snapshot=signed_token(claims)).status_code == 200
+    # A new snapshot of the same results works.
+    assert exporter.send(snapshot=snapshot_of(results)).status_code == 200
 
 
 # --- Privacy ---
