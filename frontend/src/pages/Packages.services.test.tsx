@@ -8,7 +8,7 @@ import { dictionaries } from "@/i18n";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { PACKAGE_INFO, address, openSite, server, textOf, type Copy } from "@/test/quizResults";
 import {
-  OLD_NAMES, OLD_PROMISES, PLACES, PRICES, SOON, TIERS, cardOf, contentsOf, expectNoCheckForSoon, listsIn, openAccountPackage, openWindow, packageName, readList,
+  OLD_NAMES, OLD_PROMISES, PAID, PLACES, PRICES, SOON, TIERS, cardOf, contentsOf, expectNoCheckForSoon, linesOf, listsIn, openAccountPackage, openWindow, packageName, readList,
   student, type Tier,
 } from "@/test/services";
 
@@ -64,6 +64,25 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
     const dialog = textOf(await waitFor(() => screen.queryByRole("alertdialog") ?? screen.getByRole("dialog")));
     expect.soft(dialog).not.toMatch(OLD_NAMES);
     expect.soft(dialog).not.toMatch(OLD_PROMISES[language]);
+  });
+
+  it.each(PAID)("lists what checkout lists as lost in the window that asks before leaving %s for the free package", async (tier) => {
+    await openAccountPackage(language, tier);
+    fireEvent.click(screen.getByRole("button", { name: dictionaries[language].account.cancelPremium }));
+    const lists = listsIn(await screen.findByRole("dialog"));
+    const lost = PAID.slice(0, PAID.indexOf(tier) + 1).flatMap((each) => linesOf(language, each));
+    // The window has the names and what is coming soon; what a service does is on the page behind it.
+    const short = (lines: typeof lost) => lines.map(({ name, soon }) => ({ name, soon }));
+    expect(lists.map((list) => short(readList(language, list)))).toEqual([short(lost)]);
+  });
+
+  it.each(["/packages", "/"])("has a card for each package but none for the free one on %s", async (path) => {
+    const copy = await openSite(path, language);
+    for (const tier of PAID) {
+      const buttons = usable(await cardOf(language, tier));
+      if (path === "/") expect(buttons, "the choice is in the window").toEqual([copy.pricing.viewDetails]);
+    }
+    expect(screen.queryAllByRole("heading", { name: packageName(language, "free") })).toEqual([]);
   });
 
   // Regression guard: this passes before the change too.
@@ -147,6 +166,15 @@ describe.each(LANGUAGES)("Apply with Support in %s", (language) => {
       expect(disabled(own)).toEqual([copy.packages.claim.currentPackage]);
       expect(textOf(own)).toContain("Apply with Support");
       expect(claims()).toEqual([]);
+    });
+
+    it.each(["/packages", "/"])("is theirs in the window on %s too", async (path) => {
+      student("guided_support");
+      const copy = await openSite(path, language);
+      const name = path === "/" ? copy.pricing.viewDetails : copy.packages.details.view;
+      const dialog = await openWindow(await cardOf(language, "guided_support"), name);
+      await waitFor(() => expect(disabled(dialog)).toEqual([copy.packages.claim.currentPackage]));
+      expect(new Set(usable(dialog))).toEqual(new Set([copy.common.close]));
     });
 
     it("can be left for a lower package", async () => {

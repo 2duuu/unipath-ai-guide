@@ -31,6 +31,7 @@ RULES = [
     ("counselling", "peer_insights"),
 ]
 NAMES = {
+    "free": "Free",
     "decision_clarity": "Choose Confidently",
     "application_prep": "Prepare to Apply",
     "guided_support": "Apply with Support",
@@ -90,7 +91,7 @@ def test_the_api_opens_applications_and_documents_as_the_list_says(site, tier):
 @pytest.mark.parametrize("tier", NAMES)
 def test_a_new_invoice_has_the_name_of_the_package(site, tier):
     # The API accepts "Apply with Support" too, although the site does not offer it yet.
-    student, headers = _student()
+    student, headers = _student("decision_clarity" if tier == "free" else "free")
     claimed = site.post("/api/user/claim-package", json={"package_tier": tier}, headers=headers)
     assert claimed.status_code == 200, claimed.text
     assert claimed.json()["package_name"] == NAMES[tier]

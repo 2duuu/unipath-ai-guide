@@ -3,10 +3,10 @@
  * (docs/decisions/0026-one-list-of-services.md). Everything is real except HTTP. The contents of each package: Packages.services.test.tsx.
  */
 import { describe, expect, it } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import { settle } from "@/test/reminders";
-import { PACKAGE_INFO, openSite, server, textOf } from "@/test/quizResults";
+import { PACKAGE_INFO, address, openSite, packageInfo, server, textOf } from "@/test/quizResults";
 import {
   OLD_NAMES, OLD_PROMISES, SOON, contentsOf, expectNoCheckForSoon, linesOf, listsIn, openCheckout, packageName, readList, student, type Tier,
 } from "@/test/services";
@@ -89,6 +89,53 @@ describe.each(LANGUAGES)("checkout in %s", (language) => {
       if (who !== "signed out") student("application_prep");
       if (who.includes("cannot")) server.failures[PACKAGE_INFO] = { status: 500 };
       await expectNoWayToConfirm("/packages/checkout?package=guided_support&from=application_prep");
+    });
+
+    /** A student with Choose Confidently goes from its checkout to the one for the free package. */
+    const leaveIt = async () => {
+      student("decision_clarity");
+      const copy = await openSite("/packages/checkout?package=guided_support&from=decision_clarity", language);
+      await settle(); // the package is known
+      fireEvent.click(await screen.findByRole("button", { name: copy.checkout.nextPackage }));
+      await waitFor(() => expect(address()).toBe("/packages/checkout?package=free&from=decision_clarity"));
+      return copy;
+    };
+    const goBack = async () => {
+      window.history.back();
+      await waitFor(() => expect(address()).toBe("/packages/checkout?package=guided_support&from=decision_clarity"));
+      await settle();
+    };
+
+    it("cannot be confirmed in a window that was open for another package when the student went back", async () => {
+      const copy = await leaveIt();
+      fireEvent.click(await screen.findByRole("button", { name: copy.checkout.confirmDowngrade }));
+      await screen.findByRole("dialog");
+      await goBack();
+      expect(screen.queryByRole("button", { name: copy.checkout.confirmPayment })).toBeNull();
+      expect(claims()).toEqual([]);
+    });
+
+    it("is not named as the student's new package after another one was confirmed and the student went back", async () => {
+      const copy = await leaveIt();
+      server.replies["/api/user/claim-package"] = { message: "Synthetic", package_tier: "free", package_name: "Free" };
+      fireEvent.click(await screen.findByRole("button", { name: copy.checkout.confirmDowngrade }));
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: copy.checkout.confirmPayment }));
+      await goBack();
+      await waitFor(() => expect(claims()).toHaveLength(1), { timeout: 4000 });
+      await settle();
+      for (const dialog of screen.queryAllByRole("dialog")) expect(textOf(dialog)).not.toContain("Apply with Support");
+    });
+
+    it("is offered to nobody while the package loads, and is the student's own when it has", async () => {
+      student("guided_support");
+      let answer = (_: unknown) => {};
+      server.replies[PACKAGE_INFO] = new Promise((resolve) => { answer = resolve; });
+      const copy = await openSite("/packages/checkout?package=guided_support", language);
+      await screen.findByText(copy.checkout.total);
+      expect(usable().map((each) => textOf(each))).toEqual([copy.checkout.backToPackages, copy.checkout.nextPackage]);
+      answer(packageInfo("guided_support"));
+      expect(await screen.findByText(copy.checkout.activeNotice)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: SOON[language] })).toBeNull();
     });
 
     // Regression guard: this passes before the change too.
