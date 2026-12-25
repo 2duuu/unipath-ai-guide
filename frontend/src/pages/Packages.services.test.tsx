@@ -8,7 +8,7 @@ import { dictionaries } from "@/i18n";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { PACKAGE_INFO, address, openSite, server, textOf, type Copy } from "@/test/quizResults";
 import {
-  OLD_NAMES, OLD_PROMISES, PAID, PLACES, PRICES, SOON, TIERS, cardOf, contentsOf, expectNoCheckForSoon, linesOf, listsIn, openAccountPackage, openWindow, packageName, readList,
+  OLD_NAMES, OLD_PROMISES, PAID, PLACES, PRICES, SERVICE_NAMES, SOON, TIERS, cardOf, contentsOf, expectNoCheckForSoon, linesOf, listsIn, openAccountPackage, openWindow, packageName, readList,
   student, type Tier,
 } from "@/test/services";
 
@@ -44,6 +44,9 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
       texts[place] = within(lists[0]).getAllByRole("listitem").map(textOf);
     }
     for (const [place, lines] of Object.entries(texts)) expect(lines, place).toEqual(texts[PLACES[0].place]);
+    // The CV works now, the two letters do not yet (0028).
+    const training = texts[PLACES[0].place].filter((line) => line.startsWith(SERVICE_NAMES[language].cv_letters));
+    if (tier === "application_prep") expect(training).toEqual([expect.stringMatching(new RegExp(SOON[language], "iu"))]);
   });
 
   it("keeps the notes about admission and about the student's own writing", async () => {

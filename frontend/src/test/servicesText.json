@@ -11,14 +11,14 @@
       "ai_chat": "AI chat",
       "applications": "My applications",
       "documents": "Documents",
-      "cv_letters": "CV and letters",
+      "cv_letters": "CV and letter training",
       "counselling": "Counselling"
     },
     "extras": [
       "Your quiz results explained",
       "PDF and Excel files of your comparison"
     ],
-    "oldPromises": "trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
+    "oldPromises": "trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|(?<!CV and )letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
   },
   "ro": {
     "free": "Gratuit",
@@ -32,7 +32,7 @@
       "ai_chat": "Chat cu AI",
       "applications": "Candidaturile mele",
       "documents": "Documente",
-      "cv_letters": "CV și scrisori",
+      "cv_letters": "Antrenament pentru CV și scrisori",
       "counselling": "Consiliere"
     },
     "extras": [
