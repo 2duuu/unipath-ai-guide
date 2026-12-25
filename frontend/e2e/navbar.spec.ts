@@ -167,3 +167,39 @@ test("the profile panel works with the keyboard alone", async ({ page, isMobile 
   await expect(page).toHaveURL(/\/account$/);
   await expect(panel).toHaveCount(0);
 });
+
+test("the language switcher is as high as the buttons beside it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "it sets both widths itself, so once is enough");
+  const header = page.getByRole("navigation").first();
+  const visible = (target: Locator) => target.filter({ visible: true });
+  const switcher = visible(header.getByRole("group", { name: "Language", exact: true }));
+  const quiz = visible(header.getByRole("link", { name: "Start quiz", exact: true }));
+  /** Waits until the switcher has the height of each of these, and in a row also the top. */
+  const matches = async (where: string, beside: Record<string, Locator>, inRow: boolean) => {
+    for (const [name, target] of Object.entries(beside)) {
+      await expect(target, `${name}, ${where}`).toHaveCount(1);
+      await expect.configure({ soft: true, timeout: 2000 }).poll(async () => {
+        const [own, other] = [(await switcher.boundingBox())!, (await target.boundingBox())!];
+        const off = { height: own.height - other.height, top: inRow ? own.y - other.y : 0 };
+        return Object.entries(off).filter(([, by]) => Math.abs(by) > 0.5).map(([what, by]) => `${what} differs by ${by.toFixed(1)} px`);
+      }, `the switcher and ${name}, ${where}`).toEqual([]);
+    }
+  };
+
+  for (const tier of [null, "guided_support"]) {
+    const state = tier ? "signed in" : "signed out";
+    const username = tier ? await signIn(page, tier) : "";
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/contact");
+    await matches(`${state} at 1280`, {
+      "Start quiz": quiz,
+      ...(tier
+        ? { "the package": visible(header.locator("[aria-haspopup=menu]")), "the profile": visible(header.getByRole("button", { name: `My profile: ${username}` })) }
+        : { "Log in": visible(header.getByRole("link", { name: "Log in", exact: true })) }),
+    }, true);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await header.getByRole("button", { name: TOGGLE.en, exact: true }).click();
+    await matches(`${state} in the menu at 390`, { "Start quiz": quiz }, false);
+  }
+});
