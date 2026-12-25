@@ -7,6 +7,7 @@ import { SignInLink, WithEntries } from '@/components/applications/Account';
 import { Checklist, DOCUMENTS_HEADING } from '@/components/applications/Checklist';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCopy } from '@/i18n';
+import { useApplicationsState } from '@/lib/applications';
 import { setSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import '@/components/applications/applications.css';
@@ -16,6 +17,9 @@ export default function Documents() {
   const { user, loading } = useAuth();
   const { state, key } = useLocation();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { entries } = useApplicationsState();
+  /** Without the package and with nothing saved, the page is only a locked box. Until that is known, nothing shows that may go away. */
+  const showsReview = !loading && (!user || (entries && (entries.can_edit || entries.applications.length + entries.documents.length > 0)));
   const [isAsked, setIsAsked] = useState(false);
 
   useEffect(() => setSignInReason(null), []); // an earlier sign-in was not completed
@@ -41,12 +45,12 @@ export default function Documents() {
           </div>
         )}
         {/* It takes no file. */}
-        <section className="applications-box documents-review" aria-labelledby="document-review">
+        {showsReview && <section className="applications-box documents-review" aria-labelledby="document-review">
           <h2 id="document-review">{t.review}</h2>
           <p>{t.writingLater}</p>
           <button type="button" className="applications-button" onClick={() => setIsAsked(true)}>{t.upload}</button>
           <p role="status">{isAsked && t.notAvailable}</p>
-        </section>
+        </section>}
       </main>
       <Footer />
     </div>

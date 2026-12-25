@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { SignInLink, WithEntries } from '@/components/applications/Account';
+import { LockedBox, SignInLink, WithEntries } from '@/components/applications/Account';
 import { Countdown, DateList, DocumentsLink, MonthView, doneId, editId, hasGoogleLink, namesOf } from '@/components/applications/Dates';
 import { ApplicationForm, DateForm } from '@/components/applications/Forms';
 import { useAuth } from '@/contexts/AuthContext';
@@ -43,6 +43,7 @@ function MyEntries({ entries }: { entries: Entries }) {
   });
 
   const nameOf = namesOf(applications, copy);
+  const isEmpty = applications.length + dates.length === 0;
   const all = deadlines(allDates(entries, copy), now);
   const next = all.find(isToCome);
 
@@ -89,10 +90,7 @@ function MyEntries({ entries }: { entries: Entries }) {
           </button>
         </div>
       ) : (
-        <div className="applications-box">
-          <p>{t.notIncluded}{applications.length + dates.length > 0 && ` ${t.keepsEntries}`}</p>
-          <p><Link to={ROUTES.packages}>{t.seePackages}</Link></p>
-        </div>
+        <LockedBox>{t.notIncluded}{!isEmpty && ` ${t.keepsEntries}`}</LockedBox>
       )}
 
       {form?.kind === 'application' && (
@@ -113,7 +111,8 @@ function MyEntries({ entries }: { entries: Entries }) {
         </p>
       )}
 
-      <div className="applications-columns">
+      {/* Without the package an empty tracker is not shown. */}
+      {(canEdit || !isEmpty) && <div className="applications-columns">
         <div className="applications-main">
           {all.length === 0 && canEdit && <p className="applications-box">{t.empty}</p>}
           {all.some(hasGoogleLink) && <p className="applications-small">{t.googleHint}</p>}
@@ -153,7 +152,7 @@ function MyEntries({ entries }: { entries: Entries }) {
           </section>
         </div>
         <MonthView dates={all} nameOf={nameOf} />
-      </div>
+      </div>}
     </>
   );
 }

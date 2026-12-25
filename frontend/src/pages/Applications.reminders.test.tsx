@@ -41,7 +41,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     addDate("Synthetic exam", "2027-01-12");
     await openPage(language);
     await findItem(language, "Synthetic exam");
-    await expectProfileOnly(language);
+    await expectProfileOnly(language, "locked");
     // Only the package makes the difference.
     account.canEdit = true;
     await visit("/contact");
@@ -69,7 +69,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await openSite("/contact", language);
     await waitFor(() => expect(server.requests(APPLICATIONS, "GET")).not.toEqual([]));
     await settle();
-    await expectProfileOnly(language);
+    await expectProfileOnly(language, "plain");
     await release();
     await findBell(language, 1);
   });
@@ -81,7 +81,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await openSite("/contact", language);
     await waitFor(() => expect(server.requests(APPLICATIONS, "GET")).not.toEqual([]));
     await settle();
-    await expectProfileOnly(language);
+    await expectProfileOnly(language, "plain");
     expect(alerts()).toBe("");
     // It comes once they are loaded.
     delete server.failures[`GET ${APPLICATIONS}`];
@@ -119,7 +119,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await release();
     await settle();
     if (when !== "while they load") {
-      await expectProfileOnly(language);
+      await expectProfileOnly(language, "locked");
       receive();
     }
     await findBell(language, 1);
@@ -489,7 +489,7 @@ describe.each(LANGUAGES)("signing out in %s", (language) => {
     const release = hold(`GET ${APPLICATIONS}`);
     await signInAsOther(copy);
     await settle();
-    await expectProfileOnly(language, OTHER.username);
+    await expectProfileOnly(language, "plain", OTHER.username);
     expectForgotten();
     await release();
     await findBell(language, 2);
@@ -509,7 +509,7 @@ describe.each(LANGUAGES)("signing out in %s", (language) => {
     await signInAsOther(copy);
     await waitFor(() => expect(server.requests(APPLICATIONS, "GET").length).toBeGreaterThan(before));
     await settle();
-    await expectProfileOnly(language, OTHER.username);
+    await expectProfileOnly(language, "locked", OTHER.username);
   });
 
   it("ignores the answer to a choice that arrives after it", async () => {

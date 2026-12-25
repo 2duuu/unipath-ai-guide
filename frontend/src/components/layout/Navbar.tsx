@@ -252,8 +252,8 @@ const Navbar = () => {
                 <Button asChild>
                   <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>{en.nav.startQuiz}</Link>
                 </Button>
-                <div className="px-4 py-2">
-                  <LanguageSwitcher />
+                <div className="px-4 py-1">
+                  <LanguageSwitcher className="h-10" />
                 </div>
                 {isAuthenticated ? (
                   <>
