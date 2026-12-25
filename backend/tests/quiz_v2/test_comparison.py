@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+from tests.core.access_contract import without_access
 from tests.core.catalog_backend import BackendCopy, detail, write_catalog
 from tests.core.catalog_backend import program as catalog_program, university as catalog_university
 from tests.core.quiz_profile_tokens import HEADER
@@ -53,7 +54,8 @@ def mixed(student):
 def test_the_comparison_has_exactly_the_contracts_keys(mixed):
     comparison = comparison_of(mixed)
     assert set(comparison) == COMPARISON_KEYS
-    assert (comparison["schema_version"], comparison["scoring_version"]) == (SCHEMA_VERSION, SCORING_VERSION)
+    assert (comparison["access"], comparison["schema_version"], comparison["scoring_version"]) == (
+        "full", SCHEMA_VERSION, SCORING_VERSION)
     assert (comparison["total"], comparison["total_unranked"]) == (2, 2)
     assert comparison["in_file"] == {"ranked": 2, "unranked": 2}
     for compared_program in comparison["programs"]:
@@ -83,7 +85,7 @@ def test_a_program_without_a_score_has_none_and_no_rank(mixed):
 
 
 def test_the_snapshot_holds_the_same_comparison(mixed):
-    assert results_in(mixed["snapshot"]) == comparison_of(mixed)
+    assert results_in(mixed["snapshot"]) == without_access(comparison_of(mixed))
 
 
 @pytest.mark.parametrize("programs, quick", [
@@ -93,9 +95,9 @@ def test_without_any_program_the_comparison_is_empty(student, programs, quick):
     add_university(1, *programs)
     body = student.full(quick)
     assert comparison_of(body) == {
-        "schema_version": SCHEMA_VERSION, "scoring_version": SCORING_VERSION, "total": 0, "total_unranked": 0,
+        "access": "full", "schema_version": SCHEMA_VERSION, "scoring_version": SCORING_VERSION, "total": 0, "total_unranked": 0,
         "in_file": {"ranked": 0, "unranked": 0}, "programs": []}
-    assert results_in(body["snapshot"]) == body["comparison"]
+    assert results_in(body["snapshot"]) == without_access(body["comparison"])
 
 
 def test_without_any_answer_every_program_is_compared_unranked(student):

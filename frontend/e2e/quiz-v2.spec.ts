@@ -240,7 +240,20 @@ for (const language of ["en", "ro"] as const) {
       return route.continue({ url: API + pathname + search });
     });
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
-    await page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);
+    // A student with the package, which three programs need (docs/decisions/0027-free-and-full-comparison.md).
+    const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const account = await page.request.post(`${API}/api/auth/register`, {
+      data: { username, email: `${username}@example.com`, password: "synthetic-pass-1" },
+    });
+    const { access_token: token } = await account.json();
+    const claim = await page.request.post(`${API}/api/user/claim-package`, {
+      data: { package_tier: "decision_clarity" }, headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(claim.ok(), await claim.text()).toBe(true);
+    await page.addInitScript(([code, value]) => {
+      localStorage.setItem("unihub.language", code);
+      localStorage.setItem("access_token", value);
+    }, [language, token]);
 
     const heading = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
     const forward = page.getByRole("button", { name: new RegExp(`^(${[quiz.v2.skip, quiz.next, quiz.submit].join("|")})$`) });

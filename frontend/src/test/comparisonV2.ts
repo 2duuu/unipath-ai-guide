@@ -111,7 +111,7 @@ function result(id: number, points: Record<string, number | null>, values: Parti
  * - 70: next to nothing known, without a field, at a university without a ranked program.
  */
 export function fullResponseV2(): V2Response {
-  const reply = structuredClone(data.fullResults) as unknown as V2Response;
+  const reply = { access: "full", ...structuredClone(data.fullResults) } as unknown as V2Response;
   reply.matches.push(result(61, {
     field: 15, subjects: null, activities: 6.3, theory_practice: 1.875, career_goal: 0, work_preferences: null, cost: 10, support: 2.4,
     country: 4, city: null,
@@ -127,7 +127,7 @@ export function fullResponseV2(): V2Response {
   return reply;
 }
 
-/** What the backend compares for these results. */
+/** What the backend compares for these results, with the full comparison. A free student's: freeComparison.ts */
 export function comparisonOf(reply: V2Response) {
   const programs = [...reply.matches, ...reply.unranked].map((each): ProgramV2 => {
     const { rank, program_id, program_name, university_name, field, match_score, coverage, components, grades, notices, sample_data } = each;
@@ -137,7 +137,7 @@ export function comparisonOf(reply: V2Response) {
     };
   });
   return {
-    schema_version: "2", scoring_version: "quiz-v2-1", total: reply.total.ranked, total_unranked: reply.total.unranked,
+    access: "full", schema_version: "2", scoring_version: "quiz-v2-1", total: reply.total.ranked, total_unranked: reply.total.unranked,
     in_file: { ranked: Math.min(reply.total.ranked, 100), unranked: reply.unranked.length }, programs,
   };
 }
