@@ -21,8 +21,8 @@ from the results, the comparison or the catalog, or typed in, so that any progra
 - **Countdown:** the next unfinished date is shown large, with the days, hours and minutes left. Every other date says how long is left.
 - **Notifications on the site:** a bell in the header with the number of dates that need attention, and a list of them on every page.
   The student chooses how early: 7, 3 or 1 day before.
-- **Calendar file (`.ics`)** with reminders for Google, Apple or Outlook, because notifications on the site only reach a student who
-  opens it. It costs nothing. A downloaded file does not follow later changes, and the page says so.
+- **"Add to Google Calendar"** on each date, because notifications on the site only reach a student who opens it. It costs nothing. Google does not get
+  later changes, and the page says so. A connection that keeps Google up to date by itself is possible later.
 - **E-mail** is future work, not part of the MVP.
 - **Where a date comes from is always visible:** "Added by you" now, "Official" with a source link and academic year once data is
   collected. The site never proposes a date without a source.
@@ -114,7 +114,7 @@ Each one is usable alone and follows the test-first workflow.
 | Step | Result |
 | --- | --- |
 | APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
-| APPLY-2 | Notifications on the site and the calendar file. Contract: [0022](../decisions/0022-reminders-and-calendar-file.md) |
+| APPLY-2 | Notifications on the site and "Add to Google Calendar". Contract: [0022](../decisions/0022-reminders-and-google-calendar.md) |
 | APPLY-3 | Document checklist |
 | APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
@@ -124,7 +124,7 @@ Each one is usable alone and follows the test-first workflow.
 ## Decisions (owner, 2026-12-24)
 
 1. **Package:** Application Prep and higher, as the packages page says.
-2. **Reminders:** a countdown and notifications on the site now; e-mail in the future.
+2. **Reminders:** a countdown and notifications on the site now, and a link to Google Calendar instead of a file to download (2026-12-25); e-mail in the future.
 3. **AI and texts:** the AI does not write. It asks the right questions, guides section by section, suggests better formulations and gives feedback.
    Passing AI detectors is not a goal of the first steps. Later the site checks a finished letter and helps the student to put
    AI-like sentences into their own words; see "Own-words check".
