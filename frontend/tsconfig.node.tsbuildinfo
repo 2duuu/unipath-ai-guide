@@ -1,0 +1,1 @@
+{"root":["./vite.config.ts","./playwright.config.ts","./e2e/applications.spec.ts","./e2e/comparison.spec.ts","./e2e/dialog.spec.ts","./e2e/documents.spec.ts","./e2e/navbar.spec.ts","./e2e/quiz-v2.spec.ts","./e2e/quiz.spec.ts","./e2e/reminders.spec.ts","./e2e/saved.spec.ts","./e2e/services.spec.ts","./e2e/universities.spec.ts"],"version":"5.8.3"}

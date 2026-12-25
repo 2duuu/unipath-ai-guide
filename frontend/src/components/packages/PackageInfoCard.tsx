@@ -7,7 +7,8 @@ import { getPackageInfo } from '@/services/packages';
 import { PackageInfo, PACKAGE_DETAILS } from '@/lib/packages';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2 } from 'lucide-react';
+import { PackageLines } from '@/components/packages/PackageLines';
+import { packageLines, packageName } from '@/lib/services';
 import { useCopy } from '@/i18n';
 
 export function PackageInfoCard() {
@@ -68,7 +69,7 @@ export function PackageInfoCard() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>{packageDetails.displayName}</CardTitle>
+            <CardTitle>{packageName(en, packageInfo.package_tier)}</CardTitle>
             <CardDescription>{en.packages.descriptions[packageInfo.package_tier]}</CardDescription>
           </div>
           <Badge variant="default" className="text-lg">
@@ -86,14 +87,7 @@ export function PackageInfoCard() {
           
           <div>
             <h4 className="font-semibold mb-2">{t.availableFeatures}</h4>
-            <ul className="space-y-2">
-              {packageInfo.features.map((feature) => (
-                <li key={feature} className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  <span className="text-sm">{en.packageFeatures[feature]}</span>
-                </li>
-              ))}
-            </ul>
+            <PackageLines lines={packageLines(en, packageInfo.package_tier)} />
           </div>
         </div>
       </CardContent>

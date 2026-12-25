@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,9 @@ import { PACKAGE_DETAILS, PackageTier } from "@/lib/packages";
 import { getPackageInfo } from "@/services/packages";
 import { useCopy } from "@/i18n";
 import { checkoutPath } from "@/lib/routes";
+import { isPackageSoon, packageLines } from "@/lib/services";
+import { PackageLines } from "@/components/packages/PackageLines";
+import { ClaimPackageButton } from "@/components/packages/ClaimPackageButton";
 
 const PLAN_TIERS = [PackageTier.DECISION_CLARITY, PackageTier.APPLICATION_PREP, PackageTier.GUIDED_SUPPORT];
 const POPULAR_TIER = PackageTier.DECISION_CLARITY;
@@ -26,12 +29,11 @@ const PricingSection = () => {
   const plans = PLAN_TIERS.map((tier) => ({
     tier,
     name: PACKAGE_DETAILS[tier].name,
-    subtitle: PACKAGE_DETAILS[tier].displayName,
     price: PACKAGE_DETAILS[tier].price,
-    description: en.pricing.descriptions[tier],
-    features: en.pricing.features[tier].map((text) => ({ text, included: true })),
+    description: en.packages.descriptions[tier],
+    lines: packageLines(en, tier),
+    note: en.pricing.notes[tier],
     popular: tier === POPULAR_TIER,
-    detailedInfo: { ...en.pricing.detailed[tier], subtitle: PACKAGE_DETAILS[tier].name },
   }));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTier, setSelectedTier] = useState<PackageTier | null>(null);
@@ -95,7 +97,6 @@ const PricingSection = () => {
               >
                 <CardHeader className="text-center pb-4">
                   <CardTitle className="text-2xl font-bold mb-2">{plan.name}</CardTitle>
-                  <div className="text-[#3B82F6] font-semibold mb-3">{plan.subtitle}</div>
                   <p className="text-sm text-muted-foreground mb-4">
                     {plan.description}
                   </p>
@@ -111,14 +112,7 @@ const PricingSection = () => {
                 </CardHeader>
 
                 <CardContent className="flex-1 pt-6">
-                  <ul className="space-y-3">
-                    {plan.features.map((feature, i) => (
-                      <li key={i} className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-[#3B82F6] mt-0.5 flex-shrink-0" />
-                        <span className="text-sm text-left">{feature.text}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <PackageLines lines={plan.lines} />
                 </CardContent>
 
                 <CardFooter className="pt-6">
@@ -141,32 +135,23 @@ const PricingSection = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-2xl font-display">
-                {selectedPlan?.detailedInfo.title}
+                {selectedPlan?.name}
               </DialogTitle>
-              <DialogDescription className="text-lg font-semibold text-primary">
-                {selectedPlan?.detailedInfo.subtitle}
+              <DialogDescription>
+                {selectedPlan?.description}
               </DialogDescription>
             </DialogHeader>
             
             <div className="space-y-6">
               <div>
                 <h4 className="font-semibold text-lg mb-3">{en.pricing.includes}</h4>
-                <ul className="space-y-2">
-                  {selectedPlan?.detailedInfo.includes.map((item, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center mt-0.5">
-                        <Check className="w-3.5 h-3.5 text-primary" />
-                      </div>
-                      <span className="text-foreground flex-1">{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <PackageLines lines={selectedPlan?.lines ?? []} />
               </div>
 
-              {selectedPlan?.detailedInfo.note && (
+              {selectedPlan?.note && (
                 <div className="p-4 rounded-lg bg-muted/50 border border-border">
                   <p className="text-sm text-muted-foreground italic">
-                    {selectedPlan.detailedInfo.note}
+                    {selectedPlan.note}
                   </p>
                 </div>
               )}
@@ -183,9 +168,13 @@ const PricingSection = () => {
                     </div>
                     <p className="text-xs text-muted-foreground">{en.pricing.noHiddenFees}</p>
                   </div>
-                  <Button variant="accent" size="lg" onClick={handleChoosePlan}>
-                    {en.pricing.choose(selectedPlan?.name ?? "")}
-                  </Button>
+                  {selectedPlan && isPackageSoon(en, selectedPlan.tier) ? (
+                    <ClaimPackageButton packageTier={selectedPlan.tier} size="lg" />
+                  ) : (
+                    <Button variant="accent" size="lg" onClick={handleChoosePlan}>
+                      {en.pricing.choose(selectedPlan?.name ?? "")}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>

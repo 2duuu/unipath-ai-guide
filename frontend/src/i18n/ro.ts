@@ -5,7 +5,7 @@
  * same structure. Use comma-below ș/ț, never the cedilla look-alikes.
  * Package names are product names and are not translated.
  */
-import { PackageFeature, PackageTier } from "@/lib/packages";
+import { PackageTier } from "@/lib/packages";
 import type { Copy } from "./index";
 import { makeFormat } from "./format";
 
@@ -67,32 +67,29 @@ export const ro: Copy = {
     startQuiz: "Începe testul",
     packageBenefits: "Beneficiile pachetului tău",
     freePlan: "Plan gratuit",
-    comparePrograms: "Compară programe",
     toggleMenu: "Deschide sau închide meniul de navigare",
   },
 
-  packageFeatures: {
-    [PackageFeature.BASIC_QUIZ]: "Test academic de bază",
-    [PackageFeature.UNIVERSITY_RECOMMENDATIONS]: "Recomandări de universități",
-    [PackageFeature.ADVANCED_AI_COMPARISONS]: "Comparații AI avansate",
-    [PackageFeature.RANKED_RECOMMENDATIONS]: "Recomandări ordonate",
-    [PackageFeature.TRADEOFF_ANALYSIS]: "Analiza compromisurilor",
-    [PackageFeature.REQUIREMENTS_FIT_CHECK]: "Verificarea cerințelor și a potrivirii",
-    [PackageFeature.PDF_SUMMARY]: "Descărcarea raportului PDF",
-    [PackageFeature.COMPARISON_EXPORT]: "Comparația programelor în PDF și Excel",
-    [PackageFeature.UNLIMITED_AI_CHAT]: "Chat de orientare cu AI (în curând)",
-    [PackageFeature.APPLICATION_STRATEGY]: "Ghid de strategie pentru aplicare",
-    [PackageFeature.DEADLINE_TIMELINE]: "Calendarul termenelor",
-    [PackageFeature.MOTIVATION_LETTER_TRAINING]: "Pregătire pentru scrisoarea de motivație",
-    [PackageFeature.CV_TRAINING]: "Pregătire pentru CV",
-    [PackageFeature.AI_FEEDBACK]: "Feedback AI pe documente",
-    [PackageFeature.VIDEO_COUNSELING]: "Sesiuni de consiliere video",
-    [PackageFeature.HUMAN_GUIDANCE]: "Îndrumare de la un expert uman",
-    [PackageFeature.DOCUMENT_CHECKS]: "Verificarea documentelor",
-    [PackageFeature.SUBMISSION_PREP]: "Pregătirea depunerii",
-    [PackageFeature.DEADLINE_TRACKING]: "Urmărirea termenelor",
-    [PackageFeature.PEER_INSIGHTS]: "Experiențe de la colegi",
-  } as Record<PackageFeature, string>,
+  services: {
+    names: {
+      quiz: "Test și rezultate",
+      compare: "Compară programe",
+      cost_calculator: "Calculator de costuri",
+      ai_chat: "Chat cu AI",
+      cv_letters: "CV și scrisori",
+      counselling: "Consiliere",
+    },
+    about: {
+      applications: "Programele, termenele și reminderele tale într-un singur loc",
+      documents: "O listă de verificare pentru fiecare candidatură",
+      counselling: "Sesiuni video, verificare făcută de un om și experiențe de la colegi",
+    },
+    extras: ["Explicații pentru rezultatele testului", "Fișiere PDF și Excel cu comparația ta"],
+    soon: "În curând",
+    includedIn: (service: string, name: string) => `${service}. Inclus în ${name}`,
+    everythingIn: (name: string) => `Tot ce include ${name}`,
+    notReady: "Acest pachet nu poate fi ales încă, pentru că serviciul lui nu este gata.",
+  },
 
   footer: {
     tagline: "Îndrumare personalizată pentru viitorul tău academic. Alege universitatea potrivită cu ajutorul AI-ului nostru.",
@@ -211,83 +208,10 @@ export const ro: Copy = {
     price: "Preț",
     noHiddenFees: "TVA inclus • Fără costuri ascunse",
     choose: (name: string) => `Alege ${name}`,
-    detailed: {
-      [PackageTier.DECISION_CLARITY]: {
-        title: "Pachetul 1 — Decision & Clarity",
-        includes: [
-          "Testul UniHub complet (de bază + extins)",
-          "Recomandări de universități",
-          "Recomandări de programe de studiu",
-          "Explicații AI despre potrivirea academică",
-          "Indicatori generali de dificultate",
-          "Comparații AI avansate (A vs B vs C)",
-          "Universitățile și programele cele mai potrivite, ordonate",
-          "Analiza compromisurilor (cost, competitivitate, rezultate)",
-          "Prezentarea riscurilor și a incertitudinilor",
-          "Verificarea cerințelor și a potrivirii: situația declarată de tine comparată cu cerințele de admitere verificate și publicate",
-          "Rezumat scris pe înțelesul părinților (PDF)",
-          "Chat de orientare cu AI (în curând)",
-        ],
-        note: "Notă etică: UniHub nu prezice niciodată șansele de admitere. Verificarea potrivirii doar compară situația ta cu cerințele publicate.",
-      },
-      [PackageTier.APPLICATION_PREP]: {
-        title: "Pachetul 2 — Application Preparation",
-        includes: [
-          "Tot ce include pachetul Decision & Clarity",
-          "Strategie de aplicare personalizată",
-          "Calendarul termenelor și al cerințelor",
-          "Pregătire pentru scrisoarea de motivație",
-          "Pregătire pentru CV-ul academic",
-          "Feedback asistat de AI + îndrumare umană",
-        ],
-        note: "Limită: UniHub oferă îndrumare și pregătire. Toate materialele de aplicare sunt scrise de elev.",
-      },
-      [PackageTier.GUIDED_SUPPORT]: {
-        title: "Pachetul 3 — Guided Application Support",
-        includes: [
-          "Tot ce include pachetul Application Preparation",
-          "Apel video 1 la 1 de consiliere academică",
-          "Sprijin uman pentru aplicare",
-          "Verificarea completitudinii și a pregătirii documentelor",
-          "Pregătirea depunerii (fără aplicare automată)",
-          "Urmărirea termenelor și remindere",
-          "Sesiuni Peer Insight (bonus)",
-        ],
-      },
-    } as Record<string, { title: string; includes: string[]; note?: string }>,
-    descriptions: {
-      [PackageTier.DECISION_CLARITY]: "Ia decizii informate, cu claritate deplină",
-      [PackageTier.APPLICATION_PREP]: "Pregătește o aplicație solidă cu îndrumare personalizată",
-      [PackageTier.GUIDED_SUPPORT]: "Sprijin complet și îndrumat pentru aplicarea ta",
-    } as Record<string, string>,
-    features: {
-      [PackageTier.DECISION_CLARITY]: [
-        "Tot ce include Academic Orientation",
-        "Comparații AI avansate (A vs B vs C)",
-        "Universități și programe ordonate după potrivire",
-        "Analiza compromisurilor (cost, competitivitate)",
-        "Verificarea cerințelor și a potrivirii (pe baza cerințelor verificate și publicate)",
-        "Rezumat PDF pentru părinți",
-        "Chat de orientare cu AI (în curând)",
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        "Tot ce include Decision & Clarity",
-        "Strategie de aplicare personalizată",
-        "Calendarul termenelor și al cerințelor",
-        "Pregătire pentru scrisoarea de motivație",
-        "Pregătire pentru CV-ul academic",
-        "Feedback asistat de AI + îndrumare umană",
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        "Tot ce include Application Preparation",
-        "Apel video 1 la 1 de consiliere academică",
-        "Sprijin uman pentru aplicare",
-        "Verificarea completitudinii documentelor",
-        "Pregătirea depunerii",
-        "Urmărirea termenelor și remindere",
-        "Sesiuni Peer Insight (bonus)",
-      ],
-    } as Record<string, string[]>,
+    notes: {
+      [PackageTier.DECISION_CLARITY]: "UniHub nu prezice niciodată șansele de admitere.",
+      [PackageTier.APPLICATION_PREP]: "Toate materialele de aplicare sunt scrise de elev.",
+    } as Partial<Record<PackageTier, string>>,
   },
 
   howItWorks: {
@@ -326,46 +250,17 @@ export const ro: Copy = {
     titleBefore: "Alege pachetul",
     titleHighlight: "potrivit",
     titleAfter: "pentru tine",
-    subtitle:
-      "Fiecare pachet include acces la AI-ul nostru. Diferența constă în nivelul de sprijin și de personalizare pe care îl primești.",
+    subtitle: "Începe gratuit și alege un pachet când vrei mai mult ajutor.",
     allPackages: "Toate pachetele",
     logInToGet: "Autentifică-te pentru a obține pachetul",
-    cardFeatures: {
-      [PackageTier.DECISION_CLARITY]: [
-        "Test de bază și recomandări",
-        "Comparații AI avansate",
-        "Recomandări ordonate",
-        "Analiza compromisurilor",
-        "Verificarea cerințelor și a potrivirii",
-        "Descărcarea rezumatului PDF",
-        "Chat de orientare cu AI (în curând)",
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        "Tot ce include Choose Confidently",
-        "Ghid de strategie pentru aplicare",
-        "Calendarul termenelor",
-        "Pregătire pentru scrisoarea de motivație",
-        "Pregătire pentru CV",
-        "Feedback AI pe documente",
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        "Tot ce include Prepare to Apply",
-        "Sesiuni de consiliere video",
-        "Îndrumare de la un expert uman",
-        "Verificarea documentelor",
-        "Pregătirea depunerii",
-        "Urmărirea termenelor",
-        "Experiențe de la colegi",
-      ],
-    } as Record<string, string[]>,
   },
 
   packages: {
     descriptions: {
-      [PackageTier.FREE]: "Test de bază și recomandări de universități",
-      [PackageTier.DECISION_CLARITY]: "Comparații AI avansate și rezumate PDF",
-      [PackageTier.APPLICATION_PREP]: "Îndrumare și pregătire completă pentru aplicare",
-      [PackageTier.GUIDED_SUPPORT]: "Sprijin complet 1 la 1 pe tot parcursul aplicării",
+      [PackageTier.FREE]: "Fă testul, vezi rezultatele și compară programe",
+      [PackageTier.DECISION_CLARITY]: "Înțelege-ți rezultatele și păstrează comparația într-un fișier",
+      [PackageTier.APPLICATION_PREP]: "Ține în ordine candidaturile, termenele și documentele",
+      [PackageTier.GUIDED_SUPPORT]: "Vorbește cu un om despre alegerile și candidatura ta",
     } as Record<PackageTier, string>,
     details: {
       view: "Vezi detalii",
@@ -408,14 +303,8 @@ export const ro: Copy = {
     newFeaturesIntro: (name: string) => `Trecând la ${name}, vei avea acces la:`,
     lostFeaturesTitle: "Funcționalități pe care le vei pierde",
     lostFeaturesIntro: (name: string) => `Trecând la ${name}, nu vei mai avea acces la:`,
-    benefitsTitle: {
-      downgrade: "Ce păstrezi",
-      upgrade: "Ce păstrezi + funcționalități noi",
-      owned: "Beneficiile tale actuale",
-      default: "Beneficii principale",
-    },
     whatYouGet: "Ce primești",
-    disclaimer: "Limită: UniHub oferă îndrumare și pregătire. Toate materialele de aplicare sunt scrise de elev.",
+    disclaimer: "UniHub oferă îndrumare. Toate materialele de aplicare sunt scrise de elev.",
     summaryTitle: {
       downgrade: "Confirmi downgrade-ul?",
       upgrade: "Confirmi upgrade-ul?",
@@ -491,64 +380,6 @@ export const ro: Copy = {
     goToProfile: "Mergi la profilul meu",
     paymentSuccessToast: "Plată reușită!",
     paymentErrorFallback: "A apărut o problemă la procesarea plății",
-    features: {
-      [PackageTier.FREE]: [
-        "Chestionar inițial ghidat de AI",
-        "Recomandări de bază pentru universități",
-        "Acces la baza de date cu universități",
-      ],
-      [PackageTier.DECISION_CLARITY]: [
-        "Tot ce include Decision & Clarity",
-        "Comparații AI avansate",
-        "Recomandări ordonate",
-        "Analiza compromisurilor",
-        "Verificarea cerințelor și a potrivirii",
-        "Descărcarea rezumatului PDF",
-        "Chat de orientare cu AI (în curând)",
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        "Tot ce include Decision & Clarity",
-        "Strategie de aplicare personalizată",
-        "Calendarul termenelor și al cerințelor",
-        "Pregătire pentru scrisoarea de motivație",
-        "Pregătire pentru CV-ul academic",
-        "Feedback asistat de AI + îndrumare umană",
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        "Tot ce include Application Prep",
-        "Sesiuni de consiliere video",
-        "Îndrumare de la un expert uman",
-        "Verificarea documentelor",
-        "Pregătirea depunerii",
-        "Urmărirea termenelor",
-        "Experiențe de la colegi",
-      ],
-    } as Record<PackageTier, string[]>,
-    benefits: {
-      [PackageTier.FREE]: [
-        { title: "Chestionar inițial ghidat de AI", description: "Descoperă-ți prioritățile" },
-        { title: "Recomandări de bază pentru universități", description: "Primele tale sugestii personalizate" },
-        { title: "Acces la baza de date", description: "Explorează-ți opțiunile" },
-      ],
-      [PackageTier.DECISION_CLARITY]: [
-        { title: "Comparații AI avansate", description: "Compară programele în detaliu" },
-        { title: "Recomandări ordonate", description: "Vezi opțiunile ordonate după potrivire" },
-        { title: "Descărcare PDF", description: "Exportă-ți rezultatele" },
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        { title: "Strategie de aplicare personalizată", description: "Un plan adaptat aplicațiilor tale" },
-        { title: "Calendarul termenelor și al cerințelor", description: "Nu mai rata nicio dată" },
-        { title: "Pregătire pentru scrisoarea de motivație", description: "Scrie scrisori de motivație convingătoare" },
-        { title: "Pregătire pentru CV-ul academic", description: "Creează CV-uri profesionale" },
-        { title: "Feedback asistat de AI + îndrumare umană", description: "Primește sugestii de îmbunătățire" },
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        { title: "Sesiuni de consiliere video", description: "Vorbește direct cu experții" },
-        { title: "Îndrumare de la un expert uman", description: "Sprijin personalizat 1 la 1" },
-        { title: "Verificarea documentelor", description: "Asigură-te că totul este corect" },
-        { title: "Pregătirea depunerii", description: "Finalizează-ți aplicațiile cu grijă" },
-      ],
-    } as Record<PackageTier, { title: string; description: string }[]>,
   },
 
   universities: {
@@ -708,12 +539,6 @@ export const ro: Copy = {
       "Descărcarea raportului PDF este disponibilă doar cu un pachet premium. Fă upgrade acum pentru a avea acces la aceasta și la multe altele!",
     confirmTitle: "Ești sigur?",
     confirmText: "Dacă revii la pachetul gratuit, vei pierde accesul la toate funcționalitățile premium, inclusiv:",
-    lostFeatures: [
-      "Comparații AI avansate",
-      "Descărcarea rapoartelor PDF",
-      "Analiza compatibilității cu universitățile",
-      "Chat de orientare cu AI (în curând)",
-    ],
     confirmCancel: "Da, anulează Premium",
     mockAppointments: [
       { id: 1, date: "20 ianuarie 2026", time: "14:00", type: "Consultație standard", status: "Confirmată", confirmed: true },
@@ -1127,7 +952,7 @@ export const ro: Copy = {
     startOver: "Ia-o de la capăt",
     exports: {
       title: "Descarcă rezultatele",
-      included: "Incluse în Decision & Clarity și în toate pachetele superioare.",
+      included: "Incluse în Choose Confidently și în toate pachetele superioare.",
       pdfPrograms: "Programe în PDF",
       pdf: "Descarcă PDF",
       excel: "Descarcă Excel",

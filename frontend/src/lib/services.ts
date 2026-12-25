@@ -1,0 +1,58 @@
+/** The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md). */
+import type { Copy } from "@/i18n";
+import { PACKAGE_DETAILS, PackageTier, isUpgrade } from "@/lib/packages";
+import list from "@/lib/services.json";
+
+export type ServiceId = keyof Copy["services"]["names"] | "applications" | "documents";
+export interface Service {
+  id: ServiceId;
+  package: PackageTier;
+  status: "available" | "coming_soon";
+  path: string | null;
+}
+export const SERVICES = list as Service[];
+const TIERS = Object.values(PackageTier); // from the lowest to the highest
+
+export const packageName = (copy: Copy, tier: PackageTier) =>
+  tier === PackageTier.FREE ? copy.common.free : PACKAGE_DETAILS[tier].name;
+
+/** The two services with a page of their own title have that title everywhere. */
+export const serviceName = (copy: Copy, id: ServiceId) =>
+  id === "applications" || id === "documents" ? copy[id].title : copy.services.names[id];
+
+export const isLocked = (service: Service, tier: PackageTier) => isUpgrade(tier, service.package);
+
+/** One line of what a package includes. */
+export interface PackageLine {
+  text: string;
+  /** What the service does, if the name does not say it. */
+  about?: string;
+  soon: boolean;
+}
+
+/** What this package adds to the one below it. */
+function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
+  const extras = tier === PackageTier.DECISION_CLARITY ? copy.services.extras : [];
+  return [
+    ...extras.map((text) => ({ text, soon: false })),
+    ...SERVICES.filter((service) => service.package === tier).map(({ id, status }) => ({
+      text: serviceName(copy, id),
+      about: (copy.services.about as Partial<Record<ServiceId, string>>)[id],
+      soon: status === "coming_soon",
+    })),
+  ];
+}
+
+export function packageLines(copy: Copy, tier: PackageTier): PackageLine[] {
+  const below = TIERS[TIERS.indexOf(tier) - 1];
+  const everything = below ? [{ text: copy.services.everythingIn(packageName(copy, below)), soon: false }] : [];
+  return [...everything, ...ownLines(copy, tier)];
+}
+
+/** What a student gains or loses between two packages. */
+export const linesBetween = (copy: Copy, lower: PackageTier, higher: PackageTier) =>
+  TIERS.filter((tier) => isUpgrade(lower, tier) && !isUpgrade(higher, tier))
+    .flatMap((tier) => ownLines(copy, tier));
+
+/** A package cannot be chosen while nothing that it adds is ready. */
+export const isPackageSoon = (copy: Copy, tier: PackageTier) => ownLines(copy, tier).every((line) => line.soon);

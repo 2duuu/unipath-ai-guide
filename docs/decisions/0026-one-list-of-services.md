@@ -54,6 +54,7 @@ The separate entries "Compare programs" and "Documents" are gone. Each service i
 All entries fit without scrolling inside the menu when the window is at least 720 px high.
 
 **Mobile menu:** the package link of 0025 stays. Under it come the same 8 services in the same states, instead of "Compare programs" and "Documents". Each link closes the menu.
+On a tall phone (412 × 839) all links show without scrolling; what is coming soon after them may need it.
 If the package cannot be loaded, both menus treat it as free, as today.
 
 ## What a package includes
@@ -79,8 +80,12 @@ The packages page, the home page's package cards and their windows, the details 
 - In checkout, "New features you will get" and "Features you will lose" are the lines of the packages in between, without the "Everything in" lines.
 - Short package descriptions promise nothing that is not on the list.
 
+- The window on the account page that asks before going back to Free lists the same lost lines as checkout.
+- The packages page and the home page have no card for Free, as before. The home card of a package has only "View details"; its window has the choice.
+- An invoice for Free is named "Free".
+
 **Apply with Support cannot be chosen** while its only service is coming soon: its card and windows show the price and a disabled button "Coming soon", and
-checkout for it, also from a typed address, says so and has no way to confirm. A student who already has it keeps it, sees it as their package, and can move down.
+checkout for it, also from a typed address, says so and has no way to confirm. A student who already has it keeps it, sees it as their package ("Current package" instead of "Coming soon", also in the windows), and can move down.
 The API still accepts it, because packages are free to claim while testing.
 
 ## Unchanged

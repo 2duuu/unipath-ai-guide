@@ -15,13 +15,21 @@ class PackageTier(str, Enum):
     GUIDED_SUPPORT = "guided_support"  # Package 3 - Apply with Support
 
 
+# The one name of each package, in every language (docs/decisions/0026-one-list-of-services.md).
+PACKAGE_NAMES = {
+    PackageTier.FREE: "Free",
+    PackageTier.DECISION_CLARITY: "Choose Confidently",
+    PackageTier.APPLICATION_PREP: "Prepare to Apply",
+    PackageTier.GUIDED_SUPPORT: "Apply with Support",
+}
+
 class PackageFeature(str, Enum):
     """Features available across different packages."""
     # Free features
     BASIC_QUIZ = "basic_quiz"
     UNIVERSITY_RECOMMENDATIONS = "university_recommendations"
     
-    # Package 1 - Decision & Clarity
+    # Package 1 - Choose Confidently
     ADVANCED_AI_COMPARISONS = "advanced_ai_comparisons"
     RANKED_RECOMMENDATIONS = "ranked_recommendations"
     TRADEOFF_ANALYSIS = "tradeoff_analysis"
@@ -33,14 +41,14 @@ class PackageFeature(str, Enum):
     COMPARISON_EXPORT = "comparison_export"
     UNLIMITED_AI_CHAT = "unlimited_ai_chat"
     
-    # Package 2 - Application Preparation
+    # Package 2 - Prepare to Apply
     APPLICATION_STRATEGY = "application_strategy"
     DEADLINE_TIMELINE = "deadline_timeline"
     MOTIVATION_LETTER_TRAINING = "motivation_letter_training"
     CV_TRAINING = "cv_training"
     AI_FEEDBACK = "ai_feedback"
     
-    # Package 3 - Guided Application Support
+    # Package 3 - Apply with Support
     VIDEO_COUNSELING = "video_counseling"
     HUMAN_GUIDANCE = "human_guidance"
     DOCUMENT_CHECKS = "document_checks"
@@ -69,7 +77,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.UNLIMITED_AI_CHAT,
     },
     PackageTier.APPLICATION_PREP: {
-        # All Decision & Clarity features
+        # All Choose Confidently features
         PackageFeature.BASIC_QUIZ,
         PackageFeature.UNIVERSITY_RECOMMENDATIONS,
         PackageFeature.ADVANCED_AI_COMPARISONS,
@@ -87,7 +95,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.AI_FEEDBACK,
     },
     PackageTier.GUIDED_SUPPORT: {
-        # All Application Prep features
+        # All Prepare to Apply features
         PackageFeature.BASIC_QUIZ,
         PackageFeature.UNIVERSITY_RECOMMENDATIONS,
         PackageFeature.ADVANCED_AI_COMPARISONS,

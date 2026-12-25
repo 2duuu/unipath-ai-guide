@@ -7,7 +7,7 @@
  * nouns are not translated; they come from the catalog API. Package
  * names are product names and stay the same in every language.
  */
-import { PackageFeature, PackageTier } from "@/lib/packages";
+import { PackageTier } from "@/lib/packages";
 import { makeFormat } from "./format";
 
 /** What one of version 2's filters removed, and how many programs only it removed. */
@@ -60,32 +60,29 @@ export const en = {
     startQuiz: "Start quiz",
     packageBenefits: "Your package benefits",
     freePlan: "Free plan",
-    comparePrograms: "Compare programs",
     toggleMenu: "Toggle navigation menu",
   },
 
-  packageFeatures: {
-    [PackageFeature.BASIC_QUIZ]: "Basic academic quiz",
-    [PackageFeature.UNIVERSITY_RECOMMENDATIONS]: "University recommendations",
-    [PackageFeature.ADVANCED_AI_COMPARISONS]: "Advanced AI comparisons",
-    [PackageFeature.RANKED_RECOMMENDATIONS]: "Ranked recommendations",
-    [PackageFeature.TRADEOFF_ANALYSIS]: "Trade-off analysis",
-    [PackageFeature.REQUIREMENTS_FIT_CHECK]: "Requirements & fit check",
-    [PackageFeature.PDF_SUMMARY]: "PDF report download",
-    [PackageFeature.COMPARISON_EXPORT]: "Program comparison as PDF and Excel",
-    [PackageFeature.UNLIMITED_AI_CHAT]: "AI guidance chat (coming soon)",
-    [PackageFeature.APPLICATION_STRATEGY]: "Application strategy guide",
-    [PackageFeature.DEADLINE_TIMELINE]: "Deadline calendar",
-    [PackageFeature.MOTIVATION_LETTER_TRAINING]: "Motivation letter training",
-    [PackageFeature.CV_TRAINING]: "CV training",
-    [PackageFeature.AI_FEEDBACK]: "AI feedback on documents",
-    [PackageFeature.VIDEO_COUNSELING]: "Video counselling sessions",
-    [PackageFeature.HUMAN_GUIDANCE]: "Guidance from a human expert",
-    [PackageFeature.DOCUMENT_CHECKS]: "Document checks",
-    [PackageFeature.SUBMISSION_PREP]: "Submission preparation",
-    [PackageFeature.DEADLINE_TRACKING]: "Deadline tracking",
-    [PackageFeature.PEER_INSIGHTS]: "Peer insights",
-  } as Record<PackageFeature, string>,
+  services: {
+    names: {
+      quiz: "Quiz and results",
+      compare: "Compare programs",
+      cost_calculator: "Cost calculator",
+      ai_chat: "AI chat",
+      cv_letters: "CV and letters",
+      counselling: "Counselling",
+    },
+    about: {
+      applications: "Your programs, deadlines and reminders in one place",
+      documents: "A checklist for each application",
+      counselling: "Video sessions, a review by a person, and Peer insights",
+    },
+    extras: ["Your quiz results explained", "PDF and Excel files of your comparison"],
+    soon: "Coming soon",
+    includedIn: (service: string, name: string) => `${service}. Included in ${name}`,
+    everythingIn: (name: string) => `Everything in ${name}`,
+    notReady: "This package can't be chosen yet, because its service isn't ready.",
+  },
 
   footer: {
     tagline: "Personalised guidance for your academic future. Choose the right university with help from our AI.",
@@ -204,83 +201,10 @@ export const en = {
     price: "Price",
     noHiddenFees: "VAT included • No hidden fees",
     choose: (name: string) => `Choose ${name}`,
-    detailed: {
-      [PackageTier.DECISION_CLARITY]: {
-        title: "Package 1 — Decision & Clarity",
-        includes: [
-          "Full UniHub quiz (core + extended)",
-          "University recommendations",
-          "Program recommendations",
-          "AI explanations of academic fit",
-          "High-level difficulty indicators",
-          "Advanced AI comparisons (A vs B vs C)",
-          "Best-fit universities & programs, ranked",
-          "Trade-off analysis (cost, competitiveness, outcomes)",
-          "Risk & uncertainty overview",
-          "Requirements & fit check: your stated situation compared with verified, published admission requirements",
-          "Parent-friendly written summary (PDF)",
-          "AI guidance chat (coming soon)",
-        ],
-        note: "Ethical note: UniHub never predicts admission chances. The fit check only compares your situation with published requirements.",
-      },
-      [PackageTier.APPLICATION_PREP]: {
-        title: "Package 2 — Application Preparation",
-        includes: [
-          "Everything in the Decision & Clarity package",
-          "Personalised application strategy",
-          "Deadline & requirements timeline",
-          "Motivation letter training",
-          "Academic CV training",
-          "AI-assisted feedback + human guidance",
-        ],
-        note: "Boundary: UniHub provides guidance and training. All application materials are written by the student.",
-      },
-      [PackageTier.GUIDED_SUPPORT]: {
-        title: "Package 3 — Guided Application Support",
-        includes: [
-          "Everything in the Application Preparation package",
-          "1-on-1 academic advising video call",
-          "Human-guided application support",
-          "Document completeness & readiness checks",
-          "Submission preparation (no automated applying)",
-          "Deadline tracking & reminders",
-          "Peer Insight sessions (bonus)",
-        ],
-      },
-    } as Record<string, { title: string; includes: string[]; note?: string }>,
-    descriptions: {
-      [PackageTier.DECISION_CLARITY]: "Make informed decisions with complete clarity",
-      [PackageTier.APPLICATION_PREP]: "Prepare a strong application with personalised guidance",
-      [PackageTier.GUIDED_SUPPORT]: "Complete guided support for your application",
-    } as Record<string, string>,
-    features: {
-      [PackageTier.DECISION_CLARITY]: [
-        "Everything in Academic Orientation",
-        "Advanced AI comparisons (A vs B vs C)",
-        "Universities & programs ranked by fit",
-        "Trade-off analysis (cost, competitiveness)",
-        "Requirements & fit check (based on verified, published requirements)",
-        "PDF summary for parents",
-        "AI guidance chat (coming soon)",
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        "Everything in Decision & Clarity",
-        "Personalised application strategy",
-        "Deadline and requirements timeline",
-        "Motivation letter training",
-        "Academic CV training",
-        "AI-assisted feedback + human guidance",
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        "Everything in Application Preparation",
-        "1-on-1 academic advising video call",
-        "Human-guided application support",
-        "Document completeness checks",
-        "Submission preparation",
-        "Deadline tracking & reminders",
-        "Peer Insight sessions (bonus)",
-      ],
-    } as Record<string, string[]>,
+    notes: {
+      [PackageTier.DECISION_CLARITY]: "UniHub never predicts admission chances.",
+      [PackageTier.APPLICATION_PREP]: "All application materials are written by the student.",
+    } as Partial<Record<PackageTier, string>>,
   },
 
   howItWorks: {
@@ -319,46 +243,17 @@ export const en = {
     titleBefore: "Choose the",
     titleHighlight: "right",
     titleAfter: "package for you",
-    subtitle:
-      "Every package includes access to our AI. The difference is the level of support and personalisation you get.",
+    subtitle: "Start free, and choose a package when you want more help.",
     allPackages: "All packages",
     logInToGet: "Log in to get this package",
-    cardFeatures: {
-      [PackageTier.DECISION_CLARITY]: [
-        "Basic quiz & recommendations",
-        "Advanced AI comparisons",
-        "Ranked recommendations",
-        "Trade-off analysis",
-        "Requirements & fit check",
-        "PDF summary download",
-        "AI guidance chat (coming soon)",
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        "Everything in Choose Confidently",
-        "Application strategy guide",
-        "Deadline timeline",
-        "Motivation letter training",
-        "CV training",
-        "AI feedback on documents",
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        "Everything in Prepare to Apply",
-        "Video counselling sessions",
-        "Guidance from a human expert",
-        "Document checks",
-        "Submission preparation",
-        "Deadline tracking",
-        "Peer insights",
-      ],
-    } as Record<string, string[]>,
   },
 
   packages: {
     descriptions: {
-      [PackageTier.FREE]: "Basic quiz and university recommendations",
-      [PackageTier.DECISION_CLARITY]: "Advanced AI comparisons and PDF summaries",
-      [PackageTier.APPLICATION_PREP]: "Complete application guidance and training",
-      [PackageTier.GUIDED_SUPPORT]: "Full 1-to-1 support throughout the application process",
+      [PackageTier.FREE]: "Take the quiz, see your results and compare programs",
+      [PackageTier.DECISION_CLARITY]: "Understand your results and keep your comparison as a file",
+      [PackageTier.APPLICATION_PREP]: "Keep your applications, deadlines and documents organised",
+      [PackageTier.GUIDED_SUPPORT]: "Talk to a person about your choices and your application",
     } as Record<PackageTier, string>,
     details: {
       view: "View details",
@@ -401,14 +296,8 @@ export const en = {
     newFeaturesIntro: (name: string) => `By switching to ${name}, you will get access to:`,
     lostFeaturesTitle: "Features you will lose",
     lostFeaturesIntro: (name: string) => `By switching to ${name}, you will no longer have access to:`,
-    benefitsTitle: {
-      downgrade: "What you will keep",
-      upgrade: "What you will keep + new features",
-      owned: "Your current benefits",
-      default: "Main benefits",
-    },
     whatYouGet: "What you get",
-    disclaimer: "Boundary: UniHub provides guidance and training. All application materials are written by the student.",
+    disclaimer: "UniHub provides guidance. All application materials are written by the student.",
     summaryTitle: {
       downgrade: "Confirm downgrade?",
       upgrade: "Confirm upgrade?",
@@ -484,64 +373,6 @@ export const en = {
     goToProfile: "Go to my profile",
     paymentSuccessToast: "Payment successful!",
     paymentErrorFallback: "There was a problem processing the payment",
-    features: {
-      [PackageTier.FREE]: [
-        "AI-guided initial questionnaire",
-        "Basic university recommendations",
-        "Access to the university database",
-      ],
-      [PackageTier.DECISION_CLARITY]: [
-        "Everything in Decision & Clarity",
-        "Advanced AI comparisons",
-        "Ranked recommendations",
-        "Trade-off analysis",
-        "Requirements & Fit Check",
-        "PDF summary download",
-        "AI guidance chat (coming soon)",
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        "Everything in Decision & Clarity",
-        "Personalised application strategy",
-        "Deadline and requirements timeline",
-        "Motivation letter training",
-        "Academic CV training",
-        "AI-assisted feedback + human guidance",
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        "Everything in Application Prep",
-        "Video counselling sessions",
-        "Guidance from a human expert",
-        "Document checks",
-        "Submission preparation",
-        "Deadline tracking",
-        "Insights from peers",
-      ],
-    } as Record<PackageTier, string[]>,
-    benefits: {
-      [PackageTier.FREE]: [
-        { title: "AI-guided initial questionnaire", description: "Discover your priorities" },
-        { title: "Basic university recommendations", description: "Your first personalised suggestions" },
-        { title: "Access to the database", description: "Explore your options" },
-      ],
-      [PackageTier.DECISION_CLARITY]: [
-        { title: "Advanced AI comparisons", description: "Compare programs in depth" },
-        { title: "Ranked recommendations", description: "See your options sorted by fit" },
-        { title: "PDF download", description: "Export your results" },
-      ],
-      [PackageTier.APPLICATION_PREP]: [
-        { title: "Personalised application strategy", description: "A plan tailored to your applications" },
-        { title: "Deadline and requirements timeline", description: "Never miss a date again" },
-        { title: "Motivation letter training", description: "Write strong motivation letters" },
-        { title: "Academic CV training", description: "Create professional CVs" },
-        { title: "AI-assisted feedback + human guidance", description: "Get suggestions for improvement" },
-      ],
-      [PackageTier.GUIDED_SUPPORT]: [
-        { title: "Video counselling sessions", description: "Talk directly with experts" },
-        { title: "Guidance from a human expert", description: "Personalised 1-to-1 support" },
-        { title: "Document checks", description: "Make sure everything is correct" },
-        { title: "Submission preparation", description: "Finalise your applications with care" },
-      ],
-    } as Record<PackageTier, { title: string; description: string }[]>,
   },
 
   universities: {
@@ -701,12 +532,6 @@ export const en = {
       "Downloading the PDF report is only available with a premium package. Upgrade now to access this feature and many more!",
     confirmTitle: "Are you sure?",
     confirmText: "If you switch back to the free package, you will lose access to all premium features, including:",
-    lostFeatures: [
-      "Advanced AI comparisons",
-      "PDF report downloads",
-      "University compatibility analysis",
-      "AI guidance chat (coming soon)",
-    ],
     confirmCancel: "Yes, cancel Premium",
     mockAppointments: [
       { id: 1, date: "20 January 2026", time: "14:00", type: "Standard consultation", status: "Confirmed", confirmed: true },
@@ -1123,7 +948,7 @@ export const en = {
     startOver: "Start over",
     exports: {
       title: "Download your results",
-      included: "Included in Decision & Clarity and every higher package.",
+      included: "Included in Choose Confidently and every higher package.",
       pdfPrograms: "Programs in the PDF",
       pdf: "Download PDF",
       excel: "Download Excel",

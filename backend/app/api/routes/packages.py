@@ -37,7 +37,7 @@ async def claim_package(
     """
     from datetime import datetime
 
-    from app.core.packages import PackageTier
+    from app.core.packages import PACKAGE_NAMES, PackageTier
 
     # Validate package tier
     try:
@@ -73,11 +73,6 @@ async def claim_package(
         # profile.package_expires_at = calculate_expiration_date(tier)
         
         # Get package details
-        package_names = {
-            PackageTier.DECISION_CLARITY: "Decision & Clarity",
-            PackageTier.APPLICATION_PREP: "Application Prep",
-            PackageTier.GUIDED_SUPPORT: "Guided Support"
-        }
         package_prices = {
             PackageTier.DECISION_CLARITY: 36.30,
             PackageTier.APPLICATION_PREP: 121.00,
@@ -94,7 +89,7 @@ async def claim_package(
             student_profile_id=user_id,
             invoice_number=invoice_number,
             package_tier=tier.value,
-            package_name=package_names.get(tier, "Premium Package"),
+            package_name=PACKAGE_NAMES[tier],
             amount=package_prices.get(tier, 0),
             currency="EUR",
             status="paid",
@@ -106,7 +101,7 @@ async def claim_package(
         return {
             "message": "Package activated successfully!",
             "package_tier": tier.value,
-            "package_name": package_names.get(tier, "Premium Package"),
+            "package_name": PACKAGE_NAMES[tier],
             "purchased_at": profile.package_purchased_at,
             "invoice_number": invoice_number,
             "payment_simulated": True  # Remove this field in production

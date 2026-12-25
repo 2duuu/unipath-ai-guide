@@ -15,12 +15,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PackageTier, PACKAGE_DETAILS } from '@/lib/packages';
-import { CheckCircle2 } from 'lucide-react';
+import { PackageLines } from '@/components/packages/PackageLines';
+import { ClaimPackageButton } from '@/components/packages/ClaimPackageButton';
+import { isPackageSoon, packageLines, packageName } from '@/lib/services';
 import { useCopy } from '@/i18n';
 
 interface ViewPackageDetailsButtonProps {
   packageTier: PackageTier;
-  packageFeatures: string[];
   className?: string;
   variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'link';
   size?: 'default' | 'sm' | 'lg' | 'icon';
@@ -28,7 +29,6 @@ interface ViewPackageDetailsButtonProps {
 
 export function ViewPackageDetailsButton({
   packageTier,
-  packageFeatures,
   className,
   variant = 'outline',
   size = 'default',
@@ -52,10 +52,10 @@ export function ViewPackageDetailsButton({
 
       {/* Package Details Dialog */}
       <Dialog open={showDetailsDialog} onOpenChange={setShowDetailsDialog}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {packageDetails.displayName}
+              {packageName(en, packageTier)}
             </DialogTitle>
             <DialogDescription className="pt-2">
               {en.packages.descriptions[packageTier]}
@@ -81,14 +81,7 @@ export function ViewPackageDetailsButton({
             {/* Features List */}
             <div className="rounded-lg bg-muted p-4">
               <h4 className="font-semibold mb-3">{t.whatsIncluded}</h4>
-              <ul className="space-y-2">
-                {packageFeatures.map((feature, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
-                    <span className="text-sm">{feature}</span>
-                  </li>
-                ))}
-              </ul>
+              <PackageLines lines={packageLines(en, packageTier)} />
             </div>
 
             {/* Info Box */}
@@ -100,6 +93,7 @@ export function ViewPackageDetailsButton({
           </div>
 
           <DialogFooter>
+            {isPackageSoon(en, packageTier) && <ClaimPackageButton packageTier={packageTier} />}
             <Button 
               variant="outline" 
               onClick={() => setShowDetailsDialog(false)}
