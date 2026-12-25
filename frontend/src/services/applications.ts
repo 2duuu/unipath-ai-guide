@@ -33,6 +33,8 @@ export interface DateValues {
 export interface ApplicationDate extends DateValues {
   id: number;
   done: boolean;
+  /** When the student added it, in UTC, or null if that is not known. */
+  created_at: string | null;
   source: 'student';
   source_url: null;
   academic_year: null;

@@ -6,7 +6,6 @@ import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
 import { requestComparisonExport } from '@/services/exports';
 import type { ComparisonData } from '@/types/quiz';
-import { download } from '@/lib/download';
 
 type Failure = 'signIn' | 'notIncluded' | 'expired' | 'generic';
 const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn', 403: 'notIncluded' };
@@ -15,6 +14,18 @@ const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn', 403: 
 function today(): string {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+function download(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Some browsers start the download only after this task.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export function ComparisonExports({ data, excelHint, selected, snapshot, onSignIn }: {

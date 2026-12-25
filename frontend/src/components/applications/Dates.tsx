@@ -1,9 +1,12 @@
 /** The countdown, the list by what is left, and the month view. */
 import { useState } from 'react';
 import { enGB, ro } from 'date-fns/locale';
+import { DeadlinePath } from '@/components/applications/DeadlinePath';
+import { Stopwatch } from '@/components/applications/Stopwatch';
 import { Calendar } from '@/components/ui/calendar';
 import { useCopy, useLanguage, type Copy } from '@/i18n';
-import { GROUPS, ownZone, whatIsLeft, type Deadline } from '@/lib/deadlines';
+import { GROUPS, isToCome, leftParts, ownZone, passedShare, pathProgress, whatIsLeft, type Deadline } from '@/lib/deadlines';
+import { googleCalendarLink } from '@/lib/googleCalendar';
 import type { Application, ApplicationDate } from '@/services/applications';
 
 /** The program of a date, or "Personal". */
@@ -30,15 +33,38 @@ function When({ deadline: { date: { date, time, time_zone: zone }, moment } }: {
   );
 }
 
-export function Countdown({ deadline, nameOf }: { deadline: Deadline; nameOf: NameOf }) {
+/** What the student wrote goes to Google only when they follow it. */
+function GoogleCalendarLink({ deadline, nameOf }: { deadline: Deadline; nameOf: NameOf }) {
+  const copy = useCopy();
+  const t = copy.applications;
+  if (!isToCome(deadline)) return null;
+  return (
+    <a
+      className="applications-google"
+      href={googleCalendarLink(deadline, nameOf(deadline.date.application_id), copy)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t.named(t.google, deadline.date.title)}
+    >
+      {t.google}
+    </a>
+  );
+}
+
+export function Countdown({ deadline, nameOf, now }: { deadline: Deadline; nameOf: NameOf; now: number }) {
   const copy = useCopy();
   return (
     <section className="applications-countdown" aria-labelledby="applications-next">
-      <h2 id="applications-next">{copy.applications.next}</h2>
-      <p className="applications-left">{whatIsLeft(deadline, copy)}</p>
-      <p className="applications-countdown-title">{deadline.date.title}</p>
-      <p>{nameOf(deadline.date.application_id)}</p>
-      <When deadline={deadline} />
+      <Stopwatch key={`stopwatch-${deadline.date.id}`} part={leftParts(deadline, copy)[0]} ring={passedShare(deadline, now)} />
+      <div>
+        <h2 id="applications-next">{copy.applications.next}</h2>
+        <p className="sr-only">{whatIsLeft(deadline, copy)}</p>
+        <p className="applications-countdown-title">{deadline.date.title}</p>
+        <p>{nameOf(deadline.date.application_id)}</p>
+        <When deadline={deadline} />
+        <GoogleCalendarLink deadline={deadline} nameOf={nameOf} />
+      </div>
+      <DeadlinePath key={deadline.date.id} progress={pathProgress(deadline, now)} />
     </section>
   );
 }
@@ -66,6 +92,7 @@ function Item({ deadline, nameOf, actions }: { deadline: Deadline; nameOf: NameO
         <When deadline={deadline} />
         {date.note && <p className="applications-note">{date.note}</p>}
         <p className="applications-small">{t.addedByYou}</p>
+        <GoogleCalendarLink deadline={deadline} nameOf={nameOf} />
       </div>
       <div className="applications-date-side">
         {!date.done && <p className="applications-date-left">{whatIsLeft(deadline, copy)}</p>}

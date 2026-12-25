@@ -56,6 +56,129 @@
   border-radius: 16px;
   background: linear-gradient(135deg, var(--navy), var(--blue));
   color: white;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 28rem);
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+/* The way to the next date fills its side of the card. */
+.deadline-path {
+  align-self: end;
+  margin: -1.5rem -1.5rem -1.5rem 0;
+}
+
+.deadline-path svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.deadline-sun {
+  fill: #ffd34d;
+  opacity: 0.14;
+}
+
+.deadline-hills {
+  fill: #7fb0e6;
+}
+
+.deadline-hills.far {
+  opacity: 0.16;
+}
+
+.deadline-hills.near {
+  opacity: 0.22;
+}
+
+.deadline-ground {
+  fill: #14294a;
+}
+
+.deadline-way {
+  fill: none;
+  stroke: #9db9da;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 8;
+}
+
+.deadline-way.done {
+  stroke: #ffd34d;
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
+
+.deadline-mark circle {
+  fill: #14294a;
+  stroke: #9db9da;
+  stroke-width: 3;
+}
+
+.deadline-passed {
+  fill: #ffd34d;
+}
+
+.deadline-mark text {
+  fill: #d3e0f0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.deadline-pole {
+  stroke: white;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.deadline-flag {
+  fill: #ffd34d;
+  transform-origin: 1px -49px;
+  animation: deadline-wave 1.1s ease-in-out 4;
+}
+
+.deadline-cap {
+  fill: white;
+  stroke: #ffd34d;
+  stroke-width: 3;
+}
+
+.deadline-path .lucide {
+  color: var(--blue);
+}
+
+/* Once the cap has arrived. */
+.deadline-ring {
+  fill: #ffd34d;
+  opacity: 0;
+  animation: deadline-arrive 1.1s ease-out 2.2s 2;
+}
+
+@keyframes deadline-wave {
+  50% {
+    transform: skewY(-9deg) scaleX(0.9);
+  }
+}
+
+@keyframes deadline-arrive {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadline-flag,
+  .deadline-ring,
+  .stopwatch-number {
+    animation: none;
+  }
 }
 
 .applications .applications-countdown h2 {
@@ -64,17 +187,78 @@
   color: #d3e0f0;
 }
 
-.applications-left {
-  margin: 0.25rem 0 0.75rem;
+.stopwatch {
+  width: 13.5rem;
+}
+
+.stopwatch svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.3));
+}
+
+.stopwatch-metal {
+  fill: #e4ecf6;
+}
+
+.stopwatch-case {
+  fill: #14294a;
+}
+
+.stopwatch-track,
+.stopwatch-ring {
+  fill: none;
+  stroke: #36547e;
+  stroke-width: 11;
+}
+
+.stopwatch-ring {
+  stroke: #ffd34d;
+}
+
+.stopwatch-face {
+  fill: white;
+}
+
+.stopwatch-tick {
+  stroke: #8c9bb0;
+  stroke-width: 2;
+}
+
+.stopwatch-hand {
+  stroke: #e5484d;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.stopwatch text {
+  text-anchor: middle;
+}
+
+.stopwatch-number {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(2.25rem, 8vw, 4rem);
   font-weight: 800;
-  line-height: 1.1;
+  fill: var(--navy);
   font-variant-numeric: tabular-nums;
+  animation: stopwatch-number 0.4s ease-out;
+}
+
+.stopwatch-unit {
+  font-weight: 600;
+  fill: var(--muted-text);
+}
+
+@keyframes stopwatch-number {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 
 .applications-countdown-title {
-  font-size: 1.25rem;
+  margin: 0.25rem 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
   font-weight: 700;
 }
 
@@ -287,12 +471,6 @@
   max-width: 100%;
 }
 
-/* The calendar decides how wide its column is, not the text below it. */
-.applications-download {
-  width: 0;
-  min-width: 100%;
-}
-
 .applications-calendar-title {
   display: flex;
   align-items: center;
@@ -405,10 +583,47 @@
   outline-color: white;
 }
 
-.applications-download {
-  margin-top: 1rem;
+.applications .applications-google {
+  display: inline-block;
+  padding: 0.25rem 0;
 }
 
-.applications-download p {
-  margin-top: 0.5rem;
+.applications .applications-countdown a {
+  color: white;
+}
+
+.applications .applications-countdown a:focus-visible {
+  outline-color: white;
+}
+
+/* No room for the way beside the text: it comes below. */
+@media (max-width: 1100px) {
+  .applications-countdown {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .deadline-path {
+    grid-column: 1 / -1;
+    justify-self: end;
+    width: min(32rem, 100% + 3rem);
+    margin: -2rem -1.5rem -1.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .applications-countdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stopwatch {
+    margin: 0 auto;
+  }
+
+  .deadline-path {
+    margin-top: 0;
+  }
+
+  .deadline-mark text {
+    font-size: 17px;
+  }
 }

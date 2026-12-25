@@ -1332,15 +1332,15 @@ export const ro: Copy = {
       button: "Adaugă la candidaturile mele",
       added: "Acest program este în lista ta:",
     },
+    google: "Adaugă în Google Calendar",
+    googleHint: "„Adaugă în Google Calendar” deschide Google cu titlul, data și programul deja completate; nota ta nu este trimisă. Salvezi acolo, iar Google îți amintește conform setărilor calendarului tău. Modificările ulterioare de aici nu ajung la Google.",
     reminders: {
       title: "Mementouri",
       bell: (n: number) => `Mementouri: ${n === 0 ? "niciunul" : count(n, "dată", "date")}`,
       none: (days: number) => `Nimic nu necesită atenția ta în ${days === 1 ? "următoarea zi" : `următoarele ${count(days, "zi", "zile")}`}.`,
       remindMe: "Amintește-mi",
       before: (days: number) => `Cu ${count(days, "zi", "zile")} înainte`,
-      onlyHere: "Vezi mementourile doar aici, pe site. Pentru mementouri pe telefon, descarcă fișierul de calendar din pagina Candidaturile mele.",
-      download: "Descarcă fișierul de calendar",
-      downloadHint: "Fișierul nu preia modificările ulterioare: descarcă-l din nou după ce schimbi ceva. Unele calendare folosesc propriile setări de mementouri.",
+      onlyHere: "Vezi mementourile doar aici, pe site. Pentru mementouri pe telefon, adaugă datele în Google Calendar din pagina Candidaturile mele.",
     },
   },
 

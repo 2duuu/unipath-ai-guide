@@ -1,4 +1,4 @@
-/** The bell in the header and its panel. Contract: "The bell" in docs/decisions/0022-reminders-and-calendar-file.md */
+/** The bell in the header and its panel. Contract: "The bell" in docs/decisions/0022-reminders-and-google-calendar.md */
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell } from 'lucide-react';

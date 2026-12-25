@@ -34,7 +34,6 @@ const Navbar = () => {
     { href: ROUTES.howItWorks, label: en.nav.howItWorks },
     { href: ROUTES.packages, label: en.nav.packages },
     { href: ROUTES.universities, label: en.nav.universities },
-    ...(isAuthenticated ? [{ href: ROUTES.applications, label: en.applications.title }] : []),
     { href: ROUTES.contact, label: en.nav.contact },
   ];
   // Signed in, the header has more in it, so tablets and small laptops get the menu.
@@ -240,7 +239,7 @@ const Navbar = () => {
                 <Link to={ROUTES.account}>
                   <Button variant="ghost" size="sm" className="gap-2">
                     <User className="w-4 h-4" />
-                    <span className="max-w-20 2xl:max-w-32 truncate">{user?.username || en.nav.myAccount}</span>
+                    <span className="max-w-32 truncate">{user?.username || en.nav.myAccount}</span>
                   </Button>
                 </Link>
                 <Link to={ROUTES.quiz}>

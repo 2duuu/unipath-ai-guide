@@ -9,10 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useApplications } from '@/hooks/use-applications';
 import { useNow } from '@/hooks/use-now';
 import { useCopy } from '@/i18n';
-import { changeDate, deleteApplication, deleteDate, loadApplications, useApplicationsState, type Failure } from '@/lib/applications';
-import { calendarFile, isToCome } from '@/lib/calendarFile';
-import { deadlines } from '@/lib/deadlines';
-import { download } from '@/lib/download';
+import { changeDate, deleteApplication, deleteDate, loadApplications, type Failure } from '@/lib/applications';
+import { deadlines, isToCome } from '@/lib/deadlines';
 import { setSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import type { Application, ApplicationDate, Entries } from '@/services/applications';
@@ -28,11 +26,10 @@ function SignInLink({ children }: { children: string }) {
   return <Link to={ROUTES.login} onClick={() => setSignInReason('applications')}>{children}</Link>;
 }
 
-function MyEntries({ entries: { can_edit: canEdit, applications, dates, reminder_days: savedDays } }: { entries: Entries }) {
+function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { entries: Entries }) {
   const copy = useCopy();
   const t = copy.applications;
   const now = useNow();
-  const reminderDays = useApplicationsState().chosenDays ?? savedDays;
   const [form, setForm] = useState<OpenForm | null>(null);
   const [message, setMessage] = useState<{ text: string; failure?: Failure } | null>(null);
   /** The element that gets focus once it is on the page, because the one that had it goes away. */
@@ -75,11 +72,6 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates, reminder
   const removeDate = ({ id, title }: ApplicationDate) => {
     if (window.confirm(t.confirmDate(title))) void send(() => deleteDate(id), HEADING, t.deleted);
   };
-  const downloadCalendar = () => {
-    const moment = Date.now(); // a date can be over since the page was last renewed
-    const toCome = deadlines(dates, moment).filter(isToCome);
-    if (toCome.length) download(calendarFile(toCome, nameOf, reminderDays, moment, copy), 'unihub-dates.ics');
-  };
   const datesOf = (id: number) => dates.filter((date) => date.application_id === id).length;
   const removeApplication = ({ id }: Application) => {
     if (window.confirm(t.confirmApplication(nameOf(id), datesOf(id)))) void send(() => deleteApplication(id), HEADING, t.deleted);
@@ -87,7 +79,7 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates, reminder
 
   return (
     <>
-      {next && <Countdown deadline={next} nameOf={nameOf} />}
+      {next && <Countdown deadline={next} nameOf={nameOf} now={now} />}
 
       {canEdit ? (
         <div className="applications-actions">
@@ -126,6 +118,7 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates, reminder
       <div className="applications-columns">
         <div className="applications-main">
           {all.length === 0 && canEdit && <p className="applications-box">{t.empty}</p>}
+          {next && <p className="applications-small">{t.googleHint}</p>}
           <DateList
             dates={all}
             nameOf={nameOf}
@@ -156,15 +149,7 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates, reminder
             )}
           </section>
         </div>
-        <div>
-          <MonthView dates={all} nameOf={nameOf} />
-          {next && (
-            <div className="applications-download">
-              <button type="button" className="applications-button" onClick={downloadCalendar}>{t.reminders.download}</button>
-              <p className="applications-small">{t.reminders.downloadHint}</p>
-            </div>
-          )}
-        </div>
+        <MonthView dates={all} nameOf={nameOf} />
       </div>
     </>
   );
@@ -191,7 +176,7 @@ function Account() {
 }
 
 export default function Applications() {
-  const t = useCopy().applications;
+  const { applications: t, nav: { myAccount } } = useCopy();
   const { user, loading } = useAuth();
   const { state } = useLocation();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -205,6 +190,7 @@ export default function Applications() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="applications">
+        {user && <p><Link to={ROUTES.account}><span aria-hidden="true">← </span>{myAccount}</Link></p>}
         <h1 id={HEADING} ref={headingRef} tabIndex={-1}>{t.title}</h1>
         <p>{t.intro}</p>
         {loading ? <p role="status">{t.loading}</p> : user ? <Account key={user.id} /> : (

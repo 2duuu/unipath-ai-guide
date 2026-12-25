@@ -76,16 +76,55 @@ function deadline(date: ApplicationDate, now: number): Deadline {
 export const deadlines = (dates: ApplicationDate[], now: number): Deadline[] =>
   dates.map((date) => deadline(date, now)).sort((a, b) => a.end - b.end || a.date.id - b.date.id);
 
-export function whatIsLeft({ isOver, days, minutes }: Deadline, copy: Copy): string {
-  const t = copy.applications.left;
-  if (isOver) return days === 0 ? t.earlierToday : days === -1 ? t.yesterday : t.ago(-days);
-  if (minutes === null) return days === 0 ? t.today : days === 1 ? t.tomorrow : t.in(t.days(days));
-  const hours = Math.floor(minutes / 60);
-  const [first, second] = hours >= 24
-    ? [t.days(Math.floor(hours / 24)), hours % 24 && t.hours(hours % 24)]
-    : [hours && t.hours(hours), minutes % 60 && t.minutes(minutes % 60)];
-  return t.in([first, second].filter(Boolean).join(t.and));
+export interface DialPart {
+  unit: 'days' | 'hours' | 'minutes' | 'word';
+  /** Such as "2 days", or "Today". */
+  text: string;
 }
+
+/** What is left until a date that is not over, in one or two parts. The stopwatch shows the first. */
+export function leftParts({ days, minutes }: Deadline, copy: Copy): DialPart[] {
+  const t = copy.applications.left;
+  if (minutes === null) {
+    return days === 0 ? [{ unit: 'word', text: t.today }] : days === 1 ? [{ unit: 'word', text: t.tomorrow }] : [{ unit: 'days', text: t.days(days) }];
+  }
+  const hours = Math.floor(minutes / 60);
+  const parts = hours >= 24
+    ? [['days', Math.floor(hours / 24)], ['hours', hours % 24]] as const
+    : [['hours', hours], ['minutes', minutes % 60]] as const;
+  return parts.filter(([, count]) => count > 0).map(([unit, count]) => ({ unit, text: t[unit](count) }));
+}
+
+/** For the stopwatch's ring, the share of the time that has passed since the student added the date. */
+export function passedShare({ date, end }: Deadline, now: number): number {
+  const start = Date.parse(date.created_at ?? '');
+  if (Number.isNaN(start)) return 0;
+  if (end <= start) return 1;
+  return Math.min(1, Math.max(0, (now - start) / (end - start)));
+}
+
+export function whatIsLeft(deadline: Deadline, copy: Copy): string {
+  const t = copy.applications.left;
+  const { isOver, days } = deadline;
+  if (isOver) return days === 0 ? t.earlierToday : days === -1 ? t.yesterday : t.ago(-days);
+  const parts = leftParts(deadline, copy);
+  return parts[0].unit === 'word' ? parts[0].text : t.in(parts.map(({ text }) => text).join(t.and));
+}
+
+/** The days left at the marks on the way to a date, which are evenly spaced. */
+export const PATH_MARKS = [30, 7, 3, 1, 0];
+
+/** How far the way to a date is, from 0 with 30 days or more to 1 when it is time. */
+export function pathProgress({ isOver, days, moment }: Deadline, now: number): number {
+  const left = isOver ? 0 : moment ? (moment.getTime() - now) / DAY : days;
+  const next = PATH_MARKS.findIndex((mark) => left >= mark);
+  if (next <= 0) return next === 0 ? 0 : 1;
+  const [from, to] = [PATH_MARKS[next - 1], PATH_MARKS[next]];
+  return (next - 1 + (from - left) / (from - to)) / (PATH_MARKS.length - 1);
+}
+
+/** Neither done nor over. */
+export const isToCome = ({ date, isOver }: Deadline) => !date.done && !isOver;
 
 /** Whether the bell shows it: not done, and overdue or within the days that the student chose. */
 export const needsAttention = ({ date, isOver, days }: Deadline, reminderDays: number) => !date.done && (isOver || days <= reminderDays);
