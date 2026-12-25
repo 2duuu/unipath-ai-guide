@@ -1,22 +1,49 @@
-/** The place for documents, which come later. Contract: "Page /documents" in docs/decisions/0021-applications-and-deadlines.md */
-import { useState } from 'react';
+/** "Documents": the checklist of each application, and the place for document review, which comes later. Contract: docs/decisions/0024-document-checklist.md */
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { SignInLink, WithEntries } from '@/components/applications/Account';
+import { Checklist, DOCUMENTS_HEADING } from '@/components/applications/Checklist';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCopy } from '@/i18n';
+import { setSignInReason } from '@/lib/keptResults';
+import { ROUTES } from '@/lib/routes';
 import '@/components/applications/applications.css';
 
 export default function Documents() {
-  const t = useCopy().documents;
+  const { applications, documents: t } = useCopy();
+  const { user, loading } = useAuth();
+  const { state, key } = useLocation();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [isAsked, setIsAsked] = useState(false);
+
+  useEffect(() => setSignInReason(null), []); // an earlier sign-in was not completed
+  useEffect(() => {
+    if (state?.focusHeading) headingRef.current?.focus();
+  }, [state]);
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
-      <main className="applications flex-1 w-full">
-        <h1>{t.title}</h1>
+      <main className="applications documents flex-1 w-full">
+        {user && <p><Link to={ROUTES.applications}><span aria-hidden="true">← </span>{applications.title}</Link></p>}
+        <h1 id={DOCUMENTS_HEADING} ref={headingRef} tabIndex={-1}>{t.title}</h1>
         <p>{t.intro}</p>
+        {loading ? <p role="status">{applications.loading}</p> : user ? (
+          <WithEntries key={`${user.id}-${key}`} from="documents">
+            {(entries) => <Checklist entries={entries} asked={typeof state?.application === 'number' ? state.application : null} />}
+          </WithEntries>
+        ) : (
+          <div className="applications-box">
+            <p>{t.signInHint}</p>
+            <p><SignInLink from="documents">{applications.signIn}</SignInLink></p>
+          </div>
+        )}
         {/* It takes no file. */}
-        <section className="applications-box" aria-labelledby="document-review">
+        <section className="applications-box documents-review" aria-labelledby="document-review">
           <h2 id="document-review">{t.review}</h2>
+          <p>{t.writingLater}</p>
           <button type="button" className="applications-button" onClick={() => setIsAsked(true)}>{t.upload}</button>
           <p role="status">{isAsked && t.notAvailable}</p>
         </section>

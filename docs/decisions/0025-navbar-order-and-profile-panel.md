@@ -2,7 +2,7 @@
 
 Status: accepted. Task NAV-1. The owner decided on 2026-12-25, with a mockup: one header for everyone, the reminders inside the profile, and the order below.
 It replaces the place and the name of the bell in [0022](0022-reminders-and-google-calendar.md). Everything else there about reminders stays:
-which dates need attention, the count, the texts, the choice "Remind me", saving, loading and sign-out. 0024 belongs to the document checklist.
+which dates need attention, the count, the texts, the choice "Remind me", saving, loading and sign-out. Documents with a due date count as dates there, as [0024](0024-document-checklist.md) says for the bell.
 
 ## The header
 

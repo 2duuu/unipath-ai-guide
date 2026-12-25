@@ -1283,8 +1283,13 @@ export const en = {
       dates: (n: number) => (n === 0 ? "No dates" : n === 1 ? "1 date" : `${n} dates`),
     },
     confirmDate: (title: string) => `Delete "${title}"? You cannot undo this.`,
-    confirmApplication: (name: string, dates: number) =>
-      `Delete "${name}"? ${dates === 0 ? "" : dates === 1 ? "1 date is deleted with it. " : `${dates} dates are deleted with it. `}You cannot undo this.`,
+    confirmApplication: (name: string, dates: number, documents: number) => {
+      const gone = [
+        ...(dates ? [`${dates} ${dates === 1 ? "date" : "dates"}`] : []),
+        ...(documents ? [`${documents} ${documents === 1 ? "document" : "documents"}`] : []),
+      ].join(" and ");
+      return `Delete "${name}"? ${gone && `${gone} ${dates + documents === 1 ? "is" : "are"} deleted with it. `}You cannot undo this.`;
+    },
     form: {
       newApplication: "New application",
       newDate: "New date",
@@ -1353,7 +1358,41 @@ export const en = {
 
   documents: {
     title: "Documents",
-    intro: "This is the place for your documents. Help with your CV and your motivation letter will come here in a later version.",
+    intro: "See what each application needs, what is ready and what is due next.",
+    signInHint: "Your checklist is saved in your account, and only you can see it. It keeps names and dates, never the documents themselves.",
+    notIncluded: "Adding and changing documents is part of the package Prepare to Apply and higher.",
+    noApplications: "Your checklist starts with an application. Add a program you want to apply to, then come back here for its documents.",
+    progress: (ready: number, total: number) => `${ready} of ${total} ready`,
+    none: "No documents yet",
+    next: (document: string, left: string) => `Next: ${document}, ${left}`,
+    empty: "Start by choosing the documents you need. You can add your own too.",
+    add: "Add documents",
+    choose: "Choose from the general list",
+    general: "This list is general, and we do not know what this university asks for. Its official website decides.",
+    kinds: {
+      diploma: "Diploma",
+      identity: "Identity document",
+      language_certificate: "Language certificate",
+      cv: "CV",
+      motivation_letter: "Motivation letter",
+      recommendation_letter: "Recommendation letter",
+    },
+    another: "Another document (optional)",
+    dueForAll: "Due date for all of them (optional)",
+    chooseError: "Choose a document, or type your own.",
+    change: "Change the document",
+    name: "Name",
+    nameError: "Enter a name.",
+    status: "Status",
+    statuses: { todo: "To do", in_progress: "In progress", ready: "Ready", sent: "Sent" },
+    due: "Due date (optional)",
+    dueOn: (date: string) => `Due ${date}`,
+    limit: "This could not be saved: the document is already in this list, or the list is full.",
+    asDate: (name: string) => `Document: ${name}`,
+    line: (ready: number, total: number) => (total === 0 ? "Documents: none yet" : `Documents: ${ready} of ${total} ready`),
+    open: "Open the documents",
+    noGoogle: "Documents have no link to Google Calendar, because their names are not sent to Google.",
+    writingLater: "Help with your CV and your motivation letter will come here in a later version.",
     review: "Document review",
     upload: "Upload a document",
     notAvailable: "Not available yet. Document review will come in a later version. Please do not send us documents for now.",

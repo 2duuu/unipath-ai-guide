@@ -3,14 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { Countdown, DateList, MonthView, doneId, editId, namesOf } from '@/components/applications/Dates';
+import { SignInLink, WithEntries } from '@/components/applications/Account';
+import { Countdown, DateList, DocumentsLink, MonthView, doneId, editId, hasGoogleLink, namesOf } from '@/components/applications/Dates';
 import { ApplicationForm, DateForm } from '@/components/applications/Forms';
 import { useAuth } from '@/contexts/AuthContext';
-import { useApplications } from '@/hooks/use-applications';
 import { useNow } from '@/hooks/use-now';
 import { useCopy } from '@/i18n';
-import { changeDate, deleteApplication, deleteDate, loadApplications, type Failure } from '@/lib/applications';
+import { changeDate, deleteApplication, deleteDate, type Failure } from '@/lib/applications';
 import { deadlines, isToCome } from '@/lib/deadlines';
+import { allDates, documentsOf, isReady } from '@/lib/documents';
 import { setSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import type { Application, ApplicationDate, Entries } from '@/services/applications';
@@ -22,11 +23,8 @@ const HEADING = 'applications-heading';
 
 type OpenForm = { kind: 'application' } | { kind: 'date'; entry: ApplicationDate | null };
 
-function SignInLink({ children }: { children: string }) {
-  return <Link to={ROUTES.login} onClick={() => setSignInReason('applications')}>{children}</Link>;
-}
-
-function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { entries: Entries }) {
+function MyEntries({ entries }: { entries: Entries }) {
+  const { can_edit: canEdit, applications, dates, documents } = entries;
   const copy = useCopy();
   const t = copy.applications;
   const now = useNow();
@@ -45,7 +43,7 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
   });
 
   const nameOf = namesOf(applications, copy);
-  const all = deadlines(dates, now);
+  const all = deadlines(allDates(entries, copy), now);
   const next = all.find(isToCome);
 
   const open = (next: OpenForm) => {
@@ -74,7 +72,7 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
   };
   const datesOf = (id: number) => dates.filter((date) => date.application_id === id).length;
   const removeApplication = ({ id }: Application) => {
-    if (window.confirm(t.confirmApplication(nameOf(id), datesOf(id)))) void send(() => deleteApplication(id), HEADING, t.deleted);
+    if (window.confirm(t.confirmApplication(nameOf(id), datesOf(id), documentsOf(documents, id).length))) void send(() => deleteApplication(id), HEADING, t.deleted);
   };
 
   return (
@@ -111,14 +109,15 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
       <p role="status" className="applications-status">{message && !message.failure ? message.text : ''}</p>
       {message?.failure && (
         <p role="alert" className="applications-alert">
-          {message.text} {message.failure === 'signIn' && <SignInLink>{copy.nav.logIn}</SignInLink>}
+          {message.text} {message.failure === 'signIn' && <SignInLink from="applications">{copy.nav.logIn}</SignInLink>}
         </p>
       )}
 
       <div className="applications-columns">
         <div className="applications-main">
           {all.length === 0 && canEdit && <p className="applications-box">{t.empty}</p>}
-          {next && <p className="applications-small">{t.googleHint}</p>}
+          {all.some(hasGoogleLink) && <p className="applications-small">{t.googleHint}</p>}
+          {all.some((each) => isToCome(each) && each.date.isDocument) && <p className="applications-small">{copy.documents.noGoogle}</p>}
           <DateList
             dates={all}
             nameOf={nameOf}
@@ -134,6 +133,10 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
                       <strong>{application.program_name}</strong>
                       <p>{application.university_name}</p>
                       <p className="applications-small">{t.list.dates(datesOf(application.id))}</p>
+                      <p className="applications-small">
+                        {copy.documents.line(documentsOf(documents, application.id).filter(isReady).length, documentsOf(documents, application.id).length)}
+                      </p>
+                      <p><DocumentsLink applicationId={application.id} name={nameOf(application.id)} /></p>
                     </div>
                     <button
                       type="button"
@@ -151,26 +154,6 @@ function MyEntries({ entries: { can_edit: canEdit, applications, dates } }: { en
         </div>
         <MonthView dates={all} nameOf={nameOf} />
       </div>
-    </>
-  );
-}
-
-function Account() {
-  const copy = useCopy();
-  const t = copy.applications;
-  const { entries, failure } = useApplications();
-  return (
-    <>
-      {failure && (
-        <div role="alert" className="applications-alert">
-          <p>{t.failures.load} {failure === 'signIn' && t.failures.signIn}</p>
-          {failure === 'signIn'
-            ? <p><SignInLink>{copy.nav.logIn}</SignInLink></p>
-            : <button type="button" className="applications-button" onClick={() => void loadApplications()}>{copy.common.tryAgain}</button>}
-        </div>
-      )}
-      {!entries && !failure && <p role="status">{t.loading}</p>}
-      {entries && <MyEntries entries={entries} />}
     </>
   );
 }
@@ -193,10 +176,12 @@ export default function Applications() {
         {user && <p><Link to={ROUTES.account}><span aria-hidden="true">← </span>{myAccount}</Link></p>}
         <h1 id={HEADING} ref={headingRef} tabIndex={-1}>{t.title}</h1>
         <p>{t.intro}</p>
-        {loading ? <p role="status">{t.loading}</p> : user ? <Account key={user.id} /> : (
+        {loading ? <p role="status">{t.loading}</p> : user ? (
+          <WithEntries key={user.id} from="applications">{(entries) => <MyEntries entries={entries} />}</WithEntries>
+        ) : (
           <div className="applications-box">
             <p>{t.signInHint}</p>
-            <p><SignInLink>{t.signIn}</SignInLink></p>
+            <p><SignInLink from="applications">{t.signIn}</SignInLink></p>
           </div>
         )}
       </main>

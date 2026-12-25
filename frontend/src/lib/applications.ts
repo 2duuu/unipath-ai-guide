@@ -1,11 +1,14 @@
 /**
- * The signed-in student's applications and dates. In memory only, and forgotten at sign-out.
- * Contract: "Privacy" in docs/decisions/0021-applications-and-deadlines.md
+ * The signed-in student's applications, dates and documents. In memory only, and forgotten at sign-out.
+ * Contracts: "Privacy" in docs/decisions/0021-applications-and-deadlines.md and 0024
  */
+import { useMemo } from 'react';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError } from '@/services/api';
 import * as service from '@/services/applications';
-import type { ApplicationDate, DateValues, Entries, NewApplication, ReminderDays } from '@/services/applications';
+import type {
+  ApplicationDate, ApplicationDocument, DateValues, DocumentStatus, DocumentValues, Entries, NewApplication, NewDocuments, ReminderDays,
+} from '@/services/applications';
 
 /** Why a request failed. The page has a text for each; the server's own are not written for students. */
 export type Failure = 'signIn' | 'notIncluded' | 'gone' | 'limit' | 'generic';
@@ -18,9 +21,11 @@ interface State {
   failure: Failure | null;
   /** The student's latest choice of reminders, until the server has answered. */
   chosenDays: ReminderDays | null;
+  /** The same for the status of documents, by ID. */
+  chosenStatus: Record<number, DocumentStatus>;
 }
 
-const EMPTY: State = { entries: null, failure: null, chosenDays: null };
+const EMPTY: State = { entries: null, failure: null, chosenDays: null, chosenStatus: {} };
 const store = createStore<State>(EMPTY);
 /** Changes at sign-out. An answer to an earlier request belongs to someone who has left. */
 let generation = 0;
@@ -31,14 +36,28 @@ let changes = 0;
 /** Choices of reminders are sent one after another, so that the last one counts. */
 let choices: Promise<unknown> = Promise.resolve();
 let lastChoice = 0;
+/** Changes of documents are sent one after another too, so that a status and an edit do not undo each other. */
+let documentChanges: Promise<unknown> = Promise.resolve();
+const lastStatusChoice = new Map<number, number>();
 
 const failureOf = (error: unknown): Failure => (error instanceof ApiError && FAILURES[error.status]) || 'generic';
 
-export const useApplicationsState = () => useStore(store);
+/** With the student's latest choices, also before the server has them. */
+export function useApplicationsState(): State {
+  const state = useStore(store);
+  return useMemo(() => {
+    const { entries, chosenStatus } = state;
+    if (!entries || !Object.keys(chosenStatus).length) return state;
+    const documents = entries.documents.map((document) => ({ ...document, status: chosenStatus[document.id] ?? document.status }));
+    return { ...state, entries: { ...entries, documents } };
+  }, [state]);
+}
 
 export function forgetApplications(): void {
   generation += 1;
   choices = Promise.resolve();
+  documentChanges = Promise.resolve();
+  lastStatusChoice.clear();
   store.set(EMPTY);
 }
 
@@ -111,10 +130,12 @@ export async function trackProgram(programId: number, deadline: { title: string;
   return failure ? 'dateFailed' : null;
 }
 
-/** Its dates go too. */
+/** Its dates and documents go too. */
 export const deleteApplication = (id: number) =>
-  change(() => service.removeApplication(id), ({ applications, dates }) => ({
-    applications: without(applications, id), dates: dates.filter((date) => date.application_id !== id),
+  change(() => service.removeApplication(id), ({ applications, dates, documents }) => ({
+    applications: without(applications, id),
+    dates: dates.filter((date) => date.application_id !== id),
+    documents: documents.filter((document) => document.application_id !== id),
   }));
 
 export const addDate = (values: DateValues) => change(() => service.postDate(values), withDate);
@@ -141,4 +162,52 @@ export function chooseReminderDays(days: ReminderDays): Promise<Failure | null> 
   });
   choices = saved;
   return saved;
+}
+
+/** Sends a change of documents once the earlier ones are answered. */
+function inTurn(send: () => Promise<Failure | null>): Promise<Failure | null> {
+  const asked = generation;
+  const sent = documentChanges.then(() => (asked === generation ? send() : null));
+  documentChanges = sent;
+  return sent;
+}
+
+/** In the order in which they were added, which a change does not alter. */
+const withDocuments = ({ documents }: Entries, changed: ApplicationDocument[]) => ({
+  documents: [...documents.filter(({ id }) => !changed.some((each) => each.id === id)), ...changed].sort((a, b) => a.id - b.id),
+});
+
+export const addDocuments = (values: NewDocuments) =>
+  inTurn(() => change(() => service.postDocuments(values), (entries, added) => withDocuments(entries, added.documents)));
+
+export const changeDocument = (id: number, values: DocumentValues) =>
+  inTurn(() => change(() => service.putDocument(id, values), (entries, changed) => withDocuments(entries, [changed])));
+
+export const deleteDocument = (id: number) =>
+  inTurn(() => change(() => service.removeDocument(id), ({ documents }) => ({ documents: without(documents, id) })));
+
+/** Shows the choice at once. The last of several counts. If it cannot be saved, the status in the account comes back. */
+export function chooseStatus(id: number, status: DocumentStatus): Promise<Failure | null> {
+  const own = (lastStatusChoice.get(id) ?? 0) + 1;
+  lastStatusChoice.set(id, own);
+  const isLast = () => lastStatusChoice.get(id) === own;
+  store.set({ ...store.get(), chosenStatus: { ...store.get().chosenStatus, [id]: status } });
+  return inTurn(async () => {
+    const asked = generation;
+    if (!isLast()) return null;
+    const document = store.get().entries?.documents.find((each) => each.id === id);
+    // Everything else as the account has it now.
+    const failure: Failure | null = document
+      ? await change(
+        () => service.putDocument(id, {
+          ...(document.kind ? { kind: document.kind } : { name: document.name ?? '' }), status, due_date: document.due_date, note: document.note,
+        }),
+        (entries, changed) => withDocuments(entries, [changed]),
+      )
+      : 'gone';
+    if (asked !== generation || !isLast()) return null;
+    const { [id]: _, ...others } = store.get().chosenStatus;
+    store.set({ ...store.get(), chosenStatus: others });
+    return failure;
+  });
 }

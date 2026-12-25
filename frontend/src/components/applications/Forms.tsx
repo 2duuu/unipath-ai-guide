@@ -5,11 +5,11 @@ import { addApplication, addDate, changeDate, type Failure } from '@/lib/applica
 import { ownZone } from '@/lib/deadlines';
 import type { Application, ApplicationDate } from '@/services/applications';
 
-const NAME_LENGTH = 200;
-const NOTE_LENGTH = 1000;
+export const NAME_LENGTH = 200;
+export const NOTE_LENGTH = 1000;
 
 /** The server refuses control characters, which pasted text can have. */
-const clean = (text: string) => text.replace(/[^\P{Cc}\n]/gu, ' ').trim();
+export const clean = (text: string) => text.replace(/[^\P{Cc}\n]/gu, ' ').trim();
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -31,8 +31,11 @@ export function Field({ label, hint, error, children }: {
   );
 }
 
-function Form({ title, check, send, onSaved, onCancel, children }: {
+export function Form({ title, level: Heading = 'h2', failures, check, send, onSaved, onCancel, children }: {
   title: string;
+  level?: 'h2' | 'h3';
+  /** Texts that say more than the usual ones. */
+  failures?: Partial<Record<Failure, string>>;
   /** Finds errors and shows them. Whether there are none. */
   check: () => boolean;
   send: () => Promise<Failure | null>;
@@ -71,9 +74,9 @@ function Form({ title, check, send, onSaved, onCancel, children }: {
 
   return (
     <form ref={ref} className="applications-form" aria-labelledby={titleId} noValidate onSubmit={(event) => void submit(event)}>
-      <h2 id={titleId}>{title}</h2>
+      <Heading id={titleId}>{title}</Heading>
       {children}
-      {failure && <p role="alert" className="applications-alert">{t.failures[failure]}</p>}
+      {failure && <p role="alert" className="applications-alert">{failures?.[failure] ?? t.failures[failure]}</p>}
       <div className="applications-actions">
         <button type="submit" className="applications-button primary" aria-disabled={busy}>{busy ? t.form.saving : t.form.save}</button>
         <button type="button" className="applications-button" onClick={onCancel}>{copy.common.cancel}</button>
@@ -85,7 +88,7 @@ function Form({ title, check, send, onSaved, onCancel, children }: {
 /** Whether the server takes this date. */
 export const isDate = (date: string) => date >= '2000-01-01' && date <= '2100-12-31';
 
-interface Closing {
+export interface Closing {
   onSaved: () => void;
   onCancel: () => void;
 }

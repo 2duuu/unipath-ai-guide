@@ -14,6 +14,7 @@ import { useNow } from '@/hooks/use-now';
 import { useCopy } from '@/i18n';
 import { chooseReminderDays, type Failure } from '@/lib/applications';
 import { deadlines, needsAttention, whatIsLeft } from '@/lib/deadlines';
+import { allDates, keyOf } from '@/lib/documents';
 import { ROUTES } from '@/lib/routes';
 import { REMINDER_DAYS, type Entries, type ReminderDays } from '@/services/applications';
 import { cn } from '@/lib/utils';
@@ -41,7 +42,7 @@ function ProfileWithPanel({ username, entries, reminderDays, onFollow }: Profile
   const isLeaving = useRef(false);
 
   const nameOf = namesOf(entries?.applications ?? [], copy);
-  const shown = deadlines(entries?.dates ?? [], now).filter((each) => needsAttention(each, reminderDays));
+  const shown = deadlines(entries ? allDates(entries, copy) : [], now).filter((each) => needsAttention(each, reminderDays));
   const name = copy.nav.profileOf(username);
 
   const open = (next: boolean) => {
@@ -88,7 +89,7 @@ function ProfileWithPanel({ username, entries, reminderDays, onFollow }: Profile
             {shown.length === 0 ? <p>{t.none(reminderDays)}</p> : (
               <ul>
                 {shown.map((each) => (
-                  <li key={each.date.id} className={each.isOver ? 'overdue' : undefined}>
+                  <li key={keyOf(each.date)} className={each.isOver ? 'overdue' : undefined}>
                     <strong>{each.date.title}</strong>
                     <p>{nameOf(each.date.application_id)}</p>
                     <p className="reminders-left">{whatIsLeft(each, copy)}</p>

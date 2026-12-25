@@ -1,4 +1,6 @@
 """Package, entitlement and invoice endpoints for the signed-in user."""
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.schemas import ClaimPackageRequest, UpgradePackageRequest
@@ -6,6 +8,19 @@ from app.core.security import get_current_user_id
 from app.db.database import SessionLocal, StudentProfileDB
 
 router = APIRouter()
+
+# Uppercase letters and digits without the easily confused I, L, O and U.
+INVOICE_SUFFIX_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+INVOICE_SUFFIX_LENGTH = 8
+
+
+def _new_invoice_number(date: str) -> str:
+    """
+    Build `INV-<date>-<suffix>`. The number column is unique, so the suffix is drawn
+    from 32^8 (about 1.1 trillion) values per day to make a collision unrealistic.
+    """
+    suffix = "".join(secrets.choice(INVOICE_SUFFIX_ALPHABET) for _ in range(INVOICE_SUFFIX_LENGTH))
+    return f"INV-{date}-{suffix}"
 
 
 @router.post("/api/user/claim-package")
@@ -70,12 +85,10 @@ async def claim_package(
         }
         
         # Create invoice
-        import random
-
         from app.db.database import InvoiceDB
 
         # Generate invoice number
-        invoice_number = f"INV-{datetime.utcnow().strftime('%Y%m%d')}-{random.randint(1000, 9999)}"
+        invoice_number = _new_invoice_number(datetime.utcnow().strftime("%Y%m%d"))
         
         invoice = InvoiceDB(
             student_profile_id=user_id,

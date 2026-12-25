@@ -1,7 +1,7 @@
 # Services and packages: plan
 
-Status: **waiting for the owner's approval** (written 2026-12-25). Nothing here is built.
-Building starts after the document checklist (PR 47) and the navbar (PR 48) are merged, because it changes the same menu.
+Status: **approved by the owner on 2026-12-25**, with the recommended answer to all three decisions. Nothing here is built yet.
+Building starts after the navbar (PR 48) is merged, because it changes the same menu.
 
 ## Why
 
@@ -19,7 +19,7 @@ After this plan there are 8 services. Each has one name, one page and one packag
 | Cost calculator | new | 1 | Designed, not built |
 | AI chat | new | 1 | Not built |
 | My applications | `/applications` | 2 | Works |
-| Documents | `/documents` | 2 | Checklist in PR 47 |
+| Documents | `/documents` | 2 | Checklist works; no review by a person |
 | CV and letters | new | 2 | Designed, not built |
 | Counselling | new | 3 | Not built; needs people |
 
@@ -62,7 +62,7 @@ Look: the owner's [mockup](https://claude.ai/artifact/QtjcNH5LVTB6wCJPZMUHmm).
 | All 14 program facts | Yes | Yes |
 | Everything we don't know | Yes | Yes |
 | Points of each score part | One part as an example | All |
-| What matches and what does not | **Decision 1** | Yes |
+| What matches and what does not | Yes | Yes |
 | PDF and Excel | No | Yes |
 
 - One box, "See the full comparison", says what the package adds. There are no pop-ups and no blurred text.
@@ -81,7 +81,9 @@ Hiding things on the page is not enough. Today a student's browser receives ever
 
 For free and signed-out students the server leaves the locked values out of the first, and encrypts the second.
 
-## Decisions for the owner
+## Decisions
+
+The owner chose the recommended answer to each.
 
 **1. What do the free results show?** The free results page already lists, for every program, what matches, what does not, and the points
 of every part. If the comparison locks these and the results do not, students simply look at the results.
@@ -103,9 +105,9 @@ Each step is usable alone and test-first: `qa` writes the failing tests, then th
 
 | Step | Result | Needs |
 | --- | --- | --- |
-| SERV-1 | One list of services on the server, used by the menu, the packages page, the home page, the package details and checkout. One name per package. Package 3 and unbuilt services say "coming soon" | PR 47 and 48; decision 2 |
+| SERV-1 | One list of services on the server, used by the menu, the packages page, the home page, the package details and checkout. One name per package. Package 3 and unbuilt services say "coming soon" | PR 48 |
 | SERV-2 | Explanations are free. The written-by-AI version keeps its monthly limit for each package, with a limit for free students | SERV-1 |
-| SERV-3 | Free and full comparison, and the same rule on the results page, with the server lock | SERV-1; decision 1 |
+| SERV-3 | Free and full comparison, and the same rule on the results page, with the server lock | SERV-1 |
 | SERV-4 | Honest buttons: "Book a session" and the PDF report say "coming soon" | SERV-1 |
 | Later | Cost calculator, CV and letters (APPLY-4 to 6), PDF report, AI chat, counselling | Their own designs |
 

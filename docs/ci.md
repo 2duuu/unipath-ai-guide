@@ -117,6 +117,9 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
 - Track deadline: a program found by its name on the universities page is added with its date only after the confirmation, in both languages,
   with the keyboard alone on desktop and 360 px wide on mobile.
 - Documents page: the upload button only says that it is not available yet.
+- Document checklist: documents added, made ready, changed and deleted, with their due date in the bell and the countdown, in English and Romanian, with
+  the keyboard alone on desktop and 320 px wide on mobile; long names on a phone held upright and sideways; the folder with and without motion.
+- The description of a pop-up window has a contrast of at least 4.5:1 in the light and the dark colours.
 - Reminders: the bell shows a date on any page without opening a menu, the choice of days stays after a reload, and
   the link to Google Calendar has the date filled in (Google itself is never reached), in English and Romanian, with the keyboard on desktop and 360 px wide on mobile.
 - Header: nothing wraps, is cut off, overlaps or scrolls sideways at nine widths from 320 to 1440 px, signed in and out, in English and

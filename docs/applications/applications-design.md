@@ -1,6 +1,6 @@
 # Deadline calendar and application help: design
 
-Status: **approved by the owner on 2026-12-24**, with the answers under "Decisions". Step APPLY-1 is in progress.
+Status: **approved by the owner on 2026-12-24**, with the answers under "Decisions". Steps APPLY-1 to APPLY-3 are built.
 
 The owner wants these before collecting university data. So everything must be useful with dates and
 documents that the student enters, and take official data later without a rebuild.
@@ -115,7 +115,7 @@ Each one is usable alone and follows the test-first workflow.
 | --- | --- |
 | APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
 | APPLY-2 | Notifications on the site and "Add to Google Calendar". Contract: [0022](../decisions/0022-reminders-and-google-calendar.md) |
-| APPLY-3 | Document checklist |
+| APPLY-3 | Document checklist. Contract: [0024](../decisions/0024-document-checklist.md) |
 | APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
 | APPLY-6 | Own-words check; the percentage once a detector is chosen |

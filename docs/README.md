@@ -39,7 +39,7 @@ All project documentation lives in this folder. Start with
 
 ## Packages
 
-- [`packages/services-plan.md`](packages/services-plan.md): **plan** for the services, their pages and packages; waiting for approval
+- [`packages/services-plan.md`](packages/services-plan.md): approved plan for the services, their pages and packages
 - [`packages/PACKAGE_SYSTEM_README.md`](packages/PACKAGE_SYSTEM_README.md)
 - [`packages/PACKAGE_IMPLEMENTATION_SUMMARY.md`](packages/PACKAGE_IMPLEMENTATION_SUMMARY.md)
 - [`packages/PACKAGE_QUICK_REFERENCE.md`](packages/PACKAGE_QUICK_REFERENCE.md)
