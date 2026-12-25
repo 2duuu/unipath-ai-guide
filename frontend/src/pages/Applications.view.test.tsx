@@ -222,19 +222,21 @@ describe.each(LANGUAGES)("the way to the page in %s", (language) => {
     expect(backLinks()).toEqual([]);
   });
 
-  it("is not in the header or its mobile menu", async () => {
+  it("is in the mobile menu among the services, but not in the header itself", async () => {
     signedIn();
     const copy = await openSite("/contact", language);
     await findBell(language, 0); // the account is known
     expect(headerLinks()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: copy.nav.toggleMenu }));
-    // The menu is open: it has the comparison, but no link to the account, which is in the profile panel.
-    await waitFor(() => expect(screen.getAllByRole("link", { name: copy.nav.comparePrograms })).not.toEqual([]));
+    // The menu is open: it has the page once (0026), but no link to the account, which is in the profile panel.
+    await waitFor(() => expect(headerLinks()).toHaveLength(1));
     expect(document.querySelector("nav a[href='/account']")).toBeNull();
-    expect(headerLinks()).toEqual([]);
+    fireEvent.click(headerLinks()[0]);
+    await expectPath("/applications");
+    await pageHeading(language);
   });
 
-  it("is in the header's list of package features", async () => {
+  it("is in the package menu", async () => {
     signedIn();
     const copy = await openSite("/contact", language);
     const menu = await waitFor(() => {
@@ -243,7 +245,7 @@ describe.each(LANGUAGES)("the way to the page in %s", (language) => {
       return found!;
     });
     fireEvent.keyDown(menu, { key: "Enter" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: copy.packageFeatures.deadline_timeline }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: title }));
     await expectPath("/applications");
     await pageHeading(language);
   });

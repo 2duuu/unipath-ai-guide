@@ -18,6 +18,7 @@ import { PackageInfoCard } from "@/components/packages/PackageInfoCard";
 import { getUserInvoices, type Invoice } from "@/services/invoices";
 import { getPackageInfo, claimPackage } from "@/services/packages";
 import { PackageFeature, PackageInfo, PackageTier } from "@/lib/packages";
+import { linesBetween } from "@/lib/services";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -765,8 +766,8 @@ const Account = () => {
             <DialogDescription className="text-center pt-2">
               {t.confirmText}
               <ul className="list-disc text-left mt-3 space-y-1 pl-6">
-                {t.lostFeatures.map((feature) => (
-                  <li key={feature}>{feature}</li>
+                {linesBetween(en, PackageTier.FREE, packageInfo?.package_tier ?? PackageTier.FREE).map(({ text, soon }) => (
+                  <li key={text}>{text}{soon && ` (${en.services.soon})`}</li>
                 ))}
               </ul>
             </DialogDescription>

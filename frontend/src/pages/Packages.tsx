@@ -7,11 +7,12 @@ import { ViewPackageDetailsButton } from "@/components/packages/ViewPackageDetai
 import { PackageTier, PACKAGE_DETAILS } from "@/lib/packages";
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
-import { CheckCircle2, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PackageLines } from "@/components/packages/PackageLines";
 import { useCopy } from "@/i18n";
+import { isPackageSoon, packageLines } from "@/lib/services";
 import { ROUTES } from "@/lib/routes";
 import { tabToken } from "@/services/tabSignIn";
 
@@ -56,7 +57,6 @@ const Packages = () => {
                 .filter(tier => tier !== PackageTier.FREE)
                 .map((tier) => {
                 const details = PACKAGE_DETAILS[tier];
-                const features = en.packagesPage.cardFeatures[tier];
                 const isPopular = tier === PackageTier.DECISION_CLARITY;
 
                 return (
@@ -80,7 +80,6 @@ const Packages = () => {
                     >
                       <CardHeader className="text-center pb-4">
                         <CardTitle className="text-2xl font-bold mb-2">{details.name}</CardTitle>
-                        <div className="text-[#3B82F6] font-semibold mb-3">{details.displayName}</div>
                         <p className="text-sm text-muted-foreground mb-4">{en.packages.descriptions[tier]}</p>
                         <div className="space-y-1">
                           <div className="flex items-baseline justify-center gap-1">
@@ -94,18 +93,11 @@ const Packages = () => {
                       </CardHeader>
                       
                       <CardContent className="flex-1 pt-6">
-                        <ul className="space-y-3">
-                          {features.map((feature, index) => (
-                            <li key={index} className="flex items-start gap-3">
-                              <CheckCircle2 className="h-5 w-5 text-[#3B82F6] mt-0.5 flex-shrink-0" />
-                              <span className="text-sm text-left">{feature}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <PackageLines lines={packageLines(en, tier)} />
                       </CardContent>
                       
                       <CardFooter className="flex flex-col gap-3 pt-6">
-                        {isLoggedIn ? (
+                        {isLoggedIn || isPackageSoon(en, tier) ? (
                           <ClaimPackageButton
                             packageTier={tier}
                             className="w-full"
@@ -119,7 +111,6 @@ const Packages = () => {
                         )}
                         <ViewPackageDetailsButton
                           packageTier={tier}
-                          packageFeatures={features}
                           className="w-full"
                           variant="outline"
                         />

@@ -94,7 +94,7 @@ describe("PackageCheckout query parameters", () => {
 
       expect(screen.getByText(t.upgradeLabel)).toBeInTheDocument();
       expect(
-        screen.getByText(t.upgradeNotice("Academic Orientation", "Decision & Clarity")),
+        screen.getByText(t.upgradeNotice("Free", "Choose Confidently")),
       ).toBeInTheDocument();
       expect(screen.getByText(t.summaryTitle.upgrade)).toBeInTheDocument();
       expect(screen.getByText("€36.30")).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("PackageCheckout query parameters", () => {
 
       expect(screen.getByText(t.warningLabel)).toBeInTheDocument();
       expect(
-        screen.getByText(t.downgradeNotice("Guided Application Support", "Decision & Clarity")),
+        screen.getByText(t.downgradeNotice("Apply with Support", "Choose Confidently")),
       ).toBeInTheDocument();
       expect(screen.getByText(t.summaryTitle.downgrade)).toBeInTheDocument();
       expect(screen.getByText(t.downgradeIsFree)).toBeInTheDocument();

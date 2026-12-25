@@ -1,12 +1,12 @@
-/** "Compare programs" in the package menu of the page header (docs/contracts.md, "Package menu"). */
+/** "Compare programs" in the package menu of the page header (docs/decisions/0026-one-list-of-services.md). All services: Navbar.services.test.tsx. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { PACKAGE_INFO, UI, address, openSite, packageInfo, server } from "@/test/quizResults";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 
 const PACKAGES = [
-  { tier: "free", features: ["basic_quiz"], exportOpens: "/packages" },
-  { tier: "decision_clarity", features: ["basic_quiz", "comparison_export"], exportOpens: "/compare" },
+  { tier: "free", features: ["basic_quiz"] },
+  { tier: "decision_clarity", features: ["basic_quiz", "comparison_export"] },
 ];
 
 beforeEach(() => localStorage.setItem("access_token", "synthetic-access"));
@@ -25,19 +25,18 @@ async function openMenu(language: Language) {
 describe.each(LANGUAGES)("the package menu in %s", (language) => {
   const ui = UI[language];
 
-  it.each(PACKAGES)("starts with the comparison for the $tier package", async ({ tier, features }) => {
+  it.each(PACKAGES)("has the comparison once, after the quiz, for the $tier package", async ({ tier, features }) => {
     server.replies[PACKAGE_INFO] = packageInfo(tier, features);
-    const [first] = await openMenu(language);
-    expect(first).toHaveAccessibleName(ui.comparePrograms);
-    fireEvent.click(first);
+    const entries = await openMenu(language);
+    expect(screen.getAllByRole("menuitem", { name: ui.comparePrograms })).toEqual([entries[1]]);
+    fireEvent.click(entries[1]);
     await waitFor(() => expect(address()).toBe("/compare"));
   });
 
-  it.each(PACKAGES)("opens $exportOpens from the downloads entry for the $tier package", async ({ tier, features, exportOpens }) => {
+  it.each(PACKAGES)("has no entry of its own for the downloads for the $tier package", async ({ tier, features }) => {
     server.replies[PACKAGE_INFO] = packageInfo(tier, features);
     await openMenu(language);
-    fireEvent.click(screen.getByRole("menuitem", { name: ui.exportFeature }));
-    await waitFor(() => expect(address()).toBe(exportOpens));
+    expect(screen.getByRole("menu")).not.toHaveTextContent(/PDF|Excel/);
   });
 
   it.each(PACKAGES)("has the link in the mobile menu for the $tier package", async ({ tier, features }) => {
