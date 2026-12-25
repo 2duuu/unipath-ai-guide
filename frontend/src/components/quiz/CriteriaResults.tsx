@@ -1,6 +1,6 @@
 /** The results of quiz version 2, for universities and programs. Contract: docs/decisions/0018-quiz-v2-pages.md */
 import { useId } from 'react';
-import { AddToApplications } from '@/components/applications/AddToApplications';
+import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { CompareButton } from '@/components/comparison/controls';
 import { useCopy } from '@/i18n';
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
@@ -110,7 +110,7 @@ function Result({ result, programs, heading: Heading }: {
       <AllCriteria parts={components.filter(({ status }) => status !== 'not_asked')} />
       <Compare result={result} programs={programs} />
       {'program_id' in result && (
-        <AddToApplications programId={result.program_id} program={result.program_name} university={result.university_name} />
+        <TrackDeadline programId={result.program_id} program={result.program_name} university={result.university_name} />
       )}
     </li>
   );

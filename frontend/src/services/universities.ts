@@ -17,6 +17,8 @@ export interface University {
   type: string;
   programs_count: number;
   program_fields: string[];
+  /** By name. Contract: docs/decisions/0023-track-deadline.md */
+  programs: { id: number; name: string }[];
   website: string;
   national_rank: number | null;
   comparison: { facts: Record<string, ComparisonFact>; official_url: string | null };

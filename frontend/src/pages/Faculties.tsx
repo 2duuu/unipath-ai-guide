@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { getPackageInfo } from "@/services/packages";
 import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
+import { TrackDeadline } from "@/components/applications/TrackDeadline";
 import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from "@/components/comparison/controls";
 import { universitySelection, useSelection } from "@/lib/comparison/selection";
 import { getUniversities, type University } from "@/services/universities";
@@ -115,9 +116,14 @@ const Faculties = () => {
     universities.flatMap(u => u.program_fields.map(f => fieldTranslations[f] || f))
   )).sort()];
 
+  const search = searchQuery.trim().toLowerCase();
+  const foundPrograms = ({ programs }: University) =>
+    search ? programs.filter(({ name }) => name.toLowerCase().includes(search)) : [];
+
   const filteredUniversities = universities.filter((university) => {
-    const matchesSearch = university.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      university.name_en.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = university.name.toLowerCase().includes(search) ||
+      university.name_en.toLowerCase().includes(search) ||
+      foundPrograms(university).length > 0;
     const matchesCity = selectedCity === ALL || university.city === selectedCity;
     const matchesDomain = selectedDomain === ALL || 
       university.program_fields.some(f => (fieldTranslations[f] || f) === selectedDomain);
@@ -250,6 +256,13 @@ const Faculties = () => {
                     <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
                       {describe(university) || t.defaultDescription}
                     </p>
+
+                    {foundPrograms(university).length > 0 && (
+                      <p className="text-sm text-foreground mb-4">
+                        <span className="font-semibold">{t.matchingPrograms}</span>{" "}
+                        {foundPrograms(university).map(({ name }) => name).join(", ")}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-4 mb-6">
                       <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -425,6 +438,20 @@ const Faculties = () => {
                   </div>
                 )}
               </div>
+
+              {selectedUniversity.programs.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-foreground mb-3">{t.studyPrograms}</h3>
+                  <ul className="track-programs">
+                    {selectedUniversity.programs.map(({ id, name }) => (
+                      <li key={id}>
+                        <span>{name}</span>
+                        <TrackDeadline programId={id} program={name} university={selectedUniversity.name} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Program Fields */}
               {selectedUniversity.program_fields.length > 0 && (

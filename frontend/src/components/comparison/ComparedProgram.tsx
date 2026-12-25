@@ -1,6 +1,6 @@
 /** One program in a comparison: its score parts, what fits and what does not, and catalog facts. */
 import type { CSSProperties } from 'react';
-import { AddToApplications } from '@/components/applications/AddToApplications';
+import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { useCopy } from '@/i18n';
 import type { List, Part, View } from '@/lib/comparison/view';
 import type { ComparisonProgram } from '@/types/quiz';
@@ -71,7 +71,7 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
         </dl>
         {coverage && <p className="compared-closeness">{coverage}</p>}
         {closeness && <p className="compared-closeness">{closeness}</p>}
-        <AddToApplications programId={program.program_id} program={program.program_name} university={program.university_name} />
+        <TrackDeadline programId={program.program_id} program={program.program_name} university={program.university_name} />
       </div>
       <div className="compared-breakdown">
         <h4>{c.breakdown}</h4>
