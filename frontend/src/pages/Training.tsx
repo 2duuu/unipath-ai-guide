@@ -1,5 +1,5 @@
 /** "CV and letter training": three cards, and the CV. Contract: docs/decisions/0028-cv-and-letter-training.md */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -66,6 +66,15 @@ function Cards({ state }: { state: TrainingState }) {
   );
 }
 
+/** When a button goes away with its message, someone who uses the keyboard goes on at the nearest heading. */
+function useKeptFocus(headingRef: RefObject<HTMLElement>) {
+  const focused = document.activeElement;
+  useEffect(() => {
+    if (!focused || focused.isConnected || document.activeElement !== document.body) return;
+    (document.getElementById('cv-step') ?? headingRef.current)?.focus();
+  });
+}
+
 export default function Training({ page = 'training' }: { page?: 'training' | 'cv' }) {
   const copy = useCopy();
   const { training: t, applications: a, services } = copy;
@@ -75,6 +84,7 @@ export default function Training({ page = 'training' }: { page?: 'training' | 'c
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [isDeleted, setIsDeleted] = useState(false);
   const isCv = page === 'cv';
+  useKeptFocus(headingRef);
 
   useEffect(() => setSignInReason(null), []); // an earlier sign-in was not completed
   useEffect(() => {
@@ -125,10 +135,7 @@ export default function Training({ page = 'training' }: { page?: 'training' | 'c
                   <CvPreview
                     state={state}
                     onOpen={null}
-                    onDeleted={() => {
-                      setIsDeleted(true);
-                      headingRef.current?.focus();
-                    }}
+                    onDeleted={() => setIsDeleted(true)}
                   />
                 )
             )}

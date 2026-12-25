@@ -45,6 +45,8 @@ interface Session {
   running: Partial<Record<CvPart, Promise<void>>>;
   /** Counts the finished saves, because an answer that was asked for before one is out of date. */
   saves: Record<CvPart, number>;
+  /** While the CV is being deleted, nothing is saved. */
+  deletion: Promise<TrainingFailure | null> | null;
   /** Counts the failures in a row. */
   tries: number;
 }
@@ -58,7 +60,7 @@ const forParts = <T>(make: (part: CvPart) => T) => Object.fromEntries(CV_PARTS.m
 const newPart = (part: CvPart): PartState => ({ text: emptyContent(part), saved: null, isTouched: false, failure: null, conflict: null });
 const newSession = (): Session => ({
   state: { canEdit: null, failure: null, cv: forParts(newPart) },
-  headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: forParts(() => 0), tries: 0,
+  headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: forParts(() => 0), deletion: null, tries: 0,
 });
 
 let session = newSession();
@@ -99,7 +101,7 @@ function save(own: Session, part: CvPart): Promise<void> {
   clearTimeout(own.timers[part]);
   const running = own.running[part];
   if (running) return running; // it looks for newer text at its end
-  if (own.state.cv[part].conflict || !isUnsaved(part, own.state.cv[part])) return Promise.resolve();
+  if (own.deletion || own.state.cv[part].conflict || !isUnsaved(part, own.state.cv[part])) return Promise.resolve();
   const request = send(own, part).finally(() => {
     delete own.running[part];
     const { failure, conflict } = own.state.cv[part];
@@ -121,7 +123,11 @@ async function send(own: Session, part: CvPart) {
     own.tries = 0;
     updatePart(own, part, { saved: answer, failure: null });
   } catch (error) {
-    if (own.hasEnded) return updatePart(own, part, { failure: 'generic' }); // no more tries
+    if (own.hasEnded) {
+      // No more tries, except for text that was typed after this one.
+      const isNewer = own.state.cv[part].text !== text && failureOf(error) === 'generic' && !(error instanceof ApiError && error.status === 409);
+      return updatePart(own, part, { failure: isNewer ? null : 'generic' });
+    }
     if (error instanceof ApiError && error.status === 409) return findOther(own, part);
     failed(own, part, failureOf(error));
   }
@@ -166,7 +172,7 @@ export async function loadTraining(): Promise<void> {
     if (own.hasEnded) return;
     update(own, { canEdit: training.can_edit, failure: null });
     for (const part of CV_PARTS) {
-      if (saves[part] === own.saves[part] && !own.running[part]) receive(own, part, training.cv[part] ?? null);
+      if (saves[part] === own.saves[part] && !own.running[part] && !own.deletion) receive(own, part, training.cv[part] ?? null);
     }
     if (training.can_edit) retryTraining();
   } catch (error) {
@@ -213,24 +219,33 @@ export function chooseVersion(part: CvPart, version: 'own' | 'other'): void {
   void save(session, part);
 }
 
-export async function deleteCv(): Promise<TrainingFailure | null> {
+/** Deletes the CV as it was at this moment. What is typed meanwhile stays, and is saved afterwards. */
+export function deleteCv(): Promise<TrainingFailure | null> {
   const own = session;
-  for (const part of CV_PARTS) clearTimeout(own.timers[part]);
+  own.deletion ??= remove(own).finally(() => {
+    own.deletion = null;
+    for (const part of unsavedParts(own)) {
+      if (own.hasEnded) void save(own, part);
+      else plan(own, part, WAIT);
+    }
+  });
+  return own.deletion;
+}
+
+async function remove(own: Session): Promise<TrainingFailure | null> {
+  const before = textsOf(own.state);
   await Promise.all(Object.values(own.running));
-  if (own.hasEnded) return null;
   try {
     await removeCv(headersOf(own));
-    for (const part of CV_PARTS) {
-      clearTimeout(own.timers[part]);
-      own.saves[part] += 1;
-    }
-    update(own, { cv: forParts(newPart) });
-    return null;
   } catch (error) {
-    if (own.hasEnded) return null;
-    for (const part of unsavedParts(own)) plan(own, part, WAIT);
-    return failureOf(error);
+    return own.hasEnded ? null : failureOf(error);
   }
+  const { cv } = own.state;
+  for (const part of CV_PARTS) own.saves[part] += 1;
+  update(own, {
+    cv: forParts((part) => (isSame(part, cv[part].text, before[part]) ? newPart(part) : { ...newPart(part), text: cv[part].text, isTouched: true })),
+  });
+  return null;
 }
 
 /** At sign-out: what is not saved is sent once more, and nothing stays on the device. */

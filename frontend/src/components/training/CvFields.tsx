@@ -8,6 +8,8 @@ import { tidyPart, writePart } from '@/lib/training';
 import { LEVELS, type Content, type CvSection, type Entry } from '@/services/training';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
+const FIRST_FIELD = 'input, select, textarea';
+const MOVE_UP = '.training-entry.open .training-buttons button';
 const TIMES = ['start', 'end'];
 const AUTOCOMPLETE: Record<string, string> = { name: 'name', email: 'email', phone: 'tel' };
 
@@ -88,12 +90,12 @@ export function Entries({ section, content, onLost }: { section: CvSection; cont
   const [chosen, setOpen] = useState(0);
   const open = Math.min(chosen, entries.length - 1);
   const ref = useRef<HTMLOListElement>(null);
-  const shouldFocus = useRef(false);
+  const focusNext = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!shouldFocus.current) return;
-    shouldFocus.current = false;
-    ref.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
+    if (!focusNext.current) return;
+    ref.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
+    focusNext.current = null;
   });
   useEffect(() => () => tidyPart(section), [section]);
 
@@ -102,11 +104,11 @@ export function Entries({ section, content, onLost }: { section: CvSection; cont
     // A blank one goes away when it is closed.
     const isDropped = isBlank(entries[open]);
     tidyPart(section);
-    shouldFocus.current = true;
+    focusNext.current = FIRST_FIELD;
     setOpen(isDropped && open < index ? index - 1 : index);
   };
   const add = () => {
-    shouldFocus.current = true;
+    focusNext.current = FIRST_FIELD;
     writePart(section, [...entries, blankEntry(section)]);
     setOpen(entries.length);
   };
@@ -122,6 +124,7 @@ export function Entries({ section, content, onLost }: { section: CvSection; cont
     writePart(section, next);
     setOpen(open - 1);
     if (open === 1) onLost(); // the button goes away
+    else focusNext.current = MOVE_UP;
   };
 
   return (

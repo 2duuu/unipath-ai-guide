@@ -84,7 +84,7 @@ export function CvSteps({ state, onDeleted }: { state: TrainingState; onDeleted:
             </div>
           </div>
         )}
-        {step === 'preview' && <CvPreview state={state} onOpen={go} onDeleted={() => { shouldFocus.current = true; onDeleted(); }} />}
+        {step === 'preview' && <CvPreview state={state} onOpen={go} onDeleted={onDeleted} />}
         <div className="training-buttons training-move">
           {index > 0 && <button type="button" className="applications-button" onClick={() => go(STEPS[index - 1])}>{t.back}</button>}
           {index < STEPS.length - 1 && <button type="button" className="applications-button primary" onClick={() => go(STEPS[index + 1])}>{t.next}</button>}
