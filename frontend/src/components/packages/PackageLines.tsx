@@ -13,12 +13,12 @@ export function PackageLines({ lines, lost = false }: { lines: PackageLine[]; lo
           <li key={line.text} className="flex items-start gap-3 text-sm">
             <Icon
               aria-hidden="true"
-              className={`h-5 w-5 flex-shrink-0 ${lost ? "text-orange-600" : line.soon ? "text-muted-foreground" : "text-[#3B82F6]"}`}
+              className={`h-5 w-5 flex-shrink-0 ${lost ? "text-orange-600" : line.soon ? "text-slate-600" : "text-[#3B82F6]"}`}
             />
             <div>
               <span>{line.text}</span>
-              {line.soon && <> <span className="text-xs text-muted-foreground">({soon})</span></>}
-              {line.about && <> <span className="block text-xs text-muted-foreground">{line.about}</span></>}
+              {line.soon && <> <span className="text-xs text-slate-600">({soon})</span></>}
+              {line.about && <> <span className="block text-xs text-slate-600">{line.about}</span></>}
             </div>
           </li>
         );

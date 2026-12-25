@@ -25,14 +25,14 @@ const ServiceEntry = ({ service, tier }: { service: Service; tier: PackageTier }
   const en = useCopy();
   const locked = isLocked(service, tier);
   const [Icon, color, note] =
-    service.path === null ? [Clock, "text-muted-foreground", en.services.soon]
-    : locked ? [Lock, "text-muted-foreground", packageName(en, service.package)]
+    service.path === null ? [Clock, "text-slate-600 group-focus:text-accent-foreground", en.services.soon]
+    : locked ? [Lock, "text-slate-600 group-focus:text-accent-foreground", packageName(en, service.package)]
     : [Check, "text-green-600", null];
   return (
     <>
       <Icon aria-hidden="true" className={`w-4 h-4 shrink-0 ${color}`} />
-      <span className={`text-sm flex-1 ${note ? "text-muted-foreground" : ""}`}>{serviceName(en, service.id)}</span>{" "}
-      {note && <span className="text-xs text-muted-foreground">{note}</span>}
+      <span className={`text-sm flex-1 ${note ? "text-slate-600 group-focus:text-accent-foreground" : ""}`}>{serviceName(en, service.id)}</span>{" "}
+      {note && <span className="text-xs text-slate-600 group-focus:text-accent-foreground">{note}</span>}
     </>
   );
 };
@@ -189,7 +189,7 @@ const Navbar = () => {
                         <ServiceEntry service={service} tier={packageInfo.package_tier} />
                       </DropdownMenuItem>
                     ) : (
-                      <DropdownMenuItem key={service.id} asChild className="gap-3 py-2.5 cursor-pointer">
+                      <DropdownMenuItem key={service.id} asChild className="group gap-3 py-2.5 cursor-pointer">
                         <Link to={service.path} aria-label={lockedLabel(service, packageInfo.package_tier)}>
                           <ServiceEntry service={service} tier={packageInfo.package_tier} />
                         </Link>

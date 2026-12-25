@@ -68,7 +68,7 @@ The packages page, the home page's package cards and their windows, the details 
 
 | English | Romanian |
 | --- | --- |
-| Everything in {package} | Tot ce include {package} |
+| Everything in {package} | Tot ce include pachetul {package} |
 | Your quiz results explained | Explicații pentru rezultatele testului |
 | PDF and Excel files of your comparison | Fișiere PDF și Excel cu comparația ta |
 

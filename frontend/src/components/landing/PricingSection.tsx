@@ -157,7 +157,7 @@ const PricingSection = () => {
               )}
 
               <div className="pt-4 border-t">
-                <div className="flex items-end justify-between mb-4">
+                <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
                   <div>
                     <p className="text-sm text-muted-foreground">{en.pricing.price}</p>
                     <div className="flex items-end gap-1">
@@ -172,7 +172,7 @@ const PricingSection = () => {
                     <ClaimPackageButton packageTier={selectedPlan.tier} size="lg" />
                   ) : (
                     <Button variant="accent" size="lg" onClick={handleChoosePlan}>
-                      {en.pricing.choose(selectedPlan?.name ?? "")}
+                      {en.pricing.choose}
                     </Button>
                   )}
                 </div>

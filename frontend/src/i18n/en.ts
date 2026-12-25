@@ -200,7 +200,7 @@ export const en = {
     includes: "Includes:",
     price: "Price",
     noHiddenFees: "VAT included • No hidden fees",
-    choose: (name: string) => `Choose ${name}`,
+    choose: "Choose this package",
     notes: {
       [PackageTier.DECISION_CLARITY]: "UniHub never predicts admission chances.",
       [PackageTier.APPLICATION_PREP]: "All application materials are written by the student.",

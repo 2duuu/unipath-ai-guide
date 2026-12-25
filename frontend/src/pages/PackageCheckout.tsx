@@ -33,7 +33,7 @@ const PACKAGE_TIERS: readonly string[] = Object.values(PackageTier);
 const parseTier = (value: string | null): PackageTier | null =>
   value !== null && PACKAGE_TIERS.includes(value) ? (value as PackageTier) : null;
 
-const PackageCheckout = () => {
+const Checkout = () => {
   const en = useCopy();
   const t = en.checkout;
 
@@ -121,6 +121,7 @@ const PackageCheckout = () => {
   };
 
   const handlePaymentConfirm = async () => {
+    if (isSoon) return;
     setShowPaymentDialog(false);
     setIsProcessing(true);
 
@@ -577,6 +578,12 @@ const PackageCheckout = () => {
       <Footer />
     </div>
   );
+};
+
+/** Another address is another purchase: open windows and unfinished steps do not carry over to it. */
+const PackageCheckout = () => {
+  const [searchParams] = useSearchParams();
+  return <Checkout key={searchParams.toString()} />;
 };
 
 export default PackageCheckout;

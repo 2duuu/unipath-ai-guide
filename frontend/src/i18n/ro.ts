@@ -87,7 +87,7 @@ export const ro: Copy = {
     extras: ["Explicații pentru rezultatele testului", "Fișiere PDF și Excel cu comparația ta"],
     soon: "În curând",
     includedIn: (service: string, name: string) => `${service}. Inclus în ${name}`,
-    everythingIn: (name: string) => `Tot ce include ${name}`,
+    everythingIn: (name: string) => `Tot ce include pachetul ${name}`,
     notReady: "Acest pachet nu poate fi ales încă, pentru că serviciul lui nu este gata.",
   },
 
@@ -207,7 +207,7 @@ export const ro: Copy = {
     includes: "Include:",
     price: "Preț",
     noHiddenFees: "TVA inclus • Fără costuri ascunse",
-    choose: (name: string) => `Alege ${name}`,
+    choose: "Alege acest pachet",
     notes: {
       [PackageTier.DECISION_CLARITY]: "UniHub nu prezice niciodată șansele de admitere.",
       [PackageTier.APPLICATION_PREP]: "Toate materialele de aplicare sunt scrise de elev.",
