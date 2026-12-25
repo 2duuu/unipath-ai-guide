@@ -369,7 +369,7 @@ snapshot, is never logged.
 | Unknown value | Unknown | Necunoscut |
 | Unverified value | Not verified | Neverificat |
 | Ranking | {rank} of {total} | {rank} din {total} |
-| Limit message (`alert`) | You can compare up to 3 programs. | Poți compara cel mult 3 programe. |
+| Limit message (`alert`) | You can compare up to 3 programs. With the basic comparison: 2 ([0027](decisions/0027-free-and-full-comparison.md)) | Poți compara cel mult 3 programe. |
 | Replace button in it | Replace {program}, {university} | Înlocuiește {program}, {university} |
 | Close button in it | Keep my selection | Păstrează selecția |
 | Edit | Edit answers | Modifică răspunsurile |

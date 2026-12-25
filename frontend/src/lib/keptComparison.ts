@@ -115,12 +115,16 @@ const save = () => {
   });
 };
 
+/** The latest load. The answer to an earlier one can be from before the package changed. */
+let latestLoad = 0;
+
 /** Ask the account for its results. Those in the tab stay visible meanwhile. */
 export async function loadComparison(): Promise<void> {
   const { kept } = store.get();
   const own = session;
+  const load = ++latestLoad;
   update({ loading: !kept, failed: null });
-  const isCurrent = () => session === own && store.get().kept === kept && !store.get().deleting;
+  const isCurrent = () => session === own && latestLoad === load && store.get().kept === kept && !store.get().deleting;
   try {
     const { comparison, snapshot, saved_at: savedAt } = await loadLatestResults();
     if (isCurrent()) keep(comparison && snapshot ? { comparison, snapshot, account, savedAt } : null);

@@ -259,6 +259,12 @@
   color: #5a6272;
 }
 
+@media (max-width: 360px) {
+  .criteria-locked {
+    white-space: normal;
+  }
+}
+
 .criteria-locked svg {
   flex: none;
   width: 0.9rem;
