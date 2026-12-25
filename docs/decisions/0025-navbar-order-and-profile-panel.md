@@ -13,6 +13,7 @@ which dates need attention, the count, the texts, the choice "Remind me", saving
 - The package button and its menu stay as they are. There is no separate bell and no other link to the account.
 - Colours, text sizes and shapes stay as they are. The profile keeps the icon and the username.
 - Start quiz, Log in and the entries of the mobile menu are one stop for the keyboard each: a link, with no button inside it.
+- The language switcher is exactly as high as the buttons beside it and lines up with them, in the wide header and in the mobile menu (as high as "Start quiz" there). Its two buttons fill it, inside its border. (Owner, 2026-12-25.)
 - No label in the header wraps, and nothing is cut off or makes the page scroll sideways, at any width from 320 px, in both languages.
   Where the row does not fit, the mobile menu takes its place: below 1024 px signed out, below 1280 px signed in.
 
