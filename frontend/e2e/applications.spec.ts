@@ -112,7 +112,7 @@ for (const language of ["en", "ro"] as const) {
     ]);
     expect(claimed.ok()).toBe(true);
     await page.goto("/contact");
-    // The page belongs to the profile: the header and its menu have no link of their own to either, only the profile panel has.
+    // The header has no link of its own to either, only the profile panel has. The mobile menu has the page among the services (0026).
     const profile = language === "en" ? "My profile" : "Profilul meu";
     const profileButton = button(`${profile}: ${username}. ${own.reminders.names[0]}`);
     await expect(profileButton).toBeVisible();
@@ -121,7 +121,7 @@ for (const language of ["en", "ro"] as const) {
       await expect(page.locator("nav a[href='/documents']")).toBeVisible();
     }
     await expect(page.locator("nav a[href='/account']")).toHaveCount(0);
-    await expect(page.locator("nav").getByRole("link", { name: own.title, exact: true })).toHaveCount(0);
+    await expect(page.locator("nav").getByRole("link", { name: own.title, exact: true })).toHaveCount(isMobile ? 1 : 0);
     if (isMobile) await press(button(texts.nav.toggleMenu));
     await press(profileButton);
     await press(page.getByRole("link", { name: profile, exact: true }));

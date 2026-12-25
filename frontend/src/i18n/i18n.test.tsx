@@ -14,6 +14,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 
+import { OLD_NAMES } from "@/test/services";
+
 const STORAGE_KEY = "unihub.language";
 
 // Module paths are held in variables so a missing module fails only the
@@ -157,8 +159,7 @@ const SAME_IN_BOTH = new Set([
   "Upgrade:", "Premium", "(Premium)", "⭐ Popular", "N/A", "Student", "Maria Popescu",
   "Andrei Ionescu", "Elena Dumitrescu", "MP", "AI", "ED", "5000+", "150+", "95%",
   "14:00", "10:00", "Uni", "Hub", "UniHub", "English", "EN", "RO", "en-GB", "ro-RO",
-  "Choose Confidently", "Decision & Clarity", "Prepare to Apply", "Application Preparation",
-  "Apply with Support", "Guided Application Support", "Academic Orientation", "Program", "Personal",
+  "Choose Confidently", "Prepare to Apply", "Apply with Support", "Program", "Personal",
   "Document", "Document: {name}", "Document: 3", // 0024: a function gets 3 as its name here
 ]);
 
@@ -186,6 +187,13 @@ describe("Romanian dictionary", () => {
       .filter((l) => !SAME_IN_BOTH.has(l.value) && /[a-z]{3,}/i.test(l.value))
       .map((l) => `${l.path}: ${l.value}`);
     expect(untranslated).toEqual([]);
+  });
+
+  it("has only the new package names (0026), in both languages", async () => {
+    const { dictionaries } = await loadI18n();
+    const old = (["en", "ro"] as const).flatMap((lang) =>
+      leaves(dictionaries[lang]).filter((l) => OLD_NAMES.test(l.value)).map((l) => `${lang}: ${l.path}: ${l.value}`));
+    expect(old).toEqual([]);
   });
 
   it("uses comma-below ș and ț, not the cedilla look-alikes", async () => {

@@ -1,6 +1,6 @@
 /**
  * The section "Document review" of the page "Documents", which takes none yet, and the links to the page
- * (docs/decisions/0021-applications-and-deadlines.md and 0024-document-checklist.md). Everything is real except HTTP.
+ * (docs/decisions/0021-applications-and-deadlines.md 0024-document-checklist.md and 0026-one-list-of-services.md). Everything is real except HTTP.
  * The checklist: Documents.view.test.tsx and Documents.forms.test.tsx.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { TEXT, buttons, links, onPage, pageText, signedIn } from "@/test/applications";
 import { DOCS } from "@/test/documents";
 import { settle } from "@/test/reminders";
-import { UI, address, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
+import { address, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
 
 const findTitle = (language: Language) => screen.findByRole("heading", { level: 1, name: TEXT[language].documents });
 const VISITORS = [
@@ -54,15 +54,14 @@ describe.each(LANGUAGES)("the links to the page for documents in %s", (language)
   const packageMenu = () => document.querySelector<HTMLElement>("nav [aria-haspopup=menu]");
   const headerLinks = () => screen.queryAllByRole("link", { name: documents }).filter((link) => !onPage(link));
 
-  it.each([true, false])("include one in the package menu after the comparison, with the package: %s", async (canEdit) => {
+  it.each([true, false])("include one in the package menu, with the package: %s", async (canEdit) => {
     signedIn({ canEdit });
     await openSite("/contact", language);
     await waitFor(() => expect(packageMenu()).not.toBeNull());
     fireEvent.keyDown(packageMenu()!, { key: "Enter" });
-    const [first, second] = await screen.findAllByRole("menuitem");
-    expect(first).toHaveAccessibleName(UI[language].comparePrograms);
-    expect(second).toHaveAccessibleName(documents);
-    fireEvent.click(second);
+    // Its place among the services: Navbar.services.test.tsx.
+    const locked = { en: "Included in Prepare to Apply", ro: "Inclus în Prepare to Apply" }[language];
+    fireEvent.click(await screen.findByRole("menuitem", { name: canEdit ? documents : `${documents}. ${locked}` }));
     await expectPath("/documents");
     await findTitle(language);
   });
