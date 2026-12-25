@@ -42,14 +42,14 @@ The owner's idea of 2026-12-25:
 
 This changes the number of [0022](decisions/0022-reminders-and-google-calendar.md) and [0025](decisions/0025-navbar-order-and-profile-panel.md), so the step starts with a new contract.
 
-To settle with the owner when the step starts (suggestions, not decisions):
+Decided by the owner on 2026-12-25:
 
 - Seen is not done: the date stays in the panel and in My applications until the student marks it as done.
 - Seen is saved in the account, so the number disappears on the phone and on the computer.
-- "Remind me again" offers a few choices, for example tomorrow, 3 days before and 1 day before.
-- Whether the number also comes back by itself when a date gets close or is overdue. Suggested: yes, once on the last day, so that nobody misses it.
-- E-mail first, or phone notifications first. On an iPhone, a website can notify only after the student adds it to the home screen.
-- E-mails and notifications are off until the student turns them on, and show no notes.
+- "Remind me again" offers a few simple choices: tomorrow, 3 days before and 1 day before.
+- The number also comes back by itself once, on the last day, even if no reminder was set, so that nobody misses the date.
+- E-mail comes first, phone notifications second. On an iPhone, a website can notify only after the student adds it to the home screen.
+- E-mails and phone notifications are off until the student turns them on, and show no notes.
 
 ## Synthetic data
 
