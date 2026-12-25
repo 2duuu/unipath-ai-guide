@@ -270,6 +270,56 @@ describe.each(LANGUAGES)("tracking a deadline in %s", (language) => {
     if (open === openDetails) for (const { program_name } of programs) expect(mentions(program_name), program_name).not.toEqual([]);
   });
 
+  const WAYS_OUT = {
+    cancel: () => fireEvent.click(inDialog(text.cancel)),
+    Escape: () => fireEvent.keyDown(document.activeElement!, { key: "Escape", code: "Escape" }),
+    close: () => fireEvent.click(inDialog(text.close)),
+    "a click outside": () => {
+      // What lies behind the dialog and covers the page.
+      const outside = dialog().previousElementSibling ?? document.body;
+      fireEvent.pointerDown(outside, { button: 0, pointerType: "mouse" });
+      fireEvent.mouseDown(outside);
+      fireEvent.click(outside);
+    },
+  };
+  it.each(Object.keys(WAYS_OUT) as (keyof typeof WAYS_OUT)[])("stays open while it sends, whatever %s does, and closes with it after a failure", async (way) => {
+    signedIn();
+    await openResults(language);
+    await ask(A);
+    type("2030-03-01");
+    const leave = async () => {
+      WAYS_OUT[way]();
+      await settle();
+    };
+    const expectSending = (counts: number[]) => {
+      expect(dateField()).toHaveValue("2030-03-01");
+      expect([sent(APPLICATIONS).length, sent(DATES).length]).toEqual(counts);
+    };
+    const releases = [hold(`POST ${APPLICATIONS}`), hold(`POST ${DATES}`)];
+    confirm();
+    await settle();
+    await leave();
+    expectSending([1, 0]);
+    await releases[0]();
+    await leave();
+    expectSending([1, 1]);
+    await releases[1]();
+    await expectClosed();
+    await waitFor(() => expect(links("/applications")[0]).toHaveFocus());
+    expect([account.applications.length, account.dates.length]).toEqual([1, 1]);
+
+    // Another program, which fails: now the student can leave.
+    await ask(B);
+    type("2030-03-01");
+    server.failures[`POST ${APPLICATIONS}`] = { status: 500 };
+    confirm();
+    await waitFor(() => expect(alert()).not.toBe(""));
+    await leave();
+    await expectClosed();
+    await waitFor(() => expect(button(language, B)[0]).toHaveFocus());
+    expect(sent(DATES)).toHaveLength(1);
+  });
+
   it("sends no date for a student who signs out in the meantime", async () => {
     signedIn();
     await openResults(language);
