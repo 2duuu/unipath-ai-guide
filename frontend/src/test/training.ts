@@ -85,6 +85,23 @@ export function emptyCv(canEdit = true) {
     };
   }
 }
+/** The next save of a part fails, but only when the returned function is called. The saves after it go as usual. */
+export function holdFailure(part: Part, failure: { status?: number }) {
+  const key = `PUT ${CV_API}/${part}`;
+  const usual = [server.failures[key], server.replies[key]] as const;
+  let fail = () => {};
+  const gate = new Promise<void>((resolve) => { fail = resolve; });
+  server.failures[key] = () => {
+    // The fake server reads the reply right after this.
+    queueMicrotask(() => { [server.failures[key], server.replies[key]] = usual; });
+    return failure;
+  };
+  server.replies[key] = gate;
+  return async () => {
+    await act(async () => fail());
+    await flush();
+  };
+}
 export const puts = (part: Part) => server.requests(`${CV_API}/${part}`, "PUT");
 export const allPuts = () => PARTS.flatMap(puts);
 

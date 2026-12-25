@@ -89,7 +89,7 @@ Heading (level 1) "CV". Above it, the link "CV and letter training" back to the 
 - "Tips" with two or three short tips and one example, called "Example from an invented student".
 - Its entries. One is open at a time, with its fields; each other one is a button with its title (or "Entry 2" without one) and `aria-expanded="false"`, which opens it. Without entries, the fields of the first one are there at once, and are saved only when something is typed.
 - "Add another" opens a new entry and closes the others; not while the open one is blank, and not beyond 20.
-- The open entry has "Delete this entry", which asks first unless it is blank, and "Move up" unless it is the first. After a deletion the step's heading has focus.
+- The open entry has "Delete this entry", which asks first unless it is blank, and "Move up" unless it is the first. After a deletion the step's heading has focus. After "Move up" the focus stays on that button of the moved entry; when it is the first, the step's heading has focus.
 
 **Saving:**
 
@@ -104,6 +104,10 @@ Heading (level 1) "CV". Above it, the link "CV and letter training" back to the 
   can go on. Other parts keep saving.
 - When a tab is visible again, it loads the account's version and shows it for the parts without unsaved text.
 - **At sign-out** unsaved text is sent once more, and everything is forgotten on the device, also when an answer arrives after it. If a save has failed or two versions wait for a choice, the site asks before signing out.
+  If a save is on its way then and there is newer text, the newest text is sent once more after it, also when that save fails, always with the sign-in of the student who wrote it, and never again after that. After a 409 the other version stays.
+- **While the CV is being deleted** nothing is saved. A part that the student changes after confirming keeps its text and is saved as a new one when the deletion has succeeded; every other part becomes empty, and no older text is saved after it.
+  If the deletion fails, nothing is lost: unsaved text stays and is saved as usual.
+- **When a button goes away because it was used** ("Try again", also after loading failed, "Keep my version from here", "Use the other version"), the focus moves to a heading in the page's main part, unless the student is already somewhere else.
 
 **Preview and PDF:**
 
@@ -179,6 +183,7 @@ The site never says that a university requires something, never promises or pred
 ## Privacy
 
 Texts never appear in URLs, browser storage, router state, logs, analytics or the page's title. They are in the student's account, and in the page's memory until sign-out.
+A deletion that the student confirmed is carried out even if they sign out before it was sent, with their own sign-in, and older text does not come back after it.
 
 ## Not now
 

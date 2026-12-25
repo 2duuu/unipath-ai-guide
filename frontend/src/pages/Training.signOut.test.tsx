@@ -8,7 +8,7 @@ import { HOME_ZONE, clock, hold, links, resetClock } from "@/test/applications";
 import { authenticate, expectPath, openSite, server, visit, type Copy } from "@/test/quizResults";
 import { accessToken } from "@/test/tokens";
 import {
-  CV, CV_API, CV_TEXT, TRAINING, answering, cvAccount, emptyCv, everything, expectWritten, findAlert, findSteps, goTo, openCv, puts, querySteps, savedPart,
+  CV, CV_API, CV_TEXT, TRAINING, answering, cvAccount, emptyCv, everything, expectWritten, findAlert, findSteps, goTo, holdFailure, openCv, puts, querySteps, savedPart,
   savedTitles, seconds, signedIn, titled, type,
 } from "@/test/training";
 
@@ -145,6 +145,49 @@ describe("signing out", () => {
     await expectSignedOut();
     await waitFor(() => expect(savedTitles("education")).toEqual([MINE]));
     expect(puts("education").at(-1)!.headers.Authorization).toBe(`Bearer ${accessToken(7)}`);
+  });
+
+  describe("while a save is on its way and there is newer text", () => {
+    const NEWEST = "Newest synthetic school";
+    const titles = () => puts("education").map(({ data }) => JSON.parse(data).content[0].title);
+    async function signOutDuringSave(failure: { status?: number }) {
+      await writeCv();
+      const fail = holdFailure("education", failure);
+      await seconds(2.1);
+      expect(titles()).toEqual([MINE]);
+      type("education", "title", NEWEST);
+      expect(await pressLogOut()).toBe("");
+      await expectSignedOut();
+      return fail;
+    }
+
+    it.each([[500], [undefined]])("sends the newest text once more, as this student, when the save fails with %s", async (status) => {
+      const fail = await signOutDuringSave({ status });
+      await signInAsOther();
+      await fail();
+      await seconds(65);
+      expect(titles()).toEqual([MINE, NEWEST]);
+      for (const { headers } of puts("education")) expect(headers.Authorization).toBe(`Bearer ${accessToken(7)}`);
+      expect(everything()).not.toContain(MINE);
+      expect(everything()).not.toContain(NEWEST);
+    });
+
+    it("sends it only once when that fails too", async () => {
+      const fail = await signOutDuringSave({ status: 500 });
+      cvAccount.failure = { status: 500 };
+      await fail();
+      await seconds(65);
+      expect(titles()).toEqual([MINE, NEWEST]);
+    });
+
+    it("does not overwrite another version", async () => {
+      const fail = await signOutDuringSave({ status: 409 });
+      savedPart("education", titled("education", THEIRS));
+      await fail();
+      await seconds(65);
+      expect(savedTitles("education")).toEqual([THEIRS]);
+      expect(titles().length, "saves").toBeLessThanOrEqual(2);
+    });
   });
 });
 

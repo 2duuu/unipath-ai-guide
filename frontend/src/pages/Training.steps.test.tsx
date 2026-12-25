@@ -8,7 +8,7 @@ import { LANGUAGES } from "@/test/comparisonFixtures";
 import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import {
-  CV_TEXT, SECTIONS, STEPS, allPuts, answering, button, canPress, closedEntries, entry, expectStep, expectWritten, field, fieldNames, goTo, heading,
+  CV_TEXT, SECTIONS, STEPS, allPuts, answering, button, canPress, closedEntries, entry, expectStep, expectWritten, field, fieldNames, flush, goTo, heading,
   openCv, page, puts, queryButton, queryField, savedContent, savedPart, savedTitles, seconds, signedIn, stepButtons, stepName, titled, type, typed,
 } from "@/test/training";
 
@@ -173,6 +173,20 @@ describe("the entries of a section", () => {
     expect(canPress(text.moveUp)).toBe(false);
     await seconds(2.1);
     await saves("Radio", "Robot", "Garden");
+  });
+
+  it("keep the focus on \"Move up\" while they can go further up", async () => {
+    await openWith(...titles);
+    openEntry("Radio");
+    button(text.moveUp).focus();
+    fireEvent.click(button(text.moveUp));
+    await flush();
+    expect(typed("projects").title).toBe("Radio");
+    expect(button(text.moveUp)).toHaveFocus();
+    fireEvent.click(button(text.moveUp));
+    await flush();
+    expect(closedEntries()).toEqual(["Robot", "Garden"]);
+    await waitFor(() => expect(heading(2, text.parts.projects)[0]).toHaveFocus());
   });
 
   it("are deleted after a question, and the heading gets the focus", async () => {
