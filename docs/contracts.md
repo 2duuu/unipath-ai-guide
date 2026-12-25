@@ -755,6 +755,7 @@ link "Compare programs" / "Compară programe" to `/compare`.
 "comparison": { "facts": { "city": { "value": "Iasi", "status": "not_verified", "source_url": null, "retrieved_at": null, "academic_year": null } }, "official_url": "https://..." }
 ```
 
+- `programs` of each university is `[{"id", "name"}]` (docs/decisions/0023-track-deadline.md).
 - Facts, always all six, in this order, each shaped as a program's facts: `city`, `ownership`
   (`public` or `private`), `student_count`, `founded_year`, `teaching_languages`,
   `tuition_annual_eur`. The last two are always `unknown`. A missing, blank or zero value is
