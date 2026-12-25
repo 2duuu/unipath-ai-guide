@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
-import { TEXT, buttons, links, onPage, pageText, signedIn } from "@/test/applications";
+import { TEXT, addApplication, buttons, links, onPage, pageText, signedIn } from "@/test/applications";
 import { DOCS } from "@/test/documents";
 import { settle } from "@/test/reminders";
 import { address, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
@@ -14,7 +14,11 @@ import { address, expectPath, openSite, server, signOut, textOf } from "@/test/q
 const findTitle = (language: Language) => screen.findByRole("heading", { level: 1, name: TEXT[language].documents });
 const VISITORS = [
   { visitor: "a signed-out student", arrive: () => {}, needsPackage: false },
-  { visitor: "a student without the package", arrive: () => signedIn({ canEdit: false }), needsPackage: true },
+  // Without anything saved the page is locked: Applications.locked.test.tsx.
+  { visitor: "a student without the package who has an application", needsPackage: true, arrive: () => {
+    signedIn({ canEdit: false });
+    addApplication();
+  } },
   { visitor: "a student with the package", arrive: () => signedIn(), needsPackage: false },
 ];
 

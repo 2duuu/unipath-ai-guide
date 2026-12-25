@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import { APPLICATIONS, TEXT, addDate, clock, hold, pageHeading, resetClock, signedIn } from "@/test/applications";
-import { PROFILE, REMINDERS, expectBell, expectProfileOnly, findBell, settle } from "@/test/reminders";
+import { LOCKED, PROFILE, REMINDERS, expectBell, expectProfileOnly, findBell, settle } from "@/test/reminders";
 import { USER, expectPath, openSite, reload, server, signOut, textOf, type Copy } from "@/test/quizResults";
 
 beforeEach(() => clock("2027-01-10T10:00:00Z"));
@@ -162,16 +162,18 @@ describe.each(LANGUAGES)("the profile in %s", (language) => {
   it("has only the two links in its panel without the package", async () => {
     arrive(false);
     await openSite("/contact", language);
-    await expectProfileOnly(language);
+    await expectProfileOnly(language, "locked");
     const links = within(await openProfile(false)).getAllByRole<HTMLAnchorElement>("link");
     expect(links.map(({ pathname }) => pathname)).toEqual(["/applications", "/account"]);
   });
 
   describe.each([true, false])("with the package: %s", (canEdit) => {
+    const toApplications = canEdit ? title : LOCKED[language];
+
     it.each(["/contact", "/applications"])("leads from %s to the heading of the applications, and closes", async (path) => {
       arrive(canEdit);
       await openSite(path, language);
-      fireEvent.click(within(await openProfile(canEdit)).getByRole("link", { name: title }));
+      fireEvent.click(await within(await openProfile(canEdit)).findByRole("link", { name: toApplications }));
       await expectPath("/applications");
       await expectClosed();
       const heading = await pageHeading(language);
@@ -186,11 +188,11 @@ describe.each(LANGUAGES)("the profile in %s", (language) => {
       await expectClosed();
     });
 
-    it.each([["/applications", TEXT[language].title], ["/account", PROFILE[language]]])("closes the mobile menu too, on the open page %s", async (path, name) => {
+    it.each([["/applications", toApplications], ["/account", PROFILE[language]]])("closes the mobile menu too, on the open page %s", async (path, name) => {
       arrive(canEdit);
       const copy = await openSite(path, language);
       await openMenu(copy);
-      fireEvent.click(within(await openProfile(canEdit)).getByRole("link", { name }));
+      fireEvent.click(await within(await openProfile(canEdit)).findByRole("link", { name }));
       await expectClosed();
       // The menu would cover the page.
       expect(screen.getByRole("button", { name: copy.nav.toggleMenu })).toHaveAttribute("aria-expanded", "false");
