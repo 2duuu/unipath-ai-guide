@@ -10,22 +10,21 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 | # | Step | Status and notes |
 | --- | --- | --- |
 | 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | In progress. [Services plan](packages/services-plan.md) |
-| 2 | Honest contact form: it must not say "sent" when nothing is sent | Small, its own task. "Book a session" is step 7 |
-| 3 | Free explanations of the results (SERV-2) | [Services plan](packages/services-plan.md) |
-| 4 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | The owner has the prompt. The name replaces "CV and letters". [Design](applications/applications-design.md) |
-| 5 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
-| 6 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
-| 7 | "Book a session": the booking system | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" but saves and sends nothing; this step ends that (part of SERV-4). Real sessions also need people, see "Later" |
-| 8 | AI feedback on letters (APPLY-5), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
-| 9 | PDF report of the quiz results | The other part of SERV-4: until it exists, it says "coming soon" |
-| 10 | AI chat | Probably before launch; the owner has not decided yet |
+| 2 | Free explanations of the results (SERV-2) | [Services plan](packages/services-plan.md) |
+| 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | The owner has the prompt. The name replaces "CV and letters". [Design](applications/applications-design.md) |
+| 4 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
+| 5 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
+| 6 | "Book a session" and the contact form: a booking system and messages that really arrive | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" and "sent" but saves and sends nothing; this step ends both (part of SERV-4). Real sessions also need people, see "Later" |
+| 7 | AI feedback on letters (APPLY-5), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
+| 8 | PDF report of the quiz results | The other part of SERV-4: until it exists, it says "coming soon" |
+| 9 | AI chat | Probably before launch; the owner has not decided yet |
 
 ## Right before launch
 
 | # | Step | Notes |
 | --- | --- | --- |
-| 11 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
-| 12 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
+| 10 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
+| 11 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
 
 ## Later, without a date
 
@@ -39,4 +38,4 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 - It is marked as invented wherever it is shown, and never carries a source, a date of retrieval or the label "Official".
 - It can be removed completely in one step, and none of it is left at launch.
 - Earlier decision (2026-12-24, [0017](decisions/0017-quiz-v2-questions-and-scoring.md)): invented program data stays out of the catalog, is off by default and is
-  marked in the results. The contract of step 5 says how the new data fits with that.
+  marked in the results. The contract of the step "More synthetic data" says how the new data fits with that.
