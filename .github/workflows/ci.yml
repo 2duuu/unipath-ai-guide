@@ -2,7 +2,8 @@
 # The four check jobs (Frontend, Backend, End-to-end, Security) are required status
 # checks for main. On pull requests, Frontend, Backend and End-to-end are skipped
 # when none of their files changed (see the `changes` job and docs/ci.md); a job
-# skipped by its `if` reports "skipped", which GitHub counts as passing.
+# skipped by its `if` reports "skipped", which GitHub counts as passing. End-to-end is
+# the result of several parallel jobs, which run only the journeys a change can affect.
 name: CI
 
 on:
@@ -34,10 +35,11 @@ jobs:
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
       frontend: ${{ steps.areas.outputs.frontend }}
-      e2e: ${{ steps.areas.outputs.e2e }}
+      e2e: ${{ steps.journeys.outputs.e2e }}
+      e2e_journeys: ${{ steps.journeys.outputs.e2e_journeys }}
+      e2e_shards: ${{ steps.journeys.outputs.e2e_shards }}
     steps:
       - name: Check out the pull request merge commit and its base parent
-        if: github.event_name == 'pull_request'
         uses: actions/checkout@v7
         with:
           fetch-depth: 2
@@ -49,7 +51,7 @@ jobs:
           # On pull requests HEAD is the merge commit; its first parent is the base
           # branch tip, so this lists exactly the files the pull request changes.
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            files=$(git diff --name-only HEAD^1 HEAD)
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           else
             files="__run_everything__"
           fi
@@ -67,13 +69,22 @@ jobs:
               *) backend=true; frontend=true ;;
             esac
           done <<< "$files"
-          e2e=false
-          if [ "$backend" = true ] || [ "$frontend" = true ]; then e2e=true; fi
           {
             echo "backend=$backend"
             echo "frontend=$frontend"
-            echo "e2e=$e2e"
           } | tee -a "$GITHUB_OUTPUT"
+      - name: Choose the end-to-end journeys
+        id: journeys
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            # --no-renames also lists the old name of a moved file.
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed-files"
+            node .github/scripts/select-e2e.mjs --github < "$RUNNER_TEMP/changed-files"
+          else
+            node .github/scripts/select-e2e.mjs --all
+          fi
 
   frontend:
     name: Frontend (lint, types, unit tests, build)
@@ -119,7 +130,10 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
       # One worker per CPU core (pytest-xdist); each worker has its own test database.
+      # sysmon: Python's faster way to measure coverage, with the same result.
       - run: python -m pytest -n auto
+        env:
+          COVERAGE_CORE: sysmon
       - name: Tests left the tracked catalog database unchanged
         run: git ls-files --error-unmatch data/catalog.db && git diff --exit-code -- data/catalog.db
       - name: Upload coverage report
@@ -130,14 +144,20 @@ jobs:
           path: backend/htmlcov
           retention-days: 7
 
-  e2e:
-    name: End-to-end (Playwright)
+  e2e-journeys:
+    name: Journeys ${{ matrix.shard }}
     needs: changes
     # Runs when its files changed, and also whenever `changes` did not succeed, so a
     # broken detection step can never turn this required check into a silent skip.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      # One run shows every failing journey.
+      fail-fast: false
+      matrix:
+        # If `changes` failed there is no choice: all journeys, in the usual 8 jobs.
+        shard: ${{ fromJSON(needs.changes.outputs.e2e_shards || '["1/8","2/8","3/8","4/8","5/8","6/8","7/8","8/8"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -155,19 +175,45 @@ jobs:
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
-      - run: npm run test:e2e
+      # Each job has its own servers and databases. Without a list of journeys, all run.
+      - run: npm run test:e2e -- $JOURNEYS --shard="$SHARD"
         working-directory: frontend
         env:
           PYTHON: python
+          JOURNEYS: ${{ needs.changes.outputs.e2e_journeys }}
+          SHARD: ${{ matrix.shard }}
       - name: Journeys left the tracked catalog database unchanged
         run: git ls-files --error-unmatch backend/data/catalog.db && git diff --exit-code -- backend/data/catalog.db
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: frontend/playwright-report
           retention-days: 7
+
+  e2e:
+    # The required check: the result of all the jobs above.
+    name: End-to-end (Playwright)
+    needs: [changes, e2e-journeys]
+    # Always, because a skipped required check counts as passing.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: The choice of journeys follows docs/ci.md
+        run: node --test .github/scripts/*.test.mjs
+      - name: Every chosen journey passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CHOSEN: ${{ needs.changes.outputs.e2e }}
+          JOURNEYS: ${{ needs.e2e-journeys.result }}
+        run: |
+          echo "changes: $CHANGES, journeys chosen: $CHOSEN, journeys: $JOURNEYS"
+          if [ "$JOURNEYS" = success ]; then exit 0; fi
+          # Skipped is right only if the change can affect no journey.
+          [ "$JOURNEYS" = skipped ] && [ "$CHANGES" = success ] && [ "$CHOSEN" = false ]
 
   security:
     name: Security (secrets, dependencies)
