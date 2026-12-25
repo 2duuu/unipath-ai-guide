@@ -175,8 +175,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .deadline-flag,
-  .deadline-ring,
-  .stopwatch-number {
+  .deadline-ring {
     animation: none;
   }
 }
@@ -252,6 +251,12 @@
   from {
     opacity: 0;
     transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stopwatch-number {
+    animation: none;
   }
 }
 
