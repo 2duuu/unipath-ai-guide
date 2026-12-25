@@ -1,8 +1,9 @@
-/** The student's applications and dates in the account. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022 */
+/** The student's applications, dates and documents in the account. Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022 and 0024 */
 import api, { authHeaders, handleApiError } from '@/services/api';
 
 const APPLICATIONS = '/api/applications';
 const DATES = '/api/application-dates';
+const DOCUMENTS = '/api/application-documents';
 const SETTINGS = '/api/application-settings';
 
 /** How many days before a date the student wants to be reminded. */
@@ -40,11 +41,50 @@ export interface ApplicationDate extends DateValues {
   academic_year: null;
 }
 
+/** The general list, in its order. */
+export const DOCUMENT_KINDS = ['diploma', 'identity', 'language_certificate', 'cv', 'motivation_letter', 'recommendation_letter'] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+export const DOCUMENT_STATUSES = ['todo', 'in_progress', 'ready', 'sent'] as const;
+export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+
+/** A document of the general list, or one that the student typed. */
+export type WhichDocument = { kind: DocumentKind } | { name: string };
+
+export type DocumentValues = WhichDocument & {
+  status: DocumentStatus;
+  due_date: string | null;
+  note: string | null;
+};
+
+export interface NewDocuments {
+  application_id: number;
+  documents: WhichDocument[];
+  /** For each of them. */
+  due_date: string | null;
+}
+
+export interface ApplicationDocument {
+  id: number;
+  application_id: number;
+  /** One of these two is set. */
+  kind: DocumentKind | null;
+  name: string | null;
+  status: DocumentStatus;
+  /** YYYY-MM-DD */
+  due_date: string | null;
+  note: string | null;
+  created_at: string;
+  source: 'student';
+  source_url: null;
+  academic_year: null;
+}
+
 export interface Entries {
   /** Whether the package lets the student add and change entries. */
   can_edit: boolean;
   applications: Application[];
   dates: ApplicationDate[];
+  documents: ApplicationDocument[];
   reminder_days: ReminderDays;
 }
 
@@ -65,5 +105,8 @@ export const postDate = (values: DateValues) => request<ApplicationDate>('post',
 export const putDate = (id: number, values: DateValues & { done: boolean }) =>
   request<ApplicationDate>('put', `${DATES}/${id}`, values);
 export const removeDate = (id: number) => request<{ deleted: true }>('delete', `${DATES}/${id}`);
+export const postDocuments = (values: NewDocuments) => request<{ documents: ApplicationDocument[] }>('post', DOCUMENTS, values);
+export const putDocument = (id: number, values: DocumentValues) => request<ApplicationDocument>('put', `${DOCUMENTS}/${id}`, values);
+export const removeDocument = (id: number) => request<{ deleted: true }>('delete', `${DOCUMENTS}/${id}`);
 export const putReminderDays = (days: ReminderDays) =>
   request<{ reminder_days: ReminderDays }>('put', SETTINGS, { reminder_days: days });

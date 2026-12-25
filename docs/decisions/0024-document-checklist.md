@@ -34,7 +34,7 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of 
 
 - Adding saves all or none. It takes 1 to 20 documents. `due_date` applies to each of them and may be left out, which means null.
 - A change replaces the whole document. `status` must be there; `due_date` and `note` may be left out, which means null. The application cannot be changed.
-- A `kind` can be once in an application: a second one, also within one request, is a 409. Typed names may repeat. Both `kind` and `name`, or neither, is a 422.
+- A `kind` can be once in an application: a second one, also within one request, is a 409. Typed names may repeat. Both `kind` and `name`, or neither, is a 422; null counts as left out.
 - At most 30 documents per application; a request that would pass that is a 409 and adds nothing.
 - Names, notes and dates have the rules of 0021: name 1 to 200 characters, note up to 1000, dates from 2000 to 2100, control characters and unknown fields refused. All are 422, and no answer or log repeats
   what the student wrote.
@@ -53,16 +53,16 @@ with the CV and the motivation letter comes later. The page takes no file.
 - **No applications, with the package:** a text that explains the first step, with a link to "My applications".
 - **Loading and failure:** as on `/applications`.
 
-**One card per application,** in the order of "My applications". Its heading (level 2) is a button (`aria-expanded`) with the program and university, and "3 of 6 ready" beside it. A document that is ready or sent counts as ready; without documents it says
+**One card per application,** in the order of "My applications". Its heading (level 2) is a button (`aria-expanded`) with the program and university, and, while the card is closed, "3 of 6 ready" beside it. A document that is ready or sent counts as ready; without documents it says
 "No documents yet". One card is open at a time: at first the one whose link was followed on "My applications", otherwise the first. Opening another closes it; the button of the open one closes it too.
 
 The open card has:
 
-- **A folder** (`data-testid="document-folder"`, `data-ready`, `data-total`, `aria-hidden`): a sheet for each document, at most 6, with the ready ones filled and ticked and the others as empty outlines, and a seal when everything is ready.
+- **A folder** (`data-testid="document-folder"`, `aria-hidden`; `data-ready` and `data-total` count documents, `data-filled` the filled sheets): a sheet for each document, at most 6, with the ready ones filled and ticked and the others as empty outlines, and a seal when everything is ready.
   With more than 6 documents the share counts; all sheets are filled only when all documents are ready, and at least one as soon as one is. Sheets move to their place when the card opens or a status changes; everything stands
   still after at most 3 seconds, and with reduced motion it is in place at once. It is a decoration: the text beside it says the same.
-- **Beside it:** "3 of 6 ready" and, if there is one, the unfinished document with the first due date: "Next: CV, In 5 days".
-- **The documents,** in the order in which they were added, which a change never alters. Each has its name (heading level 3), "Added by you", its due date in the language's format with what is left (only when it is not ready or sent, in the words of 0021), its note, and:
+- **Beside it:** "3 of 6 ready" and, if there is one, the unfinished document with the first due date, also an overdue one: "Next: CV, In 5 days".
+- **The documents,** in the order in which they were added, which a change never alters. Each has its name (heading level 3), "Added by you", its due date in the language's format, what is left (in the words of 0021, only when it is not ready or sent), its note, and:
   - its **status**, a select named "Status: CV". A choice applies at once and shows at once. After several quick choices the last one counts. If saving fails, the earlier status comes back and an alert says so. Each status has its own symbol, not
     only its own colour;
   - "Edit" and "Delete", named "Edit: CV" and "Delete: CV".
@@ -73,7 +73,7 @@ that the university's official website decides. With nothing chosen or typed the
 
 **Edit** opens a form in the place of the document: name, status, due date and note. A general document has its name filled in; it stays general unless the student changes the name.
 
-Both forms follow 0021: errors next to their field, focus on the first one, nothing typed is lost after a failed request, and a second click sends nothing. While a form is open, the other forms and the other cards cannot be opened. After saving or cancelling, focus goes to the button that opened the form.
+Both forms follow 0021: errors next to their field, focus on the first one, nothing typed is lost after a failed request, and a second click sends nothing. While a form is open, the other forms and cards cannot be opened, and its own card cannot be closed. After saving or cancelling, focus goes to the button that opened the form.
 Deleting asks first; afterwards focus goes to the page's heading.
 
 - Never: a document that the student did not choose, or a statement that a university requires one.
@@ -85,7 +85,7 @@ A document with a due date is one more date without a time wherever dates are sh
 - **`/applications`:** the countdown, the list and the month view include it. The stopwatch's ring starts when the document was added. In the list it has "Open the documents" instead of done, edit and delete.
 - **The bell:** it counts and lists documents like dates. Ready, sent, deleted or without a due date, they are not there.
 - **No link to Google Calendar:** the names of documents never go into an address. If the list has a document that is to come, the page says so. The general text about Google is there only if there is at least one such link.
-- **Applications on `/applications`:** each has "Documents: 3 of 6 ready" or "Documents: none yet", and the link "Open the documents: {program}, {university}" to `/documents`, where its card is open and the heading has focus. The address contains no ID.
+- **Applications on `/applications`:** each has "Documents: 3 of 6 ready" or "Documents: none yet", and the link "Open the documents: {program}, {university}" to `/documents`, where its card is open and the page's heading has focus. The address contains no ID; the router state holds only the ID of the application.
 - **Deleting an application** says how many dates and documents go with it, and leaves out what there is none of.
 
 ## Texts
@@ -125,7 +125,7 @@ A document with a due date is one more date without a time wherever dates are sh
 
 ## Privacy
 
-Names, notes and statuses never appear in URLs, browser storage, router state, logs or analytics. The page keeps them in memory and forgets them at sign-out, also when an answer arrives after it.
+Names, notes and statuses of documents never appear in URLs, browser storage, router state, logs or analytics. The page keeps them in memory and forgets them at sign-out, also when an answer arrives after it.
 
 ## Pop-up windows
 

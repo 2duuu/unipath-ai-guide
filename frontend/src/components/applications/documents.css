@@ -1,0 +1,337 @@
+/* The checklist on "Documents", in the colors of "My applications". */
+.documents {
+  max-width: 60rem;
+}
+
+.documents-card {
+  margin: 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+}
+
+.applications .documents-card h2 {
+  margin: 0;
+}
+
+.documents-card h2 button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  padding: 1rem 3rem 1rem 1.25rem;
+  position: relative;
+  text-align: left;
+}
+
+/* The card clips what lies outside. */
+.applications .documents-card h2 button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+
+.documents-card h2 button:hover:not(:disabled) {
+  background: var(--mist);
+}
+
+/* Its form is open, which is no reason to fade its name. */
+.applications .documents-card.open h2 button:disabled {
+  opacity: 1;
+}
+
+.documents-card h2 svg {
+  position: absolute;
+  right: 1.1rem;
+  top: calc(50% - 0.75rem);
+  transition: transform 0.2s;
+}
+
+.documents-card.open h2 svg {
+  transform: rotate(180deg);
+}
+
+.documents-title {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.documents-title > span {
+  display: block;
+}
+
+.documents-university {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted-text);
+}
+
+.documents-count {
+  padding: 0.15rem 0.75rem;
+  border-radius: 999px;
+  background: var(--mist);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* The same is large below it. */
+.documents-card.open .documents-count {
+  display: none;
+}
+
+.documents-panel {
+  padding: 0 1.25rem 1.25rem;
+}
+
+.documents-overview {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--navy), var(--blue));
+  color: white;
+}
+
+.documents-progress {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.folder svg {
+  display: block;
+  width: 100%;
+}
+
+.folder-back {
+  fill: #d9a520;
+}
+
+.folder-front {
+  fill: #ffd34d;
+}
+
+.folder-label {
+  fill: #fff3c9;
+}
+
+.folder-sheet {
+  transform: translateY(12px);
+  transition: transform 0.6s ease-out;
+  animation: folder-sheet 0.7s ease-out backwards;
+}
+
+.folder-sheet.filled {
+  transform: none;
+}
+
+.folder-sheet rect {
+  fill: #35588a;
+  stroke: #c3d5ec;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.folder-sheet.filled rect {
+  fill: white;
+  stroke: #1f3a5f;
+  stroke-dasharray: none;
+}
+
+.folder-sheet path,
+.folder-seal path {
+  fill: none;
+  stroke: #15803d;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.folder-seal {
+  transform-origin: 120px 122px;
+  animation: folder-seal 0.5s ease-out 0.8s backwards;
+}
+
+.folder-seal circle {
+  fill: #15803d;
+  stroke: white;
+  stroke-width: 4;
+}
+
+.folder-seal path {
+  stroke: white;
+  stroke-width: 6;
+}
+
+@keyframes folder-sheet {
+  from {
+    transform: translateY(75px);
+  }
+}
+
+@keyframes folder-seal {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.documents-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.documents-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--status);
+  border-radius: 12px;
+  --status: #5a6272;
+}
+
+.documents-item.in_progress {
+  --status: #1d5fa8;
+}
+
+.documents-item.ready {
+  --status: #166534;
+}
+
+.documents-item.sent {
+  --status: #6b21a8;
+}
+
+.documents-item-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.documents-item h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.documents-left {
+  margin-left: 0.35rem;
+  color: var(--navy);
+}
+
+.documents-item.overdue .documents-left {
+  color: #92400e;
+}
+
+.documents-item-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.documents-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--status);
+}
+
+.documents-status select {
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--control);
+  border-radius: 10px;
+  background: white;
+}
+
+.documents-item > .applications-alert {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.documents .applications-form {
+  max-width: none;
+}
+
+.documents .applications-form h3 {
+  margin-bottom: 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.documents-general {
+  margin-bottom: 1rem;
+}
+
+.documents-general legend {
+  font-weight: 600;
+}
+
+.documents-general > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0 1rem;
+  margin-top: 0.25rem;
+}
+
+.documents-general label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+
+.documents-general input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--blue);
+}
+
+.documents-panel > .applications-button {
+  margin-top: 1rem;
+}
+
+.documents-list + .applications-button {
+  margin-top: 0;
+}
+
+.documents-review {
+  margin-top: 2rem;
+}
+
+.documents-review .applications-button {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 560px) {
+  .documents-panel {
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .documents-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .folder {
+    width: 10rem;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folder-sheet,
+  .folder-seal,
+  .documents-card h2 svg {
+    animation: none;
+    transition: none;
+  }
+}
