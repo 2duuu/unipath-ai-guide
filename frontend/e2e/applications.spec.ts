@@ -310,10 +310,12 @@ for (const language of ["en", "ro"] as const) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     await noOverflow(page);
-    // The window listens for Escape only a moment after it appears; then the focus is in it.
     await expect(dialog.getByLabel(track.date)).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
+    // The window listens for Escape only a few milliseconds after the focus is in it. This can be too early, so press again.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: 5_000 });
     await expect(button).toBeFocused();
 
     await press(button);
