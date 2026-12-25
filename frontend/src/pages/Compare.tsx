@@ -5,6 +5,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { ComparedProgram } from '@/components/comparison/ComparedProgram';
 import { ComparedUniversity } from '@/components/comparison/ComparedUniversity';
+import { FullComparisonBox } from '@/components/comparison/FullComparisonBox';
 import { ComparisonExports } from '@/components/comparison/ComparisonExports';
 import { SelectionStatus } from '@/components/comparison/controls';
 import { Slots } from '@/components/comparison/Slots';
@@ -24,7 +25,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   const quizResults = useKeptResults();
   const { kept, loading, deleting, failed } = useComparison();
   const { user, loading: signingIn } = useAuth();
-  const { selected } = useSelection(programSelection);
+  const { selected, max } = useSelection(programSelection);
   const data = kept?.comparison;
 
   // Until the sign-in is checked, the results in the tab could be another student's.
@@ -50,6 +51,13 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
     .map(({ id }) => data.programs.find((program) => program.program_id === id))
     .filter(Boolean);
   const view = comparisonView(copy, data);
+  const compared = programs.length === 0 ? (
+    <p className="comparison-empty">{c.empty}</p>
+  ) : (
+    <div className="compared-programs" role="group" aria-label={c.listLabel.programs} tabIndex={0}>
+      {programs.map((program) => <ComparedProgram key={program.program_id} program={program} view={view} />)}
+    </div>
+  );
   const remove = async () => {
     if (deleting || !window.confirm(c.kept.confirmDelete)) return;
     if (!(await deleteComparison())) return;
@@ -60,7 +68,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   return (
     <>
       {quizResults && <p className="comparison-back"><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>}
-      <p>{c.intro.programs(MAX_COMPARED)} {view.scoreMeaning} <strong>{c.notAdmission}</strong></p>
+      <p>{c.intro.programs(max)} {view.scoreMeaning} <strong>{c.notAdmission}</strong></p>
       <div className="comparison-kept">
         <p className="comparison-small">
           {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user && failed !== 'signIn' && failed !== 'deleteSignIn' ? '' : c.kept.inTab}
@@ -77,24 +85,23 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
       {view.pageNotice && <p className="comparison-invented">{view.pageNotice}</p>}
       <SelectionStatus selection={programSelection} />
       <Slots selection={programSelection} choices={data.programs.map(programChoice)} />
-      {programs.length === 0 ? (
-        <p className="comparison-empty">{c.empty}</p>
-      ) : (
-        <>
-          <div className="compared-programs" role="group" aria-label={c.listLabel.programs} tabIndex={0}>
-            {programs.map((program) => <ComparedProgram key={program.program_id} program={program} view={view} />)}
-          </div>
-          <p className="comparison-small">{view.pageNotes.join(' ')}</p>
-        </>
+      {view.isFull ? compared : (
+        <div className={`compared-basic ${programs.length ? '' : 'empty'}`}>
+          {compared}
+          <FullComparisonBox />
+        </div>
       )}
-      <ComparisonExports
-        key={kept.snapshot}
-        data={data}
-        excelHint={view.excelHint}
-        selected={selected.map(({ id }) => id)}
-        snapshot={kept.snapshot}
-        onSignIn={() => setSignInReason('downloads')}
-      />
+      {programs.length > 0 && <p className="comparison-small">{view.pageNotes.join(' ')}</p>}
+      {view.isFull && (
+        <ComparisonExports
+          key={kept.snapshot}
+          data={data}
+          excelHint={view.excelHint}
+          selected={selected.map(({ id }) => id)}
+          snapshot={kept.snapshot}
+          onSignIn={() => setSignInReason('downloads')}
+        />
+      )}
     </>
   );
 }

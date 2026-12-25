@@ -1,11 +1,16 @@
 /** The results of quiz version 2, for universities and programs. Contract: docs/decisions/0018-quiz-v2-pages.md */
 import { useId } from 'react';
+import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { CompareButton } from '@/components/comparison/controls';
+import { useFullAccess } from '@/hooks/use-full-access';
 import { useCopy } from '@/i18n';
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
 import { sortParts } from '@/lib/criteriaQuiz';
-import type { CriteriaPart, CriteriaResult, CriteriaResults as Results } from '@/types/quiz';
+import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
+import { ROUTES } from '@/lib/routes';
+import type { ComparisonData, CriteriaPart, CriteriaResult, CriteriaResults as Results } from '@/types/quiz';
 import './criteria.css';
 
 function PartList({ title, parts }: { title: string; parts: CriteriaPart[] }) {
@@ -20,11 +25,18 @@ function PartList({ title, parts }: { title: string; parts: CriteriaPart[] }) {
   );
 }
 
-function AllCriteria({ parts }: { parts: CriteriaPart[] }) {
+/** `isPaid`: the package includes the points, but these results are from before it. */
+function AllCriteria({ parts, isPaid }: { parts: CriteriaPart[]; isPaid: boolean }) {
   const copy = useCopy();
   const texts = copy.quiz.v2;
   const number = (value: number) => value.toLocaleString(copy.meta.locale, { maximumFractionDigits: 1 });
   if (parts.length === 0) return null;
+  const pointsOf = ({ status, points, max_points: max, locked }: CriteriaPart) => {
+    if (status !== 'scored') return copy.comparison.unknown;
+    if (!locked) return texts.pointsOf(number(points), number(max));
+    if (isPaid) return texts.notShown;
+    return <span className="criteria-locked"><Lock aria-hidden="true" />{texts.inPackage(FULL_COMPARISON_PACKAGE)}</span>;
+  };
   return (
     <details className="criteria-all">
       <summary>{texts.allCriteria}</summary>
@@ -36,11 +48,14 @@ function AllCriteria({ parts }: { parts: CriteriaPart[] }) {
           {parts.map((part) => (
             <tr key={part.id}>
               <th scope="row">{texts.parts[part.id]}</th>
-              <td>{part.status === 'scored' ? texts.pointsOf(number(part.points), number(part.max_points)) : copy.comparison.unknown}</td>
+              <td>{pointsOf(part)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {parts.some(({ locked }) => locked) && (
+        <p>{isPaid ? texts.takeAgain : <Link to={ROUTES.packages}>{copy.comparison.full.see}</Link>}</p>
+      )}
     </details>
   );
 }
@@ -81,14 +96,15 @@ function Compare({ result, programs }: { result: CriteriaResult; programs: Map<n
   return choice ? <CompareButton selection={programSelection} choice={choice} /> : null;
 }
 
-function Result({ result, programs, heading: Heading }: {
+function Result({ result, programs, isPaid, heading: Heading }: {
   result: CriteriaResult;
   programs: Map<number, Choice>;
+  isPaid: boolean;
   heading: 'h2' | 'h3';
 }) {
   const texts = useCopy().quiz.v2;
   const { coverage, components, grades, notices } = result;
-  const { matches, mismatches, unknowns } = sortParts(components);
+  const { matches, mismatches, unknowns } = sortParts(components, result.fit);
   return (
     <li className="match-card criteria-result" value={result.rank ?? undefined}>
       <Heading>{'best_program' in result ? result.university_name : result.program_name}</Heading>
@@ -107,7 +123,7 @@ function Result({ result, programs, heading: Heading }: {
       <PartList title={texts.unknowns} parts={unknowns} />
       {grades && <p>{texts.gradesLabel[grades]}</p>}
       {notices.map((notice) => <p key={notice} className="criteria-notice">{texts.notices[notice]}</p>)}
-      <AllCriteria parts={components.filter(({ status }) => status !== 'not_asked')} />
+      <AllCriteria parts={components.filter(({ status }) => status !== 'not_asked')} isPaid={isPaid} />
       <Compare result={result} programs={programs} />
       {'program_id' in result && (
         <TrackDeadline programId={result.program_id} program={result.program_name} university={result.university_name} />
@@ -118,13 +134,32 @@ function Result({ result, programs, heading: Heading }: {
 
 const keyOf = (result: CriteriaResult) => ('best_program' in result ? result.university_id : result.program_id);
 
-export function CriteriaResults({ results, programs }: {
+/** The same results with the points that the package includes now, which the saved comparison has. */
+function withPointsOf(comparison: ComparisonData | undefined) {
+  const kept = new Map((comparison?.programs ?? []).map((program) => [program.program_id, program]));
+  return (result: CriteriaResult): CriteriaResult => {
+    const same = 'program_id' in result ? kept.get(result.program_id) : undefined;
+    // The comparison can be of another quiz, taken on another device.
+    if (!same || same.rank !== result.rank || same.match_score !== result.match_score) return result;
+    return { ...result, components: same.components as CriteriaPart[], fit: same.fit };
+  };
+}
+
+export function CriteriaResults({ results, programs, comparison }: {
   results: Results;
   /** Those that can be compared. */
   programs: Map<number, Choice>;
+  /** Of the full quiz. */
+  comparison?: ComparisonData;
 }) {
   const texts = useCopy().quiz.v2;
-  const { matches, unranked, filtered, without_programs: withoutPrograms } = results;
+  const update = withPointsOf(comparison);
+  const matches = results.matches.map(update);
+  const unranked = results.unranked.map(update);
+  // The full quiz gets its points from the comparison. The quick one is not kept on the server.
+  const isQuick = [...matches, ...unranked].some((result) => 'best_program' in result);
+  const isPaid = useFullAccess(isQuick && results.access === 'basic');
+  const { filtered, without_programs: withoutPrograms } = results;
   // Then nothing is missing on our side.
   const hasNoAnswers = [...matches, ...unranked].every(({ coverage }) => coverage.answered === 0);
   return (
@@ -135,7 +170,7 @@ export function CriteriaResults({ results, programs }: {
 
       {matches.length > 0 ? (
         <ol className="criteria-results">
-          {matches.map((result) => <Result key={keyOf(result)} result={result} programs={programs} heading="h2" />)}
+          {matches.map((result) => <Result key={keyOf(result)} result={result} programs={programs} isPaid={isPaid} heading="h2" />)}
         </ol>
       ) : (
         <p className="criteria-message">{unranked.length === 0 ? texts.noMatch : hasNoAnswers ? texts.noAnswers : texts.noneRanked}</p>
@@ -146,7 +181,7 @@ export function CriteriaResults({ results, programs }: {
           <h2>{hasNoAnswers ? texts.noAnswersTitle : texts.unrankedTitle}</h2>
           <p>{hasNoAnswers ? texts.noAnswersIntro : texts.unrankedIntro}</p>
           <ul className="criteria-results">
-            {unranked.map((result) => <Result key={keyOf(result)} result={result} programs={programs} heading="h3" />)}
+            {unranked.map((result) => <Result key={keyOf(result)} result={result} programs={programs} isPaid={isPaid} heading="h3" />)}
           </ul>
         </section>
       )}

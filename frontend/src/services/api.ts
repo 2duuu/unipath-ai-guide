@@ -109,20 +109,13 @@ export const getInitialQuestions = async (): Promise<InitialQuizResponse> => {
   }
 };
 
-/**
- * Submit initial quiz answers and get university matches.
- * When signed in, the backend also adds the result to the account.
- */
-export const submitInitialQuiz = async (
-  data: InitialSubmitRequest
-): Promise<InitialSubmitResponse | InitialCriteriaResponse> => {
-  const submit = (headers: Record<string, string>) =>
-    api.post<InitialSubmitResponse | InitialCriteriaResponse>('/api/submit/initial', data, { headers });
-  const headers = authHeaders();
+/** Submits a quiz as the student in this tab. The sign-in can expire during the quiz; the student should still see matches. */
+const submitQuiz = async <T>(url: string, data: object, headers: Record<string, string> = {}): Promise<T> => {
+  const signIn = authHeaders();
+  const submit = (all: Record<string, string>) => api.post<T>(url, data, { headers: all });
   try {
-    const response = await submit(headers).catch((error) => {
-      // The sign-in can expire during the quiz; the student should still see matches.
-      if (headers.Authorization && isUnauthorized(error)) return submit({});
+    const response = await submit({ ...headers, ...signIn }).catch((error) => {
+      if (signIn.Authorization && isUnauthorized(error)) return submit(headers);
       throw error;
     });
     return response.data;
@@ -130,6 +123,13 @@ export const submitInitialQuiz = async (
     handleApiError(error);
   }
 };
+
+/**
+ * Submit initial quiz answers and get university matches.
+ * When signed in, the backend also adds the result to the account.
+ */
+export const submitInitialQuiz = (data: InitialSubmitRequest) =>
+  submitQuiz<InitialSubmitResponse | InitialCriteriaResponse>('/api/submit/initial', data);
 
 /**
  * Get extended quiz questions (12-13 questions)
@@ -146,21 +146,10 @@ export const getExtendedQuestions = async (profileToken: string): Promise<Extend
 };
 
 /**
- * Submit extended quiz answers and get program matches
+ * Submit extended quiz answers and get program matches, with the points that the student's package includes
  */
-export const submitExtendedQuiz = async (
-  data: ExtendedSubmitRequest,
-  profileToken: string
-): Promise<ExtendedSubmitResponse | ExtendedCriteriaResponse> => {
-  try {
-    const response = await api.post<ExtendedSubmitResponse | ExtendedCriteriaResponse>('/api/submit/extended', data, {
-      headers: profileHeaders(profileToken),
-    });
-    return response.data;
-  } catch (error) {
-    handleApiError(error);
-  }
-};
+export const submitExtendedQuiz = (data: ExtendedSubmitRequest, profileToken: string) =>
+  submitQuiz<ExtendedSubmitResponse | ExtendedCriteriaResponse>('/api/submit/extended', data, profileHeaders(profileToken));
 
 /**
  * Submit user feedback

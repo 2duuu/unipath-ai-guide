@@ -250,6 +250,24 @@
   vertical-align: top;
 }
 
+.criteria-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #5a6272;
+}
+
+.criteria-locked svg {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.criteria-all a {
+  color: #4338a0;
+  text-decoration: underline;
+}
+
 .criteria-all tbody th {
   font-weight: 400;
 }

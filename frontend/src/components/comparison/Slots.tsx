@@ -1,7 +1,8 @@
 /** Three slots to add, change and remove what is compared, with a searchable picker. */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Plus, X } from 'lucide-react';
+import { Lock, Plus, X } from 'lucide-react';
+import { FULL_COMPARISON } from '@/components/comparison/FullComparisonBox';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, useSelection, type Choice, type Selection } from '@/lib/comparison/selection';
 
@@ -17,15 +18,23 @@ export function Slots({ selection, choices }: {
 }) {
   const copy = useCopy();
   const c = copy.comparison;
-  const { selected } = useSelection(selection);
+  const { selected, max } = useSelection(selection);
   /** The slot being filled. */
   const [slot, setSlot] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const removed = useRef(false);
+  /** The slot whose choice was removed: its button is gone, so focus moves. */
+  const removed = useRef<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const focusSlot = (index: number) => document.getElementById(slotId(selection, index))?.focus();
+  useEffect(() => {
+    if (removed.current === null) return;
+    // To the first empty slot, or to what moved up into this one.
+    const index = selected.length < max ? selected.length : removed.current;
+    removed.current = null;
+    document.getElementById(slotId(selection, index))?.focus();
+  }, [selection, selected, max]);
   const open = (index: number) => {
     setSlot(index);
     setSearch('');
@@ -37,8 +46,8 @@ export function Slots({ selection, choices }: {
     else selection.add(choice);
     setIsOpen(false);
   };
-  const remove = (id: number) => {
-    removed.current = true;
+  const remove = (id: number, index: number) => {
+    removed.current = index;
     selection.remove(id);
   };
 
@@ -49,6 +58,26 @@ export function Slots({ selection, choices }: {
     <>
       <ul className="comparison-slots" aria-label={c.slots.label}>
         {Array.from({ length: MAX_COMPARED }, (_, index) => {
+          if (index >= max) {
+            return (
+              <li key="locked" className="comparison-slot">
+                <a
+                  href={`#${FULL_COMPARISON}`}
+                  className="comparison-slot-locked"
+                  onClick={(event) => {
+                    // Without another entry in the browser's history.
+                    event.preventDefault();
+                    const box = document.getElementById(FULL_COMPARISON);
+                    box?.focus({ preventScroll: true });
+                    box?.scrollIntoView?.({ block: 'center' });
+                  }}
+                >
+                  <Lock aria-hidden="true" className="w-4 h-4" />
+                  {c.full.slot}
+                </a>
+              </li>
+            );
+          }
           const choice = selected[index];
           return choice ? (
             <li key={choice.id} className="comparison-slot filled">
@@ -69,7 +98,7 @@ export function Slots({ selection, choices }: {
                   type="button"
                   className="compare-button"
                   aria-label={c.named(c.remove, choice.label)}
-                  onClick={() => remove(choice.id)}
+                  onClick={() => remove(choice.id, index)}
                 >
                   <X aria-hidden="true" className="w-5 h-5" />
                 </button>
@@ -81,13 +110,6 @@ export function Slots({ selection, choices }: {
                 type="button"
                 id={slotId(selection, index)}
                 className="comparison-slot-add"
-                // The removed item's button is gone, so focus moves to the first empty slot.
-                ref={(button) => {
-                  if (button && removed.current && index === selected.length) {
-                    removed.current = false;
-                    button.focus();
-                  }
-                }}
                 onClick={() => open(selected.length)}
               >
                 <Plus aria-hidden="true" className="w-5 h-5" />

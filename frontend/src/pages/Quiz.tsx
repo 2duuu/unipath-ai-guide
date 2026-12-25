@@ -770,7 +770,7 @@ export default function Quiz() {
             <p>{criteria ? q.v2.scoreMeaning : q.programResultsIntro}</p>
           </div>
 
-          {criteria ? <CriteriaResults results={criteria} programs={choices} /> : renderMatches()}
+          {criteria ? <CriteriaResults results={criteria} programs={choices} comparison={compared.kept?.comparison} /> : renderMatches()}
 
           {choices.size > 0 && <CompareControls selection={programSelection} />}
 

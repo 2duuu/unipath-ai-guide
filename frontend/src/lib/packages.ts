@@ -68,6 +68,9 @@ export const PACKAGE_DETAILS: Record<PackageTier, PackageDetails> = {
   },
 };
 
+/** From this package on, the comparison is full (docs/decisions/0027-free-and-full-comparison.md). */
+export const FULL_COMPARISON_PACKAGE = PACKAGE_DETAILS[PackageTier.DECISION_CLARITY].name;
+
 export function hasFeature(packageInfo: PackageInfo, feature: PackageFeature): boolean {
   return packageInfo.features.includes(feature);
 }
