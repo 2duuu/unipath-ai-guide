@@ -1,0 +1,60 @@
+# Roadmap: what comes next, in order
+
+Order set by the owner on 2026-12-25. Every session reads this before it proposes or starts new work.
+Only the owner changes the order. A step starts when the owner asks for it.
+
+The status below is from 2026-12-25. Check the open pull requests and `main` for what is true now.
+
+## Build the features
+
+| # | Step | Status and notes |
+| --- | --- | --- |
+| 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | In progress. [Services plan](packages/services-plan.md) |
+| 2 | Free explanations of the results (SERV-2) | [Services plan](packages/services-plan.md) |
+| 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | The owner has the prompt. The name replaces "CV and letters". [Design](applications/applications-design.md) |
+| 4 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
+| 5 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
+| 6 | "Book a session" and the contact form: a booking system and messages that really arrive | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" and "sent" but saves and sends nothing; this step ends both (part of SERV-4). Real sessions also need people, see "Later" |
+| 7 | Reminder system: notifications that reach students when the site is closed | The bell, the countdown and the Google Calendar link exist ([0022](decisions/0022-reminders-and-google-calendar.md)). By e-mail or as phone notifications, and a number on the profile that disappears once seen; see "Reminder system" below. It can share its sending with step 6 and the password reset. Built and tested without real e-mails, switched on at launch |
+| 8 | AI feedback on letters (APPLY-5), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
+| 9 | PDF report of the quiz results | The other part of SERV-4: until it exists, it says "coming soon" |
+| 10 | AI chat | Probably before launch; the owner has not decided yet |
+
+## Right before launch
+
+| # | Step | Notes |
+| --- | --- | --- |
+| 11 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
+| 12 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
+
+## Later, without a date
+
+- Storing students' documents, with an AI check
+- Counselling sessions, once it is known who does them
+
+## Reminder system
+
+The owner's idea of 2026-12-25:
+
+- Reminders also reach the student by e-mail or as phone notifications.
+- Opening the profile panel in the navbar shows the reminders, and the number on the profile disappears.
+- The student can set a reminder again. The number then comes back, and disappears only when they open the panel again.
+
+This changes the number of [0022](decisions/0022-reminders-and-google-calendar.md) and [0025](decisions/0025-navbar-order-and-profile-panel.md), so the step starts with a new contract.
+
+Decided by the owner on 2026-12-25:
+
+- Seen is not done: the date stays in the panel and in My applications until the student marks it as done.
+- Seen is saved in the account, so the number disappears on the phone and on the computer.
+- "Remind me again" offers a few simple choices: tomorrow, 3 days before and 1 day before.
+- The number also comes back by itself once, on the last day, even if no reminder was set, so that nobody misses the date.
+- E-mail comes first, phone notifications second. On an iPhone, a website can notify only after the student adds it to the home screen.
+- E-mails and phone notifications are off until the student turns them on, and show no notes.
+
+## Synthetic data
+
+- It is for testing only: enough invented programs, costs, deadlines and requirements to try every feature, including missing values.
+- It is marked as invented wherever it is shown, and never carries a source, a date of retrieval or the label "Official".
+- It can be removed completely in one step, and none of it is left at launch.
+- Earlier decision (2026-12-24, [0017](decisions/0017-quiz-v2-questions-and-scoring.md)): invented program data stays out of the catalog, is off by default and is
+  marked in the results. The contract of the step "More synthetic data" says how the new data fits with that.
