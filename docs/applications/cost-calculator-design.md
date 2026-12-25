@@ -1,7 +1,7 @@
 # Cost calculator: design
 
 Status: **planned service, not built yet**. Requested by the owner on 2026-12-24.
-**Package: Package 2 (Application Preparation) and higher**, decided by the owner.
+**Package: Package 1 and higher**, decided by the owner on 2026-12-25, because it helps with choosing a program (before: Package 2).
 It belongs with the deadline calendar and application help (`applications-design.md` in this folder, being
 written on branch `claude/brave-clarke-6w8mov`).
 

@@ -1,5 +1,6 @@
 /**
- * The bell in the header and its panel (docs/decisions/0022-reminders-and-google-calendar.md, "The bell").
+ * The bell in the header and its panel (docs/decisions/0022-reminders-and-google-calendar.md, "The bell"). It is part of
+ * the profile button (0025); what is not about reminders: Navbar.profile.test.tsx.
  * Everything is real except HTTP and the clock. The link to Google Calendar: Applications.google.test.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import {
   signedIn, submitButton, type Days,
 } from "@/test/applications";
 import {
-  REMINDERS, alerts, choose, chosen, expectBell, findBell, leftOf, openPanel, pageLink, panel, queryBell, queryPanel, remindedOf, reminders, settle,
+  REMINDERS, alerts, choose, chosen, expectBell, expectProfileOnly, findBell, leftOf, openPanel, pageLink, panel, queryBell, queryPanel, remindedOf, reminders, settle,
 } from "@/test/reminders";
 import { authenticate, expectPath, openSite, reload, server, signOut, textOf, visit, type Copy } from "@/test/quizResults";
 
@@ -40,7 +41,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     addDate("Synthetic exam", "2027-01-12");
     await openPage(language);
     await findItem(language, "Synthetic exam");
-    expect(queryBell(language)).toBeNull();
+    await expectProfileOnly(language);
     // Only the package makes the difference.
     account.canEdit = true;
     await visit("/contact");
@@ -68,7 +69,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await openSite("/contact", language);
     await waitFor(() => expect(server.requests(APPLICATIONS, "GET")).not.toEqual([]));
     await settle();
-    expect(queryBell(language)).toBeNull();
+    await expectProfileOnly(language);
     await release();
     await findBell(language, 1);
   });
@@ -80,7 +81,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await openSite("/contact", language);
     await waitFor(() => expect(server.requests(APPLICATIONS, "GET")).not.toEqual([]));
     await settle();
-    expect(queryBell(language)).toBeNull();
+    await expectProfileOnly(language);
     expect(alerts()).toBe("");
     // It comes once they are loaded.
     delete server.failures[`GET ${APPLICATIONS}`];
@@ -118,7 +119,7 @@ describe.each(LANGUAGES)("who sees the bell in %s", (language) => {
     await release();
     await settle();
     if (when !== "while they load") {
-      expect(queryBell(language)).toBeNull();
+      await expectProfileOnly(language);
       receive();
     }
     await findBell(language, 1);
@@ -488,7 +489,7 @@ describe.each(LANGUAGES)("signing out in %s", (language) => {
     const release = hold(`GET ${APPLICATIONS}`);
     await signInAsOther(copy);
     await settle();
-    expect(queryBell(language)).toBeNull();
+    await expectProfileOnly(language, OTHER.username);
     expectForgotten();
     await release();
     await findBell(language, 2);
@@ -508,7 +509,7 @@ describe.each(LANGUAGES)("signing out in %s", (language) => {
     await signInAsOther(copy);
     await waitFor(() => expect(server.requests(APPLICATIONS, "GET").length).toBeGreaterThan(before));
     await settle();
-    expect(queryBell(language)).toBeNull();
+    await expectProfileOnly(language, OTHER.username);
   });
 
   it("ignores the answer to a choice that arrives after it", async () => {

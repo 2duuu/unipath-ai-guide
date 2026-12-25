@@ -1,0 +1,128 @@
+# Services and packages: plan
+
+Status: **approved by the owner on 2026-12-25**, with the recommended answer to all three decisions. Nothing here is built yet.
+Building starts after the navbar (PR 48) is merged, because it changes the same menu.
+
+## Why
+
+The package menu lists 20 benefits. Some are the same thing twice, some are parts of another one, and many do not exist.
+The menu, the packages page, the home page, the package details and checkout each have their own list, and the lists differ.
+
+After this plan there are 8 services. Each has one name, one page and one package, and every place on the site shows the same list.
+
+## The services
+
+| Service | Page | From package | Today |
+| --- | --- | --- | --- |
+| Quiz and results | `/quiz` | Free; PDF report from 1 | Works; the PDF report is not built |
+| Compare programs | `/compare` | Free: basic; full from 1 | Works, with everything open to everyone |
+| Cost calculator | new | 1 | Designed, not built |
+| AI chat | new | 1 | Not built |
+| My applications | `/applications` | 2 | Works |
+| Documents | `/documents` | 2 | Checklist works; no review by a person |
+| CV and letters | new | 2 | Designed, not built |
+| Counselling | new | 3 | Not built; needs people |
+
+Counselling includes the video sessions, a person's review of the CV, letter and document list, and Peer insights.
+
+Each package includes everything in the lower ones.
+
+### Where the 20 old benefits go
+
+| Old benefit | Becomes |
+| --- | --- |
+| Basic quiz, university recommendations, ranked recommendations, PDF summary | Quiz and results |
+| AI comparisons, trade-off analysis, requirements check, comparison export | Compare programs |
+| AI guidance chat | AI chat |
+| Deadline timeline, deadline tracking, application strategy | My applications |
+| Document checks, submission preparation | Documents |
+| Motivation letter training, CV training, AI feedback | CV and letters |
+| Video counselling, human guidance, peer insights | Counselling |
+
+"Requirements check" and "application strategy" are not advertised until they exist. The first needs verified university data.
+
+## The menu
+
+Each service is there once, in the order of the table, in one of three states:
+
+- **Available:** opens its page.
+- **Locked:** a lock and the name of the package that includes it. It opens the page, which says what the service does and how to get it.
+- **Coming soon:** plain text, not a link. The page is made when the service works.
+
+The separate "Compare programs" and "Documents" entries at the top of the menu go away. "See all packages" stays at the end.
+
+## Free and paid comparison
+
+Look: the owner's [mockup](https://claude.ai/artifact/QtjcNH5LVTB6wCJPZMUHmm).
+
+| | Free | Package 1 and higher |
+| --- | --- | --- |
+| Programs side by side | 2 | 3 |
+| Index and place in the results | Yes | Yes |
+| All 14 program facts | Yes | Yes |
+| Everything we don't know | Yes | Yes |
+| Points of each score part | One part as an example | All |
+| What matches and what does not | Yes | Yes |
+| PDF and Excel | No | Yes |
+
+- One box, "See the full comparison", says what the package adds. There are no pop-ups and no blurred text.
+- Missing data and warnings are never locked.
+- The Universities tab stays free.
+- A signed-out student sees the same as a free student.
+- Saved results stay complete on the server. A student who gets the package sees the full comparison without taking the quiz again.
+- A free student who had three programs selected sees the first two. The third is kept.
+
+### The lock must be real
+
+Hiding things on the page is not enough. Today a student's browser receives everything:
+
+1. The quiz answer and the saved results contain the points of every part.
+2. The signed copy of the results, which the downloads use, can be read by anyone who has it.
+
+For free and signed-out students the server leaves the locked values out of the first, and encrypts the second.
+
+## Decisions
+
+The owner chose the recommended answer to each.
+
+**1. What do the free results show?** The free results page already lists, for every program, what matches, what does not, and the points
+of every part. If the comparison locks these and the results do not, students simply look at the results.
+
+- **Recommended:** what matches and what does not is free in both places, because it is the explanation, and explanations are free.
+  The points of each part are paid in both places. The mockup changes: its two locked lines under "How it fits you" open.
+- Alternative: lock both in both places. The free results then explain very little.
+- Alternative: leave the results as they are. The comparison then sells only the third program and the files.
+
+**2. One name for each package.** Each has two names today, for example "Choose Confidently" and "Decision & Clarity".
+Recommended: "Choose Confidently", "Prepare to Apply" and "Apply with Support" everywhere.
+
+**3. When to charge for package 1.** Its new services, the cost calculator and the AI chat, do not exist yet.
+Recommended: build the cost calculator before taking payments. Until then packages stay free to claim, as now.
+
+## Steps
+
+Each step is usable alone and test-first: `qa` writes the failing tests, then the code, then `qa` checks it. Each starts with a contract in `docs/decisions/`.
+
+| Step | Result | Needs |
+| --- | --- | --- |
+| SERV-1 | One list of services on the server, used by the menu, the packages page, the home page, the package details and checkout. One name per package. Package 3 and unbuilt services say "coming soon" | PR 48 |
+| SERV-2 | Explanations are free. The written-by-AI version keeps its monthly limit for each package, with a limit for free students | SERV-1 |
+| SERV-3 | Free and full comparison, and the same rule on the results page, with the server lock | SERV-1 |
+| SERV-4 | Honest buttons: "Book a session" and the PDF report say "coming soon" | SERV-1 |
+| Later | Cost calculator, CV and letters (APPLY-4 to 6), PDF report, AI chat, counselling | Their own designs |
+
+SERV-4 matters even while testing: "Book a session" on the Contact page says "Appointment confirmed!", but nothing is sent or saved.
+The contact message form on the same page also says "sent" without sending. It is not a package service, so it needs its own task.
+
+## Done when
+
+- The same services, names and states appear everywhere, in English and Romanian, on desktop and phone.
+- No service is offered as available unless it works.
+- For each package, the server's answers contain only what that package includes. Tests read the answers themselves, not only the page.
+- Moving up a package opens the comparison without a new quiz. Moving down keeps the student's data.
+- Scores and ranking do not change.
+- Nothing says or suggests an admission chance.
+
+## Not part of this plan
+
+Payments, prices, real university data, and who does the counselling.

@@ -13,6 +13,8 @@ test.use({ timezoneId: ZONE });
 const PROGRAM = "Synthetic Robotics";
 const UNIVERSITY = "Example Academy";
 const ESSAY = "Synthetic essay";
+/** The bell is part of the profile button (docs/decisions/0025-navbar-order-and-profile-panel.md). */
+const PROFILE = { en: "My profile", ro: "Profilul meu" };
 type Language = keyof typeof all;
 
 /** The student's calendar day in this many days, as "YYYY-MM-DD". */
@@ -49,7 +51,7 @@ async function signIn(page: Page, language: Language) {
     localStorage.setItem("access_token", value);
     localStorage.setItem("unihub.language", code);
   }, [token, language]);
-  return { id: id as number, add };
+  return { id: id as number, add, username };
 }
 
 for (const language of ["en", "ro"] as const) {
@@ -60,9 +62,10 @@ for (const language of ["en", "ro"] as const) {
     const [diploma, cv] = [own.kinds.diploma, own.kinds.cv];
     const heading = page.getByRole("heading", { level: 1, name: own.title, exact: true });
     const button = (name: string) => page.getByRole("button", { name, exact: true });
+    let username = "";
     const bell = (count: number) => {
       const name = (names as Record<string, string>)[count] ?? names[3].replace("3", String(count));
-      return page.getByRole("button", { name, exact: true }).filter({ visible: true });
+      return page.getByRole("button", { name: `${PROFILE[language]}: ${username}. ${name}`, exact: true }).filter({ visible: true });
     };
     const press = async (target: Locator, key = "Enter") => {
       if (isMobile) return target.click();
@@ -108,7 +111,7 @@ for (const language of ["en", "ro"] as const) {
     page.on("filechooser", () => problems.push("a file dialog"));
     page.on("dialog", (dialog) => dialog.accept());
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
-    await signIn(page, language);
+    ({ username } = await signIn(page, language));
 
     // The empty checklist, and three documents that are due in 5 days.
     await page.goto("/documents");

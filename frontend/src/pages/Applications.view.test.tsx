@@ -228,8 +228,9 @@ describe.each(LANGUAGES)("the way to the page in %s", (language) => {
     await findBell(language, 0); // the account is known
     expect(headerLinks()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: copy.nav.toggleMenu }));
-    // The menu is open: it has the link to the account.
-    await waitFor(() => expect(screen.getAllByRole("link", { name: copy.nav.myAccount })).not.toEqual([]));
+    // The menu is open: it has the comparison, but no link to the account, which is in the profile panel.
+    await waitFor(() => expect(screen.getAllByRole("link", { name: copy.nav.comparePrograms })).not.toEqual([]));
+    expect(document.querySelector("nav a[href='/account']")).toBeNull();
     expect(headerLinks()).toEqual([]);
   });
 

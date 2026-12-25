@@ -696,14 +696,15 @@ async function openMobileMenu(page: Page, viewport: { width: number; height: num
   const header = page.getByRole("navigation").first();
   const toggle = header.getByRole("button", { name: "Toggle navigation menu" });
   await toggle.click();
-  await expect(header.getByRole("link", { name: "My account" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Compare programs", exact: true })).toBeVisible();
   await expect(header.getByRole("link", { name: "Free", exact: true })).toBeVisible();
+  await expect(header.getByRole("link").last()).toHaveAccessibleName("Documents");
   await page.waitForTimeout(400); // the menu opens with a short animation
   return {
     header,
     toggle,
-    link: header.getByRole("link", { name: "Start quiz", exact: true }),
-    label: header.getByText("Start quiz", { exact: true }).filter({ visible: true }),
+    link: header.getByRole("link", { name: "Documents", exact: true }),
+    label: header.getByText("Documents", { exact: true }).filter({ visible: true }),
   };
 }
 
@@ -720,7 +721,7 @@ test("on a short screen the mobile menu scrolls to its last link", async ({ page
   await expect(label).toBeInViewport({ ratio: 0.99 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await link.click();
-  await expect(page).toHaveURL(/\/quiz$/);
+  await expect(page).toHaveURL(/\/documents$/);
 });
 
 test("on a short screen the keyboard reaches the last link of the mobile menu", async ({ page }) => {
@@ -729,7 +730,7 @@ test("on a short screen the keyboard reaches the last link of the mobile menu", 
   await tabTo(link);
   await expect(label).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/quiz$/);
+  await expect(page).toHaveURL(/\/documents$/);
 });
 
 test("on a tall phone the whole mobile menu shows without scrolling", async ({ page }) => {

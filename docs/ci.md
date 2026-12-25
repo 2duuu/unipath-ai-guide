@@ -122,6 +122,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
 - The description of a pop-up window has a contrast of at least 4.5:1 in the light and the dark colours.
 - Reminders: the bell shows a date on any page without opening a menu, the choice of days stays after a reload, and
   the link to Google Calendar has the date filled in (Google itself is never reached), in English and Romanian, with the keyboard on desktop and 360 px wide on mobile.
+- Header: nothing wraps, is cut off, overlaps or scrolls sideways at nine widths from 320 to 1440 px, signed in and out, in English and
+  Romanian, also in the open mobile menu; and the profile panel with the keyboard alone.
 - The path and the stopwatch in the countdown: each stands still within 5 seconds, and at once with reduced motion.
 - Universities page: the catalog list, search, and the empty search result.
 

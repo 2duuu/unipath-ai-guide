@@ -61,6 +61,8 @@ export const ro: Copy = {
     contact: "Contact",
     quiz: "Test",
     myAccount: "Contul meu",
+    myProfile: "Profilul meu",
+    profileOf: (username: string) => `Profilul meu: ${username}`,
     logIn: "Autentificare",
     startQuiz: "Începe testul",
     packageBenefits: "Beneficiile pachetului tău",

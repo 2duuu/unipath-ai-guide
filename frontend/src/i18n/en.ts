@@ -54,6 +54,8 @@ export const en = {
     contact: "Contact",
     quiz: "Quiz",
     myAccount: "My account",
+    myProfile: "My profile",
+    profileOf: (username: string) => `My profile: ${username}`,
     logIn: "Log in",
     startQuiz: "Start quiz",
     packageBenefits: "Your package benefits",

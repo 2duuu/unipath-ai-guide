@@ -112,11 +112,20 @@ for (const language of ["en", "ro"] as const) {
     ]);
     expect(claimed.ok()).toBe(true);
     await page.goto("/contact");
-    // The page belongs to the profile: the header has no link of its own to it.
-    if (isMobile) await press(button(texts.nav.toggleMenu));
-    await expect(page.locator("nav a[href='/account']").filter({ visible: true }).first()).toBeVisible();
+    // The page belongs to the profile: the header and its menu have no link of their own to either, only the profile panel has.
+    const profile = language === "en" ? "My profile" : "Profilul meu";
+    const profileButton = button(`${profile}: ${username}. ${own.reminders.names[0]}`);
+    await expect(profileButton).toBeVisible();
+    if (isMobile) {
+      await press(button(texts.nav.toggleMenu));
+      await expect(page.locator("nav a[href='/documents']")).toBeVisible();
+    }
+    await expect(page.locator("nav a[href='/account']")).toHaveCount(0);
     await expect(page.locator("nav").getByRole("link", { name: own.title, exact: true })).toHaveCount(0);
-    await press(page.locator("nav a[href='/account']").filter({ visible: true }).first());
+    if (isMobile) await press(button(texts.nav.toggleMenu));
+    await press(profileButton);
+    await press(page.getByRole("link", { name: profile, exact: true }));
+    await expect(page).toHaveURL(/\/account$/);
     const profileLink = page.getByRole("main").getByRole("link", { name: own.title, exact: true });
     await press(profileLink);
     await expect(heading).toBeVisible();
