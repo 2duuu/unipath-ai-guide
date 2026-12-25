@@ -12,6 +12,7 @@ test.use({ timezoneId: ZONE });
 interface Texts {
   meta: { locale: string };
   nav: { toggleMenu: string; myAccount: string };
+  universities: { searchLabel: string; viewDetails: string };
   auth: { login: { signUp: string }; signup: { submit: string } };
   checkout: { confirmPackage: string; confirmUpgrade: string; confirmPayment: string };
 }
@@ -243,5 +244,96 @@ for (const language of ["en", "ro"] as const) {
     await expect(page.locator("input[type=file]")).toHaveCount(0);
     await noOverflow(page);
     expect(surprises).toEqual([]);
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
+  test(`a program from the search is tracked after a confirmation, in ${language}`, async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    const texts = await textsIn(language);
+    const own = all[language];
+    const track = own.track;
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    const press = async (target: Locator) => {
+      if (isMobile) return target.click();
+      await tabTo(target);
+      await page.keyboard.press("Enter");
+    };
+
+    const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const account = await page.request.post("/api/auth/register", { data: { username, email: `${username}@example.com`, password: "synthetic-pass-1" } });
+    expect(account.ok()).toBe(true);
+    const { access_token: token } = await account.json();
+    const claimed = await page.request.post("/api/user/claim-package", { data: { package_tier: "application_prep" }, headers: { Authorization: `Bearer ${token}` } });
+    expect(claimed.ok()).toBe(true);
+    await page.addInitScript(([value, code]) => {
+      localStorage.setItem("access_token", value);
+      localStorage.setItem("unihub.language", code);
+    }, [token, language]);
+
+    // A program of the catalog whose name no other program or university contains.
+    type University = { name: string; name_en: string; programs: { id: number; name: string }[] };
+    const { universities } = await (await page.request.get("/api/universities")).json() as { universities: University[] };
+    const names = universities.flatMap(({ name, name_en, programs }) => [name, name_en, ...programs.map((program) => program.name)]);
+    const [university, program] = universities.flatMap((each) => each.programs.map((one) => [each, one] as const))
+      .find(([, { name }]) => names.filter((other) => other.toLowerCase().includes(name.toLowerCase())).length === 1)!;
+
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") writes.push(new URL(request.url()).pathname);
+    });
+    await page.goto("/universities");
+    const cards = page.locator("h3.font-display");
+    await expect(cards).toHaveCount(universities.length);
+    await page.getByRole("textbox", { name: texts.universities.searchLabel }).fill(program.name.toUpperCase());
+    await expect(cards).toHaveText([university.name]);
+    await expect(page.getByText(track.matching)).toBeVisible();
+    await noOverflow(page);
+    await press(page.getByRole("button", { name: texts.universities.viewDetails }));
+    const button = page.getByRole("button", { name: `${track.button}: ${program.name}, ${university.name}`, exact: true });
+    await press(button);
+
+    const dialog = page.getByRole("dialog", { name: track.question });
+    await expect(dialog).toContainText(track.noDeadline);
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await noOverflow(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await press(button);
+    const field = dialog.getByLabel(track.date);
+    const confirm = dialog.getByRole("button", { name: track.confirm, exact: true });
+    const deadline = dayIn(10);
+    if (isMobile) await field.fill(deadline);
+    else {
+      // Only a part of a date is refused, not left out.
+      await tabTo(field);
+      await page.keyboard.type("03");
+      await press(confirm);
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      await expect(field).toBeFocused();
+      const [year, month, day] = deadline.split("-");
+      await page.keyboard.type(`${month}${day}${year}`);
+      await expect(field).toHaveValue(deadline);
+    }
+    expect(writes).toEqual([]);
+    await press(confirm);
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual(["/api/applications", "/api/application-dates"]);
+    const link = page.getByRole("main").or(page.locator("#root")).getByRole("listitem").filter({ hasText: program.name }).getByRole("link", { name: own.title, exact: true });
+    await expect(link).toBeFocused();
+    await press(link);
+    await expect(page.getByRole("heading", { level: 1, name: own.title, exact: true })).toBeVisible();
+    await page.reload();
+    const item = page.getByRole("listitem").filter({ hasText: track.dateTitle });
+    await expect(item).toContainText(program.name);
+    await expect(item).toContainText(university.name);
+    await noOverflow(page);
+    expect(errors).toEqual([]);
   });
 }

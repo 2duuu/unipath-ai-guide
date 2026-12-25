@@ -114,6 +114,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
 - Reset: "Start over" clears answers, results and saved state, also after a reload.
 - My applications: from signed out to an account with the package, through the profile to the page, an application, a date with its countdown, a reload,
   done and deleted, in English and Romanian, with the keyboard alone on desktop and 360 px wide on mobile.
+- Track deadline: a program found by its name on the universities page is added with its date only after the confirmation, in both languages,
+  with the keyboard alone on desktop and 360 px wide on mobile.
 - Documents page: the upload button only says that it is not available yet.
 - Reminders: the bell shows a date on any page without opening a menu, the choice of days stays after a reload, and
   the link to Google Calendar has the date filled in (Google itself is never reached), in English and Romanian, with the keyboard on desktop and 360 px wide on mobile.

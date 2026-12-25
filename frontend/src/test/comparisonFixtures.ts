@@ -224,7 +224,7 @@ const universityFact = (value: string | number | null) =>
 const university = (id: number, name: string, values: { ownership?: string; students?: number; founded?: number; url?: string } = {}) => ({
   id, name, name_en: name, city: "Testville", country: "Romania", description: "Synthetic", description_translations: { en: "Synthetic" },
   tuition_annual_eur: 4321, tuition_annual_ron: null, acceptance_rate: 0.37, student_count: values.students ?? null, type: "public",
-  programs_count: 1, program_fields: ["stem"], website: "", national_rank: 17,
+  programs_count: 1, program_fields: ["stem"], programs: [{ id: 1000 + id, name: `Synthetic program ${id}` }], website: "", national_rank: 17,
   comparison: {
     facts: {
       city: universityFact(values.ownership ? "Testville" : null),

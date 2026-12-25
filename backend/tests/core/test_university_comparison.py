@@ -60,8 +60,24 @@ def test_adds_the_six_facts_in_order_and_keeps_every_existing_field(site):
         "country": "Romania", "description": "Synthetic text.", "description_translations": {"en": "Synthetic text."},
         "tuition_annual_eur": 4321, "tuition_annual_ron": None, "acceptance_rate": 0.37, "student_count": 23456,
         "type": "public", "programs_count": 1, "program_fields": ["stem"], "website": "https://example.com/ro/",
-        "national_rank": 17,
+        "national_rank": 17, "programs": [{"id": 1, "name": "Synthetic program"}],
     }
+
+
+def test_lists_the_programs_by_name_then_id_and_never_the_invented_deadline(site):
+    """docs/decisions/0023-track-deadline.md. The name is the one in the results, not `name_en`."""
+    names = ["Physics", "Law", "Art", "Law"]
+    with SessionLocal() as db:
+        db.add(UniversityDB(**FULL, deadlines={"regular": "2031-07-19"}, programs=[
+            ProgramDB(name=name, name_en=f"Other {name}", field="stem") for name in names]))
+        db.add(UniversityDB(**{**FULL, "name": "University without programs"}, programs=[]))
+        db.commit()
+    listed = {university["name"]: university for university in _get(site)}
+    assert listed["Synthetic University"]["programs"] == [
+        {"id": 3, "name": "Art"}, {"id": 2, "name": "Law"}, {"id": 4, "name": "Law"}, {"id": 1, "name": "Physics"}]
+    assert listed["Synthetic University"]["programs_count"] == 4
+    assert listed["University without programs"]["programs"] == []
+    assert "2031" not in site.get("/api/universities").text
 
 
 @pytest.mark.parametrize("column, value, fact, expected", [
