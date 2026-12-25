@@ -182,6 +182,16 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
     await page.emulateMedia({ reducedMotion });
     await signIn(page);
+    // The server says when each date was added, which is now. As if that had been 5 days ago:
+    await page.route("**/api/applications", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const date of body.dates) {
+        expect(Math.abs(Date.now() - Date.parse(date.created_at))).toBeLessThan(60_000);
+        date.created_at = new Date(Date.now() - 5 * 86_400_000).toISOString();
+      }
+      await route.fulfill({ response, json: body });
+    });
     await page.goto("/applications");
     const watch = page.getByTestId("stopwatch");
     await watch.scrollIntoViewIfNeeded();
@@ -189,7 +199,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const running = () => watch.evaluate((element) =>
       element.getAnimations({ subtree: true }).filter(({ playState }) => playState === "running").length + element.querySelectorAll("animate, animateMotion, animateTransform").length);
     if (reducedMotion === "reduce") expect(await running()).toBe(0);
-    await expect(watch).toHaveAttribute("data-ring", "1.000"); // the exam in 5 days has no time
+    await expect(watch).toHaveAttribute("data-ring", /^0\.(4[5-9]\d|500)$/); // 5 days of 10 to 11, until the end of the exam's day
     await expect(watch.locator("[data-part=days]")).toBeVisible();
     await page.waitForTimeout(5_000);
     expect(await running()).toBe(0);

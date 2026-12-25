@@ -60,10 +60,11 @@ ACCOUNT_COLUMNS = """
     quiz_answers matched_universities extended_profile_completed primary_specialization learning_style career_focus
     program_structure_preference course_preferences matched_programs created_at updated_at bac_score
 """.split()  # create_old_database adds the last one
+DATE_COLUMNS = "id student_profile_id application_id title date time time_zone note done".split()
 
 
 def _remove_later_parts(path, tables):
-    """Leaves only these student tables, and the columns that an account had."""
+    """Leaves only these student tables, and the columns that an account and a date had."""
     with closing(sqlite3.connect(path)) as connection:
         existing = {name for (name,) in connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")}
@@ -72,15 +73,20 @@ def _remove_later_parts(path, tables):
         for _, column, *_ in connection.execute("PRAGMA table_info(student_profiles)").fetchall():
             if column not in ACCOUNT_COLUMNS:
                 connection.execute(f'ALTER TABLE student_profiles DROP COLUMN "{column}"')
+        for _, column, *_ in connection.execute("PRAGMA table_info(student_application_dates)").fetchall():
+            if column not in DATE_COLUMNS:
+                connection.execute(f'ALTER TABLE student_application_dates DROP COLUMN "{column}"')
         connection.commit()
 
 
 def _earlier_data(path, tables=EARLIER_TABLES):
-    """Every row of these student tables and the catalog; of an account only the columns that it had."""
+    """Every row of these student tables and the catalog; of an account and a date only the columns that they had."""
     data = raw_rows(path, (*tables, *CATALOG_TABLES, STATE_TABLE))
     with closing(sqlite3.connect(path)) as connection:
-        accounts = connection.execute(f"SELECT {', '.join(ACCOUNT_COLUMNS)} FROM student_profiles ORDER BY id").fetchall()
-    return {**data, "student_profiles": accounts}
+        for table, columns in (("student_profiles", ACCOUNT_COLUMNS), ("student_application_dates", DATE_COLUMNS)):
+            if table in data:
+                data[table] = connection.execute(f"SELECT {', '.join(columns)} FROM {table} ORDER BY id").fetchall()
+    return data
 
 
 @pytest.fixture
@@ -126,10 +132,10 @@ def test_a_changed_catalog_keeps_applications_and_dates(backend, enforce_foreign
 
 
 def _add_applications(backend):
-    """The database as APPLY-1 left it: with its tables and entries, and nothing for reminders."""
+    """The database as APPLY-1 left it: with its tables and entries, nothing for reminders, and not when a date was added."""
     added = backend.start_ok(ADD + READ)
     _remove_later_parts(backend.database, (*EARLIER_TABLES, *APPLICATION_TABLES))
-    return added
+    return {**added, "dates": [{**date, "created_at": None} for date in added["dates"]]}
 
 
 @pytest.mark.parametrize("prepare", [lambda backend: None, _add_applications], ids=["before-applications", "with-applications"])
@@ -147,8 +153,28 @@ def test_an_older_database_gets_reminders_7_days_before_and_keeps_the_choice(bac
     assert backend.start_ok(READ) == added
 
 
+def test_a_date_from_before_the_column_never_gets_a_moment_and_a_new_one_does(backend):
+    before = _add_applications(backend)
+    assert len(before["dates"]) == 3
+    changed = backend.start_ok(SIGNED_IN + """
+keys = ("application_id", "title", "date", "time", "time_zone", "note")
+[old, *_] = client.get("/api/applications", headers=headers).json()["dates"]
+new = client.post("/api/application-dates", json={key: old[key] for key in keys}, headers=headers)
+assert new.status_code == 201, new.status_code
+body = {**{key: old[key] for key in keys}, "title": "Changed", "done": True}
+response = client.put(f"/api/application-dates/{old['id']}", json=body, headers=headers)
+assert response.status_code == 200, response.status_code
+result = [old, response.json(), new.json()]
+""")
+    assert [date["created_at"] for date in changed[:2]] == [None, None]
+    assert changed[2]["created_at"].endswith("Z")
+    after = {date["id"]: date["created_at"] for date in backend.start_ok(READ)["dates"]}
+    assert after == {**{date["id"]: None for date in before["dates"]}, changed[2]["id"]: changed[2]["created_at"]}
+
+
 def test_workers_starting_together_on_an_older_database_all_start(backend):
-    _add_applications(backend)
+    added = _add_applications(backend)
     runs = backend.start_together(4)
     assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
     assert backend.start_ok(READ_REMINDERS) == 7
+    assert backend.start_ok(READ) == added

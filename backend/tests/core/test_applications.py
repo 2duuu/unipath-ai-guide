@@ -19,7 +19,7 @@ APPLICATIONS, DATES = "/api/applications", "/api/application-dates"
 APPLICATION_KEYS = {"id", "program_id", "program_name", "university_name", "created_at"}
 DATE_KEYS = {
     "id", "application_id", "title", "date", "time", "time_zone", "note", "done", "source", "source_url",
-    "academic_year",
+    "academic_year", "created_at",
 }
 NOT_INCLUDED = {"detail": "Your package does not include this feature"}
 SECRET = "synthetic-private-7c41"
@@ -218,7 +218,7 @@ def test_a_personal_date(site):
     added = site.owner.add_date()
     assert set(added) == DATE_KEYS
     official = {"source": "student", "source_url": None, "academic_year": None}
-    assert added == {**DATE, "id": added["id"], "done": False, **official}
+    assert added == {**DATE, "id": added["id"], "done": False, **official, "created_at": added["created_at"]}
     assert added["done"] is False
     assert site.owner.dates() == [added]
 
@@ -248,6 +248,26 @@ def test_changing_a_date(site):
     changed = site.owner.change_date(changed, **cleared)
     assert changed == {**date, **values, **cleared}
     assert site.owner.dates() == [changed, another]
+
+
+def test_a_date_keeps_the_moment_when_it_was_added(site):
+    added = site.owner.add_date()
+    assert added["created_at"].endswith("Z")
+    _assert_now(added["created_at"])
+    later = site.owner.add_date(title="Second", **TIMED)
+    assert later["created_at"] > added["created_at"]
+
+    changes = [{"title": "Changed", "date": "2028-05-01", **TIMED}, {"done": True}, {"done": False}]
+    for change in changes:
+        assert site.owner.change_date(added, **change)["created_at"] == added["created_at"], change
+        assert {date["id"]: date["created_at"] for date in site.owner.dates()} == {
+            added["id"]: added["created_at"], later["id"]: later["created_at"]}
+
+
+@pytest.mark.parametrize("value", ["2020-01-01T00:00:00Z", None])
+def test_no_request_can_say_when_a_date_was_added(site, value):
+    date = site.owner.add_date()
+    _assert_refused(site.owner, _date_requests(date, {"created_at": value}))
 
 
 def test_dates_are_ordered_by_date_then_without_a_time_then_by_time_then_by_id(site):

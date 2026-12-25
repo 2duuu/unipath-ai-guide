@@ -28,6 +28,7 @@ export interface Application {
 export interface OwnDate {
   id: number; application_id: number | null; title: string; date: string; time: string | null; time_zone: string | null;
   note: string | null; done: boolean; source: "student"; source_url: null; academic_year: null;
+  created_at: string | null;
 }
 
 // --- The server ---
@@ -56,10 +57,11 @@ export function addApplication(values: Partial<Application> = {}): Application {
   };
   return made;
 }
+/** Added now, unless the values say when. */
 export function addDate(title: string, date: string, values: Partial<OwnDate> = {}): OwnDate {
   const made: OwnDate = {
     id: ++lastId, application_id: null, title, date, time: null, time_zone: null, note: null, done: false,
-    source: "student", source_url: null, academic_year: null, ...values,
+    source: "student", source_url: null, academic_year: null, created_at: new Date().toISOString(), ...values,
   };
   if (made.time && !made.time_zone) made.time_zone = HOME_ZONE;
   account.dates.push(made);
