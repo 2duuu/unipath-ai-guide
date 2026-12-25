@@ -58,7 +58,7 @@ function Item({ document, due, message, actions }: {
         <h3>{name}</h3>
         {due && document.due_date && (
           <p>
-            {t.dueOn(copy.format.date(dayOf(document.due_date)))}
+            <span className="documents-due">{t.dueOn(copy.format.date(dayOf(document.due_date)))}</span>
             {!isReady(document) && <> <strong className="documents-left">{whatIsLeft(due, copy)}</strong></>}
           </p>
         )}

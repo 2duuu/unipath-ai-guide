@@ -75,11 +75,6 @@
   font-weight: 600;
 }
 
-/* The same is large below it. */
-.documents-card.open .documents-count {
-  display: none;
-}
-
 .documents-panel {
   padding: 0 1.25rem 1.25rem;
 }
@@ -219,8 +214,11 @@
   font-weight: 700;
 }
 
+.documents-due {
+  margin-right: 0.35rem;
+}
+
 .documents-left {
-  margin-left: 0.35rem;
   color: var(--navy);
 }
 

@@ -53,7 +53,7 @@ with the CV and the motivation letter comes later. The page takes no file.
 - **No applications, with the package:** a text that explains the first step, with a link to "My applications".
 - **Loading and failure:** as on `/applications`.
 
-**One card per application,** in the order of "My applications". Its heading (level 2) is a button (`aria-expanded`) with the program and university, and, while the card is closed, "3 of 6 ready" beside it. A document that is ready or sent counts as ready; without documents it says
+**One card per application,** in the order of "My applications". Its heading (level 2) is a button (`aria-expanded`) with the program and university, and "3 of 6 ready" beside it. A document that is ready or sent counts as ready; without documents it says
 "No documents yet". One card is open at a time: at first the one whose link was followed on "My applications", otherwise the first. Opening another closes it; the button of the open one closes it too.
 
 The open card has:

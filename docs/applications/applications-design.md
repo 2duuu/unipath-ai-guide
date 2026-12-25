@@ -1,6 +1,6 @@
 # Deadline calendar and application help: design
 
-Status: **approved by the owner on 2026-12-24**, with the answers under "Decisions". Step APPLY-1 is in progress.
+Status: **approved by the owner on 2026-12-24**, with the answers under "Decisions". Steps APPLY-1 to APPLY-3 are built.
 
 The owner wants these before collecting university data. So everything must be useful with dates and
 documents that the student enters, and take official data later without a rebuild.
