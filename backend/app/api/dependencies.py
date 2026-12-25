@@ -8,7 +8,7 @@ from typing import Optional, Tuple, Union
 from fastapi import Depends, Header, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordBearer
 
-from app.core.packages import PackageTier
+from app.core.packages import PackageFeature, PackageTier, has_feature_access
 from app.core.security import get_current_user_id, read_quiz_profile_token
 from app.db.database import SessionLocal, StudentProfileDB
 from app.quiz.versions import QUIZZES, CriteriaQuiz, QuizVersion, is_available
@@ -58,6 +58,19 @@ async def get_optional_account_id(token: Optional[str] = Depends(_optional_token
     if token is None:
         return None
     return get_account_id(await get_current_user_id(token))
+
+
+async def get_account_id_if_valid(token: Optional[str] = Depends(_optional_token)) -> Optional[int]:
+    """The same, but a bad token counts as signed out, so that no finished quiz is lost."""
+    try:
+        return await get_optional_account_id(token)
+    except HTTPException:
+        return None
+
+
+def has_full_comparison(account_id: Optional[int]) -> bool:
+    """Whether the student gets the points of every part (docs/decisions/0027-free-and-full-comparison.md)."""
+    return account_id is not None and has_feature_access(package_of(account_id), PackageFeature.TRADEOFF_ANALYSIS)
 
 
 def _get_quiz_session(

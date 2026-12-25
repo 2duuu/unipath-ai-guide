@@ -2,12 +2,17 @@
 Authentication utilities for UniHub.
 Handles password hashing, JWT token generation and validation.
 """
+import base64
+import hashlib
+import hmac
+import json
 import logging
 import os
 import secrets
 from datetime import datetime, timedelta
 from typing import Any, Optional, Tuple
 import jwt
+from cryptography.fernet import Fernet, InvalidToken
 from jwt import InvalidTokenError
 from passlib.context import CryptContext
 from passlib.exc import PasswordSizeError
@@ -199,26 +204,27 @@ def verify_quiz_profile_token(token: str) -> Optional[int]:
     return claims[0] if claims else None
 
 
-def create_results_snapshot(results: dict) -> str:
-    """Sign full quiz results so an export can prove what the student saw (docs/decisions/0013).
+def _snapshot_cipher() -> Fernet:
+    """Its key comes from the server's secret, for this use only."""
+    key = hmac.new(SECRET_KEY.encode(), b"unihub:results-snapshot", hashlib.sha256).digest()
+    return Fernet(base64.urlsafe_b64encode(key))
 
-    Signed, not encrypted: never put answers or IDs of people in it.
+
+def create_results_snapshot(results: dict) -> str:
+    """Encrypt full quiz results, so that an export can prove what the student saw (docs/decisions/0013) and
+    the browser cannot read what the package does not include (0027). Never put answers or IDs of people in it.
     """
-    expire = datetime.utcnow() + timedelta(hours=RESULTS_SNAPSHOT_EXPIRE_HOURS)
-    claims = {"type": "results_snapshot", "results": results, "exp": expire}
-    return jwt.encode(claims, SECRET_KEY, algorithm=ALGORITHM)
+    return _snapshot_cipher().encrypt(json.dumps(results, separators=(",", ":")).encode()).decode()
 
 
 def verify_results_snapshot(token: str) -> Optional[dict]:
     """The results in a valid snapshot, None otherwise."""
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp"]})
-    except (InvalidTokenError, UnicodeEncodeError):
+        content = _snapshot_cipher().decrypt(token.encode(), ttl=RESULTS_SNAPSHOT_EXPIRE_HOURS * 3600)
+    except (InvalidToken, UnicodeEncodeError):
         return None
-    results = payload.get("results")
-    if payload.get("type") != "results_snapshot" or not isinstance(results, dict):
-        return None
-    return results
+    results = json.loads(content)
+    return results if isinstance(results, dict) else None
 
 
 def generate_password_reset_token(email: str) -> str:
