@@ -8,7 +8,8 @@ Status: accepted. Step APPLY-1 of the [design](../applications/applications-desi
   the catalog can change and because a program can be typed in.
 - **Date:** `id`, `application_id` (null for a personal date), `title`, `date` ("YYYY-MM-DD"), `time` ("HH:MM", 24 hours, or null),
   `time_zone` (an IANA name, or null), `note` (or null), `done`, and `source` = "student", `source_url` = null and `academic_year` = null,
-  which are for official dates later.
+  which are for official dates later. `created_at` is when the student added it; no request can set or change it, and it is null only in a database from an
+  earlier version of this step.
 - A time and its time zone come together or not at all.
 
 ## API
@@ -57,8 +58,9 @@ package features and the bell's panel still lead there. Above its heading, a sig
 - **Stopwatch in the countdown** (owner, 2026-12-25): what is left is shown on the dial of a stopwatch instead of as plain large text.
   - The dial shows one number above its unit, never two (owner, 2026-12-25): whole days from 24 hours on ("2 days" with 2 days and 5 hours left), below that whole hours ("5 hours"),
     and in the last hour minutes ("12 minutes"). A date without a time has its days, or the words "Today" and "Tomorrow".
-  - The yellow ring is what is left on top of the number: of 24 hours from a day on, of 60 minutes below; in the last hour it is the minutes themselves. The hand points to its end. For a date without a time the ring is full, because
-    no hour is known.
+  - The yellow ring is the share of the time that has passed between the moment when the student added the date and its end (owner, 2026-12-25): added now for tomorrow at this time, it is
+    empty now, half full after 12 hours and full when it is time. The end is the date's time, or the end of its day without one. A later change of the date moves the end, never the start.
+    If it is not known when the date was added, the ring is empty. The hand points to the end of the yellow part.
   - The hand turns to its place when the stopwatch appears, and everything stands still after at most 5 seconds; later it moves only as the time passes. With reduced motion, it is in its place at once.
   - The stopwatch is `aria-hidden`; the same words as before ("In 2 days and 5 hours") are there for assistive technology.
 - **What is left:** a date without a time lasts until the end of that day where the student is: "Today", "Tomorrow", "In {n} days"; afterwards
