@@ -25,7 +25,9 @@ where it goes, and has an optional date field.
 - If the program cannot be added, the dialog stays open with the reason and what was typed. If only the date fails, it says that the
   program was added and the date was not; trying again sends only the date.
 - The date follows 0021's limits (2000 to 2100); a wrong or incomplete one is refused with a message and focus on the field.
-- Cancel, Escape and closing send nothing, and focus returns to the button. After success, focus moves to the link that took its place.
+- While it is sending, the dialog stays open: Cancel, Escape, the close button and a click outside do nothing, so that nothing is sent twice or
+  fails unseen. Once the answer is there, they work again.
+- Before that, Cancel, Escape and closing send nothing, and focus returns to the button. After success, focus moves to the link that took its place.
 
 ## API
 
