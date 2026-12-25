@@ -1,6 +1,6 @@
 /**
  * The page "My applications" on the real site (docs/decisions/0021-applications-and-deadlines.md). Only HTTP is fake.
- * For the bell and the link to Google Calendar (0022) see reminders.ts too.
+ * For the bell and the link to Google Calendar (0022) see reminders.ts too, for the document checklist (0024) documents.ts.
  *
  * applicationsText.json holds the strings that the contract fixes. Under "loose" are patterns for names that it
  * leaves open; the tests match those by role and pattern only. All names and dates are invented.
@@ -20,6 +20,7 @@ export const loose = (language: Language, name: Loose) => new RegExp(TEXT[langua
 export const APPLICATIONS = "/api/applications";
 export const DATES = "/api/application-dates";
 export const SETTINGS = "/api/application-settings";
+export const DOCUMENTS = "/api/application-documents";
 export const HOME_ZONE = "Europe/Bucharest";
 
 export interface Application {
@@ -30,12 +31,22 @@ export interface OwnDate {
   note: string | null; done: boolean; source: "student"; source_url: null; academic_year: null;
   created_at: string | null;
 }
+/** The general documents, in the order of the list. */
+export const KINDS = ["diploma", "identity", "language_certificate", "cv", "motivation_letter", "recommendation_letter"] as const;
+export type Kind = (typeof KINDS)[number];
+export type Status = "todo" | "in_progress" | "ready" | "sent";
+export interface ChecklistDocument {
+  id: number; application_id: number; kind: Kind | null; name: string | null; status: Status; due_date: string | null;
+  note: string | null; created_at: string; source: "student"; source_url: null; academic_year: null;
+}
 
 // --- The server ---
 
 export type Days = 7 | 3 | 1;
 /** What the account holds. The requests change it as the contract says. */
-export const account = { canEdit: true, reminderDays: 7 as Days, applications: [] as Application[], dates: [] as OwnDate[] };
+export const account = {
+  canEdit: true, reminderDays: 7 as Days, applications: [] as Application[], dates: [] as OwnDate[], documents: [] as ChecklistDocument[],
+};
 let lastId = 100;
 /** Programs that the catalog knows, for `program_id`. */
 const catalog = new Map<number, { program_name: string; university_name: string }>();
@@ -53,6 +64,7 @@ export function addApplication(values: Partial<Application> = {}): Application {
   server.replies[`DELETE ${APPLICATIONS}/${made.id}`] = () => {
     account.applications = account.applications.filter(({ id }) => id !== made.id);
     account.dates = account.dates.filter(({ application_id }) => application_id !== made.id);
+    account.documents = account.documents.filter(({ application_id }) => application_id !== made.id);
     return { deleted: true };
   };
   return made;
@@ -77,13 +89,34 @@ export function addDate(title: string, date: string, values: Partial<OwnDate> = 
   return made;
 }
 
+/** A general document, or one with any other name. Added now, unless the values say when. */
+export function addDocument(application: { id: number }, which: Kind | string, values: Partial<ChecklistDocument> = {}): ChecklistDocument {
+  const isGeneral = (KINDS as readonly string[]).includes(which);
+  const made: ChecklistDocument = {
+    id: ++lastId, application_id: application.id, kind: isGeneral ? (which as Kind) : null, name: isGeneral ? null : which, status: "todo",
+    due_date: null, note: null, created_at: new Date().toISOString(), source: "student", source_url: null, academic_year: null, ...values,
+  };
+  account.documents.push(made);
+  const path = `${DOCUMENTS}/${made.id}`;
+  server.replies[`PUT ${path}`] = () => {
+    const { kind = null, name = null, status, due_date = null, note = null } = trimmed(body()) as Partial<ChecklistDocument>;
+    account.documents = account.documents.map((each) => (each.id === made.id ? { ...each, kind, name, status: status!, due_date, note } : each));
+    return structuredClone(account.documents.find(({ id }) => id === made.id));
+  };
+  server.replies[`DELETE ${path}`] = () => {
+    account.documents = account.documents.filter(({ id }) => id !== made.id);
+    return { deleted: true };
+  };
+  return made;
+}
+
 /** Someone is signed in, with or without the package, and has nothing yet. Call it before opening the site. */
 export function signedIn({ canEdit = true, userId = USER.id } = {}) {
   localStorage.setItem("access_token", accessToken(userId));
   emptyAccount(canEdit);
 }
 export function emptyAccount(canEdit = true) {
-  Object.assign(account, { canEdit, reminderDays: 7, applications: [], dates: [] });
+  Object.assign(account, { canEdit, reminderDays: 7, applications: [], dates: [], documents: [] });
   server.replies[PACKAGE_INFO] = canEdit
     ? packageInfo("application_prep", ["basic_quiz", "comparison_export", "deadline_timeline"]) : packageInfo("free", ["basic_quiz"]);
   server.replies[`GET ${APPLICATIONS}`] = () => structuredClone({
@@ -91,6 +124,7 @@ export function emptyAccount(canEdit = true) {
     applications: account.applications,
     dates: [...account.dates].sort((a, b) =>
       a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.id - b.id),
+    documents: [...account.documents].sort((a, b) => a.id - b.id),
     reminder_days: account.reminderDays,
   });
   server.replies[`PUT ${SETTINGS}`] = () => {
@@ -104,6 +138,13 @@ export function emptyAccount(canEdit = true) {
   server.replies[`POST ${DATES}`] = () => {
     const { title, date, ...rest } = trimmed(body()) as unknown as OwnDate;
     return structuredClone(addDate(title, date, { ...rest, done: false }));
+  };
+  server.replies[`POST ${DOCUMENTS}`] = () => {
+    const { application_id, documents, due_date = null } = body();
+    return structuredClone({
+      documents: (documents as { kind?: Kind; name?: string }[]).map(({ kind, name }) =>
+        addDocument({ id: application_id }, kind ?? name!.trim(), kind ? { due_date } : { kind: null, name: name!.trim(), due_date })),
+    });
   };
 }
 export const inCatalog = (programs: { program_id: number; program_name: string; university_name: string }[]) =>

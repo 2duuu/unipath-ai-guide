@@ -61,8 +61,9 @@ OWN_DATE = {
     "application_id": 1, "title": SECRET, "date": "2027-03-01", "time": "09:30", "time_zone": "Europe/Bucharest",
     "note": SECRET,
 }
+OWN_DOCUMENT = {"name": SECRET, "status": "ready", "due_date": "2027-03-01", "note": SECRET}
 
-# The applicant's package includes applications; they have application 1, with date 1.
+# The applicant's package includes applications; they have application 1, with date 1 and document 1.
 SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
 # Name: method, path, who sends it, body
 ENDPOINTS = {
@@ -105,6 +106,10 @@ ENDPOINTS = {
     "add-date": ("POST", "/api/application-dates", APPLICANT, OWN_DATE),
     "change-date": ("PUT", "/api/application-dates/1", APPLICANT, {**OWN_DATE, "note": None, "done": True}),
     "delete-date": ("DELETE", "/api/application-dates/1", APPLICANT, None),
+    "add-documents": ("POST", "/api/application-documents", APPLICANT,
+                      {"application_id": 1, "documents": [{"kind": "cv"}, {"name": SECRET}], "due_date": "2027-03-01"}),
+    "change-document": ("PUT", "/api/application-documents/1", APPLICANT, OWN_DOCUMENT),
+    "delete-document": ("DELETE", "/api/application-documents/1", APPLICANT, None),
     "change-reminders": ("PUT", "/api/application-settings", APPLICANT, {"reminder_days": 3}),  # the account has 7
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
@@ -178,6 +183,8 @@ class Site:
             db.commit()
         self.send("add-application")
         self.send("add-date")
+        self.client.post("/api/application-documents", headers=self.headers[APPLICANT],
+                         json={"application_id": 1, "documents": [{"kind": "diploma"}]})
         self.caplog.clear()
 
     def send(self, name):

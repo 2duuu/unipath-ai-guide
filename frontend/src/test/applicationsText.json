@@ -27,7 +27,7 @@
     "notAvailable": "Not available yet. Document review will come in a later version. Please do not send us documents for now.",
     "left": "Today|Tomorrow|Yesterday|In \\d+ (?:day|hour|minute)s?(?: and \\d+ (?:hour|minute)s?)?|\\d+ days? ago",
     "loose": {
-      "program": "^program", "university": "^universit", "application": "^application", "title": "title", "earlierToday": "earlier today", "letter": "letter", "date": "^date",
+      "program": "^program", "university": "^universit", "application": "^application", "title": "title", "earlierToday": "earlier today", "date": "^date",
       "time": "^time(?! ?zone)", "zone": "time ?zone", "note": "^note",
       "edit": "^(edit|change)", "delete": "^(delete|remove)", "done": "done|undo|reopen",
       "previous": "previous", "next": "^next", "retry": "try again", "yes": "^(delete|remove|yes)", "no": "cancel|keep|^no"
@@ -74,7 +74,7 @@
     "notAvailable": "Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată.",
     "left": "Astăzi|Mâine|Ieri|Peste (?:\\d+|o|un) (?:de )?(?:zile|zi|ore|oră|minute|minut)(?!\\p{L})(?: și (?:\\d+|o|un) (?:de )?(?:ore|oră|minute|minut)(?!\\p{L}))?|Acum \\d+ (?:de )?(?:zile|zi)",
     "loose": {
-      "program": "^program", "university": "^universit", "application": "^candidatur", "title": "titlu", "earlierToday": "mai devreme", "letter": "scrisoare", "date": "^dat[aă]",
+      "program": "^program", "university": "^universit", "application": "^candidatur", "title": "titlu", "earlierToday": "mai devreme", "date": "^dat[aă]",
       "time": "^or[aă]", "zone": "fus", "note": "^not",
       "edit": "^(editeaz|modific)", "delete": "^(șterge|elimin)", "done": "finaliz|anuleaz|redeschide",
       "previous": "anterioar|precedent", "next": "următoare|viitoare", "retry": "încearcă din nou|reîncearcă", "yes": "^(șterge|elimin|da)", "no": "anuleaz|renunț|păstreaz|^nu"

@@ -1,40 +1,45 @@
 /**
- * The page "Documents", which takes none yet, and the links to it
- * (docs/decisions/0021-applications-and-deadlines.md, "Page /documents"). Everything is real except HTTP.
+ * The section "Document review" of the page "Documents", which takes none yet, and the links to the page
+ * (docs/decisions/0021-applications-and-deadlines.md and 0024-document-checklist.md). Everything is real except HTTP.
+ * The checklist: Documents.view.test.tsx and Documents.forms.test.tsx.
  */
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
-import { TEXT, buttons, links, loose, onPage, pageText, signedIn } from "@/test/applications";
+import { TEXT, buttons, links, onPage, pageText, signedIn } from "@/test/applications";
+import { DOCS } from "@/test/documents";
+import { settle } from "@/test/reminders";
 import { UI, address, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
 
 const findTitle = (language: Language) => screen.findByRole("heading", { level: 1, name: TEXT[language].documents });
 const VISITORS = [
-  { visitor: "a signed-out student", arrive: () => {} },
-  { visitor: "a student without the package", arrive: () => signedIn({ canEdit: false }) },
-  { visitor: "a student with the package", arrive: () => signedIn() },
+  { visitor: "a signed-out student", arrive: () => {}, needsPackage: false },
+  { visitor: "a student without the package", arrive: () => signedIn({ canEdit: false }), needsPackage: true },
+  { visitor: "a student with the package", arrive: () => signedIn(), needsPackage: false },
 ];
 
 describe.each(LANGUAGES)("the page for documents in %s", (language) => {
   const text = TEXT[language];
 
-  it.each(VISITORS)("is open to $visitor and takes no file", async ({ arrive }) => {
+  it.each(VISITORS)("is open to $visitor and takes no file", async ({ arrive, needsPackage }) => {
     arrive();
     const picker = vi.spyOn(HTMLInputElement.prototype, "click");
     await openSite("/documents", language);
     await findTitle(language);
-    // The place of the CV and the letter, without a word about packages.
-    expect(pageText()).toContain("CV");
-    expect(pageText()).toMatch(loose(language, "letter"));
-    expect(links("/packages")).toEqual([]);
-    expect(screen.getByRole("heading", { level: 2, name: text.review })).toBeInTheDocument();
+    // The place of the CV and the letter. Only the checklist above it needs a package.
+    await waitFor(() => expect(links("/packages")).toHaveLength(needsPackage ? 1 : 0));
+    const review = screen.getByRole("heading", { level: 2, name: text.review });
+    const later = screen.getByText(DOCS[language].writingLater);
+    expect(review.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pageText().indexOf(DOCS[language].intro)).toBeLessThan(pageText().indexOf(text.review));
+    await settle();
 
     const requests = server.sent.length + server.fetched.length;
     const [upload] = buttons(text.upload);
     expect(upload).toBeDefined();
     fireEvent.click(upload);
     await waitFor(() => expect(textOf(document.body)).toContain(text.notAvailable));
-    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+    await settle();
     expect(document.querySelector("input[type=file]")).toBeNull();
     expect(picker).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog") ?? screen.queryByRole("alertdialog")).toBeNull();

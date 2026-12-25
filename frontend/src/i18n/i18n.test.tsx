@@ -159,6 +159,7 @@ const SAME_IN_BOTH = new Set([
   "14:00", "10:00", "Uni", "Hub", "UniHub", "English", "EN", "RO", "en-GB", "ro-RO",
   "Choose Confidently", "Decision & Clarity", "Prepare to Apply", "Application Preparation",
   "Apply with Support", "Guided Application Support", "Academic Orientation", "Program", "Personal",
+  "Document", "Document: {name}", "Document: 3", // 0024: a function gets 3 as its name here
 ]);
 
 describe("Romanian dictionary", () => {
