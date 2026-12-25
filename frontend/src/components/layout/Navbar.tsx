@@ -266,7 +266,7 @@ const Navbar = () => {
                       </Button>
                     )}
                     {packageInfo && (
-                      <div>
+                      <div className="space-y-1">
                         {SERVICES.map((service) =>
                           service.path === null ? (
                             <div key={service.id} className="flex items-center gap-2 px-2 sm:px-4 py-2">
