@@ -35,7 +35,9 @@ const api = (port: number, env: Record<string, string>) => ({
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: false,
+  // CI splits the journeys into parallel jobs (--shard); this lets it also split a file's journeys.
+  // With one worker the journeys of one job still run one after the other.
+  fullyParallel: true,
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
