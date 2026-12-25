@@ -304,6 +304,27 @@ describe("when the package changes", () => {
     expect(server.account!.comparison).toMatchObject({ schema_version: "1" });
   });
 
+  it("an answer from before the change that arrives late does not keep the comparison basic", async () => {
+    signIn();
+    const complete = comparisonOf(fullResponseV2());
+    const answers: ((comparison: unknown) => void)[] = [];
+    server.replies[`GET ${LATEST}`] = () => new Promise((resolve) => {
+      answers.push((comparison) => resolve({ saved_at: SAVED_AT, snapshot: FRESH_SNAPSHOT, comparison }));
+    });
+    await openSite("/compare");
+    await waitFor(() => expect(answers).toHaveLength(1));
+    setPackage("decision_clarity");
+    window.dispatchEvent(new CustomEvent("packageUpdated"));
+    // The page may ask again at once or after the first answer.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    answers[0](basicComparison(complete));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await waitFor(() => expect(answers.length).toBeGreaterThan(1));
+    answers.slice(1).forEach((answer) => answer(complete));
+    await waitFor(() => expect(page.downloads()).toHaveLength(3));
+    expect(packageLinks(page.panel())).toEqual([]);
+  });
+
   it("on the account page, the first two of three stay and the third is kept for later", async () => {
     signIn();
     setPackage("decision_clarity");
