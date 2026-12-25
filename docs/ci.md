@@ -46,7 +46,8 @@ merging.
 ## Which journeys run
 
 End-to-end was by far the slowest check (15 to 16 minutes on 2026-12-25, against about
-4 for Backend and 3 for Frontend). Two things shorten it:
+4 for Backend and 3 for Frontend). The first run with 8 jobs and every journey took 6 minutes
+from start to end, the slowest job a little over 5. Two things shorten it:
 
 **Only the journeys a change can affect.** `.github/scripts/select-e2e.mjs` lists for
 each journey the pages and API routes it tests (`JOURNEYS`), and follows their imports
@@ -93,7 +94,7 @@ keeps the plain names. These files are ignored by `.gitignore`
 
 `COVERAGE_CORE=sysmon` makes Python measure coverage in a faster way. On 1,167 of the tests
 (locally, 4 cores) it took 39 s instead of 47 s, with the same coverage. On GitHub the
-suite took 216 s before this; the new time has not been measured yet.
+whole Backend job took 206 s with it, against 217 to 235 s before.
 
 ## Merging with auto-merge
 

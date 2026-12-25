@@ -48,6 +48,11 @@ export const JOURNEYS = {
     routes: ["quiz", "latest_results", "auth", "packages"],
     seconds: 81,
   },
+  "services.spec.ts": {
+    pages: ["Index", "Packages", "Contact"],
+    routes: ["auth", "packages"],
+    seconds: 105,
+  },
   "universities.spec.ts": { pages: ["Faculties"], routes: ["universities"], seconds: 2 },
 };
 
