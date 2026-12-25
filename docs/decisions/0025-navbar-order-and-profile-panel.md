@@ -26,7 +26,7 @@ For every signed-in student, on every page. It is visible without opening the mo
   - with reminders: everything in the panel of 0022, unchanged;
   - without them (no such package, not loaded yet, or loading failed): only the link "My applications". It says nothing about reminders and shows no error;
   - last, always: the link "My profile" to `/account`.
-- Both links close the panel. After "My applications" focus goes to that page's heading, as in 0022. Escape closes the panel and focus returns to the button.
+- Both links close the panel, and the mobile menu if it is open. After "My applications" focus goes to that page's heading, as in 0022. Escape closes the panel and focus returns to the button.
 - The panel is named "Reminders" with reminders and "My profile" without.
 - At sign-out the button, the panel and what they showed are gone.
 

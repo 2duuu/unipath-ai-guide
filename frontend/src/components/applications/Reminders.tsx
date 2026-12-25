@@ -26,9 +26,11 @@ interface ProfileProps {
   /** Null without reminders: no such package, not loaded yet, or loading failed. */
   entries: Entries | null;
   reminderDays: ReminderDays;
+  /** The student follows a link in the panel, in this tab. */
+  onFollow: () => void;
 }
 
-function ProfileWithPanel({ username, entries, reminderDays }: ProfileProps) {
+function ProfileWithPanel({ username, entries, reminderDays, onFollow }: ProfileProps) {
   const copy = useCopy();
   const t = copy.applications.reminders;
   const now = useNow();
@@ -114,6 +116,7 @@ function ProfileWithPanel({ username, entries, reminderDays }: ProfileProps) {
               if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
               isLeaving.current = true;
               open(false);
+              onFollow();
             }}
           >
             {copy.applications.title}
@@ -121,7 +124,7 @@ function ProfileWithPanel({ username, entries, reminderDays }: ProfileProps) {
         </p>
         {entries && <p className="reminders-small">{t.onlyHere}</p>}
         <Button asChild className="w-full">
-          <Link to={ROUTES.account} onClick={() => open(false)}>
+          <Link to={ROUTES.account} onClick={() => { open(false); onFollow(); }}>
             <User aria-hidden="true" />
             {copy.nav.myProfile}
           </Link>
@@ -131,10 +134,18 @@ function ProfileWithPanel({ username, entries, reminderDays }: ProfileProps) {
   );
 }
 
-export function Profile() {
+export function Profile({ onFollow }: Pick<ProfileProps, 'onFollow'>) {
   const { user } = useAuth();
   const { entries, chosenDays } = useKnownApplications();
   if (!user) return null;
   const known = entries?.can_edit ? entries : null;
-  return <ProfileWithPanel key={user.id} username={user.username} entries={known} reminderDays={chosenDays ?? known?.reminder_days ?? 7} />;
+  return (
+    <ProfileWithPanel
+      key={user.id}
+      username={user.username}
+      entries={known}
+      reminderDays={chosenDays ?? known?.reminder_days ?? 7}
+      onFollow={onFollow}
+    />
+  );
 }

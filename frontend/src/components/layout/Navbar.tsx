@@ -243,7 +243,7 @@ const Navbar = () => {
             )}
           </div>
 
-          <Profile />
+          <Profile onFollow={() => setIsOpen(false)} />
 
           {/* Mobile Menu Button */}
           <button
