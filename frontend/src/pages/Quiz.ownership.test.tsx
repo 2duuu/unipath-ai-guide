@@ -39,12 +39,15 @@ let sent: Sent[];
 let override: (request: Sent) => { status: number; data: unknown } | undefined;
 const sentTo = (url: string) => sent.filter((request) => request.url === url);
 
+const COMPARISON = { access: "full", schema_version: "1", scoring_version: "full-quiz-3", total: 0, programs: [] };
+/** By path, or by method and path. */
 const SUCCESS: Record<string, unknown> = {
   "/api/questions/initial": { questions: [QUESTION] },
   "/api/questions/extended": { questions: [QUESTION] },
   [SUBMIT]: { profile_id: 1, profile_token: "synthetic-profile-token", match_type: "university", matches: [UNIVERSITY_MATCH] },
-  "/api/submit/extended": { match_type: "program", comparison: { schema_version: "1", scoring_version: "full-quiz-3", total: 0, programs: [] }, snapshot: "synthetic.snapshot", matches: [PROGRAM_MATCH] },
+  "/api/submit/extended": { match_type: "program", comparison: COMPARISON, snapshot: "synthetic.snapshot", matches: [PROGRAM_MATCH] },
   [SAVE]: { success: true },
+  "PUT /api/quiz/latest-results": { saved_at: "2026-01-02T03:04:05Z", comparison: COMPARISON },
   // This quiz has no programs to compare, so the account has no comparison.
   "/api/quiz/latest-results": { saved_at: null, comparison: null, snapshot: null },
 };
@@ -90,7 +93,7 @@ async function renderApp({ token, path = "/quiz" }: { token?: string; path?: str
       body: config.data ? JSON.parse(config.data) : {},
     };
     sent.push(request);
-    const reply = override(request) ?? { status: 200, data: SUCCESS[config.url ?? ""] };
+    const reply = override(request) ?? { status: 200, data: SUCCESS[`${config.method?.toUpperCase()} ${config.url}`] ?? SUCCESS[config.url ?? ""] };
     const response = { ...reply, statusText: "", headers: {}, config };
     if (reply.status >= 400) throw new AxiosError(`Status ${reply.status}`, undefined, config, null, response);
     return response;
