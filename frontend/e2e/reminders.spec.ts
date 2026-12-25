@@ -181,6 +181,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`the stopwatch in the countdown, with motion: ${reducedMotion}`, async ({ page, isMobile }) => {
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
     await page.emulateMedia({ reducedMotion });
+    // The ring moves a little with every new minute, which is not an animation that goes on. Timers and animations still run.
+    await page.clock.setFixedTime(new Date());
     await signIn(page);
     // The server says when each date was added, which is now. As if that had been 5 days ago:
     await page.route("**/api/applications", async (route) => {
