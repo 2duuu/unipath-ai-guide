@@ -184,6 +184,16 @@ describe.each(LANGUAGES)("the profile in %s", (language) => {
       await expectClosed();
     });
 
+    it.each([["/applications", TEXT[language].title], ["/account", PROFILE[language]]])("closes the mobile menu too, on the open page %s", async (path, name) => {
+      arrive(canEdit);
+      const copy = await openSite(path, language);
+      await openMenu(copy);
+      fireEvent.click(within(await openProfile(canEdit)).getByRole("link", { name }));
+      await expectClosed();
+      // The menu would cover the page.
+      expect(screen.getByRole("button", { name: copy.nav.toggleMenu })).toHaveAttribute("aria-expanded", "false");
+    });
+
     it.each(["the button", "the last link"])("closes with Escape from %s, and focus is on the button", async (from) => {
       arrive(canEdit);
       await openSite("/contact", language);
