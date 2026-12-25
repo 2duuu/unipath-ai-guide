@@ -19,6 +19,7 @@ export async function finishSignIn(): Promise<SignedIn> {
   const message = saving === 'none' ? null
     : saving === 'saved' ? { title: copy.auth.quizSavedTitle, description: copy.quiz.savingState.saved }
     : { title: copy.common.warning, description: copy.quiz.savingState.failed, variant: 'destructive' as const };
-  if (takeSignInReason() === 'downloads') return { message, path: ROUTES.compare, state: { focusHeading: true } };
+  const reason = takeSignInReason();
+  if (reason) return { message, path: reason === 'downloads' ? ROUTES.compare : ROUTES.applications, state: { focusHeading: true } };
   return { message, path: keptResults() ? ROUTES.quiz : ROUTES.home };
 }

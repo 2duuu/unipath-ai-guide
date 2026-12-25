@@ -7,3 +7,6 @@
 # Reviewed false positive: the synthetic marker "synthetic_secret_7c41", which the test
 # uses to prove that private text never reaches a response or a log.
 22cd07b9ad965aa56d1141e4b21caeaa765e97ec:backend/tests/core/test_internal_errors.py:generic-api-key:36
+
+# Reviewed false positive: the synthetic marker "synthetic-private-7c41", for the same purpose.
+cdb94407476983fecaadc78d7c7162e5f056a187:backend/tests/core/test_applications.py:generic-api-key:25

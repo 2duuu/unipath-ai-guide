@@ -158,7 +158,7 @@ const SAME_IN_BOTH = new Set([
   "Andrei Ionescu", "Elena Dumitrescu", "MP", "AI", "ED", "5000+", "150+", "95%",
   "14:00", "10:00", "Uni", "Hub", "UniHub", "English", "EN", "RO", "en-GB", "ro-RO",
   "Choose Confidently", "Decision & Clarity", "Prepare to Apply", "Application Preparation",
-  "Apply with Support", "Guided Application Support", "Academic Orientation", "Program",
+  "Apply with Support", "Guided Application Support", "Academic Orientation", "Program", "Personal",
 ]);
 
 describe("Romanian dictionary", () => {

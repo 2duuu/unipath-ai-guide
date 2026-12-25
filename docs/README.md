@@ -15,6 +15,10 @@ All project documentation lives in this folder. Start with
 - [`quiz/quiz-v2-design.md`](quiz/quiz-v2-design.md): design of the current quiz and its scoring
 - [`quiz/quiz-v1-backup.md`](quiz/quiz-v1-backup.md): the first quiz, and how to return to it
 
+## Applications
+
+- [`applications/applications-design.md`](applications/applications-design.md): design of the deadline calendar and application help
+
 ## Backend
 
 - [`backend/QUICK_REFERENCE.txt`](backend/QUICK_REFERENCE.txt)

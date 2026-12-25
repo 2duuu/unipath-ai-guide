@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
-import { User, FileText, Calendar, CreditCard, LogOut, Download, ChevronRight, Loader2, Package, Lock, AlertTriangle, Trash2 } from "lucide-react";
+import { User, FileText, Calendar, CreditCard, LogOut, Download, ChevronRight, Loader2, Package, Lock, AlertTriangle, Trash2, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -269,8 +269,8 @@ const Account = () => {
                 <CardContent className="p-0">
                   <nav className="space-y-1 p-2">
                     {sidebarItems.map((item) => (
+                      <Fragment key={item.id}>
                       <button
-                        key={item.id}
                         onClick={() => setActiveSection(item.id)}
                         className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left ${
                           activeSection === item.id
@@ -284,6 +284,16 @@ const Account = () => {
                           <ChevronRight className="w-4 h-4 ml-auto" />
                         )}
                       </button>
+                      {item.id === "profile" && (
+                        <Link
+                          to={ROUTES.applications}
+                          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-foreground/70 hover:bg-muted hover:text-foreground"
+                        >
+                          <GraduationCap aria-hidden="true" className="w-5 h-5" />
+                          {en.applications.title}
+                        </Link>
+                      )}
+                      </Fragment>
                     ))}
                     <div className="border-t border-border/50 my-2" />
                     <button 

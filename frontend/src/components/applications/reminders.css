@@ -1,0 +1,109 @@
+.reminders-bell {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 8px;
+  color: #1a1a2e;
+}
+
+.reminders-bell:is(:hover, [data-state='open']) {
+  background: #edf3fa;
+}
+
+.reminders-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #b42318;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+.reminders-panel.reminders-panel { /* before the width of every popover */
+  width: min(22rem, calc(100vw - 1rem));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  background: white;
+  color: #1a1a2e;
+  font-size: 0.9375rem;
+}
+
+.reminders-panel > * + * {
+  margin-top: 0.875rem;
+}
+
+.reminders-panel h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1f3a5f;
+}
+
+.reminders-panel li {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #1d5fa8;
+  background: #f6f9fd;
+}
+
+.reminders-panel li + li {
+  margin-top: 0.5rem;
+}
+
+.reminders-panel li.overdue {
+  border-left-color: #b42318;
+}
+
+.reminders-panel .reminders-left {
+  font-weight: 600;
+}
+
+.reminders-panel li.overdue .reminders-left,
+.reminders-panel .reminders-alert {
+  color: #b42318;
+}
+
+.reminders-panel legend {
+  font-weight: 600;
+}
+
+.reminders-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.reminders-panel input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #1d5fa8;
+}
+
+.reminders-panel a {
+  color: #1d5fa8;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.reminders-panel .reminders-small {
+  font-size: 0.8125rem;
+  color: #5a6272;
+}
+
+.reminders-bell:focus-visible,
+.reminders-panel :is(a, input):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}

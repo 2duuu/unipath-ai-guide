@@ -1,7 +1,7 @@
 """
 Database configuration and models for UniHub with SQLite/SQLAlchemy.
 """
-from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text
+from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
@@ -186,11 +186,13 @@ def _create_missing_tables():
 
 
 def _add_missing_columns():
-    """Older databases lack these columns (docs/decisions/0016 and 0017)."""
+    """Older databases lack these columns (docs/decisions/0016, 0017, 0021 and 0022)."""
     for table, column, kind in (
         (QuizResultDB.__tablename__, "quiz_version", "INTEGER"),
         (SavedQuizAttemptDB.__tablename__, "quiz_version", "INTEGER"),
         (StudentProfileDB.__tablename__, "quiz_answers", "JSON"),
+        (StudentProfileDB.__tablename__, "reminder_days", "INTEGER"),
+        (ApplicationDateDB.__tablename__, "created_at", "VARCHAR"),
     ):
         if _has_column(table, column):
             continue
@@ -261,6 +263,7 @@ class StudentProfileDB(Base):
     
     # Answers of a quiz of version 2, by question ID; version 1 uses the columns above
     quiz_answers = Column(JSON)
+    reminder_days = Column(Integer)  # how early to remind of a date; empty until the student chooses
     
     # Matching results (stored for feedback)
     matched_universities = Column(JSON)  # List of matched university IDs
@@ -378,6 +381,37 @@ class LatestResultsDB(Base):
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), primary_key=True, autoincrement=False)
     results = Column(JSON, nullable=False)  # the content of a results snapshot
     saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class ApplicationDB(Base):
+    """A program that a student applies to. Contract: docs/decisions/0021-applications-and-deadlines.md"""
+    __tablename__ = "student_applications"
+    # An ID is never used again, because an old tab may still show the entry that had it.
+    __table_args__ = (UniqueConstraint("student_profile_id", "program_id"), {"sqlite_autoincrement": True})
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    program_id = Column(Integer)  # empty if typed in; no foreign key, because the catalog can drop a program
+    program_name = Column(String, nullable=False)
+    university_name = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class ApplicationDateDB(Base):
+    """A date that a student added, of an application or personal."""
+    __tablename__ = "student_application_dates"
+    __table_args__ = {"sqlite_autoincrement": True}  # as above
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    application_id = Column(Integer, ForeignKey("student_applications.id"), index=True)
+    title = Column(String, nullable=False)
+    date = Column(String, nullable=False)  # YYYY-MM-DD
+    time = Column(String)  # HH:MM, together with its time zone
+    time_zone = Column(String)
+    note = Column(Text)
+    done = Column(Boolean, nullable=False, default=False)
+    created_at = Column(String)  # ISO 8601, UTC; empty in rows from before this column
 
 
 class LLMUsageDB(Base):

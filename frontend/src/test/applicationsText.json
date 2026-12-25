@@ -1,0 +1,72 @@
+{
+  "en": {
+    "title": "My applications",
+    "addApplication": "Add an application",
+    "addDate": "Add a date",
+    "addProgram": "Add to my applications",
+    "personal": "Personal",
+    "addedByYou": "Added by you",
+    "today": "Today",
+    "and": "and",
+    "groups": { "overdue": "Overdue", "week": "Next 7 days", "month": "Next 30 days", "later": "Later", "done": "Done" },
+    "documents": "Documents",
+    "review": "Document review",
+    "upload": "Upload a document",
+    "notAvailable": "Not available yet. Document review will come in a later version. Please do not send us documents for now.",
+    "left": "Today|Tomorrow|Yesterday|In \\d+ (?:day|hour|minute)s?(?: and \\d+ (?:hour|minute)s?)?|\\d+ days? ago",
+    "loose": {
+      "program": "^program", "university": "^universit", "application": "^application", "title": "title", "earlierToday": "earlier today", "letter": "letter", "date": "^date",
+      "time": "^time(?! ?zone)", "zone": "time ?zone", "note": "^note",
+      "edit": "^(edit|change)", "delete": "^(delete|remove)", "done": "done|undo|reopen",
+      "previous": "previous", "next": "^next", "retry": "try again", "yes": "^(delete|remove|yes)", "no": "cancel|keep|^no"
+    },
+    "months": { "november2026": "November 2026", "january2027": "January 2027", "february2027": "February 2027" },
+    "january": "Jan\\p{L}*\\.?",
+    "dates": { "one": "\\b1 date\\b", "three": "\\b3 dates\\b", "twenty": "\\b20 dates\\b" },
+    "reminders": {
+      "title": "Reminders",
+      "names": { "0": "Reminders: none", "1": "Reminders: 1 date", "3": "Reminders: 3 dates", "20": "Reminders: 20 dates" },
+      "none": { "7": "Nothing needs your attention in the next 7 days.", "3": "Nothing needs your attention in the next 3 days.", "1": "Nothing needs your attention in the next day." },
+      "remindMe": "Remind me",
+      "choices": { "7": "7 days before", "3": "3 days before", "1": "1 day before" },
+      "onlyHere": "You see reminders only here on the site. For reminders on your phone, add your dates to Google Calendar on the page My applications.",
+      "google": "Add to Google Calendar",
+      "googleHint": "Add to Google Calendar opens Google with the title, the date and the program filled in; your note is not sent. You save it there, and Google reminds you as set in your calendar. Later changes here do not reach Google."
+    }
+  },
+  "ro": {
+    "title": "Candidaturile mele",
+    "addApplication": "Adaugă o candidatură",
+    "addDate": "Adaugă o dată",
+    "addProgram": "Adaugă la candidaturile mele",
+    "personal": "Personal",
+    "addedByYou": "Adăugat de tine",
+    "today": "Astăzi",
+    "and": "și",
+    "groups": { "overdue": "Depășite", "week": "Următoarele 7 zile", "month": "Următoarele 30 de zile", "later": "Mai târziu", "done": "Finalizate" },
+    "documents": "Documente",
+    "review": "Verificarea documentelor",
+    "upload": "Încarcă un document",
+    "notAvailable": "Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată.",
+    "left": "Astăzi|Mâine|Ieri|Peste (?:\\d+|o|un) (?:de )?(?:zile|zi|ore|oră|minute|minut)(?!\\p{L})(?: și (?:\\d+|o|un) (?:de )?(?:ore|oră|minute|minut)(?!\\p{L}))?|Acum \\d+ (?:de )?(?:zile|zi)",
+    "loose": {
+      "program": "^program", "university": "^universit", "application": "^candidatur", "title": "titlu", "earlierToday": "mai devreme", "letter": "scrisoare", "date": "^dat[aă]",
+      "time": "^or[aă]", "zone": "fus", "note": "^not",
+      "edit": "^(editeaz|modific)", "delete": "^(șterge|elimin)", "done": "finaliz|anuleaz|redeschide",
+      "previous": "anterioar|precedent", "next": "următoare|viitoare", "retry": "încearcă din nou|reîncearcă", "yes": "^(șterge|elimin|da)", "no": "anuleaz|renunț|păstreaz|^nu"
+    },
+    "months": { "november2026": "noiembrie 2026", "january2027": "ianuarie 2027", "february2027": "februarie 2027" },
+    "january": "ian\\p{L}*\\.?",
+    "dates": { "one": "(?<!\\d)(1|o) dat[aă](?!\\p{L})", "three": "\\b3 date\\b", "twenty": "\\b20 de date\\b" },
+    "reminders": {
+      "title": "Mementouri",
+      "names": { "0": "Mementouri: niciunul", "1": "Mementouri: 1 dată", "3": "Mementouri: 3 date", "20": "Mementouri: 20 de date" },
+      "none": { "7": "Nimic nu necesită atenția ta în următoarele 7 zile.", "3": "Nimic nu necesită atenția ta în următoarele 3 zile.", "1": "Nimic nu necesită atenția ta în următoarea zi." },
+      "remindMe": "Amintește-mi",
+      "choices": { "7": "Cu 7 zile înainte", "3": "Cu 3 zile înainte", "1": "Cu 1 zi înainte" },
+      "onlyHere": "Vezi mementourile doar aici, pe site. Pentru mementouri pe telefon, adaugă datele în Google Calendar din pagina Candidaturile mele.",
+      "google": "Adaugă în Google Calendar",
+      "googleHint": "„Adaugă în Google Calendar” deschide Google cu titlul, data și programul deja completate; nota ta nu este trimisă. Salvezi acolo, iar Google îți amintește conform setărilor calendarului tău. Modificările ulterioare de aici nu ajung la Google."
+    }
+  }
+}

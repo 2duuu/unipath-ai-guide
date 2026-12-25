@@ -3,6 +3,7 @@
  * In memory only: never in storage, URLs or router state. The comparison stays longer: keptComparison.ts.
  * Contract: "Results in memory" in docs/contracts.md
  */
+import { forgetApplications } from '@/lib/applications';
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
 import { dropFinishedQuizzes } from '@/lib/finishedQuizzes';
 import { connectAccount, disconnectAccount } from '@/lib/keptComparison';
@@ -22,7 +23,7 @@ export interface KeptResults {
 }
 
 /** Why the student went to sign in. It decides where they go next: from the downloads, and to delete results, to /compare. */
-export type SignInReason = 'downloads' | null;
+export type SignInReason = 'downloads' | 'applications' | null;
 
 const results = createStore<KeptResults | null>(null);
 let signInReason: SignInReason = null;
@@ -71,6 +72,7 @@ export function clearResults(): void {
   clearQuizResults();
   dropFinishedQuizzes();
   disconnectAccount();
+  forgetApplications();
   programSelection.clear();
   universitySelection.clear();
 }
