@@ -94,6 +94,23 @@ export const addApplication = (values: NewApplication) =>
     applications: [...without(applications, added.id), added],
   }));
 
+/**
+ * Adds a program of the catalog, and its deadline if the student gave one. If the program is there already, only the date is sent.
+ * Contract: docs/decisions/0023-track-deadline.md
+ */
+export async function trackProgram(programId: number, deadline: { title: string; date: string } | null): Promise<Failure | 'dateFailed' | null> {
+  const find = () => store.get().entries?.applications.find(({ program_id }) => program_id === programId);
+  if (!find()) {
+    const failure = await addApplication({ program_id: programId });
+    if (failure) return failure;
+  }
+  const added = find();
+  // Without it, the student has signed out in the meantime.
+  if (!deadline || !added) return null;
+  const failure = await addDate({ ...deadline, application_id: added.id, time: null, time_zone: null, note: null });
+  return failure ? 'dateFailed' : null;
+}
+
 /** Its dates go too. */
 export const deleteApplication = (id: number) =>
   change(() => service.removeApplication(id), ({ applications, dates }) => ({

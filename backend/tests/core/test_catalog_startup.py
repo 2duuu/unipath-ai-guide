@@ -355,9 +355,10 @@ def real_catalog_responses(tmp_path_factory):
 def test_api_results_match_the_reviewed_catalog(real_catalog_responses, response):
     body = real_catalog_responses[response]
     if response.startswith("universities: "):
-        # Added later and checked in full below, so the digest still proves that nothing else changed.
+        # `comparison` and `programs` were added later and are checked in full below, so the digest still proves that nothing else changed.
         body = {**body, "universities": [
-            {key: value for key, value in university.items() if key != "comparison"} for university in body["universities"]]}
+            {key: value for key, value in university.items()
+             if key not in ("comparison", "programs")} for university in body["universities"]]}
     assert digest(body) == API_DIGESTS[response]
 
 
@@ -384,6 +385,18 @@ def test_every_real_university_has_its_comparison_facts(real_catalog_responses, 
     universities = real_catalog_responses[response]["universities"]
     assert universities
     assert {u["id"]: u.get("comparison") for u in universities} == {u["id"]: _comparison(rows[u["id"]]) for u in universities}
+
+
+@pytest.mark.parametrize("response", [name for name in API_DIGESTS if name.startswith("universities: ")])
+def test_every_real_university_lists_its_programs(real_catalog_responses, response):
+    """docs/decisions/0023-track-deadline.md: by name, then ID."""
+    programs = sorted(catalog_rows(CATALOG)["programs"], key=lambda row: (row["name"], row["id"]))
+    universities = real_catalog_responses[response]["universities"]
+    assert universities
+    assert any(university["programs"] for university in universities)
+    for university in universities:
+        assert university["programs"] == [
+            {"id": row["id"], "name": row["name"]} for row in programs if row["university_id"] == university["id"]], university["id"]
 
 
 # The university is not part of a program's score, so repairing the links (0012) must not change

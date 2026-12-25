@@ -73,6 +73,7 @@ async def get_universities(
                 "type": uni.type,
                 "programs_count": programs_count,
                 "program_fields": program_fields,
+                "programs": [{"id": p.id, "name": p.name} for p in sorted(programs, key=lambda p: (p.name, p.id))],
                 "website": uni.website,
                 "national_rank": uni.national_rank,
                 "comparison": describe_university(uni),

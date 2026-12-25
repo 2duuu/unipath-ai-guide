@@ -74,7 +74,7 @@ package features and the bell's panel still lead there. Above its heading, a sig
 - **Forms:** add an application (program and university), add and edit a date (application or "Personal", title, date, optional time with time
   zone, preset to the student's own, note). Errors are next to their field, focus goes to the first one, and a failed request keeps
   what was typed. Deleting an application asks first and says how many dates go with it.
-- **"Add to my applications: {program}, {university}"** on every program of version 2's full results and of the comparison, only when the
+- **"Add to my applications: {program}, {university}"** (now "Track deadline" with a confirmation, see 0023) on every program of version 2's full results and of the comparison, only when the
   account may edit. Afterwards it says that the program is there and links to the page.
 - **Details:** "Next 7 days" is up to day 7 of the student's calendar, "Next 30 days" up to day 30. Started minutes count as whole ones, so
   the last minute is "In 1 minute". A date with a time that ended on the same day says "Earlier today". An hour that the clocks repeat counts

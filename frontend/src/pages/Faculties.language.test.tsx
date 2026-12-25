@@ -14,7 +14,7 @@ vi.mock("@/components/layout/Footer", () => ({ default: () => null }));
 const base = {
   city: "Cluj-Napoca", country: "Romania", tuition_annual_eur: null, tuition_annual_ron: null,
   acceptance_rate: null, student_count: null, type: "public", programs_count: 0,
-  program_fields: [], website: "", national_rank: null,
+  program_fields: [], programs: [], website: "", national_rank: null,
 };
 const UNIVERSITIES = [
   {

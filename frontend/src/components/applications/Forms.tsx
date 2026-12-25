@@ -13,7 +13,7 @@ const clean = (text: string) => text.replace(/[^\P{Cc}\n]/gu, ' ').trim();
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-function Field({ label, hint, error, children }: {
+export function Field({ label, hint, error, children }: {
   label: string;
   hint?: string;
   error?: string;
@@ -81,6 +81,9 @@ function Form({ title, check, send, onSaved, onCancel, children }: {
     </form>
   );
 }
+
+/** Whether the server takes this date. */
+export const isDate = (date: string) => date >= '2000-01-01' && date <= '2100-12-31';
 
 interface Closing {
   onSaved: () => void;
@@ -156,7 +159,7 @@ export function DateForm({ entry, applications, ...closing }: Closing & { entry:
   const check = () => {
     const found = {
       title: !clean(values.title),
-      date: !(values.date >= '2000-01-01' && values.date <= '2100-12-31'),
+      date: !isDate(values.date),
       time: timeRef.current?.validity.badInput ?? false, // only a part of it was typed
       zone: Boolean(values.time) && !values.zone,
     };

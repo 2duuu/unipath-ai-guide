@@ -1,5 +1,6 @@
 /* "My applications", in the colors of the comparison. */
-.applications {
+.applications,
+.track-dialog {
   --ink: #1a1a2e;
   --navy: #1f3a5f;
   --blue: #1d5fa8;
@@ -7,6 +8,9 @@
   --line: #d5dce8;
   --control: #6b7f99;
   --muted-text: #5a6272;
+}
+
+.applications {
   max-width: 1200px;
   margin: 0 auto;
   /* Below the fixed page header. */
@@ -567,13 +571,58 @@
   }
 }
 
-/* On the results and in the comparison. */
+/* The programs of a university, each with its button. */
+.track-programs {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.track-programs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+}
+
+.track-programs .add-application {
+  margin: 0;
+}
+
+.track-dialog {
+  display: grid;
+  gap: 1rem;
+  color: var(--ink);
+}
+
+/* Beside the button that closes the dialog. */
+.track-dialog h2 {
+  padding: 0 1.5rem;
+  line-height: 1.3;
+}
+
+@media (min-width: 640px) {
+  .track-dialog h2 {
+    padding-left: 0;
+  }
+}
+
+/* On the results, in the comparison and in the details of a university. */
 .add-application {
   margin-top: 0.75rem;
 }
 
 .add-application .compare-button {
   width: 100%;
+}
+
+/* The dialog brings its own space. */
+.track-dialog .applications-field,
+.track-dialog .applications-actions {
+  margin: 0;
 }
 
 .add-application a {

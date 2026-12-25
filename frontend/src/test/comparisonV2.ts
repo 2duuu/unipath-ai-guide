@@ -177,7 +177,10 @@ export function withoutPart(program: ProgramV2, id: string): ProgramV2 {
 
 /** The universities of PROGRAMS_V2, and one that is not in the results. */
 export const UNIVERSITIES_V2: University[] = [...Object.entries(UNIVERSITY_IDS), ["Example Academy Elsewhere", 47] as const]
-  .map(([name, id], index) => ({ ...structuredClone(UNIVERSITIES[index]), id, name, name_en: name }));
+  .map(([name, id], index) => ({
+    ...structuredClone(UNIVERSITIES[index]), id, name, name_en: name,
+    programs: PROGRAMS_V2.filter(({ university_id }) => university_id === id).map(({ program_id, program_name }) => ({ id: program_id, name: program_name })),
+  }));
 
 /** The parts in each list, by the rule of docs/decisions/0018-quiz-v2-pages.md. */
 export function listsOf({ components }: ProgramV2) {
