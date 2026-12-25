@@ -45,7 +45,7 @@ function Cards({ state }: { state: TrainingState }) {
         <li className="training-card">
           <CvSheet written={CV_SECTIONS.map((section) => written.includes(section))} />
           <div>
-            <h2><Link to={ROUTES.cv}>{t.cards.cv.title}</Link></h2>
+            <h2><Link to={ROUTES.cv} state={{ focusHeading: true }}>{t.cards.cv.title}</Link></h2>
             <p>{t.cards.cv.about}</p>
             <p className="training-card-state">{t.progress(written.length, CV_SECTIONS.length)}</p>
           </div>
@@ -94,7 +94,7 @@ export default function Training({ page = 'training' }: { page?: 'training' | 'c
       <main className="applications training flex-1 w-full">
         {user && (
           <p>
-            <Link to={isCv ? ROUTES.training : ROUTES.documents}><span aria-hidden="true">← </span>{isCv ? services.names.cv_letters : copy.documents.title}</Link>
+            <Link to={isCv ? ROUTES.training : ROUTES.documents} state={{ focusHeading: true }}><span aria-hidden="true">← </span>{isCv ? services.names.cv_letters : copy.documents.title}</Link>
           </p>
         )}
         <h1 ref={headingRef} tabIndex={-1}>{isCv ? t.cards.cv.title : services.names.cv_letters}</h1>
