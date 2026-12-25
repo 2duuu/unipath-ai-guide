@@ -84,6 +84,8 @@ package features and the bell's panel still lead there. Above its heading, a sig
 
 ## Page `/documents`
 
+**Changed by [0024](0024-document-checklist.md):** the page now has the document checklist. Only the section "Document review" stays as described here.
+
 "Documents" / "Documente". The owner decided that documents do not belong next to the deadlines. The CV and the motivation letter come here
 later (APPLY-4), so for now the page says that this is their place. It is open to everyone, also signed out, and shows nothing about packages.
 
