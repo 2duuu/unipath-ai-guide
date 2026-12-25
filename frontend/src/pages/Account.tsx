@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getUserQuizResults, getUserQuizAttempts } from "@/services/api";
 import { deleteSavedQuiz } from "@/services/savedQuizzes";
 import type { SavedQuizAttempt, SavedQuizResult } from "@/types/quiz";
+import { ApplicationsLink } from "@/components/applications/ApplicationsLink";
 import { ExplanationPanel } from "@/components/llm/ExplanationPanel";
 import { PackageInfoCard } from "@/components/packages/PackageInfoCard";
 import { getUserInvoices, type Invoice } from "@/services/invoices";
@@ -286,13 +287,11 @@ const Account = () => {
                         )}
                       </button>
                       {item.id === "profile" && (
-                        <Link
-                          to={ROUTES.applications}
+                        <ApplicationsLink
                           className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-foreground/70 hover:bg-muted hover:text-foreground"
                         >
                           <GraduationCap aria-hidden="true" className="w-5 h-5" />
-                          {en.applications.title}
-                        </Link>
+                        </ApplicationsLink>
                       )}
                       </Fragment>
                     ))}

@@ -1,6 +1,7 @@
 /** What the pages with the student's entries share: loading them, a failure, and the way to sign in and back. */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import { useApplications } from '@/hooks/use-applications';
 import { useCopy } from '@/i18n';
 import { loadApplications } from '@/lib/applications';
@@ -13,6 +14,19 @@ type From = 'applications' | 'documents';
 
 export function SignInLink({ from, children }: { from: From; children: string }) {
   return <Link to={ROUTES.login} onClick={() => setSignInReason(from)}>{children}</Link>;
+}
+
+/** Instead of what the package does not include. */
+export function LockedBox({ children }: { children: ReactNode }) {
+  return (
+    <div className="applications-box applications-locked">
+      <Lock aria-hidden="true" />
+      <div>
+        <p>{children}</p>
+        <p><Link to={ROUTES.packages}>{useCopy().applications.seePackages}</Link></p>
+      </div>
+    </div>
+  );
 }
 
 /** Give it the account as its key. */

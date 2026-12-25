@@ -51,6 +51,7 @@ with the CV and the motivation letter comes later. The page takes no file.
 - **Signed in:** above the heading, the link "My applications".
 - **Package without the feature and nothing saved** (no application and no document): only the heading, what it is for, and one box with a lock, the package and the link to the packages.
   Not the checklist, "no applications yet" or the section on document review.
+  While a signed-in student's entries load, or if that failed, that section is not there either, so that it does not appear and go away.
 - **Package without the feature, with saved entries:** a text with the lock and a link to the packages. Saved documents are shown with their status as text, without add, edit or status control, and can be deleted.
 - **No applications, with the package:** a text that explains the first step, with a link to "My applications".
 - **Loading and failure:** as on `/applications`.

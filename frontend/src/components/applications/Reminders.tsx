@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { User } from 'lucide-react';
+import { ApplicationsLink } from '@/components/applications/ApplicationsLink';
 import { namesOf } from '@/components/applications/Dates';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -110,18 +111,14 @@ function ProfileWithPanel({ username, entries, reminderDays, onFollow }: Profile
           </>
         )}
         <p>
-          <Link
-            to={ROUTES.applications}
-            state={{ focusHeading: true }}
+          <ApplicationsLink
             onClick={(event) => {
               if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
               isLeaving.current = true;
               open(false);
               onFollow();
             }}
-          >
-            {copy.applications.title}
-          </Link>
+          />
         </p>
         {entries && <p className="reminders-small">{t.onlyHere}</p>}
         <Button asChild className="w-full">

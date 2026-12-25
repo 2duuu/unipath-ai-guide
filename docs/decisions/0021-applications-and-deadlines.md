@@ -47,7 +47,7 @@ package features and the bell's panel still lead there. Above its heading, a sig
 
 - **Signed out:** what the page is for and a link to sign in, after which the student comes back here.
 - **Package without the feature and nothing saved** (owner, 2026-12-25: the tracker is not for the free package): only the heading, what it is for, and one box with a lock, the package it is in and
-  the link to the packages. No list, calendar, countdown or "no applications yet".
+  the link to the packages. A status that the last entry was deleted may stay, and so does an open form, with what was typed. No list, calendar, countdown or "no applications yet".
 - **Package without the feature, with saved entries:** the same box, whose text also says that they stay, and then the page. Existing entries are shown, without add, edit or done, but can be deleted.
 - **Countdown:** the first unfinished date that is not over, large, with title, program, date and what is left. With nothing left to
   come it is not shown. With no dates at all, an empty state explains how to start.
