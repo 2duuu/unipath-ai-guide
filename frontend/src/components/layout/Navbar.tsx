@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Columns3, FileText, Menu, X, GraduationCap, User, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
+import { Columns3, FileText, Menu, X, GraduationCap, Package, Crown, Lock, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPackageInfo } from "@/services/packages";
@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useCopy } from "@/i18n";
-import { Reminders } from "@/components/applications/Reminders";
+import { Profile } from "@/components/applications/Reminders";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ROUTES } from "@/lib/routes";
 
@@ -28,7 +28,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const navLinks = [
     { href: ROUTES.home, label: en.nav.home },
     { href: ROUTES.howItWorks, label: en.nav.howItWorks },
@@ -36,9 +36,9 @@ const Navbar = () => {
     { href: ROUTES.universities, label: en.nav.universities },
     { href: ROUTES.contact, label: en.nav.contact },
   ];
-  // Signed in, the header has more in it, so tablets and small laptops get the menu.
-  const wideOnly = isAuthenticated ? "hidden xl:flex" : "hidden md:flex";
-  const narrowOnly = isAuthenticated ? "xl:hidden" : "md:hidden";
+  // Signed in, the header has more in it, so small laptops get the menu too.
+  const wideOnly = isAuthenticated ? "hidden xl:flex" : "hidden lg:flex";
+  const narrowOnly = isAuthenticated ? "xl:hidden" : "lg:hidden";
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
 
   /** A link to the open page scrolls to the top. A reload would drop quiz results and comparisons. */
@@ -158,7 +158,7 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 to={link.href}
-                className="px-2 2xl:px-4 py-2 text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
+                className="px-2 2xl:px-4 py-2 whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
               >
                 {link.label}
               </Link>
@@ -168,103 +168,82 @@ const Navbar = () => {
           <div className="flex items-center gap-1 xl:gap-2">
           {/* CTA Buttons */}
           <div className={`${wideOnly} items-center gap-2 2xl:gap-3`}>
+            <Button asChild size="sm">
+              <Link to={ROUTES.quiz}>{en.nav.startQuiz}</Link>
+            </Button>
             <LanguageSwitcher />
-            {isAuthenticated ? (
-              <>
-                {packageInfo && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className={`gap-2 ${getPackageColor(packageInfo.package_tier)}`}
-                      >
-                        {getPackageIcon(packageInfo.package_tier)}
-                        {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
-                        <ChevronDown className="w-4 h-4 ml-1" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-80">
-                      <DropdownMenuLabel className="flex items-center justify-between">
-                        <span>{en.nav.packageBenefits}</span>
-                        {packageInfo.package_tier === PackageTier.FREE && (
-                          <span className="text-xs font-normal text-muted-foreground">{en.nav.freePlan}</span>
-                        )}
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.compare} className="flex items-start gap-3 py-3 cursor-pointer">
-                          <Columns3 aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
-                          <span className="text-sm flex-1">{en.nav.comparePrograms}</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.documents} className="flex items-start gap-3 py-3 cursor-pointer">
-                          <FileText aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
-                          <span className="text-sm flex-1">{en.documents.title}</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <div className="max-h-[400px] overflow-y-auto">
-                        {ALL_FEATURES.map((feature) => {
-                          const isUnlocked = hasFeature(packageInfo, feature);
-                          return (
-                            <DropdownMenuItem
-                              key={feature}
-                              onClick={() => handleFeatureClick(feature, !isUnlocked)}
-                              className="flex items-start gap-3 py-3 cursor-pointer"
-                            >
-                              <div className="mt-0.5">
-                                {isUnlocked ? (
-                                  <Check className="w-4 h-4 text-green-600" />
-                                ) : (
-                                  <Lock className="w-4 h-4 text-muted-foreground" />
-                                )}
-                              </div>
-                              <span className={`text-sm flex-1 ${!isUnlocked ? 'text-muted-foreground' : ''}`}>
-                                {FEATURE_LABELS[feature]}
-                              </span>
-                            </DropdownMenuItem>
-                          );
-                        })}
-                      </div>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link to={ROUTES.packages} className="w-full cursor-pointer text-primary font-medium">
-                          {packageInfo.package_tier === PackageTier.FREE ? en.common.upgradeToPremium : en.common.seeAllPackages}
-                        </Link>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                <Link to={ROUTES.account}>
-                  <Button variant="ghost" size="sm" className="gap-2">
-                    <User className="w-4 h-4" />
-                    <span className="max-w-32 truncate">{user?.username || en.nav.myAccount}</span>
+            {isAuthenticated ? packageInfo && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className={`gap-2 ${getPackageColor(packageInfo.package_tier)}`}
+                  >
+                    {getPackageIcon(packageInfo.package_tier)}
+                    {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
+                    <ChevronDown className="w-4 h-4 ml-1" />
                   </Button>
-                </Link>
-                <Link to={ROUTES.quiz}>
-                  <Button variant="default" size="sm">
-                    {en.nav.startQuiz}
-                  </Button>
-                </Link>
-              </>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80">
+                  <DropdownMenuLabel className="flex items-center justify-between">
+                    <span>{en.nav.packageBenefits}</span>
+                    {packageInfo.package_tier === PackageTier.FREE && (
+                      <span className="text-xs font-normal text-muted-foreground">{en.nav.freePlan}</span>
+                    )}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to={ROUTES.compare} className="flex items-start gap-3 py-3 cursor-pointer">
+                      <Columns3 aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
+                      <span className="text-sm flex-1">{en.nav.comparePrograms}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to={ROUTES.documents} className="flex items-start gap-3 py-3 cursor-pointer">
+                      <FileText aria-hidden="true" className="w-4 h-4 mt-0.5 text-primary" />
+                      <span className="text-sm flex-1">{en.documents.title}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <div className="max-h-[400px] overflow-y-auto">
+                    {ALL_FEATURES.map((feature) => {
+                      const isUnlocked = hasFeature(packageInfo, feature);
+                      return (
+                        <DropdownMenuItem
+                          key={feature}
+                          onClick={() => handleFeatureClick(feature, !isUnlocked)}
+                          className="flex items-start gap-3 py-3 cursor-pointer"
+                        >
+                          <div className="mt-0.5">
+                            {isUnlocked ? (
+                              <Check className="w-4 h-4 text-green-600" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-muted-foreground" />
+                            )}
+                          </div>
+                          <span className={`text-sm flex-1 ${!isUnlocked ? 'text-muted-foreground' : ''}`}>
+                            {FEATURE_LABELS[feature]}
+                          </span>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to={ROUTES.packages} className="w-full cursor-pointer text-primary font-medium">
+                      {packageInfo.package_tier === PackageTier.FREE ? en.common.upgradeToPremium : en.common.seeAllPackages}
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
-              <>
-                <Link to={ROUTES.login}>
-                  <Button variant="outline" size="sm">
-                    {en.nav.logIn}
-                  </Button>
-                </Link>
-                <Link to={ROUTES.quiz}>
-                  <Button variant="default" size="sm">
-                    {en.nav.startQuiz}
-                  </Button>
-                </Link>
-              </>
+              <Button asChild variant="outline" size="sm">
+                <Link to={ROUTES.login}>{en.nav.logIn}</Link>
+              </Button>
             )}
           </div>
 
-          <Reminders />
+          <Profile />
 
           {/* Mobile Menu Button */}
           <button
@@ -291,9 +270,6 @@ const Navbar = () => {
           >
             {/* As tall as the screen allows below the header (4rem and borders), then it scrolls. */}
             <div className="container mx-auto px-4 py-4 space-y-2 max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain">
-              <div className="px-4 py-2">
-                <LanguageSwitcher />
-              </div>
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -304,57 +280,40 @@ const Navbar = () => {
                   {link.label}
                 </Link>
               ))}
-              <div className="pt-4 space-y-2 border-t border-border/50">
+              <div className="flex flex-col gap-2 pt-4 border-t border-border/50">
+                <Button asChild>
+                  <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>{en.nav.startQuiz}</Link>
+                </Button>
+                <div className="px-4 py-2">
+                  <LanguageSwitcher />
+                </div>
                 {isAuthenticated ? (
                   <>
                     {packageInfo && (
-                      <Link to={ROUTES.packages} onClick={() => setIsOpen(false)}>
-                        <Button 
-                          variant="ghost" 
-                          className={`w-full gap-2 ${getPackageColor(packageInfo.package_tier)}`}
-                        >
+                      <Button asChild variant="ghost" className={getPackageColor(packageInfo.package_tier)}>
+                        <Link to={ROUTES.packages} onClick={() => setIsOpen(false)}>
                           {getPackageIcon(packageInfo.package_tier)}
                           {packageInfo.package_tier === PackageTier.FREE ? en.common.free : PACKAGE_DETAILS[packageInfo.package_tier]?.name || en.common.free}
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     )}
-                    <Link to={ROUTES.compare} onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" className="w-full gap-2">
-                        <Columns3 aria-hidden="true" className="w-4 h-4" />
+                    <Button asChild variant="outline">
+                      <Link to={ROUTES.compare} onClick={() => setIsOpen(false)}>
+                        <Columns3 aria-hidden="true" />
                         {en.nav.comparePrograms}
-                      </Button>
-                    </Link>
-                    <Link to={ROUTES.documents} onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" className="w-full gap-2">
-                        <FileText aria-hidden="true" className="w-4 h-4" />
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link to={ROUTES.documents} onClick={() => setIsOpen(false)}>
+                        <FileText aria-hidden="true" />
                         {en.documents.title}
-                      </Button>
-                    </Link>
-                    <Link to={ROUTES.account} onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" className="w-full gap-2">
-                        <User className="w-4 h-4" />
-                        {en.nav.myAccount}
-                      </Button>
-                    </Link>
-                    <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>
-                      <Button variant="default" className="w-full">
-                        {en.nav.startQuiz}
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </>
                 ) : (
-                  <>
-                    <Link to={ROUTES.login} onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" className="w-full">
-                        {en.nav.logIn}
-                      </Button>
-                    </Link>
-                    <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>
-                      <Button variant="default" className="w-full">
-                        {en.nav.startQuiz}
-                      </Button>
-                    </Link>
-                  </>
+                  <Button asChild variant="outline">
+                    <Link to={ROUTES.login} onClick={() => setIsOpen(false)}>{en.nav.logIn}</Link>
+                  </Button>
                 )}
               </div>
             </div>

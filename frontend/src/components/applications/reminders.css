@@ -1,16 +1,4 @@
-.reminders-bell {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 8px;
-  color: #1a1a2e;
-}
-
-.reminders-bell:is(:hover, [data-state='open']) {
+.profile-button[data-state='open'] {
   background: #edf3fa;
 }
 
@@ -27,6 +15,13 @@
   font-weight: 700;
   line-height: 1.15rem;
   text-align: center;
+}
+
+@media (min-width: 1280px) { /* beside the icon, before the username */
+  .reminders-count {
+    right: auto;
+    left: 1.75rem;
+  }
 }
 
 .reminders-panel.reminders-panel { /* before the width of every popover */
@@ -90,7 +85,7 @@
   accent-color: #1d5fa8;
 }
 
-.reminders-panel a {
+.reminders-panel p a {
   color: #1d5fa8;
   font-weight: 600;
   text-decoration: underline;
@@ -102,7 +97,6 @@
   color: #5a6272;
 }
 
-.reminders-bell:focus-visible,
 .reminders-panel :is(a, input):focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
