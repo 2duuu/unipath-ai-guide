@@ -15,22 +15,22 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 | 4 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
 | 5 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
 | 6 | "Book a session" and the contact form: a booking system and messages that really arrive | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" and "sent" but saves and sends nothing; this step ends both (part of SERV-4). Real sessions also need people, see "Later" |
-| 7 | AI feedback on letters (APPLY-5), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
-| 8 | PDF report of the quiz results | The other part of SERV-4: until it exists, it says "coming soon" |
-| 9 | AI chat | Probably before launch; the owner has not decided yet |
+| 7 | Reminder system: notifications that reach students when the site is closed | The bell, the countdown and the Google Calendar link exist ([0022](decisions/0022-reminders-and-google-calendar.md)). E-mail is the likely way; the owner decides when the step starts. It can share its sending with step 6 and the password reset. Built and tested without real e-mails, switched on at launch |
+| 8 | AI feedback on letters (APPLY-5), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
+| 9 | PDF report of the quiz results | The other part of SERV-4: until it exists, it says "coming soon" |
+| 10 | AI chat | Probably before launch; the owner has not decided yet |
 
 ## Right before launch
 
 | # | Step | Notes |
 | --- | --- | --- |
-| 10 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
-| 11 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
+| 11 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
+| 12 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
 
 ## Later, without a date
 
 - Storing students' documents, with an AI check
 - Counselling sessions, once it is known who does them
-- E-mail reminders
 
 ## Synthetic data
 
