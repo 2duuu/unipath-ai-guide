@@ -186,12 +186,13 @@ def _create_missing_tables():
 
 
 def _add_missing_columns():
-    """Older databases lack these columns (docs/decisions/0016, 0017 and 0022)."""
+    """Older databases lack these columns (docs/decisions/0016, 0017, 0021 and 0022)."""
     for table, column, kind in (
         (QuizResultDB.__tablename__, "quiz_version", "INTEGER"),
         (SavedQuizAttemptDB.__tablename__, "quiz_version", "INTEGER"),
         (StudentProfileDB.__tablename__, "quiz_answers", "JSON"),
         (StudentProfileDB.__tablename__, "reminder_days", "INTEGER"),
+        (ApplicationDateDB.__tablename__, "created_at", "VARCHAR"),
     ):
         if _has_column(table, column):
             continue
@@ -410,6 +411,7 @@ class ApplicationDateDB(Base):
     time_zone = Column(String)
     note = Column(Text)
     done = Column(Boolean, nullable=False, default=False)
+    created_at = Column(String)  # ISO 8601, UTC; empty in rows from before this column
 
 
 class LLMUsageDB(Base):

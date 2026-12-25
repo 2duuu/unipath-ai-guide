@@ -52,6 +52,10 @@ def get_editor_id(account_id: int = Depends(get_account_id)) -> int:
 router = APIRouter()
 
 
+def _now() -> str:
+    return f"{datetime.utcnow().isoformat()}Z"
+
+
 def _own(db: Session, table, entry_id: int, account_id: int):
     """The account's entry. Another account's is reported like a missing one."""
     entry = db.query(table).filter(table.id == entry_id, table.student_profile_id == account_id).first()
@@ -70,7 +74,7 @@ def _application(entry: ApplicationDB) -> dict:
 
 
 def _date(entry: ApplicationDateDB) -> dict:
-    keys = ("id", "application_id", "title", "date", "time", "time_zone", "note", "done")
+    keys = ("id", "application_id", "title", "date", "time", "time_zone", "note", "done", "created_at")
     # Official dates will name their source here.
     return {**{key: getattr(entry, key) for key in keys}, "source": "student", "source_url": None, "academic_year": None}
 
@@ -111,7 +115,7 @@ def add_application(
     _check_room(db, ApplicationDB, account_id, MAX_APPLICATIONS)
     entry = ApplicationDB(
         student_profile_id=account_id, program_id=request.program_id, program_name=names[0], university_name=names[1],
-        created_at=f"{datetime.utcnow().isoformat()}Z",
+        created_at=_now(),
     )
     db.add(entry)
     try:
@@ -148,7 +152,7 @@ def add_date(request: NewDate, db: Database, account_id: int = Depends(get_edito
     if request.application_id is not None:
         _own(db, ApplicationDB, request.application_id, account_id)
     _check_room(db, ApplicationDateDB, account_id, MAX_DATES)
-    entry = ApplicationDateDB(student_profile_id=account_id, done=False, **request.model_dump())
+    entry = ApplicationDateDB(student_profile_id=account_id, done=False, created_at=_now(), **request.model_dump())
     db.add(entry)
     db.commit()
     return _date(entry)
