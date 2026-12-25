@@ -13,7 +13,7 @@ import { ROUTES } from '@/lib/routes';
 import '@/components/applications/applications.css';
 
 export default function Documents() {
-  const { applications, documents: t } = useCopy();
+  const { applications, documents: t, services } = useCopy();
   const { user, loading } = useAuth();
   const { state, key } = useLocation();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -47,7 +47,7 @@ export default function Documents() {
         {/* It takes no file. */}
         {showsReview && <section className="applications-box documents-review" aria-labelledby="document-review">
           <h2 id="document-review">{t.review}</h2>
-          <p>{t.writingLater}</p>
+          <p>{t.writingHelp.before}<Link to={ROUTES.training}>{services.names.cv_letters}</Link>{t.writingHelp.after}</p>
           <button type="button" className="applications-button" onClick={() => setIsAsked(true)}>{t.upload}</button>
           <p role="status">{isAsked && t.notAvailable}</p>
         </section>}

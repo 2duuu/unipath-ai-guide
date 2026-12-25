@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCopy } from "@/i18n";
+import { isAtRisk } from "@/lib/training";
 import { ROUTES } from "@/lib/routes";
 
 const Account = () => {
@@ -163,6 +164,7 @@ const Account = () => {
   };
 
   const handleLogout = () => {
+    if (isAtRisk() && !window.confirm(en.training.leave)) return;
     logout();
     navigate(ROUTES.home);
   };

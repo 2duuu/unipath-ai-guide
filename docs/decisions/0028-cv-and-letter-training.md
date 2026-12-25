@@ -128,7 +128,7 @@ Heading (level 1) "CV". Above it, the link "CV and letter training" back to the 
 | English | Romanian |
 | --- | --- |
 | CV and letter training | Antrenament pentru CV și scrisori |
-| Learn to write your CV and your letters yourself, one step at a time. | Învață să îți scrii singur CV-ul și scrisorile, pas cu pas. |
+| Learn to write your CV and your letters yourself, one step at a time. | Învață să îți scrii CV-ul și scrisorile pe cont propriu, pas cu pas. |
 | What you write is saved in your account, and only you can see it. | Ce scrii se salvează în contul tău și doar tu poți vedea. |
 | Writing and changing your documents here is part of the package Prepare to Apply and higher. | Scrierea și modificarea documentelor aici fac parte din pachetul Prepare to Apply și din cele superioare. |
 | What you saved before stays here. You can see it, download it and delete it. | Ce ai salvat înainte rămâne aici. Poți vedea, descărca și șterge. |

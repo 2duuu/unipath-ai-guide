@@ -14,6 +14,7 @@ import Contact from "./pages/Contact";
 import Account from "./pages/Account";
 import Applications from "./pages/Applications";
 import Documents from "./pages/Documents";
+import Training from "./pages/Training";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import PackageCheckout from "./pages/PackageCheckout";
@@ -47,6 +48,8 @@ const App = () => (
           <Route path={ROUTES.account} element={<Account />} />
           <Route path={ROUTES.applications} element={<Applications />} />
           <Route path={ROUTES.documents} element={<Documents />} />
+          <Route path={ROUTES.training} element={<Training />} />
+          <Route path={ROUTES.cv} element={<Training page="cv" />} />
           <Route path={ROUTES.login} element={<Login />} />
           <Route path={ROUTES.signup} element={<Signup />} />
           {LEGACY_REDIRECTS.map(({ from, to }) => (

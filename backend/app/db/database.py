@@ -431,6 +431,19 @@ class ApplicationDocumentDB(Base):
     created_at = Column(String, nullable=False)  # ISO 8601, UTC
 
 
+class CVPartDB(Base):
+    """One part of a student's CV as they typed it. Contract: docs/decisions/0028-cv-and-letter-training.md"""
+    __tablename__ = "student_cv_parts"
+    __table_args__ = (UniqueConstraint("student_profile_id", "part"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    part = Column(String, nullable=False)  # contact, education, projects, activities, languages, skills
+    content = Column(JSON, nullable=False)
+    revision = Column(String, nullable=False)  # a new one at each save
+    saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"

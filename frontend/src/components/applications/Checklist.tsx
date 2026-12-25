@@ -63,6 +63,7 @@ function Item({ document, due, message, actions }: {
           </p>
         )}
         {document.note && <p className="applications-note">{document.note}</p>}
+        {document.kind === 'cv' && <p><Link to={ROUTES.cv}>{copy.training.cv.open}</Link></p>}
         <p className="applications-small">{a.addedByYou}</p>
       </div>
       <div className="documents-item-side">

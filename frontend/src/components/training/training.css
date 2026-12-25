@@ -1,0 +1,571 @@
+/* "CV and letter training", in the colors of "My applications". */
+.training {
+  max-width: 66rem;
+}
+
+.training-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.training-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+}
+
+.training-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.applications .training-card h2 {
+  margin: 0;
+}
+
+/* The whole card opens it. */
+.training-card h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.training-card:not(.soon):hover {
+  border-color: var(--blue);
+}
+
+.training-card:focus-within {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.applications .training-card a:focus-visible {
+  outline: none;
+}
+
+.training-card-state {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: var(--mist);
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.training-card.soon {
+  border-style: dashed;
+}
+
+.training-card.soon .training-card-state {
+  background: #f1f2f5;
+  color: var(--muted-text);
+}
+
+/* --- The pictures --- */
+
+.sheet {
+  padding: 0.75rem;
+  background: linear-gradient(135deg, var(--navy), var(--blue));
+}
+
+.sheet.soon {
+  background: #e3e8f0;
+}
+
+.sheet svg:not(.lucide) {
+  display: block;
+  width: min(100%, 13rem);
+  margin: 0 auto;
+}
+
+.sheet-paper {
+  fill: white;
+}
+
+.sheet-corner {
+  fill: #c3d5ec;
+}
+
+.sheet-title,
+.sheet-line {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.sheet-line {
+  stroke-width: 4;
+  stroke: #d5dce8;
+}
+
+.sheet-line.thin {
+  stroke-width: 3;
+}
+
+.sheet-block rect {
+  fill: none;
+  stroke: #9fb0c8;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.sheet-block.written rect {
+  fill: #15803d;
+  stroke: #15803d;
+  stroke-dasharray: none;
+}
+
+.sheet-block .lucide {
+  color: white;
+}
+
+.sheet-block.written .sheet-line {
+  stroke: var(--blue);
+  stroke-dasharray: 1;
+  animation: sheet-write 0.6s ease-out backwards;
+  animation-delay: inherit;
+}
+
+.sheet-block.written rect,
+.sheet-block.written .lucide {
+  animation: sheet-tick 0.4s ease-out backwards;
+  animation-delay: inherit;
+}
+
+.sheet-pencil {
+  animation: sheet-pencil 1.5s ease-out;
+}
+
+.sheet-pencil-body {
+  fill: #ffd34d;
+}
+
+.sheet-pencil-tip {
+  fill: #f3e2c0;
+}
+
+.sheet-pencil-end {
+  fill: #e5484d;
+}
+
+.sheet-back {
+  fill: #93a5bf;
+}
+
+.sheet-front {
+  fill: #b4c2d6;
+}
+
+.sheet.soon .sheet-title {
+  stroke: #b4c2d6;
+}
+
+.sheet-seal {
+  fill: #93a5bf;
+}
+
+.sheet-ribbon {
+  fill: #b4c2d6;
+}
+
+.sheet-star {
+  fill: white;
+}
+
+@keyframes sheet-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes sheet-tick {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-pencil {
+  0% {
+    transform: translate(-70px, -40px);
+  }
+
+  35% {
+    transform: translate(-10px, -28px);
+  }
+
+  60% {
+    transform: translate(-55px, -8px);
+  }
+}
+
+/* --- The steps --- */
+
+.training-steps ol {
+  display: flex;
+  margin: 1rem 0 1.5rem;
+}
+
+.training-steps li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The line between two steps. */
+.training-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 1.35rem;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background: var(--line);
+}
+
+/* Above the lines. */
+.training-steps button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.25rem 0;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  overflow-wrap: normal;
+}
+
+.training-step-mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--control);
+  border-radius: 50%;
+  background: white;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.training-step-mark svg {
+  width: 1.25rem;
+  stroke-width: 3;
+}
+
+.training-steps .written .training-step-mark {
+  border-color: #166534;
+  background: #166534;
+  color: white;
+}
+
+.training-steps [aria-current] .training-step-mark {
+  box-shadow: 0 0 0 3px white, 0 0 0 6px var(--blue);
+}
+
+.training-steps [aria-current] .training-step-name {
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.training-step-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.applications .training-step-title h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  scroll-margin-block: 7.5rem;
+}
+
+.applications .training-step-title h2:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 4px;
+}
+
+.training-saving {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted-text);
+}
+
+.training-saving.saved {
+  color: #166534;
+}
+
+.training-saving svg {
+  width: 1.1rem;
+}
+
+.training-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.training-tips {
+  order: 1;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  background: #fff8e1;
+}
+
+.training-tips h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.training-tips h3 svg {
+  width: 1.25rem;
+  color: #92400e;
+}
+
+.training-tips ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.training-example {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  border: 1px dashed #b98a2b;
+  border-radius: 10px;
+  background: white;
+}
+
+.training-example strong {
+  display: block;
+  font-size: 0.875rem;
+  color: #7a4500;
+}
+
+.training-entries {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.training-entry {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+
+.training-entry.open {
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--blue);
+}
+
+.training-entry h3 {
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.training-entry > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.training-entry > button > span {
+  min-width: 0;
+}
+
+.training-entry > button > svg {
+  flex: none;
+}
+
+.training-entry > button:hover {
+  background: var(--mist);
+}
+
+.training-contact {
+  margin-top: 0.75rem;
+}
+
+.training-entry > .applications-small {
+  margin-bottom: 0.4rem;
+}
+
+.training-entry .applications-when .applications-field {
+  flex-basis: 7rem;
+}
+
+.training-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.training-move {
+  margin: 1.5rem 0;
+}
+
+.training-conflict h3 {
+  font-weight: 700;
+}
+
+.training-conflict h4 {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.training-conflict li {
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: white;
+  white-space: pre-line;
+}
+
+.training-pdf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 1.25rem;
+}
+
+.training-pdf .applications-field {
+  flex: 0 1 16rem;
+}
+
+.training-pdf .applications-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.training-missing {
+  margin-bottom: 1rem;
+}
+
+.training-missing button {
+  margin-right: 0.75rem;
+}
+
+.training-paper {
+  max-width: 48rem;
+  margin: 0 auto 1.25rem;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: 0 6px 24px rgb(31 58 95 / 0.15);
+}
+
+.training-paper-name {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.training-paper-aside {
+  color: var(--muted-text);
+}
+
+.training-paper h3 {
+  margin: 1.25rem 0 0.5rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 2px solid #dfe6f0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.training-paper-line {
+  margin-bottom: 0.6rem;
+}
+
+.training-paper-line > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.training-paper-details {
+  white-space: pre-line;
+}
+
+@media (max-width: 860px) {
+  .training-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .training-tips {
+    order: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The open step's name is its heading. */
+  .training-step-name {
+    display: none;
+  }
+
+  .training-card:not(:only-child) {
+    flex-direction: row;
+  }
+
+  .training-card .sheet {
+    flex: 0 0 38%;
+    display: grid;
+    align-items: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .training-card .sheet {
+    flex-basis: 34%;
+    padding: 0.4rem;
+  }
+
+  .training-card > div:last-child {
+    padding: 0.9rem;
+  }
+
+  .training-entry.open {
+    padding: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet * {
+    animation: none !important;
+  }
+}

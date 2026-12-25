@@ -73,9 +73,10 @@ rephrase those sentences step by step, with guidance but not with the AI's words
 
 What it shows:
 
-- **What the site knows:** how much of the letter was typed here and how much was pasted. This is a fact, not a guess.
 - **The detector's estimate**, if one is connected: a percentage with the sentence "This is an estimate and can be wrong, also for
   text that you wrote yourself." It is never called proof, a pass or a guarantee, and never blocks the student or is shown to others.
+
+The site does not count what was typed and what was pasted: the owner found it not relevant (2026-12-25).
 
 **First choice: a free open-source model on our own server.** Letters then never leave the site, and nothing has to be bought. Such models
 are usually less accurate than paid services and need more memory. Steps: check the licences and pick two or three, measure them on

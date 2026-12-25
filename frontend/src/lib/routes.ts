@@ -16,6 +16,8 @@ export const ROUTES = {
   account: "/account",
   applications: "/applications",
   documents: "/documents",
+  training: "/cv-and-letter-training",
+  cv: "/cv-and-letter-training/cv",
   login: "/login",
   signup: "/signup",
 } as const;
