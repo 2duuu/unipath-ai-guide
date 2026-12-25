@@ -2,15 +2,16 @@
 
 Workflow: `.github/workflows/ci.yml`. It runs on every pull request and every push
 to `main` (it also listens for `merge_group`; see "Merging with auto-merge"). A small
-`changes` job decides which areas a pull request touches; the four check jobs then
-run in parallel. A new push to a pull request cancels that pull request's run still
+`changes` job decides which areas a pull request touches and which end-to-end journeys
+it can affect; the checks then run in parallel. A new push to a pull request cancels that pull request's run still
 in progress; runs on `main` are never cancelled.
 
 | Job | Runs | Required check |
 | --- | --- | --- |
 | Frontend | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | yes |
 | Backend | `pip install -r requirements-dev.txt`, `python -m pytest -n auto`, then a check that `data/catalog.db` is tracked and unchanged | yes |
-| End-to-end | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API | yes |
+| Journeys 1/8, 2/8, ... | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API, split into up to 8 parallel jobs | no, see End-to-end |
+| End-to-end | the result of all Journeys jobs, and the tests of the journey selection (`node --test .github/scripts/*.test.mjs`) | yes |
 | Security | gitleaks secret scan, `npm audit` (production, high and critical), `pip-audit` (backend runtime) | yes |
 
 npm and pip downloads are cached by `actions/setup-node` and `actions/setup-python`.
@@ -19,14 +20,14 @@ npm and pip downloads are cached by `actions/setup-node` and `actions/setup-pyth
 
 On `push` to `main` and on `merge_group`, every job runs. On a pull request, the
 `changes` job lists the files the pull request changes (`git diff --name-only
-HEAD^1 HEAD` on the merge commit, no third-party action) and applies these rules:
+--no-renames HEAD^1 HEAD` on the merge commit, no third-party action) and applies these rules:
 
 | Changed files | Frontend | Backend | End-to-end | Security |
 | --- | --- | --- | --- | --- |
 | `.github/workflows/**` | run | run | run | run |
-| `backend/**` only | skip | run | run | run |
-| `frontend/**` only | run | skip | run | run |
-| docs only (`docs/**`, any `*.md`) | skip | skip | skip | run |
+| `backend/**` only | skip | run | selected journeys | run |
+| `frontend/**` only | run | skip | selected journeys | run |
+| docs only (`docs/**`, any `*.md`) | skip | skip | no journeys | run |
 | anything else (root config, `.github/dependabot.yml`, ...) | run | run | run | run |
 
 A file matching several areas turns on each of them; `*.md` files are docs even
@@ -42,6 +43,46 @@ the detection job fails, everything runs instead of being skipped. The skip can
 only happen on pull requests; every push to `main` runs the full suite again after
 merging.
 
+## Which journeys run
+
+End-to-end was by far the slowest check (15 to 16 minutes on 2026-12-25, against about
+4 for Backend and 3 for Frontend). Two things shorten it:
+
+**Only the journeys a change can affect.** `.github/scripts/select-e2e.mjs` lists for
+each journey the pages and API routes it tests (`JOURNEYS`), and follows their imports
+through the code. A changed file selects every journey that uses it, for example:
+
+| Change | Journeys |
+| --- | --- |
+| `components/applications/Checklist.tsx` | applications, documents |
+| `lib/comparison/pdf.ts` | those that open the comparison |
+| scoring (`backend/app/matching/`, `backend/app/quiz/`) | those that take a quiz |
+| one journey's own file | that journey |
+| what every page or route uses (header, translations, `db/database.py`, ...) | all |
+| a file the script cannot place: configuration, dependencies, data, deleted or moved files, code that no journey uses | all |
+| only unit tests, `backend/tests/` or docs | none |
+
+`quiz.spec.ts` and `universities.spec.ts` join every selection as a short check that the
+site, the API and the quiz work together. The unit and integration tests are not
+selected: Frontend and Backend run all of theirs, at the same time as the journeys.
+
+**Parallel jobs.** The chosen journeys are split into 1 to 8 jobs (`--shard`), each with
+its own servers and databases, by their measured duration (`seconds` in `JOURNEYS`; a
+wrong number only makes the jobs less even). Journeys must therefore not depend on each
+other, also within one file.
+
+The limit of the selection: it follows imports, not behavior. A change can in rare cases
+break a journey that was not selected; then the full run on `main` after merging fails.
+Watch that run, and fix `JOURNEYS` if a journey was missing. To run everything on a pull
+request, change a file that selects all, or run `npm run test:e2e` locally.
+
+When you add a journey, add it to `JOURNEYS`; its tests fail until you do, and until then
+the journey runs on every change. When a journey starts to use another page or route,
+add that too (a test notices pages opened with `goto("...")`, but not links or API calls).
+
+The required check "End-to-end (Playwright)" is a job of its own that always runs. It
+passes only if every Journeys job passed, or if the detection succeeded and chose none.
+
 ## Parallel backend tests
 
 The backend suite runs with pytest-xdist (`-n auto`, one worker per CPU core).
@@ -50,12 +91,9 @@ Each worker uses its own SQLite test database, prefixed with the worker id
 keeps the plain names. These files are ignored by `.gitignore`
 (`backend/data/*.db*`). Coverage is combined across workers by pytest-cov.
 
-Measured timings (before this change, on GitHub): Backend about 122 s, End-to-end
-about 93 s, Frontend about 43 s, Security about 24 s. Locally on 4 cores the backend
-suite (970 tests, with coverage) took 152 s serially and 80 to 85 s with `-n auto`.
-GitHub's standard `ubuntu-latest` runner has 4 cores for public repositories and 2 for
-private ones, so the gain on GitHub may be smaller; the new GitHub timings have not been
-measured yet.
+`COVERAGE_CORE=sysmon` makes Python measure coverage in a faster way. On 1,167 of the tests
+(locally, 4 cores) it took 39 s instead of 47 s, with the same coverage. On GitHub the
+suite took 216 s before this; the new time has not been measured yet.
 
 ## Merging with auto-merge
 
@@ -93,6 +131,15 @@ npm run test:e2e        # needs: pip install -r ../backend/requirements.txt
 cd ../backend
 python -m pytest -n auto   # or plain `python -m pytest` for a serial run
 ```
+
+To see which journeys your change needs (commits since `main`, and uncommitted files), and to run them:
+
+```bash
+node .github/scripts/select-e2e.mjs --base origin/main
+cd frontend && npx playwright test applications.spec.ts documents.spec.ts   # the names it printed
+```
+
+If it prints nothing, no journey is needed. (`playwright test` without names runs all of them.)
 
 `npm run test:e2e` starts the API with quiz version 1 (`QUIZ_VERSION=1`) on port 8084, a second one with
 the default, version 2, and invented program data on port 8085 (for `e2e/quiz-v2.spec.ts` only), and the built site on port 4173 by
