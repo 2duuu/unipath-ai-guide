@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Circle, CircleCheck, Contrast, Send } from 'lucide-react';
-import { SignInLink } from '@/components/applications/Account';
+import { LockedBox, SignInLink } from '@/components/applications/Account';
 import { AddDocumentsForm, EditDocumentForm } from '@/components/applications/DocumentForms';
 import { Folder } from '@/components/applications/Folder';
 import { useNow } from '@/hooks/use-now';
@@ -221,10 +221,7 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
   return (
     <>
       {!canEdit && (
-        <div className="applications-box">
-          <p>{t.notIncluded}{documents.length > 0 && ` ${a.keepsEntries}`}</p>
-          <p><Link to={ROUTES.packages}>{a.seePackages}</Link></p>
-        </div>
+        <LockedBox>{t.notIncluded}{documents.length > 0 && ` ${a.keepsEntries}`}</LockedBox>
       )}
       {canEdit && !applications.length && (
         <div className="applications-box">

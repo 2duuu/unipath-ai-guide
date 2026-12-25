@@ -46,7 +46,9 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of 
 package features and the bell's panel still lead there. Above its heading, a signed-in student has the link "My account" back to `/account`.
 
 - **Signed out:** what the page is for and a link to sign in, after which the student comes back here.
-- **Package without the feature:** what it is for and a link to the packages. Existing entries are shown, without add, edit or done, but can be deleted.
+- **Package without the feature and nothing saved** (owner, 2026-12-25: the tracker is not for the free package): only the heading, what it is for, and one box with a lock, the package it is in and
+  the link to the packages. A status that the last entry was deleted may stay, and so does an open form, with what was typed. No list, calendar, countdown or "no applications yet".
+- **Package without the feature, with saved entries:** the same box, whose text also says that they stay, and then the page. Existing entries are shown, without add, edit or done, but can be deleted.
 - **Countdown:** the first unfinished date that is not over, large, with title, program, date and what is left. With nothing left to
   come it is not shown. With no dates at all, an empty state explains how to start.
 - **Path in the countdown** (owner, 2026-12-25: a visual with some animation): beside the text, below it on phones, a graduation cap goes up a hill to a flag, which stands for the date.

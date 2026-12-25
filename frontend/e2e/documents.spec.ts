@@ -157,8 +157,8 @@ for (const language of ["en", "ro"] as const) {
     await expect(page.getByRole("heading", { name: reminders, exact: true })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: asDate(cv) }).filter({ visible: true }).first()).toBeVisible();
     await noOverflow(page);
-    // At a student's pace: in the first milliseconds after the panel appears, it does not listen for Escape yet.
-    await page.waitForTimeout(100);
+    // The panel appears some milliseconds before it listens for Escape: wait until the page has nothing left to do.
+    await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())));
     await page.keyboard.press("Escape");
     await expect(page.getByRole("heading", { name: reminders, exact: true })).toHaveCount(0);
     await expect(bell(3)).toBeFocused();

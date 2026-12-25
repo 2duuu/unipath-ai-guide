@@ -9,7 +9,7 @@ import {
   APPLICATIONS, TEXT, account, addApplication, addDate, announced, buttons, clock, deleteApplicationButton, emptyAccount, findItem,
   groups, itemButton, links, loose, mentions, onPage, openPage, pageHeading, pageText, pressAndAnswer, resetClock, signedIn,
 } from "@/test/applications";
-import { findBell } from "@/test/reminders";
+import { LOCKED, findBell } from "@/test/reminders";
 import { WAYS, address, authenticate, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
 
 beforeEach(() => clock("2027-01-10T10:00:00Z"));
@@ -52,6 +52,7 @@ describe.each(LANGUAGES)("access to the page in %s", (language) => {
     await openPage(language);
     const exam = await findItem(language, "Synthetic exam");
     expect(links("/packages")).not.toEqual([]);
+    expect(document.querySelectorAll("main svg.lucide-lock")).toHaveLength(1);
     expect(buttons(text.addApplication).concat(buttons(text.addDate), buttons(loose(language, "edit")))).toEqual([]);
     expect([...exam.querySelectorAll("input, [role=checkbox], [role=switch]")]).toEqual([]);
     expect(buttons(loose(language, "done")).filter((button) => exam.contains(button))).toEqual([]);
@@ -193,7 +194,7 @@ describe.each(LANGUAGES)("the way to the page in %s", (language) => {
     const copy = await openSite("/account", language);
     await waitFor(() => expect(pageLinksTo()).toHaveLength(1));
     const [link] = pageLinksTo();
-    expect(link).toHaveAccessibleName(title);
+    await waitFor(() => expect(link).toHaveAccessibleName(canEdit ? title : LOCKED[language]));
     const list = [...link.closest("nav, aside, ul")!.querySelectorAll("a, button")];
     expect(textOf(list[list.indexOf(link) - 1])).toBe(copy.account.sidebar.profile);
     fireEvent.click(link);

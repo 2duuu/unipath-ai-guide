@@ -80,6 +80,7 @@ describe.each(LANGUAGES)("who sees what on the page for documents in %s", (langu
     await expectNames(...KINDS.slice(0, 4).map((kind) => kindName(language, kind)));
     expect(pageText()).toContain(text.notIncluded);
     expect(ofPage(text.seePackages, "/packages")).toHaveLength(1);
+    expect(document.querySelectorAll("main svg.lucide-lock")).toHaveLength(1);
     expect(textOf(card(first))).toContain(progress(language, 2, 4));
     statuses.forEach((status, index) => {
       const shown = textOf(item(kindName(language, KINDS[index])));

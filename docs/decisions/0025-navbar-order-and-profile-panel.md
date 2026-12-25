@@ -13,6 +13,7 @@ which dates need attention, the count, the texts, the choice "Remind me", saving
 - The package button and its menu stay as they are. There is no separate bell and no other link to the account.
 - Colours, text sizes and shapes stay as they are. The profile keeps the icon and the username.
 - Start quiz, Log in and the entries of the mobile menu are one stop for the keyboard each: a link, with no button inside it.
+- The language switcher is exactly as high as the buttons beside it and lines up with them, in the wide header and in the mobile menu (as high as "Start quiz" there). Its two buttons fill it, inside its border. (Owner, 2026-12-25.)
 - No label in the header wraps, and nothing is cut off or makes the page scroll sideways, at any width from 320 px, in both languages.
   Where the row does not fit, the mobile menu takes its place: below 1024 px signed out, below 1280 px signed in.
 
@@ -26,6 +27,8 @@ For every signed-in student, on every page. It is visible without opening the mo
   - with reminders: everything in the panel of 0022, unchanged;
   - without them (no such package, not loaded yet, or loading failed): only the link "My applications". It says nothing about reminders and shows no error;
   - last, always: the link "My profile" to `/account`.
+- When it is known that the package does not include it, the link "My applications" has a lock and the package's name, as in the menu of services: its accessible name is
+  "My applications. Included in Prepare to Apply" (0026). The link at the side of `/account` is the same, and also moves focus to the page's heading. Until the entries have loaded, or if that failed, there is no lock.
 - Both links close the panel, and the mobile menu if it is open. After "My applications" focus goes to that page's heading, as in 0022. Escape closes the panel and focus returns to the button.
 - The panel is named "Reminders" with reminders and "My profile" without.
 - At sign-out the button, the panel and what they showed are gone.

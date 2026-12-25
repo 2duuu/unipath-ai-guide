@@ -556,6 +556,19 @@
   margin-top: 0.75rem;
 }
 
+.applications-locked {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.applications-locked svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  color: var(--muted-text);
+}
+
 .applications-box > .applications-button + [role='status']:not(:empty) {
   margin-top: 0.75rem;
 }

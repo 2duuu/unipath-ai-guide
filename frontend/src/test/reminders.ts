@@ -8,6 +8,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import type { Language } from "./comparisonFixtures";
 import { USER, textOf } from "./quizResults";
 import { TEXT, loose, onPage, whatIsLeft, type Days } from "./applications";
+import services from "./servicesText.json";
 
 export const REMINDERS = { en: TEXT.en.reminders, ro: TEXT.ro.reminders };
 /** Its name with this many dates. The names with 2 to 19 follow the one with 3. */
@@ -42,14 +43,25 @@ export const findBell = (language: Language, count: number) => waitFor(() => {
   return queryBell(language)!;
 });
 
-/** The signed-in student has the profile button, but neither the button nor its panel says anything about reminders. */
-export async function expectProfileOnly(language: Language, username = USER.username) {
+/** The link to the applications when it is known that the package does not include them (0025). */
+export const LOCKED = {
+  en: `${TEXT.en.title}. ${services.en.includedIn} Prepare to Apply`, ro: `${TEXT.ro.title}. ${services.ro.includedIn} Prepare to Apply`,
+};
+
+/**
+ * The signed-in student has the profile button, but neither the button nor its panel says anything about reminders.
+ * The link to the applications is locked, or plain while the package is not known.
+ */
+export async function expectProfileOnly(language: Language, link: "locked" | "plain", username = USER.username) {
   const [button] = await screen.findAllByRole("button", { name: `${PROFILE[language]}: ${username}` });
   expect(queryBell(language)).toBeNull();
   expect(button.textContent, "a number on the button").not.toMatch(/\d/);
   fireEvent.click(button);
   const opened = await screen.findByRole("dialog", { name: PROFILE[language] });
-  expect([...opened.querySelectorAll("a, button, input, select")].map(textOf)).toEqual([TEXT[language].title, PROFILE[language]]);
+  expect(opened.querySelectorAll("a, button, input, select")).toHaveLength(2);
+  const [applications, account] = within(opened).getAllByRole("link");
+  expect(applications).toHaveAccessibleName(link === "locked" ? LOCKED[language] : TEXT[language].title);
+  expect(account).toHaveAccessibleName(PROFILE[language]);
   const { title, remindMe, onlyHere, none } = REMINDERS[language];
   for (const text of [title, remindMe, onlyHere, ...Object.values(none)]) expect(textOf(opened)).not.toContain(text);
   expect(alerts()).toBe("");
