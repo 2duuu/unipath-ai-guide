@@ -54,6 +54,13 @@ package features and the bell's panel still lead there. Above its heading, a sig
   - When it appears, or when another date comes next, the cap moves to its place and the flag waves; everything stands still after at most 5 seconds. Later it moves only as the time passes.
     With reduced motion, everything is in its place at once.
   - It is a decoration (`aria-hidden`): the text says everything that it shows. It never claims how well the student is prepared.
+- **Stopwatch in the countdown** (owner, 2026-12-25): what is left is shown on the dial of a stopwatch instead of as plain large text.
+  - On the dial, each number stands above its unit: "2 days" and "5 hours", "5 hours" and "12 minutes", "12 minutes", or "5 days" for a date without a time; "Today" and "Tomorrow"
+    are words. A part that is zero is left out, as in the text.
+  - The yellow ring is the smaller unit that is left: of 24 hours from a day on, of 60 minutes below. The hand points to its end. For a date without a time the ring is full, because
+    no hour is known.
+  - The hand turns to its place when the stopwatch appears, and everything stands still after at most 5 seconds; later it moves only as the time passes. With reduced motion, it is in its place at once.
+  - The stopwatch is `aria-hidden`; the same words as before ("In 2 days and 5 hours") are there for assistive technology.
 - **What is left:** a date without a time lasts until the end of that day where the student is: "Today", "Tomorrow", "In {n} days"; afterwards
   "Yesterday" or "{n} days ago". With a time, the moment is exact in its time zone: from 24 hours on "In {d} days and {h} hours", below
   that "In {h} hours and {m} minutes", below an hour "In {m} minutes". It is updated at least every minute without announcing each change
