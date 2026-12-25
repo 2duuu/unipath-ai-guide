@@ -55,7 +55,7 @@ through the code. A changed file selects every journey that uses it, for example
 
 | Change | Journeys |
 | --- | --- |
-| `components/applications/Checklist.tsx` | applications, documents |
+| `components/applications/Checklist.tsx` | applications, documents, training |
 | `lib/comparison/pdf.ts` | those that open the comparison |
 | scoring (`backend/app/matching/`, `backend/app/quiz/`) | those that take a quiz |
 | one journey's own file | that journey |
@@ -174,6 +174,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   Romanian, also in the open mobile menu; and the profile panel with the keyboard alone.
 - Services: the package menu fits without scrolling in a window 720 px high, the mobile menu has no sideways overflow at 320 px, in English and
   Romanian, and both work with the keyboard alone, without a stop at what is coming soon.
+- CV training: from the document checklist to the CV, sections written, a reload, the preview, the PDF file and deleting, in English and Romanian, with the
+  keyboard alone on desktop and 320 px wide on mobile; long texts at 320, 768 and 844 px; two tabs at once; and the picture with and without motion.
 - The path and the stopwatch in the countdown: each stands still within 5 seconds, and at once with reduced motion.
 - Universities page: the catalog list, search, and the empty search result.
 

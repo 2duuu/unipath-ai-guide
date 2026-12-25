@@ -63,7 +63,9 @@ OWN_DATE = {
 }
 OWN_DOCUMENT = {"name": SECRET, "status": "ready", "due_date": "2027-03-01", "note": SECRET}
 
-# The applicant's package includes applications; they have application 1, with date 1 and document 1.
+CV_PART = {"title": SECRET, "place": "", "start": "", "end": "", "details": SECRET}
+
+# The applicant's package includes applications and the training; they have application 1, with date 1 and document 1, and a CV.
 SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
 # Name: method, path, who sends it, body
 ENDPOINTS = {
@@ -111,13 +113,16 @@ ENDPOINTS = {
     "change-document": ("PUT", "/api/application-documents/1", APPLICANT, OWN_DOCUMENT),
     "delete-document": ("DELETE", "/api/application-documents/1", APPLICANT, None),
     "change-reminders": ("PUT", "/api/application-settings", APPLICANT, {"reminder_days": 3}),  # the account has 7
+    "training": ("GET", "/api/training", APPLICANT, None),
+    "save-cv-part": ("PUT", "/api/training/cv/projects", APPLICANT, {"content": [CV_PART], "revision": None}),
+    "delete-cv": ("DELETE", "/api/training/cv", APPLICANT, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
 
 def _shape(path):
     """The same for a path with an ID and for its template, whatever the parameter is called."""
-    return re.sub(r"\{[^}]*\}|/\d+$", lambda match: "/*" if match[0][0] == "/" else "*", path.split("?")[0])
+    return re.sub(r"\{[^}]*\}|/\d+$|(?<=/training/cv)/[a-z]+$", lambda match: "/*" if match[0][0] == "/" else "*", path.split("?")[0])
 
 
 def _template(path):
@@ -185,6 +190,8 @@ class Site:
         self.send("add-date")
         self.client.post("/api/application-documents", headers=self.headers[APPLICANT],
                          json={"application_id": 1, "documents": [{"kind": "diploma"}]})
+        self.client.put("/api/training/cv/education", headers=self.headers[APPLICANT],
+                        json={"content": [CV_PART], "revision": None})
         self.caplog.clear()
 
     def send(self, name):
