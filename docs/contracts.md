@@ -798,10 +798,7 @@ link "Compare programs" / "Compară programe" to `/compare`.
 
 ### Package menu
 
-- In the page header's package menu, "Compare programs" / "Compară programe" is the first entry for every
-  signed-in student and opens `/compare`. The mobile menu has the same link.
+- The services in the menu, their packages and states: `docs/decisions/0026-one-list-of-services.md`.
 - The order of the header, the profile panel and the mobile menu: `docs/decisions/0025-navbar-order-and-profile-panel.md`.
 - The mobile menu fits below the page header on any screen height. When its links need more room,
   the menu itself scrolls, so every link can be reached by touch and keyboard.
-- "Program comparison as PDF and Excel" opens `/compare` if the package includes it. If not, it
-  is locked and opens the packages page, as before.

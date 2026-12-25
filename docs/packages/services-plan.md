@@ -1,7 +1,7 @@
 # Services and packages: plan
 
 Status: **approved by the owner on 2026-12-25**, with the recommended answer to all three decisions. Nothing here is built yet.
-Building starts after the navbar (PR 48) is merged, because it changes the same menu.
+The navbar (PR 48) is merged. SERV-1 has its contract: [0026](../decisions/0026-one-list-of-services.md).
 
 ## Why
 
@@ -105,7 +105,7 @@ Each step is usable alone and test-first: `qa` writes the failing tests, then th
 
 | Step | Result | Needs |
 | --- | --- | --- |
-| SERV-1 | One list of services on the server, used by the menu, the packages page, the home page, the package details and checkout. One name per package. Package 3 and unbuilt services say "coming soon" | PR 48 |
+| SERV-1 | One list of services, checked against the server's access rules and used by the menu, the packages page, the home page, the package details and checkout. One name per package. Package 3 and unbuilt services say "coming soon" | PR 48 |
 | SERV-2 | Explanations are free. The written-by-AI version keeps its monthly limit for each package, with a limit for free students | SERV-1 |
 | SERV-3 | Free and full comparison, and the same rule on the results page, with the server lock | SERV-1 |
 | SERV-4 | Honest buttons: "Book a session" and the PDF report say "coming soon" | SERV-1 |
