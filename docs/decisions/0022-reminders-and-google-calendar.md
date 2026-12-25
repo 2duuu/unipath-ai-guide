@@ -16,6 +16,8 @@ can serve e-mails later.
 
 ## The bell
 
+Since [0025](0025-navbar-order-and-profile-panel.md) the bell is part of the profile button: its place, name and panel's last link are described there.
+
 In the header of every page, for signed-in students whose package includes the feature (`can_edit`). It is visible without opening a menu,
 on desktop and on phones. While the entries are not loaded, or if loading fails, there is no bell and no message. Once they are loaded, it stays if a later load fails.
   It appears as soon as the student gets such a package, without a reload.
