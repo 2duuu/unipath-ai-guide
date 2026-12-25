@@ -1,9 +1,9 @@
-"""What a student may send for applications and dates. Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022"""
+"""What a student may send for applications, dates and documents. Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022 and 0024"""
 import re
 import unicodedata
 from datetime import date
 from functools import lru_cache
-from typing import Annotated, Optional
+from typing import Annotated, List, Literal, Optional
 from zoneinfo import available_timezones
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, model_validator
@@ -58,6 +58,8 @@ def _reminder_days(days: int) -> int:
 
 Id = Annotated[StrictInt, Field(ge=1, le=MAX_ID)]
 Line = Annotated[StrictStr, AfterValidator(_line)]
+Day = Annotated[StrictStr, AfterValidator(_day)]
+Note = Annotated[StrictStr, AfterValidator(_note)]
 
 
 class _Request(BaseModel):
@@ -86,10 +88,10 @@ class NewApplication(_Request):
 class NewDate(_Request):
     application_id: Optional[Id] = None
     title: Line
-    date: Annotated[StrictStr, AfterValidator(_day)]
+    date: Day
     time: Optional[Annotated[StrictStr, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]] = None
     time_zone: Optional[Annotated[StrictStr, AfterValidator(_zone)]] = None
-    note: Optional[Annotated[StrictStr, AfterValidator(_note)]] = None
+    note: Optional[Note] = None
 
     @model_validator(mode="after")
     def _time_with_zone(self):
@@ -101,6 +103,33 @@ class NewDate(_Request):
 class ChangedDate(NewDate):
     """Replaces the whole date. `done` is required, so that a change never reopens a date by accident."""
     done: StrictBool
+
+
+class ChecklistDocument(_Request):
+    """A document of the general list, or the name of any other."""
+    kind: Optional[Literal[
+        "diploma", "identity", "language_certificate", "cv", "motivation_letter", "recommendation_letter"
+    ]] = None
+    name: Optional[Line] = None
+
+    @model_validator(mode="after")
+    def _one_of_them(self):
+        if (self.kind is None) == (self.name is None):
+            raise ValueError("Send kind or name")
+        return self
+
+
+class NewDocuments(_Request):
+    application_id: Id
+    documents: Annotated[List[ChecklistDocument], Field(min_length=1, max_length=20)]
+    due_date: Optional[Day] = None
+
+
+class ChangedDocument(ChecklistDocument):
+    """Replaces the whole document. `status` is required, so that a change never resets it by accident."""
+    status: Literal["todo", "in_progress", "ready", "sent"]
+    due_date: Optional[Day] = None
+    note: Optional[Note] = None
 
 
 class Settings(_Request):
