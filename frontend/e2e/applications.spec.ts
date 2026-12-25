@@ -337,3 +337,36 @@ for (const language of ["en", "ro"] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test("the confirmation to track a deadline can be used on a low screen", async ({ page }) => {
+  // A phone held sideways, or a laptop's window at 200 %.
+  await page.setViewportSize({ width: 640, height: 360 });
+  const { track } = all.en;
+  const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const account = await page.request.post("/api/auth/register", { data: { username, email: `${username}@example.com`, password: "synthetic-pass-1" } });
+  const { access_token: token } = await account.json();
+  await page.request.post("/api/user/claim-package", { data: { package_tier: "application_prep" }, headers: { Authorization: `Bearer ${token}` } });
+  await page.addInitScript((value) => localStorage.setItem("access_token", value), token);
+  await page.route("**/api/application-dates", (route) => route.fulfill({ status: 500, json: { detail: "Synthetic" } }));
+  await page.goto("/universities");
+  await page.getByRole("button", { name: (await textsIn("en")).universities.viewDetails }).first().click();
+  await page.getByRole("button", { name: new RegExp(`^${track.button}: `) }).first().click();
+  const dialog = page.getByRole("dialog", { name: track.question });
+  await expect(dialog).toBeVisible();
+  const parts = [
+    dialog.getByRole("heading", { name: track.question }), dialog.getByLabel(track.date),
+    ...[track.confirm, track.cancel, track.close].map((name) => dialog.getByRole("button", { name, exact: true })),
+  ];
+  const expectReachable = async () => {
+    for (const part of parts) {
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport({ ratio: 0.95 });
+    }
+  };
+  await expectReachable();
+  // With a message it is higher.
+  await dialog.getByLabel(track.date).fill(dayIn(10));
+  await dialog.getByRole("button", { name: track.confirm, exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(track.dateFailed);
+  await expectReachable();
+});
