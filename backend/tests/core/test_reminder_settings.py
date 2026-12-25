@@ -1,6 +1,6 @@
 """How early the student wants to be reminded (APPLY-2).
 
-Contract: "How early" in docs/decisions/0022-reminders-and-calendar-file.md, on top of 0021.
+Contract: "How early" in docs/decisions/0022-reminders-and-google-calendar.md, on top of 0021.
 Everything goes through the HTTP API. Older databases: test_application_tables.py. Failures of
 the database: test_internal_errors.py.
 """

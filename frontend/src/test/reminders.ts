@@ -1,13 +1,12 @@
 /**
- * The bell in the header, its panel and the calendar file (docs/decisions/0022-reminders-and-calendar-file.md).
+ * The bell in the header, its panel and the link to Google Calendar (docs/decisions/0022-reminders-and-google-calendar.md).
  * The markup is open in the contract, so everything is found by role and name. What the account holds: applications.ts.
  */
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { expect } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { Language } from "./comparisonFixtures";
 import { textOf } from "./quizResults";
-import { TEXT, buttons, loose, whatIsLeft, type Days } from "./applications";
-import { readCalendar } from "./calendar";
+import { TEXT, loose, onPage, whatIsLeft, type Days } from "./applications";
 
 export const REMINDERS = { en: TEXT.en.reminders, ro: TEXT.ro.reminders };
 /** Its name with this many dates. The names with 2 to 19 follow the one with 3. */
@@ -127,52 +126,27 @@ export function choose(language: Language, days: Days) {
 }
 export const alerts = () => screen.queryAllByRole("alert").map(textOf).join(" ").trim();
 
-// --- The calendar file ---
+// --- The link to Google Calendar ---
 
-export interface Download { name: string; address: string; file: Blob | undefined }
-/** The files that the page gave to the browser, in order. */
-export const downloads: Download[] = [];
-/** Replaces what jsdom does not have for downloads. Call it at the top of a test file. */
-export function catchDownloads() {
-  beforeEach(() => {
-    downloads.length = 0;
-    const files = new Map<string, Blob>();
-    URL.createObjectURL = vi.fn((file: Blob) => {
-      files.set(`blob:synthetic-${files.size + 1}`, file);
-      return `blob:synthetic-${files.size}`;
-    });
-    URL.revokeObjectURL = vi.fn();
-    const take = (link: HTMLAnchorElement) => void downloads.push({ name: link.download, address: link.href, file: files.get(link.href) });
-    const follow = HTMLAnchorElement.prototype.click;
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-      if (this.download) take(this);
-      else follow.call(this);
-    });
-  });
-  afterEach(() => {
-    delete (URL as Partial<typeof URL>).createObjectURL;
-    delete (URL as Partial<typeof URL>).revokeObjectURL;
-  });
+/** All links to it on the page, or only those for this date. The countdown and the list can both have one. */
+export const googleLinks = (language: Language, title?: string) =>
+  screen.queryAllByRole<HTMLAnchorElement>("link", {
+    name: (name) => (title === undefined ? name.startsWith(REMINDERS[language].google) : name === `${REMINDERS[language].google}: ${title}`),
+  }).filter(onPage);
+export const inList = (link: Element) => link.closest("li, [role=listitem]") !== null;
+/** The link in the list for this date. */
+export function googleLink(language: Language, title: string) {
+  const found = googleLinks(language, title).filter(inList);
+  expect(found, `links in the list for "${title}"`).toHaveLength(1);
+  return found[0];
 }
-export const downloadButtons = (language: Language) => buttons(REMINDERS[language].download);
-/** Presses the button and returns the new file. */
-export async function download(language: Language) {
-  const [button] = await waitFor(() => {
-    expect(downloadButtons(language), "the button for the calendar file").toHaveLength(1);
-    return downloadButtons(language);
+/** What Google reads in the address, which must have nothing else. */
+export function googleEvent(link: HTMLAnchorElement) {
+  const { origin, pathname, hash, username, password, searchParams } = new URL(link.getAttribute("href")!);
+  expect({ origin, pathname, hash, username, password }).toEqual({
+    origin: "https://calendar.google.com", pathname: "/calendar/render", hash: "", username: "", password: "",
   });
-  const before = downloads.length;
-  fireEvent.click(button);
-  await waitFor(() => expect(downloads, "one more file").toHaveLength(before + 1));
-  const found = downloads[before];
-  expect(found.file, `a file made in the browser, at ${found.address}`).toBeDefined();
-  return { ...found, file: found.file! };
+  expect([...searchParams.keys()].sort()).toEqual(["action", "dates", "details", "text"]);
+  expect(searchParams.get("action")).toBe("TEMPLATE");
+  return { text: searchParams.get("text")!, dates: searchParams.get("dates")!, details: searchParams.get("details")! };
 }
-export async function bytesOf(file: Blob): Promise<Uint8Array> {
-  const reader = new FileReader(); // jsdom's Blob cannot be read in every other way
-  const read = new Promise((resolve) => reader.addEventListener("load", resolve));
-  reader.readAsArrayBuffer(file);
-  await read;
-  return Uint8Array.from(new Uint8Array(reader.result as ArrayBuffer));
-}
-export const downloadCalendar = async (language: Language) => readCalendar(await bytesOf((await download(language)).file));

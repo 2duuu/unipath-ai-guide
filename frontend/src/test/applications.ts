@@ -1,6 +1,6 @@
 /**
  * The page "My applications" on the real site (docs/decisions/0021-applications-and-deadlines.md). Only HTTP is fake.
- * For the bell and the calendar file (0022) see reminders.ts too.
+ * For the bell and the link to Google Calendar (0022) see reminders.ts too.
  *
  * applicationsText.json holds the strings that the contract fixes. Under "loose" are patterns for names that it
  * leaves open; the tests match those by role and pattern only. All names and dates are invented.

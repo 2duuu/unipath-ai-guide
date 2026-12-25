@@ -1,11 +1,10 @@
 /**
- * The bell in the header and the calendar file against the real API, in both languages
- * (docs/decisions/0022-reminders-and-calendar-file.md). On desktop the bell is used with the keyboard alone; on mobile
+ * The bell in the header and the link to Google Calendar against the real API, in both languages
+ * (docs/decisions/0022-reminders-and-google-calendar.md). On desktop the bell is used with the keyboard alone; on mobile
  * the screen is 360 px wide and the menu stays closed. All names and dates are invented.
+ * Google is never reached: its address is answered here.
  */
-import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { one, parts, readCalendar, textIn } from "../src/test/calendar.ts";
 import all from "../src/test/applicationsText.json" with { type: "json" };
 
 const ZONE = "Europe/Bucharest";
@@ -46,9 +45,9 @@ async function signIn(page: Page) {
 }
 
 for (const language of ["en", "ro"] as const) {
-  test(`the bell shows a date and the calendar file downloads, in ${language}`, async ({ page, isMobile }) => {
+  test(`the bell shows a date and the link to Google Calendar has it, in ${language}`, async ({ page, isMobile }) => {
     const own = all[language];
-    const { names, choices, none, remindMe, title, download } = own.reminders;
+    const { names, choices, none, remindMe, title, google, googleHint } = own.reminders;
     const bell = (name: string) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
     const press = async (target: Locator) => {
       if (isMobile) return target.click();
@@ -57,6 +56,11 @@ for (const language of ["en", "ro"] as const) {
     };
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
+    const toGoogle: { address: string; referrer: string | undefined }[] = [];
+    await page.context().route(/^https?:\/\/([^/]*\.)?google\.com\//, (route) => {
+      toGoogle.push({ address: route.request().url(), referrer: route.request().headers().referer });
+      return route.fulfill({ contentType: "text/html", body: "<title>Synthetic answer</title>" });
+    });
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
     await signIn(page);
     await page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);
@@ -113,22 +117,33 @@ for (const language of ["en", "ro"] as const) {
     else if ((await choice.getAttribute("aria-pressed")) !== null) await expect(choice).toHaveAttribute("aria-pressed", "true");
     else await expect(choice).toBeChecked();
 
-    // To the page, and the file.
+    // To the page, and the links.
     await press(panel.getByRole("link", { name: own.title, exact: true }));
     await expect(page).toHaveURL(/\/applications$/);
     await expect(heading).toHaveCount(0);
-    await expect(page.getByText(own.reminders.downloadHint)).toBeVisible();
+    await expect(page.getByText(googleHint)).toBeVisible();
     await noOverflow(page);
-    const downloading = page.waitForEvent("download");
-    await press(page.getByRole("button", { name: download, exact: true }));
-    const file = await downloading;
-    expect(file.suggestedFilename()).toBe("unihub-dates.ics");
-    const events = parts(readCalendar(await readFile(await file.path())), "VEVENT");
-    expect(events.map((event) => textIn(event, "SUMMARY")).sort()).toEqual([EXAM, VISIT]);
-    const [exam] = events.filter((event) => textIn(event, "SUMMARY") === EXAM);
-    expect(one(exam, "DTSTART").value).toBe(dayIn(5).replaceAll("-", ""));
-    expect(textIn(exam, "DESCRIPTION")).toContain(own.addedByYou);
-    expect(parts(exam, "VALARM")).toHaveLength(2);
+    const link = (name: string) => page.getByRole("listitem").getByRole("link", { name: `${google}: ${name}`, exact: true });
+    const parameters = async (name: string) => {
+      const { searchParams } = new URL((await link(name).getAttribute("href"))!);
+      return [searchParams.get("text"), searchParams.get("dates"), searchParams.get("details")];
+    };
+    const compact = (date: string) => date.replaceAll("-", "");
+    expect(await parameters(EXAM)).toEqual([EXAM, `${compact(dayIn(5))}/${compact(dayIn(6))}`, "Synthetic Robotics, Example Academy"]);
+    const [, moment] = await parameters(VISIT);
+    expect(moment).toMatch(new RegExp(`^(${compact(dayIn(20))}T0[67]3000Z)/\\1$`)); // 9:30 in Romania, in winter or summer time
+    await expect(page.getByRole("link", { name: `${google}: ${EXAM}`, exact: true })).toHaveCount(2); // in the countdown too
+
+    // Only following a link opens Google, in a new tab that knows nothing about this one.
+    expect(toGoogle).toEqual([]);
+    const address = (await link(EXAM).getAttribute("href"))!;
+    const opening = page.context().waitForEvent("page");
+    await press(link(EXAM));
+    const opened = await opening;
+    await expect(opened).toHaveTitle("Synthetic answer");
+    expect(toGoogle).toEqual([{ address, referrer: undefined }]);
+    expect(await opened.evaluate(() => window.opener)).toBeNull();
+    await expect(page).toHaveURL(/\/applications$/);
     expect(problems).toEqual([]);
   });
 }

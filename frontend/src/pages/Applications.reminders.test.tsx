@@ -1,6 +1,6 @@
 /**
- * The bell in the header and its panel (docs/decisions/0022-reminders-and-calendar-file.md, "The bell").
- * Everything is real except HTTP and the clock. The calendar file: Applications.calendar.test.tsx.
+ * The bell in the header and its panel (docs/decisions/0022-reminders-and-google-calendar.md, "The bell").
+ * Everything is real except HTTP and the clock. The link to Google Calendar: Applications.google.test.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";

@@ -1,6 +1,6 @@
 """Databases from before applications, own deadlines and reminders get what they need and keep everything else.
 
-Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022-reminders-and-calendar-file.md.
+Contracts: docs/decisions/0021-applications-and-deadlines.md and 0022-reminders-and-google-calendar.md.
 Every start is the real app in its own process, on a synthetic database that holds student data.
 """
 import sqlite3
