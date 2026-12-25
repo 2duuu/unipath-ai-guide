@@ -118,6 +118,15 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
   // Another tab may have deleted the application.
   const isThere = (id: number) => applications.some((application) => application.id === id);
   const form = openForm && canEdit && isThere(openForm.application) ? openForm : null;
+  /** Why an open form had to go: another tab has deleted its application, or the package has ended. */
+  const lost: Failure | null = openForm && !form ? (canEdit ? 'gone' : 'notIncluded') : null;
+  const lostText = lost && a.failures[lost];
+  useEffect(() => {
+    if (!lost || !lostText) return;
+    nextFocus.current = DOCUMENTS_HEADING;
+    setForm(null);
+    setMessage({ text: lostText, failure: lost });
+  }, [lost, lostText]);
   const openId = chosen === null ? null : chosen !== undefined && isThere(chosen) ? chosen : applications[0]?.id;
 
   const open = (next: OpenForm) => {
@@ -127,7 +136,8 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
   const close = (focus: string, text?: string) => {
     nextFocus.current = focus;
     setForm(null);
-    setMessage(text ? { text } : null);
+    // A status that could not be saved while the form was open is still worth knowing.
+    setMessage((current) => (text ? { text } : current?.failure ? current : null));
   };
   const textOf = (failure: Failure) => (failure === 'limit' ? t.limit : a.failures[failure]);
   const setStatus = async (id: number, status: DocumentStatus) => {
@@ -152,6 +162,8 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
     const next = due.find(({ date }) => !date.done);
     const nextDocument = next && own.find(({ id }) => id === next.date.id);
     const edited = form?.document;
+    // Deleted in another tab, the document keeps its place while its form is open, so that what was typed stays.
+    const rows = edited && !own.some(({ id }) => id === edited.id) ? [...own, edited].sort((one, other) => one.id - other.id) : own;
     const editForm = edited && (
       <EditDocumentForm document={edited} onSaved={() => close(editId(edited.id), a.saved)} onCancel={() => close(editId(edited.id))} />
     );
@@ -165,9 +177,9 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
             {!own.length && canEdit && <p>{t.empty}</p>}
           </div>
         </div>
-        {(own.length > 0 || editForm) && (
+        {rows.length > 0 && (
           <ul className="documents-list">
-            {own.map((document) => (
+            {rows.map((document) => (
               <Fragment key={document.id}>
                 {document.id === edited?.id ? <li>{editForm}</li> : (
                   <Item
@@ -184,8 +196,6 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
                 )}
               </Fragment>
             ))}
-            {/* Deleted in another tab: what was typed stays. */}
-            {edited && !own.some(({ id }) => id === edited.id) && <li>{editForm}</li>}
           </ul>
         )}
         {form && !edited && (
@@ -205,7 +215,8 @@ export function Checklist({ entries: { can_edit: canEdit, applications, document
       </div>
     );
   };
-  const isAtDocument = message?.document !== undefined && documents.some(({ id, application_id }) => id === message.document && application_id === openId);
+  // Not while a form stands in its place.
+  const isAtDocument = message?.document !== undefined && message.document !== form?.document?.id && documents.some(({ id, application_id }) => id === message.document && application_id === openId);
 
   return (
     <>
