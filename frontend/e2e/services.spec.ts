@@ -169,6 +169,8 @@ test("a locked service can be read in the package menu, with and without the foc
   // Not the services that are coming soon: here they are inactive entries, which WCAG 1.4.3 leaves out.
   await contrast("My applications");
   await page.keyboard.press("ArrowDown");
+  // The menu moves the focus a moment after the key, and the next key starts from the entry with the focus.
+  await expect(menu.getByRole("menuitem", { name: NAMES.en[1], exact: true })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "My applications" })).toBeFocused();
   await contrast("My applications");
