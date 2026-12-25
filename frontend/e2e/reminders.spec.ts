@@ -176,3 +176,33 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await noOverflow(page);
   });
 }
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`the stopwatch in the countdown, with motion: ${reducedMotion}`, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ reducedMotion });
+    await signIn(page);
+    await page.goto("/applications");
+    const watch = page.getByTestId("stopwatch");
+    await watch.scrollIntoViewIfNeeded();
+    const first = await watch.screenshot();
+    const running = () => watch.evaluate((element) =>
+      element.getAnimations({ subtree: true }).filter(({ playState }) => playState === "running").length + element.querySelectorAll("animate, animateMotion, animateTransform").length);
+    if (reducedMotion === "reduce") expect(await running()).toBe(0);
+    await expect(watch).toHaveAttribute("data-ring", "1.000"); // the exam in 5 days has no time
+    await expect(watch.locator("[data-part=days]")).toBeVisible();
+    await page.waitForTimeout(5_000);
+    expect(await running()).toBe(0);
+    const last = await watch.screenshot();
+    // In its place at once, or on its way there.
+    expect(first.equals(last)).toBe(reducedMotion === "reduce");
+    await page.waitForTimeout(700);
+    expect((await watch.screenshot()).equals(last), "everything stands still").toBe(true);
+
+    // The parts are on the dial.
+    const [picture, part] = await Promise.all([watch.boundingBox(), watch.locator("[data-part=days]").boundingBox()]);
+    expect(part!.x).toBeGreaterThan(picture!.x);
+    expect(part!.x + part!.width).toBeLessThan(picture!.x + picture!.width);
+    await noOverflow(page);
+  });
+}
