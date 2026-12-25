@@ -30,13 +30,16 @@ export function ApplicationsLink({ className, onClick, children }: {
       onClick={onClick}
     >
       {children}
-      {title}
-      {isLocked && (
-        <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-slate-600">
-          <Lock aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-          {name}
-        </span>
-      )}
+      {/* Where both do not fit on one line, the package goes below the name. */}
+      <span>
+        {title}{' '}
+        {isLocked && (
+          <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-normal text-slate-600">
+            <Lock aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
+            {name}
+          </span>
+        )}
+      </span>
     </Link>
   );
 }
