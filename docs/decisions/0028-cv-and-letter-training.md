@@ -183,7 +183,7 @@ The site never says that a university requires something, never promises or pred
 ## Privacy
 
 Texts never appear in URLs, browser storage, router state, logs, analytics or the page's title. They are in the student's account, and in the page's memory until sign-out.
-A deletion that the student confirmed is carried out even if they sign out before it was sent, with their own sign-in, and older text does not come back after it.
+A deletion that the student confirmed is carried out even if they sign out before it was sent, with their own sign-in, and older text does not come back after it. What they typed after confirming is saved once the deletion has finished, also with their own sign-in.
 
 ## Not now
 

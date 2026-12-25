@@ -204,6 +204,29 @@ describe("signing out after the confirmation", () => {
     await expectGone();
   });
 
+  it("saves what was typed after it as this student, when the deletion has finished", async () => {
+    savedPart("education", titled("education", OLD));
+    const copy = await openCv();
+    await goTo("preview");
+    const answer = hold(DELETION);
+    await confirmDeletion();
+    await waitFor(() => expect(deletions()).toHaveLength(1));
+    await goTo("skills");
+    type("skills", "name", NEW);
+    await pressLogOut(copy.account.logOut);
+    await seconds(5);
+    expect(savesAfterDeletion(), "saves during the deletion").toEqual([]);
+    await answer();
+    await seconds(65);
+    expectSentAsFirst();
+    expect(savesAfterDeletion()).toHaveLength(1);
+    expect(puts("skills")[0].headers.Authorization).toBe(`Bearer ${accessToken(7)}`);
+    expect(JSON.parse(puts("skills")[0].data).revision).toBeNull();
+    expect(savedTitles("skills")).toEqual([NEW]);
+    expect(Object.keys(cvAccount.cv), "the parts in the account").toEqual(["skills"]);
+    expect(everything()).not.toContain(NEW);
+  });
+
   it("sends no older text after a deletion that is on its way", async () => {
     const copy = await withFailedSave();
     const answer = hold(DELETION);
