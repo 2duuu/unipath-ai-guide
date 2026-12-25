@@ -15,7 +15,7 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 | 4 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
 | 5 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
 | 6 | "Book a session" and the contact form: a booking system and messages that really arrive | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" and "sent" but saves and sends nothing; this step ends both (part of SERV-4). Real sessions also need people, see "Later" |
-| 7 | Reminder system: notifications that reach students when the site is closed | The bell, the countdown and the Google Calendar link exist ([0022](decisions/0022-reminders-and-google-calendar.md)). E-mail is the likely way; the owner decides when the step starts. It can share its sending with step 6 and the password reset. Built and tested without real e-mails, switched on at launch |
+| 7 | Reminder system: notifications that reach students when the site is closed | The bell, the countdown and the Google Calendar link exist ([0022](decisions/0022-reminders-and-google-calendar.md)). By e-mail or as phone notifications, and a number on the profile that disappears once seen; see "Reminder system" below. It can share its sending with step 6 and the password reset. Built and tested without real e-mails, switched on at launch |
 | 8 | AI feedback on letters (APPLY-5), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
 | 9 | PDF report of the quiz results | The other part of SERV-4: until it exists, it says "coming soon" |
 | 10 | AI chat | Probably before launch; the owner has not decided yet |
@@ -31,6 +31,25 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 
 - Storing students' documents, with an AI check
 - Counselling sessions, once it is known who does them
+
+## Reminder system
+
+The owner's idea of 2026-12-25:
+
+- Reminders also reach the student by e-mail or as phone notifications.
+- Opening the profile panel in the navbar shows the reminders, and the number on the profile disappears.
+- The student can set a reminder again. The number then comes back, and disappears only when they open the panel again.
+
+This changes the number of [0022](decisions/0022-reminders-and-google-calendar.md) and [0025](decisions/0025-navbar-order-and-profile-panel.md), so the step starts with a new contract.
+
+To settle with the owner when the step starts (suggestions, not decisions):
+
+- Seen is not done: the date stays in the panel and in My applications until the student marks it as done.
+- Seen is saved in the account, so the number disappears on the phone and on the computer.
+- "Remind me again" offers a few choices, for example tomorrow, 3 days before and 1 day before.
+- Whether the number also comes back by itself when a date gets close or is overdue. Suggested: yes, once on the last day, so that nobody misses it.
+- E-mail first, or phone notifications first. On an iPhone, a website can notify only after the student adds it to the home screen.
+- E-mails and notifications are off until the student turns them on, and show no notes.
 
 ## Synthetic data
 
