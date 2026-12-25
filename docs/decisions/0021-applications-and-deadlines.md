@@ -40,12 +40,20 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An ID of 
 
 ## Page `/applications`
 
-"My applications" / "Candidaturile mele". The header links to it for signed-in students, on desktop and mobile.
+"My applications" / "Candidaturile mele". It belongs to the student's profile (owner, 2026-12-25): the list at the side of
+`/account` has the link "My applications" directly after "My profile", with every package. The header and its mobile menu have no link of their own to it; the header's list of
+package features and the bell's panel still lead there. Above its heading, a signed-in student has the link "My account" back to `/account`.
 
 - **Signed out:** what the page is for and a link to sign in, after which the student comes back here.
 - **Package without the feature:** what it is for and a link to the packages. Existing entries are shown, without add, edit or done, but can be deleted.
 - **Countdown:** the first unfinished date that is not over, large, with title, program, date and what is left. With nothing left to
   come it is not shown. With no dates at all, an empty state explains how to start.
+- **Path in the countdown** (owner, 2026-12-25: a visual with some animation): beside the text, below it on phones, a graduation cap goes up a hill to a flag, which stands for the date.
+  - The way has marks for 30, 7, 3 and 1 days, evenly spaced, and in between the place follows the time that is left: at the start with 30 days or more, at the flag when it is
+    time. For a date without a time, whole calendar days count, and its own day is at the flag.
+  - When it appears, or when another date comes next, the cap moves to its place and the flag waves; everything stands still after at most 5 seconds. Later it moves only as the time passes.
+    With reduced motion, everything is in its place at once.
+  - It is a decoration (`aria-hidden`): the text says everything that it shows. It never claims how well the student is prepared.
 - **What is left:** a date without a time lasts until the end of that day where the student is: "Today", "Tomorrow", "In {n} days"; afterwards
   "Yesterday" or "{n} days ago". With a time, the moment is exact in its time zone: from 24 hours on "In {d} days and {h} hours", below
   that "In {h} hours and {m} minutes", below an hour "In {m} minutes". It is updated at least every minute without announcing each change
