@@ -107,6 +107,8 @@ Heading (level 1) "CV". Above it, the link "CV and letter training" back to the 
   If a save is on its way then and there is newer text, the newest text is sent once more after it, also when that save fails, always with the sign-in of the student who wrote it, and never again after that. After a 409 the other version stays.
 - **While the CV is being deleted** nothing is saved. A part that the student changes after confirming keeps its text and is saved as a new one when the deletion has succeeded; every other part becomes empty, and no older text is saved after it.
   If the deletion fails, nothing is lost: unsaved text stays and is saved as usual.
+  "Delete my CV" stays in place meanwhile but cannot be used again (`aria-disabled="true"`), also after leaving the preview and coming back. The choice between two versions is not offered; if the deletion fails, it is offered again.
+- **If the deletion fails,** an alert says so on whichever step or page of the training is open, with a link to sign in after a 401. It goes away when a new deletion starts or when one succeeds.
 - **When a button goes away because it was used** ("Try again", also after loading failed, "Keep my version from here", "Use the other version"), the focus moves to a heading in the page's main part, unless the student is already somewhere else.
 
 **Preview and PDF:**
