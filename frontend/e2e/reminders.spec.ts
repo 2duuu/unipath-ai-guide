@@ -1,6 +1,6 @@
 /**
  * The bell in the header and the link to Google Calendar against the real API, in both languages
- * (docs/decisions/0022-reminders-and-google-calendar.md). On desktop the bell is used with the keyboard alone; on mobile
+ * (docs/decisions/0022-reminders-and-google-calendar.md; the bell is part of the profile button, 0025). On desktop the bell is used with the keyboard alone; on mobile
  * the screen is 360 px wide and the menu stays closed. All names and dates are invented.
  * Google is never reached: its address is answered here.
  */
@@ -28,9 +28,10 @@ async function tabTo(target: Locator) {
   throw new Error(`Tab does not reach ${target}`);
 }
 
-/** A new account with the package, an exam in 5 days and a visit in 20, signed in on every page of this test. */
+/** A new account with the package, an exam in 5 days and a visit in 20, signed in on every page of this test. Returns its username. */
 async function signIn(page: Page) {
-  const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  // Without digits, because the button shows it beside the number of dates.
+  const username = `synthetic_${`${Date.now()}${Math.floor(Math.random() * 1000)}`.replace(/\d/g, (digit) => "abcdefghij"[Number(digit)])}`;
   const send = async (path: string, data: object, token?: string) => {
     const response = await page.request.post(path, { data, headers: token ? { Authorization: `Bearer ${token}` } : {} });
     expect(response.ok(), `${path}: ${response.status()}`).toBe(true);
@@ -42,13 +43,15 @@ async function signIn(page: Page) {
   await send("/api/application-dates", { application_id: id, title: EXAM, date: dayIn(5) }, token);
   await send("/api/application-dates", { title: VISIT, date: dayIn(20), time: "09:30", time_zone: ZONE }, token);
   await page.addInitScript((value) => localStorage.setItem("access_token", value), token);
+  return username;
 }
 
 for (const language of ["en", "ro"] as const) {
   test(`the bell shows a date and the link to Google Calendar has it, in ${language}`, async ({ page, isMobile }) => {
     const own = all[language];
     const { names, choices, none, remindMe, title, google, googleHint } = own.reminders;
-    const bell = (name: string) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
+    const profile = language === "en" ? "My profile" : "Profilul meu";
+    const bell = (name: string) => page.getByRole("button", { name: `${profile}: ${username}. ${name}`, exact: true }).filter({ visible: true });
     const press = async (target: Locator) => {
       if (isMobile) return target.click();
       await tabTo(target);
@@ -62,7 +65,7 @@ for (const language of ["en", "ro"] as const) {
       return route.fulfill({ contentType: "text/html", body: "<title>Synthetic answer</title>" });
     });
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
-    await signIn(page);
+    const username = await signIn(page);
     await page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);
 
     // On any page, without opening a menu, and also at a width where a computer shows the menu button.

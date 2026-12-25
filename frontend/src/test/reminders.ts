@@ -1,11 +1,12 @@
 /**
  * The bell in the header, its panel and the link to Google Calendar (docs/decisions/0022-reminders-and-google-calendar.md).
+ * The bell is part of the profile button (0025-navbar-order-and-profile-panel.md); without reminders only the profile is left.
  * The markup is open in the contract, so everything is found by role and name. What the account holds: applications.ts.
  */
 import { expect } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { Language } from "./comparisonFixtures";
-import { textOf } from "./quizResults";
+import { USER, textOf } from "./quizResults";
 import { TEXT, loose, onPage, whatIsLeft, type Days } from "./applications";
 
 export const REMINDERS = { en: TEXT.en.reminders, ro: TEXT.ro.reminders };
@@ -15,28 +16,46 @@ function bellName(language: Language, count: number) {
   return names[count] ?? names[3].replace("3", String(count));
 }
 
+/** The words for the profile, in the name of the button and in the panel's last link. */
+export const PROFILE = { en: "My profile", ro: "Profilul meu" };
+
 /** Lets a request and its answer pass. */
 export const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
 
 // --- The bell ---
 
-/** Its name starts with the title. There may be one for each width of the screen; then all say the same. */
+/** The profile button while its name has reminders. There may be one for each width of the screen; then all say the same. */
 export function queryBell(language: Language): HTMLElement | null {
-  const found = screen.queryAllByRole("button", { name: new RegExp(`^${REMINDERS[language].title}(?!\\p{L})`, "u") });
+  const found = screen.queryAllByRole("button", { name: new RegExp(`^${PROFILE[language]}: .+\\. ${REMINDERS[language].title}(?!\\p{L})`, "u") });
   expect(new Set(found.map(textOf)).size, "bells that say different things").toBeLessThanOrEqual(1);
   return found[0] ?? null;
 }
-/** Checks its name and the number that it shows. */
+/** Checks its name and the number that it shows. The usernames in these tests have no digits. */
 export function expectBell(language: Language, count: number) {
   const bell = queryBell(language);
   expect(bell, "the bell in the header").not.toBeNull();
-  expect(bell).toHaveAccessibleName(bellName(language, count));
+  expect(bell).toHaveAccessibleName(expect.stringMatching(new RegExp(`^${PROFILE[language]}: \\S+\\. ${bellName(language, count)}$`)));
   expect(/\d+/.exec(bell!.textContent!)?.[0] ?? "0", "the number that the bell shows").toBe(String(count));
 }
 export const findBell = (language: Language, count: number) => waitFor(() => {
   expectBell(language, count);
   return queryBell(language)!;
 });
+
+/** The signed-in student has the profile button, but neither the button nor its panel says anything about reminders. */
+export async function expectProfileOnly(language: Language, username = USER.username) {
+  const [button] = await screen.findAllByRole("button", { name: `${PROFILE[language]}: ${username}` });
+  expect(queryBell(language)).toBeNull();
+  expect(button.textContent, "a number on the button").not.toMatch(/\d/);
+  fireEvent.click(button);
+  const opened = await screen.findByRole("dialog", { name: PROFILE[language] });
+  expect([...opened.querySelectorAll("a, button, input, select")].map(textOf)).toEqual([TEXT[language].title, PROFILE[language]]);
+  const { title, remindMe, onlyHere, none } = REMINDERS[language];
+  for (const text of [title, remindMe, onlyHere, ...Object.values(none)]) expect(textOf(opened)).not.toContain(text);
+  expect(alerts()).toBe("");
+  fireEvent.keyDown(document.activeElement!, { key: "Escape", code: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
 
 // --- The panel ---
 
