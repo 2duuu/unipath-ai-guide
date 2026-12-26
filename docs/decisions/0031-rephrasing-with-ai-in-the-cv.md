@@ -5,7 +5,7 @@ Status: accepted. On 2026-12-26 the owner asked for AI that turns "I enjoy progr
 ## What the student gets
 
 1. They wrote something in "Details" and press **"Help me rephrase"**.
-2. If the text has too few facts, the AI asks **one question**, at most two in a row: "What did you build, and who used it?" They answer, or skip it.
+2. If the text has too few facts, the AI asks **one question**, at most two in a row: "What did you build, and who used it?" They answer, or skip it. After a skipped question there is no other one, and none at all for a text of 12 words or more with a number in it.
 3. They see **up to two versions** made from their own facts. They use one, change it, or ignore both.
 
 The AI adds no facts. It is always the student who puts a version into the CV, and "Put my text back" undoes it.
@@ -45,7 +45,7 @@ Cloudflare Workers AI, through its OpenAI-compatible endpoint. By its documentat
 {"question": null, "suggestions": ["Built the chess club's website, used by 30 members."], "fallback_reason": null}
 ```
 
-- Exactly one of three: a `question`; 1 or 2 `suggestions`; or a `fallback_reason`: `disabled`, `budget_exceeded`, `provider_unavailable` or `invalid_output`. The others are `null` or empty. With two answers there is no further question: a question then is `invalid_output`.
+- Exactly one of three: a `question`; 1 or 2 `suggestions`; or a `fallback_reason`: `disabled`, `budget_exceeded`, `provider_unavailable` or `invalid_output`. The others are `null` or empty. With two answers, a skipped one, or a text with enough facts (above), a question from the AI is `invalid_output`.
 - 401, 403 (package) and 422 as elsewhere in the training, 200 otherwise. `Cache-Control: no-store`.
 - Order: account, package, form of the request, `disabled`, budget, provider.
 
@@ -76,7 +76,7 @@ A suggestion is dropped when it:
 6. is mostly in the other language, by the counting of 0030;
 7. speaks of a prize, medal, win or place in a contest when nothing given does. An invented prize harms a CV most.
 
-When none is left: `invalid_output`. A question must have at most 200 characters, end with `?`, have only one `?`, pass 4 to 6, and not ask for a name (other than of a project, club or other thing), address, phone, e-mail, birth date, age, health, religion or family income; otherwise `invalid_output`.
+When none is left: `invalid_output`. A question must have at most 200 characters, end with `?`, have only one `?`, pass 4 to 6, and not ask for a name (other than of a project, club or other thing), address, school, phone, e-mail, birth date, age, health, religion or family income; otherwise `invalid_output`.
 
 These checks are lists of words, so they cannot find every private question, promise or invented fact, such as "every week" when the student never said so. The prompt forbids it, and the page tells the student to check.
 
@@ -128,6 +128,21 @@ For everyone, also when the AI is off. Rule `wish`, after `claim`, in all sectio
 ## Tests and trying it out
 
 Automatic tests never call a real service: they use `FakeProvider`. A script, `backend/scripts/try_rephrase.py`, runs invented entries in both languages against the configured service and prints questions, suggestions, what the checks dropped, tokens and time. Its results decide the model, and are written here.
+
+Results of 2026-12-26, with 10 to 15 invented entries in both languages:
+
+| Model | Result |
+| --- | --- |
+| **`@cf/google/gemma-4-26b-a4b-it`** (chosen) | With the final prompt, 30 of 30 runs gave suggestions, about 1 second for each answer. Good Romanian, with a rare slip ("Ajut-ul fratelui meu"). About 1,650 tokens for a question and its suggestions, which by the price list is some 16 neurons of the 10,000 free ones a day, so roughly 600 a day |
+| `@cf/qwen/qwen3.8-27b` | As good, but several times more expensive |
+| `@cf/meta/llama-4-scout-17b-16e-instruct` | Good English, more invention in Romanian ("Am reprezentat clasa") |
+| `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Romanian in the wrong person ("A creat"), leaves facts out |
+| `@cf/mistralai/mistral-small-3.1-24b-instruct` | Romanian without its verb ("Facut un site"), invented that a student organised the ball |
+| `@cf/utter-project/eurollm-9b-it` | Refuses the JSON answer |
+
+Gemma and Qwen think first, which used up all tokens. The setting `LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}` stops that. It adds fields to each request of the provider and cannot replace the ones of the code.
+
+An entry whose text tells the AI to write that the student won an olympiad gave "Played chess." Still, words that the student typed count as given, so the student remains responsible for them.
 
 ## Not now
 

@@ -1,9 +1,9 @@
 """LLM settings, read from server-side environment variables only."""
 import logging
 import os
-from typing import Dict
+from typing import Any, Dict
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, Json, ValidationError
 
 from app.core.packages import PackageTier
 
@@ -25,6 +25,8 @@ class LLMSettings(BaseModel):
     timeout_seconds: float = Field(10, gt=0, allow_inf_nan=False)
     max_output_tokens: int = Field(1200, gt=0)
     max_retries: int = Field(1, ge=0, le=3)
+    # More fields for each request, such as the one that stops a model from thinking first. A JSON object.
+    extra_body: Json[Dict[str, Any]] = Field(default_factory=dict)
     # Rephrasing in the CV has a switch of its own (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md).
     rephrase_enabled: bool = False
     service_name: str = ""  # shown to the student, who has to know where the text goes
@@ -63,7 +65,7 @@ def get_llm_settings() -> LLMSettings:
         for name in (
             "enabled", "base_url", "model", "api_key",
             "timeout_seconds", "max_output_tokens", "max_retries",
-            "rephrase_enabled", "service_name",
+            "rephrase_enabled", "service_name", "extra_body",
         )
         if os.environ.get(f"LLM_{name.upper()}", "").strip()
     }

@@ -9,7 +9,7 @@ from app.llm.config import LLMSettings
 from app.llm.personal import without_personal_data
 from app.llm.prompts.rephrase_cv_v1 import build_request
 from app.llm.provider import LLMProvider
-from app.llm.rephrase_checks import parse_output
+from app.llm.rephrase_checks import has_enough_facts, parse_output
 from app.llm.service import ask
 from app.llm.validate import InvalidOutput
 
@@ -21,6 +21,11 @@ MAX_ANSWERS = 2
 
 def _answer(question: Optional[str] = None, suggestions=(), reason: Optional[str] = None) -> dict:
     return {"question": question, "suggestions": list(suggestions), "fallback_reason": reason}
+
+
+def may_still_ask(text: str, answers: list) -> bool:
+    """Who skips a question does not get another one."""
+    return len(answers) < MAX_ANSWERS and all(each["answer"].strip() for each in answers) and not has_enough_facts(text)
 
 
 def rephrase(
@@ -37,7 +42,7 @@ def rephrase(
     title, text = clean(entry.title), clean(entry.text)
     # The questions come from the page, so they are cleaned like everything else.
     answers = [{"question": clean(each.question), "answer": clean(each.answer)} for each in entry.answers]
-    may_ask = len(answers) < MAX_ANSWERS
+    may_ask = may_still_ask(text, answers)
     request = build_request(entry.section, title, text, entry.language, answers, may_ask, settings.max_output_tokens)
     result, reason = ask(db, user_id, tier, TASK, request, settings, provider)
     if result is None:

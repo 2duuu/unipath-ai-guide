@@ -68,6 +68,7 @@ class OpenAICompatibleProvider:
                 f"{self._settings.base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {self._settings.api_key}"},
                 json={
+                    **self._settings.extra_body,
                     "model": self._settings.model,
                     "messages": [
                         {"role": "system", "content": request.system},
