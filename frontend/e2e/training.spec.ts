@@ -1,6 +1,7 @@
 /**
- * The training's page and the CV against the real API, in both languages (docs/decisions/0028-cv-and-letter-training.md). On desktop the
- * journey uses only the keyboard; on mobile the screen is 320 px wide. Also other widths, two tabs, and the picture with and without motion.
+ * The training's page and the CV against the real API, in both languages (docs/decisions/0028-cv-and-letter-training.md and
+ * 0029-cv-for-high-school-students.md). On desktop the first journey uses only the keyboard; on mobile the screen is 320 px wide. Also the CV
+ * beside the form, order and design, other widths, two tabs, and the pictures with and without motion.
  * All texts are invented.
  */
 import { readFile } from "node:fs/promises";
@@ -111,7 +112,7 @@ for (const language of ["en", "ro"] as const) {
     if (!isMobile) await title(parts.education).focus(); // back up, as Shift and Tab would
     await press(button(own.add));
     await expect(button(SCHOOL)).toHaveAttribute("aria-expanded", "false");
-    for (const next of [parts.projects, parts.activities, parts.languages, parts.skills]) {
+    for (const next of [parts.projects, parts.activities, parts.awards, parts.languages, parts.skills]) {
       await press(button(own.next));
       await expect(title(next)).toBeFocused();
       await noOverflow(page);
@@ -162,6 +163,173 @@ for (const language of ["en", "ro"] as const) {
 
     expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state, document.title]))).not.toMatch(isPrivate);
     expect(problems).toEqual([]);
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
+  test(`the CV grows beside the form and gets its order and design, in ${language}`, async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    const own = all[language];
+    const { parts, fields } = own;
+    const main = page.getByRole("main");
+    const button = (name: string) => main.getByRole("button", { name, exact: true });
+    const input = (label: string) => main.getByLabel(label, { exact: true });
+    const title = (name: string) => page.getByRole("heading", { level: 2, name, exact: true });
+    const beside = main.getByRole("region", { name: own.sheet, exact: true });
+    const edit = (name: string) => say(own.edit, { title: name });
+    const { cv } = await signIn(page, language);
+    const saved = async (part: string) => (await cv())[part]?.content;
+    /** Looks at the CV: beside the form, or in the dialog of a small screen, which the keyboard closes. */
+    const look = async (check: (sheet: Locator) => Promise<void>) => {
+      await noOverflow(page);
+      if (!isMobile) return check(beside);
+      await expect(beside).toBeHidden();
+      await button(own.showCv).click();
+      const dialog = page.getByRole("dialog");
+      await check(dialog);
+      await noOverflow(page);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(button(own.showCv)).toBeFocused();
+    };
+
+    await page.goto(CV);
+    await expect(title(parts.contact)).toBeVisible();
+    if (!isMobile) await expect(button(own.showCv)).toBeHidden();
+    await look(async (sheet) => {
+      await expect(sheet.getByText(own.sheetEmpty).first()).toBeVisible();
+      // The outline can be seen, and is nothing for a screen reader.
+      await expect(sheet.getByText(all.en.parts.projects, { exact: true })).toBeVisible();
+      await expect(sheet.getByRole("heading", { name: all.en.parts.projects })).toHaveCount(0);
+      await expect(sheet.getByText(all.en.parts.awards, { exact: true })).toHaveCount(0);
+    });
+    await input(fields.contact.name).fill(NAME);
+    await look(async (sheet) => {
+      await expect(sheet.getByText(NAME)).toBeVisible();
+      await expect.soft(sheet.getByText(own.sheetEmpty)).toHaveCount(0);
+    });
+
+    // A question helps, and a point leads to its field.
+    await step(page, language, parts.projects).click();
+    await expect(main.getByText(own.questions.projects[0])).toBeVisible();
+    await button(own.anotherQuestion).click();
+    await expect(main.getByText(own.questions.projects[1])).toBeVisible();
+    await expect(input(fields.projects.details)).toHaveValue("");
+    await expect(main.getByText(own.easyExamples.projects)).toBeVisible();
+    await input(fields.projects.title).fill("Synthetic station");
+    await main.getByRole("listitem").getByRole("button", { name: own.points.when[1] }).click();
+    await expect(input(fields.projects.start)).toBeFocused();
+    await page.keyboard.type("2025");
+    await expect(main.getByText(own.points.when[0])).toBeVisible();
+    await noOverflow(page);
+    await step(page, language, parts.education).click();
+    await input(fields.education.title).fill(SCHOOL);
+    await step(page, language, parts.awards).click();
+    await expect(main.getByText(own.noAwards)).toBeVisible();
+    await input(fields.awards.title).fill("Synthetic olympiad");
+    await expect(main.getByText(own.noAwards)).toHaveCount(0);
+
+    // From the CV to the entry behind it.
+    await look(async (sheet) => {
+      for (const text of [NAME, SCHOOL, "Synthetic station", "Synthetic olympiad"]) await expect(sheet.getByText(text).first()).toBeVisible();
+      await expect(main.or(sheet).getByText(own.onePage).first()).toBeVisible();
+    });
+    if (isMobile) await button(own.showCv).click();
+    await (isMobile ? page.getByRole("dialog") : beside).getByRole("button", { name: edit("Synthetic station"), exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(title(parts.projects)).toBeVisible();
+    await expect(input(fields.projects.title)).toBeFocused();
+    await expect(input(fields.projects.title)).toHaveValue("Synthetic station");
+
+    // Order, design and colour.
+    await step(page, language, parts.preview).click();
+    await expect(title(parts.preview)).toBeFocused();
+    await expect(beside).toHaveCount(0);
+    await expect(button(own.showCv)).toHaveCount(0);
+    const education = main.getByRole("heading", { name: all.en.parts.education, exact: true });
+    const colorOf = () => education.evaluate((element) => getComputedStyle(element).color);
+    const blue = await colorOf();
+    await main.getByRole("radio", { name: own.colors.burgundy, exact: true }).check({ force: true });
+    await expect.poll(colorOf).not.toBe(blue);
+    await main.getByRole("radio", { name: own.designs.classic, exact: true }).check({ force: true });
+    await button(say(own.down, { section: parts.education })).focus();
+    await page.keyboard.press("Enter");
+    await expect(button(say(own.down, { section: parts.education }))).toBeFocused();
+    await noOverflow(page);
+    await expect.poll(() => saved("layout")).toEqual({
+      order: ["projects", "education", "activities", "awards", "languages", "skills"], design: "classic", color: "burgundy",
+    });
+
+    // All of it stays after a reload, and is in the file.
+    await page.reload();
+    await step(page, language, parts.preview).click();
+    await expect(main.getByRole("radio", { name: own.designs.classic, exact: true })).toBeChecked();
+    await expect(main.getByRole("radio", { name: own.colors.burgundy, exact: true })).toBeChecked();
+    const downloading = page.waitForEvent("download");
+    await button(own.download).click();
+    const text = pdfText(await readPdf(await readFile(await (await downloading).path())));
+    const places = [NAME, all.en.parts.projects, "Synthetic station", all.en.parts.education, SCHOOL, all.en.parts.awards, "Synthetic olympiad"].map((each) => text.indexOf(squash(each)));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    for (const missing of [all.en.parts.activities, all.en.parts.skills]) expect(text).not.toContain(missing);
+    for (const question of own.questions.projects) expect(text).not.toContain(squash(question));
+    expect(JSON.stringify(await cv())).not.toContain(own.questions.projects[1]);
+  });
+}
+
+for (const [width, isBeside] of [[1023, false], [1024, true], [1440, true]] as const) {
+  test(`the CV ${isBeside ? "stays in view beside the form" : "is behind a button"} on a screen of ${width} px`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "it sets the width itself");
+    await page.setViewportSize({ width, height: 800 });
+    const { save } = await signIn(page, "en");
+    const own = all.en;
+    await save("education", Array.from({ length: 20 }, (_, index) => ({ ...ENTRY, title: `${SCHOOL} ${index + 1}` })));
+    await page.goto(CV);
+    await step(page, "en", say(own.written, { step: own.parts.education })).click();
+    const main = page.getByRole("main");
+    const beside = main.getByRole("region", { name: own.sheet, exact: true });
+    const show = main.getByRole("button", { name: own.showCv, exact: true });
+    await noOverflow(page);
+    if (!isBeside) {
+      await expect(show).toBeVisible();
+      await expect(beside).toBeHidden();
+      return;
+    }
+    await expect(show).toBeHidden();
+    const field = main.getByLabel(own.fields.education.title, { exact: true });
+    const [form, sheet] = [(await field.boundingBox())!, (await beside.boundingBox())!];
+    expect(form.x + form.width <= sheet.x || sheet.x + sheet.width <= form.x, "side by side").toBe(true);
+    const next = main.getByRole("button", { name: own.next, exact: true });
+    await next.scrollIntoViewIfNeeded();
+    await expect(next).toBeInViewport();
+    await expect(beside).toBeInViewport();
+  });
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`what was changed is marked for a moment on the CV, with motion: ${reducedMotion}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the CV is in a dialog there");
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.emulateMedia({ reducedMotion });
+    const { save } = await signIn(page, "en");
+    const own = all.en;
+    await save("projects", [{ ...ENTRY, start: "", details: "Synthetic" }]);
+    await page.goto(CV);
+    await step(page, "en", say(own.written, { step: own.parts.projects })).click();
+    const main = page.getByRole("main");
+    const beside = main.getByRole("region", { name: own.sheet, exact: true });
+    await expect(beside.getByText(SCHOOL).first()).toBeVisible();
+    await page.waitForTimeout(3_000); // whatever moves at first is over
+    await main.getByLabel(own.fields.projects.start, { exact: true }).fill("2025");
+    await expect(beside).toContainText("2025");
+    if (reducedMotion === "reduce") {
+      const moving = () => main.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) =>
+        animation.playState === "running" && Number(animation.effect!.getComputedTiming().endTime) > 20).length);
+      expect(await moving(), "neither the mark nor the tick of the point moves").toBe(0);
+    }
+    const now = await beside.screenshot();
+    await page.waitForTimeout(4_000);
+    expect((await beside.screenshot()).equals(now), "it looks the same later").toBe(reducedMotion === "reduce");
   });
 }
 
