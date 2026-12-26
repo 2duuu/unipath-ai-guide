@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent } from "@testing-library/react";
 import { HOME_ZONE, clock, resetClock } from "@/test/applications";
-import { CV_TEXT, aiSays, button, cvAccount, entry, field, flush, goTo, openCv, page, queryButton, savedPart, screenOf, seconds, signedIn } from "@/test/training";
+import { CV_TEXT, aiSays, askedAi, button, cvAccount, entry, field, flush, goTo, holdAi, main, openCv, page, queryButton, savedContent, savedPart, screenOf, seconds, signedIn, type, type Rephrased } from "@/test/training";
 
 vi.setConfig({ testTimeout: 30_000 });
 const text = CV_TEXT.en.rephrase;
@@ -38,4 +38,50 @@ it("the way back of a deleted entry is not offered in the next one, which has th
   await press(button("Delete this entry"));
   expect(field("activities", "title")).toHaveValue("Synthetic second");
   expect(queryButton(text.undo), "it would put the deleted text into this entry").toBeNull();
+});
+
+async function openWith(details: string) {
+  savedPart("activities", [entry("activities", { title: "Synthetic club", details })]);
+  await openCv();
+  await goTo("activities");
+  await seconds(1.1);
+}
+const uses = () => page().getAllByRole("button", { name: (name) => name.startsWith(text.use) });
+
+it.each([
+  ["a question", { question: "Who used it?" }, "Who used it?"], ["suggestions", { suggestions: ["Built a site."] }, "Built a site."],
+] as const)("%s does not take the focus from another field", async (_, reply, shown) => {
+  await openWith("I enjoy the club");
+  const release = holdAi(reply as Rephrased);
+  await press(button(text.start));
+  act(() => field("activities", "place").focus());
+  type("activities", "place", "Synthetic sch");
+  await release();
+  expect(main().textContent).toContain(shown);
+  expect(field("activities", "place")).toHaveFocus();
+});
+
+it("a text typed after a used version is the one that comes back", async () => {
+  await openWith("I enjoy the club");
+  aiSays({ suggestions: ["Built a site."] }, { suggestions: ["Built the site."] });
+  await press(button(text.start));
+  await press(uses()[0]);
+  type("activities", "details", "Built a site with friends.");
+  await seconds(1.1);
+  await press(button(text.start));
+  await press(uses()[0]);
+  await press(button(text.undo));
+  expect(field("activities", "details")).toHaveValue("Built a site with friends.");
+});
+
+it("tabs become spaces, in an answer and in a used version", async () => {
+  await openWith("I enjoy the club");
+  aiSays({ question: "Who used it?" }, { suggestions: ["Built\ta site."] });
+  await press(button(text.start));
+  fireEvent.change(main().querySelector("input:focus")!, { target: { value: "the\tclub" } });
+  await press(button(text.continue));
+  expect(askedAi()[1].answers).toEqual([{ question: "Who used it?", answer: "the club" }]);
+  await press(uses()[0]);
+  await seconds(6);
+  expect(savedContent("activities")).toEqual([entry("activities", { title: "Synthetic club", details: "Built a site." })]);
 });
