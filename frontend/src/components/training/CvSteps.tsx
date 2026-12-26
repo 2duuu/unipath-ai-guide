@@ -94,7 +94,7 @@ export function CvSteps({ state, titles, onTitles, onDeleted }: {
           {isSection(step) && (
             <Fragment key={step}>
               <Tips section={step} content={texts[step]} />
-              <Entries section={step} content={texts[step]} opened={opened} onOpen={setOpened} onLost={() => { shouldFocus.current = true; }} />
+              <Entries section={step} content={texts[step]} titles={titles} opened={opened} onOpen={setOpened} onLost={() => { shouldFocus.current = true; }} />
               <Points section={step} content={texts[step]} onOpen={(entry, field) => edit(step, entry, field)} />
             </Fragment>
           )}

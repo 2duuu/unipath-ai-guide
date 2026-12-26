@@ -40,7 +40,7 @@ In projects and activities, the topic comes from words in the title; if there is
 | `music` | choir, band, piano, guitar, violin, music*, orchestra, sing, singing, singer | cor, corul, trupa, pian, chitara, vioara, muzic*, orchestra |
 | `stage` | theatre, theater, debate*, drama, dance*, dancing | teatru, dezbater*, debate, dans* |
 | `coding` | robot*, programm*, coding, website, app, software, game | robot*, programar*, programat, programez, site, "site-ul", aplicati*, software, "joc video", "joc pe calculator", jocuri |
-| `science` | experiment*, research*, laboratory, sensor*, "weather station", biology, chemistry, physics, astronomy | experiment*, cercet*, laborator*, senzor*, "statie meteo", biologi*, chimi*, fizic*, astronomi* |
+| `science` | experiment*, research*, laboratory, sensor*, "weather station", biology, chemistry, physics, astronomy | experiment*, cercetare, cercetarea, cercetari, cercetat, cercetez, cercetator*, laborator*, senzor*, "statie meteo", biologi*, chimi*, fizic*, astronomi* |
 | `creative` | photo*, draw*, paint*, writ*, blog, magazine, video*, film* | foto*, desen*, pict*, scri*, blog, revist*, video*, film* |
 | `event` | event, events, festival, fair, trip, fundrais* | eveniment*, festival*, targ, targul, targuri, excursi*, "strangere de fonduri" |
 | `job` | job, shop, restaurant, waiter, waitress, summer work, internship | "loc de munca", magazin*, restaurant*, ospatar*, "munca de vara", internship |

@@ -443,6 +443,153 @@
   color: var(--blue);
 }
 
+.training-question > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.training-topic {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.training-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.training-tabs button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.9rem;
+  border: 1px solid #667085;
+  border-radius: 999px;
+  background: white;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.training-tabs button[data-state='active'] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: white;
+}
+
+@media (max-width: 480px) {
+  .training-question > svg {
+    display: none;
+  }
+
+  .training-tabs button {
+    padding-inline: 0.65rem;
+    font-size: 0.875rem;
+  }
+}
+
+.training-ways li {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: white;
+}
+
+.training-ways li + li {
+  margin-top: 0.4rem;
+}
+
+.training-ways mark {
+  padding: 0.05rem 0.25rem;
+  border-radius: 4px;
+  background: #fff0b8;
+  color: inherit;
+}
+
+.training-words {
+  margin: 0.75rem 0;
+}
+
+.training-words ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
+.training-words li {
+  padding: 0.15rem 0.6rem;
+  border-radius: 6px;
+  background: #e3f1e7;
+  font-weight: 600;
+  color: #14532d;
+}
+
+.training-change {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0.75rem;
+}
+
+.training-change > div {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid #98a2b3;
+  border-radius: 0 8px 8px 0;
+  background: white;
+}
+
+.training-change .after {
+  border-color: #166534;
+}
+
+.training-change dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.training-why,
+.training-ideas h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.training-why svg,
+.training-ideas h4 svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--blue);
+}
+
+.training-ideas {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.training-ideas h4 {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.training-idea {
+  animation: training-appear 0.35s ease-out;
+}
+
+.training-quote {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+
+.training-quote q {
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: #fff0b8;
+  font-weight: 600;
+}
+
 .training-question-text {
   font-weight: 600;
 }
@@ -1057,6 +1204,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet *,
   .training-question-text span,
+  .training-idea,
   .training-points .drawn svg {
     animation: none !important;
   }

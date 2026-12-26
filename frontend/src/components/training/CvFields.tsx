@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Field } from '@/components/applications/Forms';
-import { Question } from '@/components/training/CvHelp';
-import { useCopy } from '@/i18n';
+import { Phrasing } from '@/components/training/CvPhrasing';
+import { useCopy, type Language } from '@/i18n';
 import { FIELDS, MAX_ENTRIES, blankEntry, entriesOf, isBlank, lengthOf, withoutControls } from '@/lib/cv';
+import type { Idea } from '@/lib/cvPhrasing';
 import { openedAt, tidyPart, writePart, type Opened } from '@/lib/training';
 import { LEVELS, type CvSection, type Entry, type TextContent } from '@/services/training';
 
@@ -53,7 +54,13 @@ export function ContactFields({ content, opened }: { content: TextContent; opene
   );
 }
 
-function EntryFields({ section, entry, onChange }: { section: CvSection; entry: Entry; onChange: (entry: Entry) => void }) {
+function EntryFields({ section, entry, titles, onChange, onShow }: {
+  section: CvSection;
+  entry: Entry;
+  titles: Language;
+  onChange: (entry: Entry) => void;
+  onShow: (idea: Idea) => void;
+}) {
   const { training: { cv: t } } = useCopy();
   const labels: Record<string, string> = { ...t.when, details: t.details, ...t.fields[section] };
   const field = (name: string) => {
@@ -84,15 +91,16 @@ function EntryFields({ section, entry, onChange }: { section: CvSection; entry: 
         </>
       )}
       {names.includes('details') && field('details')}
-      {section !== 'languages' && <Question section={section} />}
+      {section !== 'languages' && <Phrasing section={section} entry={entry} titles={titles} onShow={onShow} />}
     </>
   );
 }
 
 /** The entries of a section, one open at a time. Give it the section as its key. */
-export function Entries({ section, content, opened, onOpen, onLost }: {
+export function Entries({ section, content, titles, opened, onOpen, onLost }: {
   section: CvSection;
   content: TextContent;
+  titles: Language;
   opened: Opened;
   onOpen: (opened: Opened) => void;
   onLost: () => void;
@@ -109,6 +117,12 @@ export function Entries({ section, content, opened, onOpen, onLost }: {
   }, [opened]);
   useEffect(() => () => tidyPart(section), [section]);
 
+  /** Selects the words that an idea is about. */
+  const showIdea = ({ field, start, end }: Idea) => {
+    const input = ref.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-focus="${field}"]`);
+    input?.focus();
+    input?.setSelectionRange(start, end);
+  };
   const nameOf = (entry: Entry, index: number) => (entry.title ?? entry.language ?? entry.name).trim() || t.entry(index + 1);
   const add = () => {
     writePart(section, [...entries, blankEntry(section)]);
@@ -134,7 +148,13 @@ export function Entries({ section, content, opened, onOpen, onLost }: {
         {entries.map((entry, index) => (index === open ? (
           <li key={index} className="training-entry open">
             <h3>{nameOf(entry, index)}</h3>
-            <EntryFields section={section} entry={entry} onChange={(changed) => writePart(section, entries.map((each, at) => (at === index ? changed : each)))} />
+            <EntryFields
+              section={section}
+              entry={entry}
+              titles={titles}
+              onChange={(changed) => writePart(section, entries.map((each, at) => (at === index ? changed : each)))}
+              onShow={showIdea}
+            />
             {(entries.length > 1 || !isBlank(entry)) && (
               <div className="training-buttons">
                 {index > 0 && <button type="button" className="applications-quiet" data-focus={MOVE_UP} onClick={moveUp}>{t.moveUp}</button>}

@@ -1,6 +1,6 @@
 /** Tips, questions and points for a section. They never write anything. Contract: docs/decisions/0029-cv-for-high-school-students.md */
 import { useRef, useState } from 'react';
-import { ChevronDown, CircleCheck, CircleHelp, Eye, Lightbulb } from 'lucide-react';
+import { ChevronDown, CircleCheck, Eye, Lightbulb } from 'lucide-react';
 import { useCopy } from '@/i18n';
 import { entriesOf, isWritten } from '@/lib/cv';
 import { pointsOf, type Point } from '@/lib/cvPoints';
@@ -30,23 +30,6 @@ export function Tips({ section, content }: { section: CvSection; content: TextCo
       {(!written || section === 'awards') && <p className="training-forgotten"><strong>{t.forgotten}</strong> {t.easyToForget[section]}</p>}
       {!written && section === 'awards' && <p className="training-forgotten">{t.noAwards}</p>}
     </>
-  );
-}
-
-export function Question({ section }: { section: Exclude<CvSection, 'languages'> }) {
-  const { training: { cv: t } } = useCopy();
-  const [index, setIndex] = useState(0);
-  const questions = t.questions[section];
-  return (
-    <div className="training-question">
-      <CircleHelp aria-hidden="true" />
-      <div>
-        <p className="applications-small">{t.question}</p>
-        <p className="training-question-text" aria-live="polite"><span key={index}>{questions[index]}</span></p>
-        <button type="button" className="applications-quiet" onClick={() => setIndex((index + 1) % questions.length)}>{t.nextQuestion}</button>
-        <p className="applications-small">{t.notEvery}</p>
-      </div>
-    </div>
   );
 }
 
