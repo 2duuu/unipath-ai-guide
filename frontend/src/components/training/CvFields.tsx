@@ -59,7 +59,7 @@ function EntryFields({ section, entry, titles, onChange, onShow }: {
   entry: Entry;
   titles: Language;
   onChange: (entry: Entry) => void;
-  onShow: (idea: Idea) => void;
+  onShow: (place: Pick<Idea, 'field' | 'start' | 'end'>) => void;
 }) {
   const { training: { cv: t } } = useCopy();
   const labels: Record<string, string> = { ...t.when, details: t.details, ...t.fields[section] };
@@ -91,7 +91,7 @@ function EntryFields({ section, entry, titles, onChange, onShow }: {
         </>
       )}
       {names.includes('details') && field('details')}
-      {section !== 'languages' && <Phrasing section={section} entry={entry} titles={titles} onShow={onShow} />}
+      {section !== 'languages' && <Phrasing section={section} entry={entry} titles={titles} onShow={onShow} onRephrase={(details) => onChange({ ...entry, details })} />}
     </>
   );
 }
@@ -118,7 +118,7 @@ export function Entries({ section, content, titles, opened, onOpen, onLost }: {
   useEffect(() => () => tidyPart(section), [section]);
 
   /** Selects the words that an idea is about. */
-  const showIdea = ({ field, start, end }: Idea) => {
+  const showIdea = ({ field, start, end }: Pick<Idea, 'field' | 'start' | 'end'>) => {
     const input = ref.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-focus="${field}"]`);
     input?.focus();
     input?.setSelectionRange(start, end);

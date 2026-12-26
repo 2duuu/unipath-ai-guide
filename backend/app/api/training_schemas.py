@@ -106,6 +106,26 @@ class LayoutPart(_Part):
     content: Layout
 
 
+class RephraseAnswer(_Request):
+    question: _text(300)
+    answer: _text(500, allowed="\n")
+
+
+def _not_blank(text: str) -> str:
+    if not text.strip():
+        raise ValueError("Must not be blank")
+    return text
+
+
+class RephraseRequest(_Request):
+    """One entry and what the student answered. Contract: docs/decisions/0031-rephrasing-with-ai-in-the-cv.md"""
+    section: Literal["education", "projects", "activities", "awards", "skills"]
+    title: Line
+    text: Annotated[Details, AfterValidator(_not_blank)]
+    language: Literal["en", "ro"]
+    answers: Annotated[List[RephraseAnswer], Field(max_length=2)]
+
+
 CV_PARTS = {
     "contact": ContactPart,
     "education": ExperiencePart,

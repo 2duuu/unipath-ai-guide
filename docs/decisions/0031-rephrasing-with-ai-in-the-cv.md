@@ -55,7 +55,7 @@ Nothing of it is stored: only the token counts of 0005, with the task `rephrase_
 
 The section, title, text, language, questions and answers. Never the account, contact details, other entries or the time.
 
-Before sending, in title, text and answers:
+Before sending, in title, text, questions and answers:
 
 - an e-mail address becomes `[e-mail]`, a number with 9 or more digits (spaces, dots, dashes, slashes, brackets and a leading `+` between them allowed) becomes `[phone]`;
 - the name in the student's contact details, whole or each of its words with 3 or more letters, as whole words, becomes `[name]`; case and Romanian marks are ignored.
@@ -69,8 +69,8 @@ The model answers with JSON: `{"question": "..."}` or `{"suggestions": ["...", "
 A suggestion is dropped when it:
 
 1. is empty, has more than 600 characters, or is the same as the text or an earlier suggestion (case, spaces and a final dot ignored);
-2. has a number, in digits or as a word ("thirty", "treizeci"), that is not given. "30" and "thirty" are the same. The words for one, and Romanian "o" and "un", do not count;
-3. has a word with a capital letter inside a sentence that is not given (case and marks ignored; a word counts as given when its first 4 letters begin a given word). "I" and the names of days, months and languages of the CV's list do not count;
+2. has a number, in digits or as a word ("thirty", "treizeci"), that is not given. "30" and "thirty" are the same. The words for one, and Romanian "o" and "un", do not count. Neither does "nouă", which is nine but also "new";
+3. has a word with a capital letter inside a sentence that is not given (case and marks ignored; a word counts as given when its first 4 letters, or a word of 3 as a whole, begin a given word; a shorter one must be given as it is). "I" and the names of days, months and common languages do not count;
 4. has a link or address that is not given, markup, `[` or `]`, or characters of another alphabet;
 5. promises or predicts admission, in either language;
 6. is mostly in the other language, by the counting of 0030.
@@ -110,6 +110,8 @@ Under "Ideas for your sentences" (0030), a part "Rephrase with AI", only when `r
 | Use this version / Put my text back / Try again | Folosește varianta / Pune textul meu înapoi / Încearcă din nou |
 | This sends the title and details of this entry, and your answers, to the AI service {service}. Your contact details are not sent. Do not write private things about yourself or others. | Se trimit titlul și detaliile acestei intrări și răspunsurile tale la serviciul AI {service}. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții. |
 | The student writes. The site asks, guides and can suggest wording. | Elevul scrie. Site-ul întreabă, îndrumă și poate sugera formulări. |
+
+"Continue" waits until something is typed; "Skip this question" is there for the rest.
 
 Texts are under `training.cv.rephrase`: `title`, `notice(service)`, `start`, `working`, `continue`, `skip`, `check`, `use`, `undo`, `again`, `failures.{reason}`.
 

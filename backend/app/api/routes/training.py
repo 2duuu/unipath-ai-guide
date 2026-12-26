@@ -1,6 +1,6 @@
-"""CV and letter training: what the student wrote. Contract: docs/decisions/0028-cv-and-letter-training.md"""
+"""CV and letter training: what the student wrote. Contracts: docs/decisions/0028-cv-and-letter-training.md and 0031"""
 from datetime import datetime
-from typing import Annotated, Any, Iterator
+from typing import Annotated, Any, Iterator, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Response
@@ -11,9 +11,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import NO_STORE, get_account_id, package_of
-from app.api.training_schemas import CV_PARTS
+from app.api.training_schemas import CV_PARTS, RephraseRequest
 from app.core.packages import PackageFeature, has_feature_access
 from app.db.database import CVPartDB, SessionLocal
+from app.llm.config import LLMSettings, get_llm_settings
+from app.llm.provider import LLMProvider
+from app.llm.rephrase import rephrase
+from app.llm.service import get_llm_provider
 
 router = APIRouter()
 CV = "/api/training/cv"
@@ -48,9 +52,16 @@ def _answer(part: CVPartDB) -> dict:
 
 
 @router.get("/api/training")
-def get_training(db: Database, account_id: int = Depends(get_account_id)):
+def get_training(
+    db: Database, account_id: int = Depends(get_account_id), settings: LLMSettings = Depends(get_llm_settings),
+):
     parts = {part.part: _answer(part) for part in db.query(CVPartDB).filter(CVPartDB.student_profile_id == account_id)}
-    return {"can_edit": _can_edit(account_id), "cv": {name: parts[name] for name in CV_PARTS if name in parts}}
+    can_edit = _can_edit(account_id)
+    return {
+        "can_edit": can_edit,
+        "rephrase": {"service": settings.service_name} if can_edit and settings.rephrase_usable else None,
+        "cv": {name: parts[name] for name in CV_PARTS if name in parts},
+    }
 
 
 def _checked(part: str, body) -> dict:
@@ -96,3 +107,20 @@ def delete_cv(db: Database, account_id: int = Depends(get_account_id)):
     db.query(CVPartDB).filter(CVPartDB.student_profile_id == account_id).delete()
     db.commit()
     return {"deleted": True}
+
+
+# Not async: the provider call blocks, so FastAPI runs this in its thread pool.
+@router.post("/api/training/rephrase")
+def rephrase_entry(
+    request: RephraseRequest,
+    db: Database,
+    account_id: int = Depends(get_writer_id),
+    settings: LLMSettings = Depends(get_llm_settings),
+    provider: Optional[LLMProvider] = Depends(get_llm_provider),
+):
+    """Nothing of it is stored or logged."""
+    contact = db.query(CVPartDB.content).filter(
+        CVPartDB.student_profile_id == account_id, CVPartDB.part == "contact",
+    ).scalar()
+    name = (contact or {}).get("name", "")
+    return rephrase(db, account_id, package_of(account_id).value, name, request, settings, provider)

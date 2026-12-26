@@ -51,6 +51,32 @@ def _generate(provider: LLMProvider, request: LLMRequest, max_retries: int) -> L
     raise AssertionError("unreachable")
 
 
+def ask(
+    db: Session,
+    user_id: int,
+    tier: str,
+    task: str,
+    request: LLMRequest,
+    settings: LLMSettings,
+    provider: LLMProvider,
+) -> Tuple[Optional[LLMResult], Optional[FallbackReason]]:
+    """The provider's unchecked answer within the student's budget, or why there is none."""
+    if not fits_budget(db, user_id, tier, request, settings):
+        return None, "budget_exceeded"
+    try:
+        result = _generate(provider, request, settings.max_retries)
+    except Exception as error:  # any provider failure must leave the page usable
+        logger.warning("LLM provider unavailable: %s", type(error).__name__)
+        return None, "provider_unavailable"
+    try:
+        record_usage(db, user_id, task, result)
+    except SQLAlchemyError as error:
+        # The student should not lose an answer because of our bookkeeping.
+        db.rollback()
+        logger.error("LLM usage could not be stored: %s", type(error).__name__)
+    return result, None
+
+
 def _try_llm(
     db: Session,
     user_id: int,
@@ -64,20 +90,9 @@ def _try_llm(
     if provider is None or not settings.usable:
         return None, "disabled"
     request = build_request(pack, settings.max_output_tokens)
-    if not fits_budget(db, user_id, tier, request, settings):
-        return None, "budget_exceeded"
-    try:
-        result = _generate(provider, request, settings.max_retries)
-    except Exception as error:  # any provider failure must leave the results usable
-        logger.warning("LLM provider unavailable: %s", type(error).__name__)
-        return None, "provider_unavailable"
-
-    try:
-        record_usage(db, user_id, TASK, result)
-    except SQLAlchemyError as error:
-        # The student should not lose an explanation because of our bookkeeping.
-        db.rollback()
-        logger.error("LLM usage could not be stored: %s", type(error).__name__)
+    result, reason = ask(db, user_id, tier, TASK, request, settings, provider)
+    if result is None:
+        return None, reason
     try:
         output, reason = parse_output(result.text, pack), None
     except InvalidOutput as error:

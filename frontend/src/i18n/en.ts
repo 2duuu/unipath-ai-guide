@@ -1385,6 +1385,25 @@ export const en = {
         awards: ["What was the competition or certificate about?", "Was it at your school, in your county, national or international?", "What did you prepare or make for it?"],
         skills: ["Where did you use it?", "What did you make or solve with it?"],
       },
+      rephrase: {
+        title: "Rephrase with AI",
+        notice: (service: string) =>
+          `This sends the title and details of this entry, and your answers, to the AI service ${service}. Your contact details are not sent. Do not write private things about yourself or others.`,
+        start: "Help me rephrase",
+        working: "Thinking...",
+        continue: "Continue",
+        skip: "Skip this question",
+        check: "Suggested by AI from your words. Use one only if every word is true.",
+        use: "Use this version",
+        undo: "Put my text back",
+        again: "Try again",
+        failures: {
+          budget_exceeded: "You have used your AI help for this month. The ideas above still work.",
+          disabled: "The AI help is off right now. The ideas above still work.",
+          invalid_output: "The AI gave no good answer. Add a fact to your text, or try again.",
+          provider_unavailable: "The AI does not answer right now. The ideas above still work.",
+        },
+      },
       phrasing: {
         /** Never shown: what lib/cvPhrasing.ts looks for in this language. Without marks, except in `common`. */
         find: {
@@ -1407,6 +1426,7 @@ export const en = {
           part: "helped with, helped out, took part in, participated in, involved in, was part of",
           vague: "things, stuff, various, a lot of, lots of, etc",
           claim: "hardworking, hard-working, team player, passionate, communication skills, leadership skills, people skills, fast learner, quick learner",
+          wish: "i enjoy, i like, i love, i'm interested in, i am interested in",
           empty: "very, really, successfully",
           passive: "was, were",
           done: "organised, organized, made, built, created, done, written, held, planned",
@@ -1653,6 +1673,7 @@ export const en = {
             part: "Helping counts. Say which part was yours, so the reader can picture it.",
             vague: "This could be anything. Name one or two real examples in its place.",
             claim: "Many students write this. Show it instead: one time when you did something that proves it.",
+            wish: "This says what you like. Show what you did with it.",
             empty: "Try the sentence without this word. It is often stronger, or a fact can stand here.",
             passive: "The reader cannot see who did it. If it was you, begin with what you did.",
             broad: "This is wide. Which program, method or situation do you mean?",
@@ -1696,7 +1717,7 @@ export const en = {
       designs: { modern: "Modern", classic: "Classic", compact: "Compact" },
       color: "Colour",
       colors: { blue: "Blue", navy: "Navy", green: "Green", burgundy: "Burgundy", graphite: "Graphite" },
-      facts: ["The student writes every word. The site asks and guides.", "No photo, address or birth date.", "Download or delete it at any time."],
+      facts: ["The student writes. The site asks, guides and can suggest wording.", "No photo, address or birth date.", "Download or delete it at any time."],
       sample: {
         name: "Maria Example",
         education: [{ title: "Mathematics and computer science profile", place: "Example High School", start: "2023", end: "now" }],

@@ -4,7 +4,7 @@ import type { CvSection, Entry } from '@/services/training';
 
 export const TOPICS = ['care', 'tutoring', 'volunteering', 'council', 'sport', 'music', 'stage', 'coding', 'science', 'creative', 'event', 'job'] as const;
 export type Topic = (typeof TOPICS)[number];
-export const RULES = ['duty', 'part', 'vague', 'claim', 'empty', 'passive', 'broad', 'team', 'long', 'number'] as const;
+export const RULES = ['duty', 'part', 'vague', 'claim', 'wish', 'empty', 'passive', 'broad', 'team', 'long', 'number'] as const;
 export type Rule = (typeof RULES)[number];
 
 export interface Idea {
@@ -60,6 +60,7 @@ const FOUND: { rule: Rule; onlyDone: boolean; words: RegExp }[] = [
     // Elsewhere, such as in "motivated the team" or "am motivat echipa", it is something the student did.
     words: new RegExp(`${START}(?:${oneOf(all((find) => find.claim))}|(?<=${START}(?:am|i'm|is|a|very|highly)\\s+)motivated|(?<!${START}am\\s+)motivat)${END}`, 'u'),
   },
+  { rule: 'wish', onlyDone: false, words: wordsOf(all((find) => find.wish)) },
   { rule: 'empty', onlyDone: false, words: wordsOf(all((find) => find.empty)) },
   {
     rule: 'passive',

@@ -547,33 +547,68 @@
 }
 
 .training-why,
-.training-ideas h4 {
+.training-ideas h4,
+.training-rephrase h4 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
 .training-why svg,
-.training-ideas h4 svg {
+.training-ideas h4 svg,
+.training-rephrase h4 svg {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
   color: var(--blue);
 }
 
-.training-ideas {
+.training-ideas,
+.training-rephrase {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
   border-radius: 12px;
 }
 
-.training-ideas h4 {
+.training-ideas h4,
+.training-rephrase h4 {
   margin-bottom: 0.25rem;
   font-weight: 700;
   color: var(--navy);
 }
 
+.training-rephrase {
+  background: #f5f8ff;
+}
+
+.training-rephrase > :not(h4) + * {
+  margin-top: 0.6rem;
+}
+
+.training-check {
+  font-weight: 600;
+}
+
+.training-suggestions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.training-suggestions li {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 10px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.training-suggestions li button {
+  margin-top: 0.5rem;
+}
+
+.training-suggestions li,
 .training-idea {
   animation: training-appear 0.35s ease-out;
 }
@@ -1205,6 +1240,7 @@
   .sheet *,
   .training-question-text span,
   .training-idea,
+  .training-suggestions li,
   .training-points .drawn svg {
     animation: none !important;
   }

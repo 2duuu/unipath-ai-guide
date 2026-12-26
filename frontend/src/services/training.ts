@@ -38,6 +38,8 @@ export interface SavedPart {
 export interface Training {
   /** Whether the package lets the student write. */
   can_edit: boolean;
+  /** The AI service that can rephrase, or null when there is none for this student. */
+  rephrase: { service: string } | null;
   /** Only the parts that were saved. */
   cv: Partial<Record<CvPart, SavedPart>>;
 }
@@ -45,7 +47,7 @@ export interface Training {
 type Headers = Record<string, string>;
 
 /** The headers come from the caller, because a last save can still be on its way after the student has signed out. */
-const request = async <T>(method: 'get' | 'put' | 'delete', url: string, headers: Headers, data?: object): Promise<T> => {
+const request = async <T>(method: 'get' | 'put' | 'post' | 'delete', url: string, headers: Headers, data?: object): Promise<T> => {
   try {
     return (await api.request<T>({ method, url, data, headers })).data;
   } catch (error) {
@@ -57,4 +59,19 @@ const CV = '/api/training/cv';
 export const getTraining = (headers: Headers) => request<Training>('get', '/api/training', headers);
 export const putCvPart = (part: CvPart, content: Content, revision: string | null, headers: Headers) =>
   request<SavedPart>('put', `${CV}/${part}`, headers, { content, revision });
+export interface RephraseAnswer {
+  question: string;
+  /** Empty when it was skipped. */
+  answer: string;
+}
+export type RephraseFailure = 'disabled' | 'budget_exceeded' | 'provider_unavailable' | 'invalid_output';
+/** One of the three. Contract: docs/decisions/0031-rephrasing-with-ai-in-the-cv.md */
+export interface Rephrased {
+  question: string | null;
+  suggestions: string[];
+  fallback_reason: RephraseFailure | null;
+}
+export const rephraseEntry = (
+  entry: { section: CvSection; title: string; text: string; language: 'en' | 'ro'; answers: RephraseAnswer[] }, headers: Headers,
+) => request<Rephrased>('post', '/api/training/rephrase', headers, entry);
 export const removeCv = (headers: Headers) => request<{ deleted: true }>('delete', CV, headers);
