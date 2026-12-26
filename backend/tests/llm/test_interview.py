@@ -29,12 +29,12 @@ RO_QUESTIONS = {
 }
 PART = {"about": "part", "question": QUESTIONS["part"], "answer": "a site for the chess club"}
 AMOUNT = {"about": "amount", "question": QUESTIONS["amount"], "answer": "30 members"}
-BODY = {"section": "activities", "title": "Programming club", "text": "", "language": "en", "answers": [PART], "write": False}
+BODY = {"section": "activities", "title": "Programming club", "text": "", "language": "en", "ask_in": "en", "answers": [PART], "write": False}
 WRITE = {**BODY, "answers": [PART, AMOUNT], "write": True}
 NOTHING = {**BODY, "answers": []}
 GOOD = "Built a site for the chess club, used by 30 members."
 RO_WRITE = {
-    **WRITE, "title": "Clubul de programare", "language": "ro", "answers": [
+    **WRITE, "title": "Clubul de programare", "language": "ro", "ask_in": "ro", "answers": [
         {"about": "part", "question": RO_QUESTIONS["part"], "answer": "un site pentru clubul de șah"},
         {"about": "amount", "question": RO_QUESTIONS["amount"], "answer": "30 de membri"},
     ],
@@ -96,6 +96,51 @@ def test_the_ai_asks_about_something_that_is_left(rephrasing, asked, about):
 def test_a_question_in_romanian(rephrasing):
     rephrasing.configure(asking("change", RO_QUESTIONS["change"]))
     assert interview(rephrasing, {**RO_WRITE, "write": False}) == question("change", RO_QUESTIONS["change"])
+
+
+# --- The language of the page and that of the entry ---
+
+
+# A student with a CV in English who uses the site in Romanian, and the other way round.
+MIXED = [("en", "ro"), ("ro", "en")]
+
+
+def _mixed(language, ask_in):
+    """The entry in one language, and the answers in the one of the questions."""
+    entry, talk = (WRITE if language == "en" else RO_WRITE), (WRITE if ask_in == "en" else RO_WRITE)
+    return {**entry, "ask_in": ask_in, "answers": talk["answers"]}
+
+
+@pytest.mark.parametrize("language, ask_in", MIXED)
+def test_the_question_is_in_the_language_of_the_page_and_the_versions_in_that_of_the_entry(rephrasing, language, ask_in):
+    body = _mixed(language, ask_in)
+    asked = {"en": "Who was in the club, and what did you build for it?", "ro": "Cine a folosit site-ul pe care l-ai construit la club?"}
+    rephrasing.configure(asking("change", asked[ask_in]))
+    assert interview(rephrasing, {**body, "write": False}) == question("change", asked[ask_in])
+    rephrasing.configure(asking("change", asked[language]))
+    assert interview(rephrasing, {**body, "write": False}) == question("change", None), "in the language of the entry"
+
+    written = {"en": GOOD, "ro": RO_GOOD}
+    other = {"en": "Built a site for the club, with the members of the club.", "ro": "Am construit un site pentru clubul de șah, cu membri din club."}[ask_in]
+    for first in ([], [DONE]):
+        rephrasing.configure(*first, suggesting(other, written[language]))
+        assert interview(rephrasing, {**body, "write": not first}) == versions(written[language])
+
+
+def _named_languages(request):
+    """The languages that the data of the request names. The instructions have examples in both."""
+    names = {"en": r"English\b|en$", "ro": r"Romanian\b|ro$"}
+    return {code for code, name in names.items() if any(re.match(name, each) for each in strings_in(json.loads(request.user)))}
+
+
+@pytest.mark.parametrize("language, ask_in", [*MIXED, ("en", "en"), ("ro", "ro")])
+def test_each_request_names_only_its_own_language(rephrasing, language, ask_in):
+    ask, write = both_requests(rephrasing, {**_mixed(language, ask_in), "write": False})
+    assert _named_languages(ask) == {ask_in}
+    assert _named_languages(write) == {language}
+
+
+# --- When it asks and when it writes ---
 
 
 @pytest.mark.parametrize("changes", [
@@ -343,7 +388,7 @@ def _answer(**changes):
 
 
 @pytest.mark.parametrize("changes", [
-    *({"section": section} for section in ("education", "projects", "activities", "awards", "skills")), {"language": "ro"},
+    *({"section": section} for section in ("education", "projects", "activities", "awards", "skills")), {"language": "ro"}, {"ask_in": "ro"},
     {"text": " \n "}, {"title": "", "text": "x"}, {"title": "  ", "text": "x"}, {"title": "ș" * 200, "text": "ș" * 1000}, {"text": "First\nSecond"},
     {"answers": []}, _answer(answer=""), _answer(answer="First\nSecond"), _answer(question="ș" * 300, answer="ș" * 500), {"answers": answers("learned", "part", "change")},
 ], **SHORT)
@@ -355,7 +400,7 @@ def test_what_may_be_sent(rephrasing, changes):
 
 @pytest.mark.parametrize("changes", [
     *({"section": section} for section in ("languages", "contact", "layout", "Activities", "", SECRET)),
-    *({"language": language} for language in ("", "fr", "EN", SECRET)),
+    *({"language": language} for language in ("", "fr", "EN", SECRET)), *({"ask_in": language} for language in ("", "fr", "RO", SECRET)),
     {"title": "", "text": ""}, {"title": "  ", "text": " \n "}, {"title": "", "text": "", "write": True},
     {"title": SECRET + "x" * 200}, {"title": f"{SECRET}\nx"}, {"text": SECRET + "x" * 1000},
     *({"write": value} for value in (None, 0, 1, "true", "", SECRET, [True])),
@@ -365,7 +410,7 @@ def test_what_may_be_sent(rephrasing, changes):
     _answer(question=SECRET + "x" * 300), _answer(answer=SECRET + "x" * 500), _answer(extra=SECRET),
     *({name: value} for name in ("title", "text") for value in (*CONTROL, f"{SECRET}\ud800")),
     *(_answer(**{name: value}) for name in ("question", "answer") for value in (*CONTROL, f"{SECRET}\ud800", *NOT_TEXT)),
-    *({name: value} for name in ("section", "title", "text", "language", "answers") for value in NOT_TEXT),
+    *({name: value} for name in ("section", "title", "text", "language", "ask_in", "answers") for value in NOT_TEXT),
     *({name: SECRET} for name in ("name", "email", "contact", "place", "user_id", "cv", "question", "about", "synthetic")),
 ], **SHORT)
 def test_everything_else_is_refused(rephrasing, changes):
