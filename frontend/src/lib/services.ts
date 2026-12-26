@@ -32,14 +32,15 @@ export interface PackageLine {
 
 /** What this package adds to the one below it. */
 function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
-  const extras = tier === PackageTier.DECISION_CLARITY ? copy.services.extras : [];
+  const plain = (text: string) => ({ text, soon: false });
   return [
-    ...extras.map((text) => ({ text, soon: false })),
+    ...(tier === PackageTier.DECISION_CLARITY ? [plain(copy.services.fullComparison)] : []),
     ...SERVICES.filter((service) => service.package === tier).map(({ id, status }) => ({
       text: serviceName(copy, id),
       about: (copy.services.about as Partial<Record<ServiceId, string>>)[id],
       soon: status === "coming_soon",
     })),
+    ...(tier === PackageTier.FREE ? [plain(copy.services.explanations)] : []),
   ];
 }
 

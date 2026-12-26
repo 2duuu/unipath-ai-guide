@@ -14,8 +14,8 @@
       "cv_letters": "CV and letters",
       "counselling": "Counselling"
     },
+    "explained": "Your quiz results explained",
     "extras": [
-      "Your quiz results explained",
       "The full comparison: points of every part, 3 programs, PDF and Excel"
     ],
     "oldPromises": "trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
@@ -35,8 +35,8 @@
       "cv_letters": "CV și scrisori",
       "counselling": "Consiliere"
     },
+    "explained": "Explicații pentru rezultatele testului",
     "extras": [
-      "Explicații pentru rezultatele testului",
       "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel"
     ],
     "oldPromises": "compromis|verificarea (cerin|potriv)|strategi|depuner|(rezuma|raport)\\S* (PDF|scris)|comparații(le)? AI|pregătire pentru|feedback|dificult|incertitudin|1 la 1"

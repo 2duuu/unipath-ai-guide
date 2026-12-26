@@ -117,19 +117,19 @@ def test_an_earlier_invoice_keeps_its_name_after_a_new_claim(site, tier, old_nam
     assert [invoice["package"] for invoice in invoices] == [NAMES[tier], old_name]
 
 
-# --- Regression guard: passes before the change too ---
+# --- The features of each package. Explanations are free since docs/decisions/0028-free-explanations.md ---
 
 
-def test_what_the_server_allows_does_not_change():
+def test_what_each_package_adds_on_the_server():
     added, before = {}, set()
     for tier in TIERS:
         features = {feature.value for feature in get_package_features(tier)}
         assert before <= features, "a package includes the lower ones"
         added[tier.value], before = features - before, features
     assert added == {
-        "free": {"basic_quiz", "university_recommendations"},
+        "free": {"basic_quiz", "university_recommendations", "ranked_recommendations"},
         "decision_clarity": {
-            "advanced_ai_comparisons", "ranked_recommendations", "tradeoff_analysis", "requirements_fit_check", "pdf_summary",
+            "advanced_ai_comparisons", "tradeoff_analysis", "requirements_fit_check", "pdf_summary",
             "comparison_export", "unlimited_ai_chat"},
         "application_prep": {"application_strategy", "deadline_timeline", "motivation_letter_training", "cv_training", "ai_feedback"},
         "guided_support": {

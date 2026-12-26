@@ -48,6 +48,35 @@ class ExplainResultsOutput(BaseModel):
     evidence: List[Evidence]
 
 
+class ExplainedProgram(BaseModel):
+    program_id: int
+    program_name: str
+    field: Optional[str]
+
+
+class CriteriaUniversity(BaseModel):
+    rank: int
+    university_id: Optional[int]
+    university_name: str
+    status: Literal["explained", "no_longer_matches", "not_in_catalog"]
+    program: Optional[ExplainedProgram]
+    matches: List[str]
+    mismatches: List[str]
+    unknowns: List[str]
+    grades: Optional[str]
+    notices: List[str]
+    yearly_cost_eur: Optional[float]
+    sample_data: bool
+
+
+class CriteriaExplanation(BaseModel):
+    """For quiz version 2 (docs/decisions/0028-free-explanations.md). IDs only: the site has the words."""
+    schema_version: Literal["2"]
+    quiz_result_id: int
+    method: Literal["deterministic"]
+    universities: List[CriteriaUniversity]
+
+
 # What the model must return. Strict: no missing, extra or loosely typed fields.
 class _ModelOutput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)

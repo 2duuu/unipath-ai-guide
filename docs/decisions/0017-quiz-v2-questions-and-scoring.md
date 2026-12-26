@@ -298,6 +298,6 @@ The quiz profile keeps the validated answers in a new `quiz_answers` column of `
 added to existing databases as in 0016 rule 6. Version 1 does not use it. It is stored as `{question ID: answer}`,
 without unanswered questions. The full quiz keeps the quick quiz's answers. Sent again, it replaces
 its own earlier answers, so a cleared answer no longer counts. A signed-in student's quick quiz result is saved as in
-version 1, with version 2 and without a `description`. Version 2 is not explainable yet (0016 rule 7).
+version 1, with version 2 and without a `description`. Saved results are explained without AI ([0028](0028-free-explanations.md)).
 
 Answers, including citizenship, grades and the free text, are never logged or sent to a provider.

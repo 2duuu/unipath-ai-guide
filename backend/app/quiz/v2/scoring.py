@@ -129,7 +129,7 @@ def tuition_fee(answers: dict, program: ProgramData) -> Optional[float]:
     return program.details.get("tuition_eur", {}).get(answers.get("citizenship", "eu_eea"))
 
 
-def _yearly_cost(answers: dict, program: ProgramData) -> Optional[Fraction]:
+def yearly_cost(answers: dict, program: ProgramData) -> Optional[Fraction]:
     tuition = tuition_fee(answers, program)
     living = program.details.get("living_costs_eur")
     return None if tuition is None or living is None else Fraction(tuition) + Fraction(living)
@@ -139,7 +139,7 @@ def _cost(answers: dict, program: ProgramData) -> Score:
     budget = BUDGETS.get(answers.get("budget"))
     if budget is None:
         return NOT_ASKED
-    cost = _yearly_cost(answers, program)
+    cost = yearly_cost(answers, program)
     if cost is None:
         return UNKNOWN
     for limit, score in ((Fraction(1), 1), (Fraction(11, 10), Fraction(7, 10)), (Fraction(5, 4), Fraction(4, 10))):
@@ -254,7 +254,7 @@ def _filter_budget(answers: dict, program: ProgramData) -> FilterResult:
     budget = BUDGETS.get(answers.get("budget"))
     if budget is None:
         return KEEP
-    cost = _yearly_cost(answers, program)
+    cost = yearly_cost(answers, program)
     return (False, "cost_unknown") if cost is None else (cost > budget, None)
 
 

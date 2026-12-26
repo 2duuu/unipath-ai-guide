@@ -7,11 +7,12 @@ from app.llm.schemas import Statement, UniversityExplanation
 
 def _explain(pack: EvidencePack, uni: UniversityEvidence) -> Tuple[List[Statement], List[Statement]]:
     prefix = f"uni.{uni.university_id}"
+    available = {item.id for item in pack.evidence}  # not the points that the package does not include
     reasons: List[Statement] = []
     tradeoffs: List[Statement] = []
 
     def add(target: List[Statement], text: str, *evidence_ids: str) -> None:
-        target.append(Statement(text=text, evidence_ids=list(evidence_ids)))
+        target.append(Statement(text=text, evidence_ids=[id for id in evidence_ids if id in available]))
 
     def share(component: str) -> float:
         points, maximum = uni.scores[component]

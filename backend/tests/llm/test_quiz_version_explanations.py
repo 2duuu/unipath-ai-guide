@@ -1,6 +1,7 @@
 """An explanation uses the rules of the quiz version that gave the result.
 
-Contract: docs/decisions/0016-quiz-versions.md, rule 7.
+Contract: docs/decisions/0016-quiz-versions.md, rule 7, and docs/decisions/0028-free-explanations.md.
+The explanations of version 2 are in tests/quiz_v2/test_explanations.py.
 """
 import json
 
@@ -13,7 +14,6 @@ from tests.core.synthetic_quiz_version import QUICK_QUESTION, SECOND, register_s
 from tests.llm.helpers import COMPLETE_ANSWERS, assert_deterministic, evidence_values, model_reply
 
 CANNOT_BE_EXPLAINED = {"detail": "This result cannot be explained"}
-FORBIDDEN = {"detail": "Your package does not include this feature"}
 NOT_FOUND = {"detail": "Quiz result not found"}
 
 
@@ -49,22 +49,13 @@ def test_a_version_without_explanations_is_refused_without_a_provider_call(
     assert data.usage(scenario.student_id) == []
 
 
-def test_a_version_2_result_is_refused_without_a_provider_call(api, data, provider):
-    """The real version 2: docs/decisions/0017, "Storage"."""
-    scenario = set_version(data, data.scenario(), 2, quiz_answers={"budget": "up_to_5000"})
-    provider.universities = scenario.universities
-    response = api.explain(scenario)
-    assert (response.status_code, response.json()) == (409, CANNOT_BE_EXPLAINED)
-    assert provider.requests == []
-
-
-def test_the_package_and_the_owner_are_checked_first(api, data, provider, monkeypatch):
+def test_the_owner_is_checked_before_the_version_and_the_package_never(api, data, provider, monkeypatch):
     register_second_version(monkeypatch, explainable=False)
     free = set_version(data, data.scenario(tier="free"), SECOND)
     foreign = set_version(data, data.scenario(), SECOND)
     refused = api.explain(free)
-    assert (refused.status_code, refused.json()) == (403, FORBIDDEN)
-    hidden = api.post(data.student(), {"quiz_result_id": foreign.result_id})
+    assert (refused.status_code, refused.json()) == (409, CANNOT_BE_EXPLAINED)
+    hidden = api.post(free.student_id, {"quiz_result_id": foreign.result_id})
     assert (hidden.status_code, hidden.json()) == (404, NOT_FOUND)
 
 

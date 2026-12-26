@@ -6,10 +6,10 @@ from fastapi.testclient import TestClient
 
 from app.llm.provider import FakeProvider
 from app.main import app
+from tests.core.access_contract import FULL_TIERS
 from tests.llm.helpers import assert_deterministic, model_reply
 
 URL = "/api/llm/explain-results"
-FORBIDDEN = {"detail": "Your package does not include this feature"}
 NOT_FOUND = {"detail": "Quiz result not found"}
 LARGEST_ID = 2**63 - 1
 MISSING_RESULT = {"quiz_result_id": 2_000_000_000}
@@ -34,22 +34,13 @@ def test_missing_or_invalid_token_is_401_whatever_the_body(headers, body):
 
 @pytest.mark.parametrize("tier", ["decision_clarity", "free"])
 @pytest.mark.parametrize("body", INVALID_BODIES)
-def test_invalid_body_is_422_before_the_package_check(disabled_api, data, tier, body):
+def test_invalid_body_is_422_whatever_the_package(disabled_api, data, tier, body):
     assert disabled_api.post(data.student(tier=tier), body).status_code == 422
 
 
-@pytest.mark.parametrize("tier", ["free", None, "synthetic-unknown-package"])
-def test_package_without_the_feature_is_403(disabled_api, data, tier):
-    scenario = data.scenario(tier=tier)
-    for response in (
-        disabled_api.explain(scenario),
-        disabled_api.post(scenario.student_id, MISSING_RESULT),
-    ):
-        assert (response.status_code, response.json()) == (403, FORBIDDEN)
-
-
-def test_missing_result_and_another_students_result_are_indistinguishable(disabled_api, data):
-    owner, stranger = data.scenario(), data.student()
+@pytest.mark.parametrize("tier", ["decision_clarity", "free"])
+def test_missing_result_and_another_students_result_are_indistinguishable(disabled_api, data, tier):
+    owner, stranger = data.scenario(), data.student(tier=tier)
     missing = disabled_api.post(stranger, MISSING_RESULT)
     foreign = disabled_api.post(stranger, {"quiz_result_id": owner.result_id})
     assert (missing.status_code, missing.json()) == (404, NOT_FOUND)
@@ -66,8 +57,8 @@ def test_an_id_below_the_database_minimum_is_a_client_error(disabled_api, data):
     assert response.status_code in (404, 422)
 
 
-@pytest.mark.parametrize("tier", ["decision_clarity", "application_prep", "guided_support"])
-def test_every_package_with_the_feature_gets_an_explanation(disabled_api, data, tier):
+@pytest.mark.parametrize("tier", ["free", *FULL_TIERS])
+def test_every_package_gets_an_explanation(disabled_api, data, tier):
     assert_deterministic(disabled_api.explain(data.scenario(tier=tier)), "disabled")
 
 

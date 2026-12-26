@@ -28,10 +28,10 @@ class PackageFeature(str, Enum):
     # Free features
     BASIC_QUIZ = "basic_quiz"
     UNIVERSITY_RECOMMENDATIONS = "university_recommendations"
+    RANKED_RECOMMENDATIONS = "ranked_recommendations"
     
     # Package 1 - Choose Confidently
     ADVANCED_AI_COMPARISONS = "advanced_ai_comparisons"
-    RANKED_RECOMMENDATIONS = "ranked_recommendations"
     TRADEOFF_ANALYSIS = "tradeoff_analysis"
     # Compares the student's stated situation with verified, published requirements.
     # Never an admission probability or prediction.
@@ -62,14 +62,15 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
     PackageTier.FREE: {
         PackageFeature.BASIC_QUIZ,
         PackageFeature.UNIVERSITY_RECOMMENDATIONS,
+        PackageFeature.RANKED_RECOMMENDATIONS,
     },
     PackageTier.DECISION_CLARITY: {
         # All free features
         PackageFeature.BASIC_QUIZ,
         PackageFeature.UNIVERSITY_RECOMMENDATIONS,
+        PackageFeature.RANKED_RECOMMENDATIONS,
         # Plus package 1 features
         PackageFeature.ADVANCED_AI_COMPARISONS,
-        PackageFeature.RANKED_RECOMMENDATIONS,
         PackageFeature.TRADEOFF_ANALYSIS,
         PackageFeature.REQUIREMENTS_FIT_CHECK,
         PackageFeature.PDF_SUMMARY,
