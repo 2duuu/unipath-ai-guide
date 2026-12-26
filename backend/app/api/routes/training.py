@@ -11,10 +11,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import NO_STORE, get_account_id, package_of
-from app.api.training_schemas import CV_PARTS, RephraseRequest
+from app.api.training_schemas import CV_PARTS, InterviewRequest, RephraseRequest
 from app.core.packages import PackageFeature, has_feature_access
 from app.db.database import CVPartDB, SessionLocal
 from app.llm.config import LLMSettings, get_llm_settings
+from app.llm.interview import interview
 from app.llm.provider import LLMProvider
 from app.llm.rephrase import rephrase
 from app.llm.service import get_llm_provider
@@ -119,8 +120,24 @@ def rephrase_entry(
     provider: Optional[LLMProvider] = Depends(get_llm_provider),
 ):
     """Nothing of it is stored or logged."""
+    return rephrase(db, account_id, package_of(account_id).value, _name(db, account_id), request, settings, provider)
+
+
+@router.post("/api/training/interview")
+def interview_about_entry(
+    request: InterviewRequest,
+    db: Database,
+    account_id: int = Depends(get_writer_id),
+    settings: LLMSettings = Depends(get_llm_settings),
+    provider: Optional[LLMProvider] = Depends(get_llm_provider),
+):
+    """Nothing of it is stored or logged."""
+    return interview(db, account_id, package_of(account_id).value, _name(db, account_id), request, settings, provider)
+
+
+def _name(db: Session, account_id: int) -> str:
+    """The student's name in the CV, to leave it out of what is sent."""
     contact = db.query(CVPartDB.content).filter(
         CVPartDB.student_profile_id == account_id, CVPartDB.part == "contact",
     ).scalar()
-    name = (contact or {}).get("name", "")
-    return rephrase(db, account_id, package_of(account_id).value, name, request, settings, provider)
+    return (contact or {}).get("name", "")

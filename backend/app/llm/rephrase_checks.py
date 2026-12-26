@@ -282,10 +282,9 @@ _PRIVATE = re.compile("|".join([
 ]))
 
 
-def _question(raw: str, language: str, given: str, may_ask: bool) -> str:
+def checked_question(raw: str, language: str, given: str) -> str:
+    """The question if it may be shown. Raises InvalidOutput."""
     question = " ".join(unicodedata.normalize("NFC", raw).split())
-    if not may_ask:
-        raise InvalidOutput("a question after the last answer")
     if len(question) > MAX_QUESTION or not question.endswith("?") or question.count("?") != 1 or len(question) < 2:
         raise InvalidOutput("not one short question")
     if (
@@ -314,13 +313,23 @@ def parse_output(
     except ValidationError:
         raise InvalidOutput("output does not match the schema") from None
     if isinstance(output, _Question):
-        return _question(output.question, language, given, may_ask), []
+        if not may_ask:
+            raise InvalidOutput("a question after the last answer")
+        return checked_question(output.question, language, given), []
+    return None, _checked(output.suggestions, language, text, given)
 
+
+def parse_suggestions(raw: str, language: str, text: str, given: str) -> List[str]:
+    """The suggestions that pass. Raises InvalidOutput, also for a question."""
+    return parse_output(raw, language, text, given, False)[1]
+
+
+def _checked(suggestions: List[str], language: str, text: str, given: str) -> List[str]:
     words = set(_WORD.findall(fold(given)))
     numbers = _numbers(given)
     seen = {_same(unicodedata.normalize("NFC", text))}
     accepted = []
-    for each in output.suggestions:
+    for each in suggestions:
         suggestion = unicodedata.normalize("NFC", each).replace("\t", " ").strip()
         if (
             not suggestion or len(suggestion) > MAX_SUGGESTION or _same(suggestion) in seen
@@ -336,4 +345,4 @@ def parse_output(
         accepted.append(suggestion)
     if not accepted:
         raise InvalidOutput("no suggestion passed the checks")
-    return None, accepted
+    return accepted

@@ -1386,7 +1386,7 @@ export const en = {
         skills: ["Where did you use it?", "What did you make or solve with it?"],
       },
       rephrase: {
-        title: "Rephrase with AI",
+        title: "Write it with AI",
         notice: (service: string) =>
           `This sends the title and details of this entry, and your answers, to the AI service ${service}. Your contact details are not sent. Do not write private things about yourself or others.`,
         start: "Help me rephrase",
@@ -1398,10 +1398,23 @@ export const en = {
         use: "Use this version",
         undo: "Put my text back",
         again: "Try again",
+        interview: {
+          hint: "Not sure what to write? Answer up to 4 short questions. The AI then suggests versions from your answers.",
+          start: "Ask me questions",
+          progress: (number: number) => `Question ${number} of up to 4`,
+          write: "Write it now",
+          questions: {
+            part: "What exactly did you do yourself?",
+            amount: "How often, how many or since when?",
+            change: "What came out of it, and for whom?",
+            learned: "What was hard, and what did you do about it?",
+          },
+        },
         failures: {
           budget_exceeded: "You have used your AI help for this month. The ideas above still work.",
           disabled: "The AI help is off right now. The ideas above still work.",
           invalid_output: "The AI gave no good answer. Add a fact to your text, or try again.",
+          no_facts: "Answer at least one question, so that there is something to write.",
           provider_unavailable: "The AI does not answer right now. The ideas above still work.",
         },
       },

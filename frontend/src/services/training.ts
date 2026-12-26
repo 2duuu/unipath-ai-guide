@@ -64,7 +64,7 @@ export interface RephraseAnswer {
   /** Empty when it was skipped. */
   answer: string;
 }
-export type RephraseFailure = 'disabled' | 'budget_exceeded' | 'provider_unavailable' | 'invalid_output';
+export type RephraseFailure = 'no_facts' | 'disabled' | 'budget_exceeded' | 'provider_unavailable' | 'invalid_output';
 /** One of the three. Contract: docs/decisions/0031-rephrasing-with-ai-in-the-cv.md */
 export interface Rephrased {
   question: string | null;
@@ -74,4 +74,15 @@ export interface Rephrased {
 export const rephraseEntry = (
   entry: { section: CvSection; title: string; text: string; language: 'en' | 'ro'; answers: RephraseAnswer[] }, headers: Headers,
 ) => request<Rephrased>('post', '/api/training/rephrase', headers, entry);
+export type InterviewTopic = 'part' | 'amount' | 'change' | 'learned';
+export interface InterviewAnswer extends RephraseAnswer {
+  about: InterviewTopic;
+}
+/** Without a question of the AI, the page asks its own. Contract: docs/decisions/0032-interview-for-a-cv-entry.md */
+export interface Interviewed extends Rephrased {
+  about: InterviewTopic | null;
+}
+export const interviewEntry = (
+  entry: { section: CvSection; title: string; text: string; language: 'en' | 'ro'; ask_in: 'en' | 'ro'; answers: InterviewAnswer[]; write: boolean }, headers: Headers,
+) => request<Interviewed>('post', '/api/training/interview', headers, entry);
 export const removeCv = (headers: Headers) => request<{ deleted: true }>('delete', CV, headers);

@@ -66,6 +66,7 @@ In the interview:
 - "Question 2 of up to 4", the question as the label of a field of two lines, "Continue" (Enter too; Shift and Enter makes a new line), "Skip this question", and "Write it now" as soon as there are details or an answer that is not empty. A skipped question is followed by the next one.
 - "Write it now" also uses what is typed in the open field.
 - Changing the entry does not end an open interview; the next request sends the entry as it is then. Once versions are shown, a change closes them, as in 0031.
+- "Write it now" counts what is typed in the open field as an answer. Versions that come after a change of the entry are still shown, because the answers are in them; "Put my text back" gives the newest text back. An entry with neither title nor details ends the interview.
 - Versions: as in 0031. "Try again" asks for new versions from the same answers.
 - After a failure, "Try again" sends the same again, so no answer is lost. After `no_facts` it starts the interview over.
 - "Use this version" in an entry without details fills them in; "Put my text back" empties them again.
@@ -88,6 +89,8 @@ The field of two lines is used for the question of "Help me rephrase" too.
 ## Tests and trying it out
 
 As in 0031: automatic tests never call a real service. `backend/scripts/try_rephrase.py --interview` runs invented entries. Results are written here.
+
+Results of 2026-12-26 with the model of 0031: 25 of 30 invented interviews in both languages came to an end, each with two accepted versions; the other 5 met a time limit of the service, which the script does not try again and the page does once. In the first run 2 of 40 questions were refused and the site asked its own. The answers were short notes with mistakes; the versions kept nearly all facts and added no fact that we saw, though one bent the meaning (asked what the class wants became "their opinions about the music"). Romanian has rare slips ("îi ajut fratelui"). About 5 requests for a full interview, some 40 neurons by the price list, so roughly 250 a day for free.
 
 ## Not now
 
