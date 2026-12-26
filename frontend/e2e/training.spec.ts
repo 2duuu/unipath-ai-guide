@@ -188,6 +188,9 @@ for (const language of ["en", "ro"] as const) {
       const dialog = page.getByRole("dialog");
       await check(dialog);
       await noOverflow(page);
+      // Radix ignores Escape until its layer has rendered once more, a few milliseconds after the dialog can be seen.
+      // That render sets this inline style; the computed one can be the same before it.
+      await expect(dialog).toHaveAttribute("style", /pointer-events:\s*auto/);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
       await expect(button(own.showCv)).toBeFocused();
