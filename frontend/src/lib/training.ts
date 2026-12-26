@@ -1,11 +1,11 @@
 /**
  * What the signed-in student writes in the training. It saves by itself, stays in memory only, and is forgotten at sign-out.
- * Contract: "Saving" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md
+ * Contract: "Saving" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, and 0029
  */
-import { type CvTexts, emptyContent, isSame, tidied } from '@/lib/cv';
+import { type CvTexts, emptyContent, FIELDS, isBlank, isSame, tidied } from '@/lib/cv';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
-import { CV_PARTS, getTraining, putCvPart, removeCv, type Content, type CvPart, type SavedPart } from '@/services/training';
+import { CV_PARTS, CV_TEXTS, getTraining, putCvPart, removeCv, type Content, type CvPart, type CvSection, type Entry, type Layout, type SavedPart } from '@/services/training';
 
 /** Why a request failed. */
 export type TrainingFailure = 'signIn' | 'notIncluded' | 'generic';
@@ -85,7 +85,8 @@ function headersOf(own: Session) {
 
 const savedContent = (part: CvPart, saved: SavedPart | null) => saved?.content ?? emptyContent(part);
 export const isUnsaved = (part: CvPart, { text, saved }: PartState) => !isSame(part, text, savedContent(part, saved));
-export const textsOf = (state: TrainingState) => forParts((part) => state.cv[part].text) as CvTexts;
+export const textsOf = (state: TrainingState) => Object.fromEntries(CV_TEXTS.map((part) => [part, state.cv[part].text])) as CvTexts;
+export const layoutOf = (state: TrainingState) => state.cv.layout.text as Layout;
 const unsavedParts = (own: Session) => CV_PARTS.filter((part) => isUnsaved(part, own.state.cv[part]));
 export const hasUnsaved = (state: TrainingState) => CV_PARTS.some((part) => isUnsaved(part, state.cv[part]));
 /** Unsaved text that does not save by itself soon. */
@@ -204,6 +205,17 @@ export function tidyPart(part: CvPart): void {
   if (JSON.stringify(next) !== JSON.stringify(text)) updatePart(session, part, { text: next });
 }
 
+/** The entry that is open, and what in it gets the focus: a field, or the button that moves it up. */
+export interface Opened {
+  index: number;
+  focus: string | null;
+}
+/** Opens an entry of what was saved so far. Blank ones go away when they are closed. */
+export function openedAt(section: CvSection, content: Entry[], index: number, field = FIELDS[section][0]): Opened {
+  tidyPart(section);
+  return { index: index - content.slice(0, index).filter(isBlank).length, focus: field };
+}
+
 /** Saves now what waits for its turn, for example before the student goes to another step. */
 export function saveNow(): void {
   for (const part of unsavedParts(session)) if (canHelp(session, part)) void save(session, part);
@@ -240,7 +252,7 @@ export function deleteCv(): Promise<TrainingFailure | null> {
 }
 
 async function remove(own: Session): Promise<TrainingFailure | null> {
-  const before = textsOf(own.state);
+  const before = forParts((part) => own.state.cv[part].text);
   await Promise.all(Object.values(own.running));
   try {
     await removeCv(headersOf(own));

@@ -1,25 +1,30 @@
-/** The fields of the contact details and of the sections. Contract: "Page /cv-and-letter-training/cv" in docs/decisions/0028-cv-and-letter-training.md */
+/** The fields of the contact details and of the sections. Contract: "Page /cv-and-letter-training/cv" in docs/decisions/0028-cv-and-letter-training.md, and 0029 */
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Field } from '@/components/applications/Forms';
+import { Question } from '@/components/training/CvHelp';
 import { useCopy } from '@/i18n';
 import { FIELDS, MAX_ENTRIES, blankEntry, entriesOf, isBlank, lengthOf, withoutControls } from '@/lib/cv';
-import { tidyPart, writePart } from '@/lib/training';
-import { LEVELS, type Content, type CvSection, type Entry } from '@/services/training';
+import { openedAt, tidyPart, writePart, type Opened } from '@/lib/training';
+import { LEVELS, type CvSection, type Entry, type TextContent } from '@/services/training';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
-const FIRST_FIELD = 'input, select, textarea';
-const MOVE_UP = '.training-entry.open .training-buttons button';
+const MOVE_UP = 'moveUp';
+const focusIn = (box: HTMLElement | null, name: string) => box?.querySelector<HTMLElement>(`[data-focus="${name}"]`)?.focus();
 const TIMES = ['start', 'end'];
 const AUTOCOMPLETE: Record<string, string> = { name: 'name', email: 'email', phone: 'tel' };
 
-export function ContactFields({ content }: { content: Content }) {
+export function ContactFields({ content, opened }: { content: TextContent; opened: Opened }) {
   const { training: { cv: t } } = useCopy();
   const [contact] = entriesOf(content);
   const [isLeft, setIsLeft] = useState(true);
   const email = contact.email.trim();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (opened.focus) focusIn(ref.current, opened.focus);
+  }, [opened]);
   return (
-    <div className="applications-box">
+    <div className="applications-box" ref={ref}>
       <p>{t.contactHint}</p>
       <p className="applications-small">{t.never}</p>
       <div className="training-contact">
@@ -28,6 +33,7 @@ export function ContactFields({ content }: { content: Content }) {
             {(props) => (
               <input
                 {...props}
+                data-focus={name}
                 type="text"
                 inputMode={name === 'email' ? 'email' : name === 'phone' ? 'tel' : undefined}
                 autoComplete={AUTOCOMPLETE[name]}
@@ -52,6 +58,7 @@ function EntryFields({ section, entry, onChange }: { section: CvSection; entry: 
   const labels: Record<string, string> = { ...t.when, details: t.details, ...t.fields[section] };
   const field = (name: string) => {
     const common = {
+      'data-focus': name,
       value: entry[name],
       onChange: (event: { target: { value: string } }) => onChange({ ...entry, [name]: withoutControls(event.target.value) }),
     };
@@ -72,59 +79,53 @@ function EntryFields({ section, entry, onChange }: { section: CvSection; entry: 
       {names.filter((name) => !TIMES.includes(name) && name !== 'details').map(field)}
       {names.includes('start') && (
         <>
-          <p className="applications-small">{t.whenHint}</p>
-          <div className="applications-when">{TIMES.map(field)}</div>
+          <p className="applications-small">{section === 'awards' ? t.yearHint : t.whenHint}</p>
+          <div className="applications-when">{TIMES.filter((name) => names.includes(name)).map(field)}</div>
         </>
       )}
       {names.includes('details') && field('details')}
+      {section !== 'languages' && <Question section={section} />}
     </>
   );
 }
 
 /** The entries of a section, one open at a time. Give it the section as its key. */
-export function Entries({ section, content, onLost }: { section: CvSection; content: Content; onLost: () => void }) {
+export function Entries({ section, content, opened, onOpen, onLost }: {
+  section: CvSection;
+  content: TextContent;
+  opened: Opened;
+  onOpen: (opened: Opened) => void;
+  onLost: () => void;
+}) {
   const { training: { cv: t } } = useCopy();
   const saved = entriesOf(content);
   // The first entry is there before anything is typed.
   const entries = saved.length ? saved : [blankEntry(section)];
-  const [chosen, setOpen] = useState(0);
-  const open = Math.min(chosen, entries.length - 1);
+  const open = Math.min(opened.index, entries.length - 1);
   const ref = useRef<HTMLOListElement>(null);
-  const focusNext = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!focusNext.current) return;
-    ref.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
-    focusNext.current = null;
-  });
+    if (opened.focus) focusIn(ref.current, opened.focus);
+  }, [opened]);
   useEffect(() => () => tidyPart(section), [section]);
 
   const nameOf = (entry: Entry, index: number) => (entry.title ?? entry.language ?? entry.name).trim() || t.entry(index + 1);
-  const openEntry = (index: number) => {
-    // A blank one goes away when it is closed.
-    const isDropped = isBlank(entries[open]);
-    tidyPart(section);
-    focusNext.current = FIRST_FIELD;
-    setOpen(isDropped && open < index ? index - 1 : index);
-  };
   const add = () => {
-    focusNext.current = FIRST_FIELD;
     writePart(section, [...entries, blankEntry(section)]);
-    setOpen(entries.length);
+    onOpen({ index: entries.length, focus: FIELDS[section][0] });
   };
   const remove = () => {
     if (!isBlank(entries[open]) && !window.confirm(t.confirmRemove)) return;
     writePart(section, entries.filter((_, index) => index !== open));
-    setOpen(Math.max(0, open - 1));
+    onOpen({ index: Math.max(0, open - 1), focus: null });
     onLost();
   };
   const moveUp = () => {
     const next = [...entries];
     [next[open - 1], next[open]] = [next[open], next[open - 1]];
     writePart(section, next);
-    setOpen(open - 1);
+    onOpen({ index: open - 1, focus: open === 1 ? null : MOVE_UP });
     if (open === 1) onLost(); // the button goes away
-    else focusNext.current = MOVE_UP;
   };
 
   return (
@@ -136,14 +137,14 @@ export function Entries({ section, content, onLost }: { section: CvSection; cont
             <EntryFields section={section} entry={entry} onChange={(changed) => writePart(section, entries.map((each, at) => (at === index ? changed : each)))} />
             {(entries.length > 1 || !isBlank(entry)) && (
               <div className="training-buttons">
-                {index > 0 && <button type="button" className="applications-quiet" onClick={moveUp}>{t.moveUp}</button>}
+                {index > 0 && <button type="button" className="applications-quiet" data-focus={MOVE_UP} onClick={moveUp}>{t.moveUp}</button>}
                 <button type="button" className="applications-quiet" onClick={remove}>{t.remove}</button>
               </div>
             )}
           </li>
         ) : (
           <li key={index} className="training-entry">
-            <button type="button" aria-expanded="false" onClick={() => openEntry(index)}>
+            <button type="button" aria-expanded="false" onClick={() => onOpen(openedAt(section, saved, index))}>
               <span>{nameOf(entry, index)}</span>
               <ChevronDown aria-hidden="true" />
             </button>

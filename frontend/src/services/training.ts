@@ -1,17 +1,32 @@
-/** What a student wrote in the training, in the account. Contract: docs/decisions/0028-cv-and-letter-training.md */
+/** What a student wrote in the training, in the account. Contract: docs/decisions/0028-cv-and-letter-training.md and 0029 */
 import api, { handleApiError } from '@/services/api';
 
-/** The five sections that count, in the order of the CV. */
-export const CV_SECTIONS = ['education', 'projects', 'activities', 'languages', 'skills'] as const;
+/** The sections, in the order that a CV has at first. */
+export const CV_SECTIONS = ['education', 'projects', 'activities', 'awards', 'languages', 'skills'] as const;
 export type CvSection = (typeof CV_SECTIONS)[number];
-export const CV_PARTS = ['contact', ...CV_SECTIONS] as const;
+/** Where the student writes. */
+export const CV_TEXTS = ['contact', ...CV_SECTIONS] as const;
+export type CvText = (typeof CV_TEXTS)[number];
+/** What is saved, each by itself. */
+export const CV_PARTS = [...CV_TEXTS, 'layout'] as const;
 export type CvPart = (typeof CV_PARTS)[number];
 
 export const LEVELS = ['', 'native', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 
 /** Texts by the name of their field. The contact details are one entry, a section is a list of them. */
 export type Entry = Record<string, string>;
-export type Content = Entry | Entry[];
+export type TextContent = Entry | Entry[];
+
+export const DESIGNS = ['modern', 'classic', 'compact'] as const;
+export const COLORS = ['blue', 'navy', 'green', 'burgundy', 'graphite'] as const;
+/** How the CV looks. */
+export interface Layout {
+  /** Every section once. */
+  order: CvSection[];
+  design: (typeof DESIGNS)[number];
+  color: (typeof COLORS)[number];
+}
+export type Content = TextContent | Layout;
 
 export interface SavedPart {
   content: Content;

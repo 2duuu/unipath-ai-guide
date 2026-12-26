@@ -2,9 +2,9 @@
 import { Check, LoaderCircle } from 'lucide-react';
 import { SignInLink } from '@/components/applications/Account';
 import { useCopy, type Copy } from '@/i18n';
-import { cvView, emptyContent, type CvTexts } from '@/lib/cv';
+import { cvView, emptyContent, isLayout, type CvTexts } from '@/lib/cv';
 import { chooseVersion, isUnsaved, retryTraining, type TrainingState } from '@/lib/training';
-import { CV_PARTS, type CvPart } from '@/services/training';
+import { CV_PARTS, CV_TEXTS, type CvPart } from '@/services/training';
 
 /** Not announced: it changes all the time. A failure is. */
 export function SaveState({ part, state }: { part: CvPart; state: TrainingState }) {
@@ -18,7 +18,19 @@ export function SaveState({ part, state }: { part: CvPart; state: TrainingState 
 
 function Version({ part, state, copy }: { part: CvPart; state: TrainingState; copy: Copy }) {
   const other = state.cv[part].conflict?.other;
-  const empty = Object.fromEntries(CV_PARTS.map((each) => [each, emptyContent(each)])) as CvTexts;
+  if (part === 'layout') {
+    const content = other?.content ?? emptyContent(part);
+    if (!isLayout(content)) return null;
+    const { cv: t } = copy.training;
+    return (
+      <ul>
+        <li>{t.order}: {content.order.map((section) => t.steps[section]).join(', ')}</li>
+        <li>{t.design}: {t.designs[content.design]}</li>
+        <li>{t.color}: {t.colors[content.color]}</li>
+      </ul>
+    );
+  }
+  const empty = Object.fromEntries(CV_TEXTS.map((each) => [each, emptyContent(each)])) as CvTexts;
   const { name, contact, sections } = cvView({ ...empty, ...(other && { [part]: other.content }) }, copy);
   const texts = [name, contact, ...sections.flatMap(({ lines }) => lines.map((line) => [line.title, line.aside, line.place, line.details].filter(Boolean).join('\n')))].filter(Boolean);
   if (!texts.length) return <p>{copy.training.otherEmpty}</p>;
@@ -29,6 +41,7 @@ function Version({ part, state, copy }: { part: CvPart; state: TrainingState; co
 export function SavingProblems({ state, from }: { state: TrainingState; from: 'training' | 'cv' }) {
   const copy = useCopy();
   const { training: t } = copy;
+  const nameOf = (part: CvPart) => (part === 'layout' ? t.cv.layout : t.cv.steps[part]);
   const failures = CV_PARTS.filter((part) => isUnsaved(part, state.cv[part])).map((part) => state.cv[part].failure);
   const failure = (['signIn', 'notIncluded', 'generic'] as const).find((each) => failures.includes(each));
   return (
@@ -46,8 +59,8 @@ export function SavingProblems({ state, from }: { state: TrainingState; from: 't
         </p>
       )}
       {!state.isDeleting && CV_PARTS.filter((part) => state.cv[part].conflict).map((part) => (
-        <section key={part} className="applications-alert training-conflict" aria-label={t.cv.steps[part]}>
-          <h3>{t.cv.steps[part]}</h3>
+        <section key={part} className="applications-alert training-conflict" aria-label={nameOf(part)}>
+          <h3>{nameOf(part)}</h3>
           <p role="alert">{t.conflict}</p>
           <h4>{t.other}</h4>
           <Version part={part} state={state} copy={copy} />

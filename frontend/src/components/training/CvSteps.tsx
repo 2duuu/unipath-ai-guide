@@ -1,32 +1,42 @@
-/** The CV, one step at a time. Contract: "Page /cv-and-letter-training/cv" in docs/decisions/0028-cv-and-letter-training.md */
-import { useEffect, useRef, useState } from 'react';
-import { Check, Lightbulb } from 'lucide-react';
+/** The CV, one step at a time. Contract: "Page /cv-and-letter-training/cv" in docs/decisions/0028-cv-and-letter-training.md, and 0029 */
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { ContactFields, Entries } from '@/components/training/CvFields';
+import { Points, Tips } from '@/components/training/CvHelp';
 import { CvPreview } from '@/components/training/CvPreview';
+import { LiveCv, LiveCvDialog } from '@/components/training/LiveCv';
 import { SaveState } from '@/components/training/Saving';
-import { useCopy } from '@/i18n';
-import { isWritten, writtenSections } from '@/lib/cv';
-import { saveNow, textsOf, type TrainingState } from '@/lib/training';
-import { CV_PARTS, CV_SECTIONS, type CvSection } from '@/services/training';
+import { useCopy, type Language } from '@/i18n';
+import { COUNTED_SECTIONS, entriesOf, isWritten, writtenSections } from '@/lib/cv';
+import { openedAt, saveNow, textsOf, type Opened, type TrainingState } from '@/lib/training';
+import { CV_SECTIONS, CV_TEXTS, type CvSection, type CvText } from '@/services/training';
 
-const STEPS = [...CV_PARTS, 'preview'] as const;
+const STEPS = [...CV_TEXTS, 'preview'] as const;
 type Step = (typeof STEPS)[number];
+const START: Opened = { index: 0, focus: null };
 const isSection = (step: Step): step is CvSection => (CV_SECTIONS as readonly string[]).includes(step);
 
 /** Where the student goes on. */
 function firstStep(state: TrainingState): Step {
   const texts = textsOf(state);
-  if (!CV_PARTS.some((part) => isWritten(texts[part]))) return 'contact';
+  if (!CV_TEXTS.some((part) => isWritten(texts[part]))) return 'contact';
   const written = writtenSections(texts);
-  return CV_SECTIONS.find((section) => !written.includes(section)) ?? 'preview';
+  return COUNTED_SECTIONS.find((section) => !written.includes(section)) ?? 'preview';
 }
 
-export function CvSteps({ state, onDeleted }: { state: TrainingState; onDeleted: () => void }) {
-  const { general, cv: t } = useCopy().training;
+export function CvSteps({ state, titles, onTitles, onDeleted }: {
+  state: TrainingState;
+  titles: Language;
+  onTitles: (language: Language) => void;
+  onDeleted: () => void;
+}) {
+  const { cv: t } = useCopy().training;
   const [step, setStep] = useState<Step>(() => firstStep(state));
+  const [opened, setOpened] = useState(START);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shouldFocus = useRef(false);
-  const written = writtenSections(textsOf(state));
+  const texts = textsOf(state);
+  const written = writtenSections(texts);
   const index = STEPS.indexOf(step);
 
   useEffect(() => {
@@ -39,6 +49,14 @@ export function CvSteps({ state, onDeleted }: { state: TrainingState; onDeleted:
     saveNow();
     shouldFocus.current = true;
     setStep(next);
+    setOpened(START);
+  };
+  /** Opens an entry with the focus in a field, wherever it is. */
+  const edit = (part: CvText, entry: number, field?: string) => {
+    saveNow();
+    shouldFocus.current = false;
+    setStep(part);
+    setOpened(part === 'contact' ? { index: 0, focus: 'name' } : openedAt(part, entriesOf(texts[part]), entry, field));
   };
 
   return (
@@ -64,32 +82,30 @@ export function CvSteps({ state, onDeleted }: { state: TrainingState; onDeleted:
           })}
         </ol>
       </nav>
-      <section className="training-step" aria-labelledby="cv-step">
-        <p className="applications-small">{t.stepOf(index + 1, STEPS.length)}</p>
-        <div className="training-step-title">
-          <h2 id="cv-step" ref={headingRef} tabIndex={-1}>{t.steps[step]}</h2>
-          {step !== 'preview' && <SaveState part={step} state={state} />}
-        </div>
-        {step === 'contact' && <ContactFields content={state.cv.contact.text} />}
-        {isSection(step) && (
-          <div className="training-section">
-            <aside className="training-tips" aria-labelledby="cv-tips">
-              <h3 id="cv-tips"><Lightbulb aria-hidden="true" />{t.tipsTitle}</h3>
-              <ul>{t.tips[step].map((tip) => <li key={tip}>{tip}</li>)}</ul>
-              <p className="training-example"><strong>{t.exampleTitle}</strong> <span>{t.examples[step]}</span></p>
-              <p className="applications-small">{general}</p>
-            </aside>
-            <div>
-              <Entries key={step} section={step} content={state.cv[step].text} onLost={() => { shouldFocus.current = true; }} />
-            </div>
+      <div className={step === 'preview' ? undefined : 'training-beside'}>
+        <section className="training-step" aria-labelledby="cv-step">
+          <p className="applications-small">{t.stepOf(index + 1, STEPS.length)}</p>
+          <div className="training-step-title">
+            <h2 id="cv-step" ref={headingRef} tabIndex={-1}>{t.steps[step]}</h2>
+            <SaveState part={step === 'preview' ? 'layout' : step} state={state} />
+            {step !== 'preview' && <LiveCvDialog state={state} titles={titles} onEdit={edit} />}
           </div>
-        )}
-        {step === 'preview' && <CvPreview state={state} onOpen={go} onDeleted={onDeleted} />}
-        <div className="training-buttons training-move">
-          {index > 0 && <button type="button" className="applications-button" onClick={() => go(STEPS[index - 1])}>{t.back}</button>}
-          {index < STEPS.length - 1 && <button type="button" className="applications-button primary" onClick={() => go(STEPS[index + 1])}>{t.next}</button>}
-        </div>
-      </section>
+          {step === 'contact' && <ContactFields content={texts.contact} opened={opened} />}
+          {isSection(step) && (
+            <Fragment key={step}>
+              <Tips section={step} content={texts[step]} />
+              <Entries section={step} content={texts[step]} opened={opened} onOpen={setOpened} onLost={() => { shouldFocus.current = true; }} />
+              <Points section={step} content={texts[step]} onOpen={(entry, field) => edit(step, entry, field)} />
+            </Fragment>
+          )}
+          {step === 'preview' && <CvPreview state={state} titles={titles} onTitles={onTitles} onOpen={go} onDeleted={onDeleted} />}
+          <div className="training-buttons training-move">
+            {index > 0 && <button type="button" className="applications-button" onClick={() => go(STEPS[index - 1])}>{t.back}</button>}
+            {index < STEPS.length - 1 && <button type="button" className="applications-button primary" onClick={() => go(STEPS[index + 1])}>{t.next}</button>}
+          </div>
+        </section>
+        {step !== 'preview' && <LiveCv state={state} titles={titles} onEdit={edit} />}
+      </div>
     </>
   );
 }
