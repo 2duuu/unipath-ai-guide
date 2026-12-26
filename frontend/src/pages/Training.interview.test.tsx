@@ -194,6 +194,17 @@ describe.each(LANGUAGES)("an interview in %s", (language) => {
     isAtStart(language);
   });
 
+  it("says with the field which question it is, because the focus goes past the line above it", async () => {
+    await openWith(language);
+    interviewer.says({ about: "part", question });
+    await start(language);
+    const input = answerField(question)!;
+    expect(input).toHaveFocus();
+    const group = input.closest("[role=group], fieldset");
+    const told = group ? textOf(group) : (input.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
+    expect(told).toContain(progress(language, 1));
+  });
+
   it("sends the answer with Enter, and makes a new line with Shift and Enter", async () => {
     await openWith(language);
     interviewer.says({ about: "part", question }, ownAbout("amount"));
@@ -458,6 +469,37 @@ describe("when the entry changes", () => {
     expect(field("activities", "details")).toHaveValue(suggestions[1]);
     await press(button(text.undo));
     expect(field("activities", "details")).toHaveValue(ENTRY.en.details);
+  });
+
+  it("versions that come after the change are shown, and the newest text comes back", async () => {
+    await openWith("en", withDetails("en"));
+    const release = interviewer.holds(DONE("en"));
+    await start("en");
+    act(() => field("activities", "details").focus());
+    type("activities", "details", NEW.details);
+    await settled();
+    await release();
+    expect(field("activities", "details")).toHaveValue(NEW.details);
+    expect(field("activities", "details"), "the focus stays").toHaveFocus();
+    await press(uses("en")[0]);
+    expect(field("activities", "details")).toHaveValue(suggestions[0]);
+    await press(button(text.undo));
+    expect(field("activities", "details")).toHaveValue(NEW.details);
+  });
+
+  it("an entry with neither title nor details ends the interview", async () => {
+    await openWith("en");
+    interviewer.says({ about: "part", question });
+    await start("en");
+    expect(queryButton(text.interview.write)).toBeNull();
+    write(question, answer);
+    expect(canPress(text.interview.write), "what is typed counts").toBe(true);
+    type("activities", "title", " ");
+    await settled();
+    expect(pageText()).not.toContain(text.title);
+    type("activities", "title", NEW.title);
+    await settled();
+    isAtStart("en");
   });
 
   const SECOND = "Second synthetic entry";

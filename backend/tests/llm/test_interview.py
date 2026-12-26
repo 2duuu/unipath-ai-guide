@@ -127,6 +127,37 @@ def test_the_question_is_in_the_language_of_the_page_and_the_versions_in_that_of
         assert interview(rephrasing, {**body, "write": not first}) == versions(written[language])
 
 
+@pytest.mark.parametrize("ask_in, asked", [
+    ("ro", "What did you build?"), ("ro", "How many people use it?"), ("ro", "Who uses it now?"), ("ro", "How often do you meet?"),
+    ("ro", "How did you solve it?"), ("ro", "Who helped you?"), ("ro", "Which parts did you write?"),
+    ("en", "Cine foloseste site-ul acum?"), ("en", "Ce s-a schimbat pentru club?"), ("en", "Cui i-a fost de folos?"), ("en", "Ce a fost greu?"), ("en", "Cine a venit?"),
+], **SHORT)
+def test_a_short_question_in_the_other_language_is_not_shown(rephrasing, ask_in, asked):
+    """Most questions are this short. On a Romanian page with a CV in English, the AI may well ask in English."""
+    rephrasing.configure(asking("change", asked))
+    body = {**_mixed("en" if ask_in == "ro" else "ro", ask_in), "write": False}
+    assert interview(rephrasing, body) == question("change", None)
+
+
+@pytest.mark.parametrize("ask_in, asked", [
+    ("en", "What did you build?"), ("en", "How many people use it?"), ("en", "Who helped you?"),
+    # "s-a", "i-a" and "a fost" have no English "a" or "i".
+    ("ro", "Ce s-a schimbat pentru club?"), ("ro", "Cui i-a fost de folos?"), ("ro", "Ce a fost greu?"), ("ro", "Cine a venit?"), ("ro", "Cum v-a ajutat?"),
+    ("ro", "Cine foloseste site-ul acum?"),
+], **SHORT)
+def test_a_short_question_in_the_right_language_is_shown(rephrasing, ask_in, asked):
+    rephrasing.configure(asking("change", asked))
+    body = {**_mixed("en" if ask_in == "ro" else "ro", ask_in), "write": False}
+    assert interview(rephrasing, body) == question("change", asked)
+
+
+def test_the_age_is_not_asked_in_another_form(rephrasing):
+    rephrasing.configure(asking("change", "Câți ani ai avut când ai început?"))
+    assert interview(rephrasing, {**RO_WRITE, "write": False}) == question("change", None)
+    rephrasing.configure(asking("change", "Câți ani ai avut grijă de site?"))
+    assert interview(rephrasing, {**RO_WRITE, "write": False}) == question("change", "Câți ani ai avut grijă de site?")
+
+
 def _named_languages(request):
     """The languages that the data of the request names. The instructions have examples in both."""
     names = {"en": r"English\b|en$", "ro": r"Romanian\b|ro$"}
