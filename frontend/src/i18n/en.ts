@@ -1391,6 +1391,7 @@ export const en = {
           `This sends the title and details of this entry, and your answers, to the AI service ${service}. Your contact details are not sent. Do not write private things about yourself or others.`,
         start: "Help me rephrase",
         working: "Thinking...",
+        ready: "The AI has answered.",
         continue: "Continue",
         skip: "Skip this question",
         check: "Suggested by AI from your words. Use one only if every word is true.",

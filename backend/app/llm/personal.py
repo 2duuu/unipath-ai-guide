@@ -14,8 +14,11 @@ def fold(text: str) -> str:
 
 def _forms(word: str) -> str:
     """The word and its Romanian endings: Maria, Mariei; Popescu, Popescului; Ion, Ionului."""
+    if word.endswith("eana"):
+        return f"{re.escape(word[:-4])}(?:eana|enei)"  # Ileana, Ilenei
     if word.endswith("a"):
-        return f"{re.escape(word[:-1])}(?:a|ei|ii|iei)"
+        endings = "a|i|ei" if word[-2] == "e" else "a|ei|ai|ii" if word[-2] in "cg" else "a|ei|ai"  # Andreei, Monicăi, Mariei
+        return f"{re.escape(word[:-1])}(?:{endings})"
     if word.endswith("u"):
         return f"{re.escape(word)}(?:l|lui)?"
     if word[-1] in "eio":

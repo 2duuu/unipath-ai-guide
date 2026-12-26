@@ -14,11 +14,13 @@ const CAN_TRY_AGAIN: readonly RephraseFailure[] = ['provider_unavailable', 'inva
 interface Talk {
   answers: RephraseAnswer[];
   isWorking: boolean;
+  /** It came while the student was writing somewhere else. */
+  isUnseen: boolean;
   question: string | null;
   suggestions: string[];
   failure: RephraseFailure | null;
 }
-const START: Talk = { answers: [], isWorking: false, question: null, suggestions: [], failure: null };
+const START: Talk = { answers: [], isWorking: false, isUnseen: false, question: null, suggestions: [], failure: null };
 const FAILED: Rephrased = { question: null, suggestions: [], fallback_reason: 'provider_unavailable' };
 
 interface Props {
@@ -77,11 +79,11 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
     asked.current += 1;
     const own = asked.current;
     titleRef.current?.focus(); // the pressed button may go away
-    setTalk((now) => ({ ...now, answers, isWorking: true, suggestions: [], failure: null }));
+    setTalk((now) => ({ ...now, answers, isWorking: true, isUnseen: false, suggestions: [], failure: null }));
     const result = await rephraseEntry({ section, title, text, language, answers }, authHeaders()).catch(() => FAILED);
     if (asked.current !== own) return;
     setAnswer('');
-    setTalk({ answers, isWorking: false, question: result.question, suggestions: result.suggestions, failure: result.fallback_reason });
+    setTalk({ answers, isWorking: false, isUnseen: isElsewhere(), question: result.question, suggestions: result.suggestions, failure: result.fallback_reason });
   };
   const reply = (words: string) => void send([...talk.answers, { question: talk.question ?? '', answer: words.trim() }]);
   const choose = (suggestion: string) => {
@@ -95,7 +97,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
     onReturn();
   };
 
-  const { isWorking, question, suggestions, failure } = talk;
+  const { isWorking, isUnseen, question, suggestions, failure } = talk;
   return (
     <section className="training-rephrase" ref={boxRef} aria-labelledby="cv-rephrase">
       <h4 id="cv-rephrase" ref={titleRef} tabIndex={-1}><Sparkles aria-hidden="true" />{t.title}</h4>
@@ -132,7 +134,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
           </div>
         </form>
       ) : !failure && <button type="button" className="applications-button" disabled={isWorking} onClick={() => void send([])}>{t.start}</button>}
-      <p role="status" className="applications-status">{isWorking && t.working}</p>
+      <p role="status" className="applications-status">{isWorking ? t.working : isUnseen && !failure && t.ready}</p>
       {failure && (
         <>
           <p role="alert">{t.failures[failure]}</p>

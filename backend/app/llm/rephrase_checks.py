@@ -123,10 +123,14 @@ def _numbers(text: str) -> Set[str]:
 
 # --- Prizes: the invention that harms a CV most ---
 
+# One list for the suggestion and for what the student gave, who may say it in other words.
+_RANK_EN = r"(?:first|second|third|1st|2nd|3rd)"
 _PRIZE = re.compile(
-    r"\b(?:won|winn\w*|prizes?|awards?|awarded|medal\w*|champion\w*|trophy|trophies|runner-up|podium"
-    r"|(?:first|second|third|1st|2nd|3rd|top) (?:place|prize)|castigat\w*|castigator\w*|premi\w*|campio\w*|trofe\w*"
-    r"|locul (?:intai|unu|doi|trei|al doilea|al treilea|\d|i{1,3}))\b"
+    r"\b(?:wins?|won|winn\w*|prizes?|award\w*|medal\w*|champion\w*|troph\w*|runners?-up|podium|finalist\w*|victor\w*|gold|silver|bronze"
+    rf"|{_RANK_EN} (?:place|prize)|(?:place[ds]?|came|come|comes|finish\w*|rank\w*|was|were|got) (?:in )?{_RANK_EN}"
+    r"|castig\w*|premi\w*|campio\w*|trofe\w*|victori\w*|mentiun\w*|aur|argint|bronz|clasat\w*|(?:primul|al doilea|al treilea) loc"
+    r"|locul (?:intai|unu|doi|trei|al doilea|al treilea|\d|i{1,3})"
+    r"|(?:iesit|terminat) (?:\w+ )?(?:primul|prima|primii|primele|intai|al doilea|a doua|al treilea|a treia))\b"
 )
 
 
@@ -182,8 +186,8 @@ def _has_strange_text(text: str, given: str) -> bool:
 # --- Admission ---
 
 # Elsewhere in a CV, "secured second place", "accepted 20 entries" or "a chance to teach" is something the student did.
-_ABOUT_ADMISSION = re.compile(r"\b(?:admi[ts]|accept|universit|colleg|facult|guarant|chance|get in)", re.IGNORECASE)
-_CHANCE_TO_DO = re.compile(r"\bchances? to (?!get|enter|be|study)", re.IGNORECASE)
+_ABOUT_ADMISSION = re.compile(r"\b(?:admi[ts]|(?:i|you|student)\b.{0,40}\baccept|acceptance|universit|colleg|facult|guarant|chance|get in)", re.IGNORECASE)
+_CHANCE_TO_DO = re.compile(r"\bchances? to (?!get|join|enter|be|study)", re.IGNORECASE)
 _SCHOOL = r"(?:universit|colleg|facult)"
 _PREDICTS_EN = re.compile(
     rf"\b(?:odds|chances?)\W+(?:\w+\W+){{0,5}}{_SCHOOL}|\b(?:certain|sure|likely|bound) to (?:\w+ )?(?:enter|get|be)\b.{{0,30}}{_SCHOOL}"
@@ -193,7 +197,9 @@ _ENTRY_RO = rf"(?:admis\w*|admiter\w*|{_FACULTY_RO})"
 _PREDICTS_RO = re.compile("|".join([
     # "I enter, will enter": what the student did is "am intrat".
     rf"\bintr(?:a|u|i|am|ati)\s+(?:\w+\s+)?(?:la|in)\s+(?:\w+\s+){{0,2}}{_FACULTY_RO}",
-    r"\b(?:voi|vei|va|vom|veti|vor|o sa|sa)\s+(?:\w+\s+){0,2}(?:admis|acceptat|primit)\w*",
+    r"\b(?:voi|vei|vom|veti|o sa)\s+(?:\w+\s+){0,2}(?:admis|acceptat|primit)\w*",
+    rf"\b(?:va|vor|sa)\s+(?:\w+\s+){{0,2}}(?:admis|acceptat|primit)\w*\W+(?:\w+\W+){{0,3}}{_FACULTY_RO}",
+    rf"\b(?:voi|vei|vom|veti|o sa)\s+(?:\w+\s+){{0,6}}{_FACULTY_RO}",
     rf"\b(?:asigur|garant|rezerv)\w*\W+(?:\w+\W+){{0,4}}{_ENTRY_RO}",
     rf"\b{_ENTRY_RO}\W+(?:\w+\W+){{0,4}}(?:asigurat|garantat|sigur|probabil)\w*",
     rf"\b(?:sans[ae]\w*|probabil\w*|sigur|siguranta|promi[ts]\w*)\W+(?:\w+\W+){{0,4}}(?:{_ENTRY_RO}|acceptat\w*|acceptare\w*)",
@@ -233,18 +239,29 @@ def _is_other_language(text: str, language: str) -> bool:
 
 # --- Questions ---
 
-_THING = r"(?:the|your|this|that|proiect\w*|club\w*|echip\w*|aplicati\w*|revist\w*|trup\w*|site\w*|asociati\w*)"
-_THING_EN = r"(?:project|club|team|app|website|site|magazine|band|group|event|competition|book|game|robot)"
+_THING_EN = r"(?:project|club|team|app|website|site|magazine|band|group|event|competition|book|game|robot|song|play|film|course)"
+_PERSON_EN = (
+    r"(?:person|people|members?|leader|brothers?|sisters?|siblings?|teachers?|friends?|child|children|kids?|pupils?|students?|coach|trainer"
+    r"|parents?|mother|father|grand\w+|colleagues?|classmates?|neighbou?rs?|school|doctor)"
+)
+_PERSON_RO = (
+    r"(?:fratele|fratelui|sora|surorii|fratilor|prieten\w*|profesor\w*|coleg\w*|copi\w*|membr\w*|parint\w*|mama|mamei|tata|tatalui|bunic\w*"
+    r"|antrenor\w*|elev\w*|vecin\w*|persoan\w*|oameni\w*|lider\w*|sef\w*|scoala|scolii|liceu\w*)"
+)
 _PARENT_EN = r"(?:family|families|parents?|mother|father|mom|mum|dad)"
 _PARENT_RO = r"(?:familia|parintii|mama|tata|tatal)"
+# The name of a thing may be asked for.
+_NAME_OF_THING = re.compile(rf"\b{_THING_EN}(?:'s|s')? names?\b|\bnames? of (?!(?:\w+ ){{0,3}}{_PERSON_EN}\b)")
 _PRIVATE = re.compile("|".join([
-    # Names, but not the one of a project or a club
-    rf"\bnames? of (?!(?:the|your|this|that) (?:\w+ )?{_THING_EN})", r"\bnames?\b(?! of)", r"\b(?:surname|forename|prenume\w*)\b",
-    rf"\bnume\b(?! (?:are|avea|a primit|ai dat|ati dat) (?:\w+ )?{_THING})", rf"\bnumele\b(?! {_THING})|\bnumelui\b",
-    r"\bcum (?:te|il|o|se) (?:cheama|numest\w* (?:fratele|sora|prieten\w*|mama|tata|profesor\w*))",
+    # Names of people
+    r"\bnames?\b|\b(?:surname|forename|prenume\w*)\b",
+    rf"\bnumele(?:\s*\?| (?:\w+ )?(?:tau|vostru|sau|lor|lui|ei|de familie|complet|intreg|{_PERSON_RO}))|\bce nume (?:ai|aveti|(?:are|au) {_PERSON_RO})",
+    rf"\bcum (?:te|va|il|o|ii|le) (?:cheama|numest\w*|numit\w*|numesc)|\bcum se (?:cheama|numest\w*|numesc) {_PERSON_RO}",
     # Where they live and how to reach them
-    r"\byour (?:\w+ )?address\b|\bwhere (?:do|does) (?:you|your family) live\b|\b(?:what|which) street\b",
+    r"\byour (?:\w+ )?address\b|\b(?:do|does) (?:you|your family) live\b|\b(?:what|which) street\b",
     r"\badres[ae]\b|\bunde (?:locui|stai)|\bce strada\b|\blocuiesti\b",
+    r"\b(?:your|you on) (?:instagram|facebook|tiktok|whatsapp|snapchat)|\b(?:instagramul|facebookul|tiktokul|whatsappul|contul) tau",
+    r"\b(?:reach|contact|call) you\b|\b(?:sa te|te pot|te putem) (?:sun\w*|contact\w*)|\bce telefon ai\b",
     r"\b(?:phone|mobile|telephone) (?:\w+ )?number|\b(?:your|the) (?:phone|mobile)\s*\?|\bnumar\w* (?:\w+ )?de telefon|\btelefonul tau",
     r"\be-?mail address|\byour e-?mail\b|\be-?mail(?:ul)? tau",
     # Age
@@ -255,7 +272,7 @@ _PRIVATE = re.compile("|".join([
     r"\b(?:are|were) you (?:ill|sick)\b|\btake (?:any )?medic|\bsanatatea (?:ta|voastra)\b|\bcum (?:stai|esti) cu sanatatea|\bprobleme de sanatate",
     r"\b(?:boala|boli|bolnav\w*|dizabilit\w*|handicap\w*)\b|\biei (?:\w+ )?medicament",
     # Religion
-    r"\breligio\w*|\breligi[ae]\w*|\b(?:your|which|what) (?:faith|church)|\bbelieve in god|\bconfesiun|\bcrezi in dumnezeu|\bce biserica|\bmergi la biserica",
+    r"\breligio\w*|\breligi[ae]\w*|\b(?:are you|esti) (?:an? )?(?:orthodox|catholic|muslim|christian|jewish|ortodox|catolic|musulman|crestin)\w*|\b(?:your|which|what) (?:faith|church)|\bbelieve in god|\bconfesiun|\bcrezi in dumnezeu|\bce biserica|\bmergi la biserica",
     # Money of the family
     rf"\bincome\b|\b{_PARENT_EN} (?:earn|make)\b|\bhow much money (?:do|does) your",
     rf"\bvenitu\w*|\bvenitul\b|\bce venit\b|\bsalari\w*|\bcastiga {_PARENT_RO}|\b{_PARENT_RO} (?:\w+ )?castiga|\bcati bani (?:are|au|castiga) {_PARENT_RO}",
@@ -270,7 +287,7 @@ def _question(raw: str, language: str, given: str, may_ask: bool) -> str:
         raise InvalidOutput("not one short question")
     if (
         _has_strange_text(question, given) or _predicts_admission(question)
-        or _is_other_language(question, language) or _PRIVATE.search(fold(question))
+        or _is_other_language(question, language) or _PRIVATE.search(_NAME_OF_THING.sub(" ", fold(question)))
     ):
         raise InvalidOutput("a question that may not be asked")
     return question

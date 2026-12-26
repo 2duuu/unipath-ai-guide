@@ -1394,6 +1394,7 @@ export const ro: Copy = {
           `Se trimit titlul și detaliile acestei intrări și răspunsurile tale la serviciul AI ${service}. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții.`,
         start: "Ajută-mă să reformulez",
         working: "Se gândește...",
+        ready: "AI-ul a răspuns.",
         continue: "Continuă",
         skip: "Sari peste întrebare",
         check: "Sugerat de AI din cuvintele tale. Folosește o variantă doar dacă fiecare cuvânt este adevărat.",
