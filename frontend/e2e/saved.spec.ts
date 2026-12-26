@@ -218,6 +218,14 @@ const textThatDoesNotFit = (page: Page, width: number) => page.evaluate((width) 
       }
       lines.push({ node: walker.currentNode, text: name, box });
     }
+    // A line may end between words or after a hyphen, but only the long name and address may break inside a word.
+    for (const { 0: word, index } of walker.currentNode.textContent!.matchAll(/[^\s/\-–—]+/gu)) {
+      if (word.includes("syntheticstudent")) continue;
+      range.setStart(walker.currentNode, index);
+      range.setEnd(walker.currentNode, index + word.length);
+      const tops = Array.from(range.getClientRects()).filter((box) => box.width > 0).map((box) => box.top);
+      if (Math.max(...tops) - Math.min(...tops) > 5) found.add(`"${word}" is split over two lines`);
+    }
   }
   lines.forEach((one, index) => lines.slice(index + 1).forEach((other) => {
     const across = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left);
