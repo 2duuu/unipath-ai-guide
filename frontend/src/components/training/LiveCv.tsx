@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { CvPaper } from '@/components/training/CvPaper';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useCvPages } from '@/hooks/useCvPages';
 import { dictionaries, useCopy, type Language } from '@/i18n';
 import { cvView, isEmptyView, keyOf, type CvView } from '@/lib/cv';
@@ -85,13 +85,13 @@ export function LiveCvDialog({ onEdit, ...props }: Props) {
       </DialogTrigger>
       <DialogContent
         className="track-dialog training-dialog"
+        aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
           if (isEditing.current) event.preventDefault(); // the focus is in the form
           isEditing.current = false;
         }}
       >
         <DialogTitle>{t.soFar}</DialogTitle>
-        <DialogDescription className="sr-only">{t.startsHere}</DialogDescription>
         <Sheet
           {...props}
           onEdit={(section, entry) => {

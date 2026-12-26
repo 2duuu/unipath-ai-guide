@@ -39,7 +39,7 @@ Contact details, Education, Projects, Activities, **Awards**, Languages, Skills,
 
 - On the steps before the preview, a region "Your CV so far" shows the CV as in the preview, with the chosen design, order and titles. It changes while the student types, before anything is saved.
 - From 1024 px it is beside the form and stays in view. Below that, a button "Show my CV" opens it in a dialog, with "Close"; Escape closes it too, and the focus returns to the button.
-- Each entry in it is a button "Edit: {title}", which opens its step and that entry, with the focus in its first field. Contact details have "Edit: Contact details". In the dialog, this closes the dialog.
+- Each entry in it is a button "Edit: {title}", which opens its step and that entry (without a title: "Edit: Entry 2"), with the focus in its first field. Contact details have "Edit: Contact details". In the dialog, this closes the dialog.
 - What was changed last is marked for a moment. With reduced motion it is not.
 - Sections that are not written stand on the sheet as grey outlines with their title, so the student sees what the CV becomes. They are hidden from screen readers, and are never in the preview step or the PDF. "Awards" has none.
 - With nothing written: "Your CV appears here while you write." above the outlines.
@@ -108,7 +108,7 @@ At "Awards", while it is not written, also: "No awards? That is fine. Go on to t
 ## What parents and students see first
 
 - On the page with the cards and for signed-out visitors, three short facts with an icon each: "The student writes every word. The site asks and guides.", "No photo, address or birth date.", "Download or delete it at any time."
-- Signed-out visitors also see an example: a small sheet with the CV of an invented student, called "Example from an invented student", as text that can be read. The page of a package without the feature stays as in 0028.
+- Signed-out visitors also see an example: a small sheet with the CV of an invented student, called "Example from an invented student", as text that can be read. The page of a package without the feature stays as in 0028, also with a saved CV: no facts and no example.
 - Nothing says how well a CV will do.
 
 ## Order and design
@@ -133,6 +133,8 @@ In the preview, for who can write:
 | --- | --- |
 | Awards | Premii |
 | Awards: Award or certificate, Organiser (optional), Year (optional) | Premii: Premiu sau certificat, Organizator (opțional), Anul (opțional) |
+| Awards, tips: School competitions, olympiads, certificates and scholarships all count. / Write the exact name, and who organised it. / Taking part is worth writing too. Just say that you took part. | Premii, sfaturi: Contează concursurile școlare, olimpiadele, certificatele și bursele. / Scrie numele exact și cine a organizat. / Merită să scrii și că ai participat. Spune doar că a fost o participare. |
+| Awards, example: Computer science olympiad, county stage, took part, 2025. Solved three of the four problems. | Premii, exemplu: Olimpiada de informatică, etapa județeană, participare, 2025. Am rezolvat trei dintre cele patru probleme. |
 | Your CV so far | CV-ul tău până acum |
 | Your CV appears here while you write. | CV-ul tău apare aici în timp ce scrii. |
 | Show my CV, Close | Arată CV-ul meu, Închide |

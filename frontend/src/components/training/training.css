@@ -767,13 +767,26 @@
   opacity: 1;
 }
 
+/* Without a pointer that hovers, the pencil says what can be tapped. */
+@media (hover: none) {
+  .training-paper-edit svg {
+    background: var(--mist);
+    color: var(--blue);
+    opacity: 1;
+  }
+
+  .training-paper-line:has(.training-paper-edit) {
+    padding-right: 2.25rem;
+  }
+}
+
 .training-paper-line.changed {
   background: #fff0b8;
 }
 
 .training-paper .training-paper-title {
   border-color: #e6eaf1;
-  color: #8a94a6;
+  color: #667085;
 }
 
 .training-paper-bar {
