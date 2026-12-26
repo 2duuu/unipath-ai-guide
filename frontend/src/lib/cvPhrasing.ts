@@ -57,8 +57,8 @@ const FOUND: { rule: Rule; onlyDone: boolean; words: RegExp }[] = [
   {
     rule: 'claim',
     onlyDone: false,
-    // "Motivated the team", and "motivat" after "am", are something the student did.
-    words: new RegExp(`${START}(?:${oneOf(all((find) => find.claim))}|motivated(?!\\s+(?:the|my|our|other)${END})|(?<!${START}am\\s+)motivat)${END}`, 'u'),
+    // Elsewhere, such as in "motivated the team" or "am motivat echipa", it is something the student did.
+    words: new RegExp(`${START}(?:${oneOf(all((find) => find.claim))}|(?<=${START}(?:am|i'm|is|a|very|highly)\\s+)motivated|(?<!${START}am\\s+)motivat)${END}`, 'u'),
   },
   { rule: 'empty', onlyDone: false, words: wordsOf(all((find) => find.empty)) },
   {
@@ -68,6 +68,9 @@ const FOUND: { rule: Rule; onlyDone: boolean; words: RegExp }[] = [
   },
 ];
 const BROAD = new Set(listOf(all((find) => find.broad)));
+const NAMED = wordsOf(all((find) => find.named));
+/** "S.A." in capitals is a company, not "and others". */
+const COMPANY = /(?<![\p{L}\p{N}])S\.A\./gu;
 const TEAM = wordsOf(all((find) => find.team));
 const SELF = wordsOf(all((find) => find.self));
 const NUMBER = new RegExp(`\\d|(?<!${START}(?:no|this)\\s+)${START}one${END}|${START}${oneOf(all((find) => find.number))}${END}`, 'u');
@@ -98,6 +101,16 @@ export function topicOf(section: CvSection, entry: Entry): Topic | null {
       if (at >= 0 && (!first || at < first.at)) first = { topic, at };
     }
     if (first) return first.topic;
+  }
+  return null;
+}
+
+/** The first of these words in a sentence that does not say later who did it. */
+function unnamed(folded: string, text: string, words: RegExp): RegExpExecArray | null {
+  for (const found of folded.matchAll(new RegExp(words.source, 'gu'))) {
+    const from = found.index + found[0].length;
+    const end = SENTENCE_END.exec(plainOf(text).slice(from));
+    if (!NAMED.test(folded.slice(from, end ? from + end.index : undefined))) return found as RegExpExecArray;
   }
   return null;
 }
@@ -137,10 +150,12 @@ export function ideasOf(section: CvSection, entry: Entry): Idea[] {
   const text = entry.details ?? '';
   if (!text.trim()) return ideas;
 
-  const folded = fold(text);
+  const folded = fold(text.replace(COMPANY, (name) => '_'.repeat(name.length)));
   const placed: Idea[] = [];
   for (const { rule, onlyDone, words } of FOUND) {
-    const found = onlyDone && !isDone(section) ? null : words.exec(folded);
+    const found = onlyDone && !isDone(section) ? null
+      : rule === 'passive' ? unnamed(folded, text, words)
+        : words.exec(folded);
     if (found) {
       const end = found.index + found[0].length;
       placed.push({ rule, field: 'details', start: found.index, end, quote: text.slice(found.index, end) });

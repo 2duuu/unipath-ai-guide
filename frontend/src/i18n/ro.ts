@@ -1367,12 +1367,12 @@ export const ro: Copy = {
             tutoring: "meditatii, meditez, teme, temele, mentor*, predat, invat pe",
             volunteering: "volunt*, caritabil*, adapost*, donat*",
             council: "consiliul, sef de clasa, sefa clasei, seful clasei, presedint*",
-            sport: "fotbal, baschet, volei, handbal, inot*, tenis, atletism, judo, karate, sah, sport*",
-            music: "cor, corul, trupa, pian, chitara, vioara, muzic*, orchestra",
-            stage: "teatru, dezbater*, debate, dans*",
-            coding: "robot*, programar*, programat, programez, site, site-ul, aplicati*, software, joc video, joc pe calculator, jocuri",
+            sport: "educatie fizica, alergare, rugby, hochei, gimnastica, scrima, ciclism, fotbal, baschet, volei, handbal, inot*, tenis, atletism, judo, karate, sah, sport*",
+            music: "cor, corul, trupa rock, pian, chitara, vioara, muzic*, orchestra",
+            stage: "teatru, actorie, dezbater*, debate, dans*",
+            coding: "robot*, programar*, programat, programez, site, site-ul, aplicati*, software, joc video, joc pe calculator, jocuri video, jocuri pe calculator",
             science: "experiment*, cercetare, cercetarea, cercetari, cercetat, cercetez, cercetator*, laborator*, senzor*, statie meteo, biologi*, chimi*, fizic*, astronomi*",
-            creative: "foto*, desen*, pict*, scri*, blog, revist*, video*, film*",
+            creative: "foto*, desen*, pict*, scris, scrisul, scriu, scriere*, scriitor*, blog, revist*, video*, film*",
             event: "eveniment*, festival*, targ, targul, targuri, excursi*, strangere de fonduri",
             job: "loc de munca, magazin*, restaurant*, ospatar*, munca de vara, internship",
           },
@@ -1382,11 +1382,12 @@ export const ro: Copy = {
           claim: "muncitor, muncitoare, pasionat, pasionata, motivata, ambitios, ambitioasa, abilitati de comunicare, spirit de echipa, invat repede",
           empty: "foarte, cu succes",
           passive: "s-a, s-au, a fost, au fost",
-          done: "organizat*, facut*, realizat*, construit*, creat*, scris*, tinut*",
+          done: "organizat, organizata, organizati, organizate, facut, facuta, facuti, facute, realizat, realizata, realizati, realizate, construit, construita, construiti, construite, creat, creata, creati, create, scris, scrisa, scrisi, scrise, tinut, tinuti, tinute",
+          named: "de mine, de noi, de catre",
           broad: "calculator, calculatoare, comunicare, retele sociale",
           team: "noastra, nostru, noi am, noi ne, noi toti",
           self: "eu, mea, meu, mele, mei, singur, singura",
-          number: "unu, una, doi, doua, trei, patru, cinci, sase, sapte, opt, noua, zece, doisprezece, douazeci, o data, zilnic, saptamanal, lunar, in fiecare zi, in fiecare saptamana, in fiecare luna",
+          number: "unu, una, doi, doua, trei, patru, cinci, sase, sapte, opt, noua, zece, unsprezece, doisprezece, douasprezece, treisprezece, paisprezece, cincisprezece, saisprezece, saptesprezece, optsprezece, nouasprezece, douazeci, treizeci, patruzeci, cincizeci, saizeci, saptezeci, optzeci, nouazeci, zeci, suta, sute, mii, o data, zilnic, saptamanal, lunar, in fiecare, primul, prima, intai, al doilea, a doua, jumatate, luni, lunea, marti, martea, miercuri*, miercurea, joi, joia, vineri*, vinerea, sambata, sambetele, duminica, duminicile",
         },
         label: "Ajutor la scris",
         tabs: { question: "Întrebare", ways: "Moduri de a spune", example: "Înainte și după" },
@@ -1431,13 +1432,13 @@ export const ro: Copy = {
             ],
             before: "M-am ocupat de fratele meu.",
             after: "Am grijă de fratele meu de 7 ani în trei după-amiezi pe săptămână: teme, cină și drumul la antrenament.",
-            verbs: ["am avut grijă", "am gătit", "am planificat", "am însoțit", "am învățat", "am organizat"],
+            verbs: ["am avut grijă", "am gătit", "am planificat", "am însoțit", "am arătat", "am organizat"],
           },
           tutoring: {
             ways: [
               "Explic [materia] pentru [cine], [cât de des].",
               "Pregătesc [ce pregătești] pentru fiecare oră cu [cine].",
-              "Am ajutat pe [cine] să treacă de la [înainte] la [acum] la [materia].",
+              "Cu ajutorul meu, [cine] a trecut de la [înainte] la [acum] la [materia].",
             ],
             before: "Am ajutat la teme și la alte lucruri.",
             after: "Le explic fracțiile la doi colegi în fiecare săptămână, cu exerciții scrise de mine.",
@@ -1455,7 +1456,7 @@ export const ro: Copy = {
           },
           council: {
             ways: [
-              "Am întrebat [câți] elevi despre [subiect] și am spus la [cine] ce au răspuns.",
+              "Am întrebat [câți] elevi despre [subiect] și am prezentat răspunsurile la [ce întâlnire].",
               "Am propus [ce] pentru [cine], iar acum [ce s-a schimbat].",
               "Am vorbit pentru [cine] la [ce întâlnire], [cât de des].",
             ],
@@ -1526,12 +1527,12 @@ export const ro: Copy = {
           event: {
             ways: [
               "Am planificat [ce] pentru [câți oameni], cu [cine].",
-              "Am găsit [ce era nevoie] după ce am întrebat [pe cine].",
+              "Am găsit [ce era necesar] după ce am întrebat [pe cine].",
               "Când [ce nu a mers], [ce ai făcut].",
             ],
             before: "Evenimentul a fost organizat de clasa noastră și a mers foarte bine.",
             after: "Am planificat târgul de carte cu doi colegi: am scris la 12 edituri, iar patru au trimis cărți.",
-            verbs: ["am planificat", "am invitat", "am coordonat", "am primit", "am anunțat", "am strâns"],
+            verbs: ["am planificat", "am invitat", "am coordonat", "am întâmpinat", "am anunțat", "am strâns"],
           },
           job: {
             ways: [
@@ -1571,7 +1572,7 @@ export const ro: Copy = {
             ],
             before: "Am făcut parte din clubul de lectură.",
             after: "Merg în fiecare săptămână la clubul de lectură. Aleg o carte pe lună și pregătesc întrebările.",
-            verbs: ["am început", "am condus", "am planificat", "am pregătit", "am primit", "am învățat"],
+            verbs: ["am început", "am condus", "am planificat", "am pregătit", "am întâmpinat", "am arătat"],
           },
           awards: {
             ways: [
