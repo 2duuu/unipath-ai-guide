@@ -69,7 +69,7 @@ describe("the topic of an entry", () => {
     council: ["Student council", "Class representative", "Club president", "Consiliul elevilor", "Șef de clasă", "Șefa clasei", "Șeful clasei", "Președintele clubului", "Președintă"],
     sport: [
       "Football", "Basketball", "Volleyball", "Handball", "Swimming", "Tennis", "Athletics", "Judo", "Karate", "Chess", "Sports club", "Fotbal", "Baschet", "Volei", "Handbal", "Înot",
-      "Înotător", "Tenis", "Atletism", "Șah", "Sportul meu", "Physical education", "Running", "Rugby", "Hockey", "Gymnastics", "Fencing", "Cycling", "Paintball", "Educație fizică", "Alergare",
+      "Înotător", "Tenis", "Atletism", "Șah", "Sportul meu", "Physical education", "Running club", "Running team", "Cross-country", "Rugby", "Hockey", "Gymnastics", "Fencing", "Cycling", "Paintball", "Educație fizică", "Alergare",
       "Hochei", "Gimnastică", "Scrimă", "Ciclism",
     ],
     music: [
@@ -79,7 +79,7 @@ describe("the topic of an entry", () => {
     stage: ["Theatre", "Theater", "Debates", "Drama", "Dancer", "Dancing", "Teatru", "Dezbateri", "Debate", "Dansuri", "Actorie", "Trupa de teatru", "Trupa de dansuri populare"],
     coding: [
       "Robotics", "Programming", "Programmer", "Coding", "Website", "An app", "Software", "Computer game", "Video games", "Programmed a lamp", "Robotică", "Programare", "Am programat", "Programez", "Un site", "Site-ul liceului",
-      "Aplicație", "Aplicații", "Un joc video", "Joc pe calculator", "Jocuri",
+      "Aplicație", "Aplicații", "Un joc video", "Joc pe calculator", "Jocuri video", "Jocuri pe calculator",
     ],
     science: [
       "Experiments", "Research", "Laboratory", "Sensors", "Weather station", "Biology", "Chemistry", "Physics", "Astronomy", "Experimente", "Cercetare", "Laboratorul", "Senzori", "Stație meteo",
@@ -99,7 +99,7 @@ describe("the topic of an entry", () => {
 
   it.each([
     "", "Synthetic", "Transport", "Husband", "Bandage", "Apple", "Fairly", "Shopping", "Jobless", "Corect", "Cord", "Microbiology", "Eventually", "Single", "Lucrat singur", "Target", "Târgu Mureș",
-    "Program de lucru", "Programul", "Meditation", "Weather", "Work", "Șef de echipă", "Triple", "Gamer", "Sahara", "Un joc", "Board game evenings", "Trupa liceului", "Exchange programme", "Erasmus+ programme", "Descriere",
+    "Program de lucru", "Programul", "Meditation", "Weather", "Work", "Șef de echipă", "Triple", "Gamer", "Sahara", "Un joc", "Jocuri de societate", "Running", "Running the book table", "Board game evenings", "Trupa liceului", "Exchange programme", "Erasmus+ programme", "Descriere",
   ])("is none for %j", (title) => expect(topic(title)).toBeNull());
 
   it("comes from the word that stands first", () => {
@@ -108,6 +108,9 @@ describe("the topic of an entry", () => {
     expect(topic("Sora mea și fotbal")).toBe("care");
     expect(topic("Fotbal cu sora mea")).toBe("sport");
     expect(topic("Weather station with an app")).toBe("science");
+    // "Running" is no sport here.
+    expect(topic("Running the school shop")).toBe("job");
+    expect(topic("Running a charity")).toBe("volunteering");
   });
   it("is the higher row when two fit at the same place", () => {
     expect(topic("Magazine")).toBe("creative"); // the Romanian "magazin*" is a job
@@ -326,13 +329,20 @@ describe("the ideas for a text", () => {
     it.each([
       "2", "1st", "2025", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty",
       "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "a hundred", "hundreds", "a thousand", "thousands", "a dozen", "dozens", "once", "twice", "daily", "weekly", "monthly", "every day", "every week",
-      "every month", "every Saturday", "every evening", "unu", "una", "doi", "două", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă", "zece", "unsprezece", "doisprezece", "treisprezece", "paisprezece", "cincisprezece", "șaisprezece", "șaptesprezece", "optsprezece",
-      "nouăsprezece", "douăzeci", "treizeci", "patruzeci", "cincizeci", "șaizeci", "șaptezeci", "optzeci", "nouăzeci", "zeci", "o sută", "sute", "mii", "în fiecare marți", "în fiecare dimineață", "o dată", "zilnic", "săptămânal", "lunar", "în fiecare zi",
+      "every month", "every Saturday", "every evening", "first", "second", "third", "half", "Monday",
+      "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Mondays", "Fridays", "Sundays", "unu", "una", "doi", "două", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă", "zece", "unsprezece", "doisprezece", "treisprezece", "paisprezece", "cincisprezece", "șaisprezece", "șaptesprezece", "optsprezece",
+      "nouăsprezece", "douăzeci", "treizeci", "patruzeci", "cincizeci", "șaizeci", "șaptezeci", "optzeci", "nouăzeci", "zeci", "o sută", "sute", "mii", "în fiecare marți", "în fiecare dimineață", "primul", "prima", "întâi", "al doilea", "a doua", "jumătate", "luni",
+      "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică", "lunea", "marțea", "miercurea", "joia", "vinerea", "sâmbăta", "duminica", "o dată", "zilnic", "săptămânal", "lunar", "în fiecare zi",
       "în fiecare săptămână", "în fiecare lună",
     ])("are not there with %j", (number) => {
       for (const typed of variants(number)) expect(has(`${PLAIN} ${typed} there`), typed).toBe(false);
     });
-    it.each(["no one", "No one", "this one", "someone", "often", "everyone", "everywhere", "fiecare", "trein", "lunare"])("do not take %j for one", (other) => expect(has(`${PLAIN} ${other} there`)).toBe(true));
+    it.each(["no one", "No one", "this one", "someone", "often", "everyone", "everywhere", "fiecare", "trein", "lunare", "secondary", "behalf", "sundae", "primar", "primărie", "joiner"])("do not take %j for one", (other) => expect(has(`${PLAIN} ${other} there`)).toBe(true));
+    it.each([
+      "Won first place at the county contest in the spring.", "Translated letters for a family from Ukraine on Fridays.", "I practise for half an hour before breakfast.",
+      "Locul întâi la olimpiada județeană de istorie, primăvara trecută.", "Locul al doilea la concursul de recitare din oraș.", "Fac voluntariat la bibliotecă marțea și joia după ore.",
+      "Mama lucrează mult, așa că gătesc eu cina de luni până vineri.", "Jumătate din clasă a venit la cercul pornit de mine.",
+    ])("are not there for %j", (text) => expect(ideas(text)).toEqual([]));
     it("do not count one in another field", () => {
       expect(ideasOf("projects", entry("projects", { title: "Robot 2", start: "2025", end: "2026", details: PLAIN })).map(({ rule }) => rule)).toEqual(["number"]);
     });
