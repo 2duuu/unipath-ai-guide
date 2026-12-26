@@ -145,9 +145,9 @@ def test_suggestions(rephrasing, body, suggestions):
 
 
 @pytest.mark.parametrize("answers, allowed", [
-    ([], True), ([ANSWERED], True), ([SKIPPED], True), ([ANSWERED, SKIPPED], False), ([SKIPPED, SKIPPED], False), ([ANSWERED, ANSWERED], False),
+    ([], True), ([ANSWERED], True), ([SKIPPED], False), ([ANSWERED, SKIPPED], False), ([SKIPPED, SKIPPED], False), ([ANSWERED, ANSWERED], False),
 ], ids=["none", "one", "one-skipped", "two", "two-skipped", "two-answered"])
-def test_after_two_answers_there_is_no_further_question(rephrasing, answers, allowed):
+def test_after_two_answers_or_a_skipped_one_there_is_no_further_question(rephrasing, answers, allowed):
     body = {**BODY, "answers": answers}
     rephrasing.configure(asking("Who used it?"))
     if allowed:
