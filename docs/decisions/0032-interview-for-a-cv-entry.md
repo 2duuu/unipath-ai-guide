@@ -47,9 +47,9 @@ Fields as in 0031, except: `text` may be blank, but not together with `title`; a
 
 ## Two kinds of request to the provider
 
-**Ask**, while something of the four was not asked and `write` is false. The model answers `{"about": "...", "question": "..."}`, or `{"done": true}` when everything that is left was already said. The request names only what is left. Accepted when `about` is one of what is left, and the question passes the checks of 0031 and is not one that was already asked. Otherwise the answer is the first of what is left, with `question` `null`.
+**Ask**, while something of the four was not asked and `write` is false. The model answers `{"about": "...", "question": "..."}`, or `{"done": true}` when everything that is left was already said. `done` counts only when there is a text or an answer that is not empty; before that, it is treated like a bad question. The request names only what is left. Accepted when `about` is one of what is left, and the question passes the checks of 0031 and is not one that was already asked. Otherwise the answer is the first of what is left, with `question` `null`.
 
-**Write**, when `write` is true, all four were asked, or the model said `done`; then in the same request of the page. The model answers with `suggestions` as in 0031, checked as in 0031. A version has at most three sentences.
+**Write**, when `write` is true, all four were asked, or the model said `done`; then in the same request of the page. The model answers with `suggestions` as in 0031, checked as in 0031. The instructions ask for at most three sentences; the length limit of 0031 is what is checked.
 
 Each request to the provider counts for the budget, with the task `interview_cv`, and has at most 400 tokens of output. A failure of the provider (`provider_unavailable`, `budget_exceeded`) ends the request with that reason; no questions of the site replace it, because nothing could write the versions.
 
