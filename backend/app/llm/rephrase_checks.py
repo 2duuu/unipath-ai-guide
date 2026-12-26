@@ -283,8 +283,8 @@ _PRIVATE = re.compile("|".join([
     r"\b(?:phone|mobile|telephone) (?:\w+ )?number|\b(?:your|the) (?:phone|mobile)\s*\?|\bnumar\w* (?:\w+ )?de telefon|\btelefonul tau",
     r"\be-?mail address|\byour e-?mail\b|\be-?mail(?:ul)? tau",
     # Age
-    r"\b(?:you|your|were|when) (?:\w+ )?born\b|\bbirth\w*\b|\bhow old (?:are|were) you|\byour age\b|\b(?:at )?what age (?:did|do|were|are) you",
-    r"\bnaster(?:ii|e)\b|\b(?:te-ai|ai fost|esti|v-ati) nascut|\bcati ani (?:ai|aveai|ai avut)\s*(?:\?|cand|acum|atunci|la inceput)|\bce varsta (?:ai|aveai)|\bvarsta ta\b",
+    r"\b(?:you|your|were|when) (?:\w+ )?born\b|\bbirth\w*\b|\bhow old (?:are|were) you|\byour age\b|\b(?:at )?(?:what|which) age (?:did|do|were|are) you",
+    r"\bnaster(?:ii|e)\b|\b(?:te-ai|ai fost|esti|v-ati) nascut|\bcati ani (?:ai|aveai|ai avut)\s*(?:\?|cand|acum|atunci|la inceput)|\bce varsta (?:ai|aveai)|\bvarsta ta\b|\bla cati ani (?:ai|te-ai|cant)|\b(?:de )?la ce varsta\b",
     # Health
     r"\byour (?:\w+ )?health\b|\bhealth (?:problem|condition|issue)|\b(?:illness|disease|disabilit|diagnos|medical condition)",
     r"\b(?:are|were) you (?:ill|sick)\b|\btake (?:any )?medic|\bsanatatea (?:ta|voastra)\b|\bcum (?:stai|esti) cu sanatatea|\bprobleme de sanatate",

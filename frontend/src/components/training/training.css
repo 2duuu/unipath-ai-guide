@@ -599,6 +599,7 @@
   padding-left: 1.25rem;
   list-style: disc;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .training-suggestions li {
