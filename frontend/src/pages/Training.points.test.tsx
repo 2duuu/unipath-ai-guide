@@ -2,18 +2,19 @@
  * Questions that help, points to look at again and what is easy to forget (docs/decisions/0029-cv-for-high-school-students.md).
  * Everything is real except HTTP and the clock. The tick that is drawn: e2e/training.spec.ts.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import {
-  CARDS, CV_TEXT, ORDER, SECTIONS, STEPS, allPuts, button, entry, expectStep, expectWritten, field, fieldNames, goTo, heading, main, openCards, openCv, page,
-  previewText, queryButton, savedPart, screenOf, seconds, sheet, signedIn, titled, type, type Values,
+  CARDS, CV_TEXT, ORDER, SECTIONS, STEPS, allPuts, allText, button, entry, expectStep, expectWritten, field, fieldNames, goTo, heading, main, openCards, openCv, page,
+  previewText, queryButton, querySteps, savedPart, screenOf, seconds, sheet, signedIn, titled, type, type Values,
 } from "@/test/training";
 
 const text = CV_TEXT.en;
+vi.setConfig({ testTimeout: 30_000 }); // some go through every section, or make several PDFs
 type Listed = (typeof ORDER)[number];
 type Rule = keyof typeof text.points;
 
@@ -188,7 +189,7 @@ describe.each(LANGUAGES)("the points to look at again in %s", (language) => {
         expect(field(part, "details", language)).toHaveValue("");
         fireEvent.click(button(own.anotherQuestion));
       }
-      expect(textOf(sheet(language))).not.toContain(questions[1]);
+      expect(allText(sheet(language))).not.toContain(questions[1]);
     }
     await seconds(3);
     expect(allPuts()).toEqual([]);
@@ -334,7 +335,15 @@ describe("awards", () => {
     await openCv();
     expectStep("en", "preview");
     missing(text.notWritten);
-    expect(queryButton(text.parts.awards)).toBeNull();
+    // With another section missing, the line in the preview names only that one.
+    cleanup();
+    savedPart("skills", []);
+    await openCv();
+    await goTo("preview");
+    expect(pageText()).toContain(text.notWritten);
+    const inPreview = (part: "awards" | "skills") => page().queryAllByRole("button", { name: text.parts[part] }).filter((each) => !querySteps()!.contains(each));
+    expect(inPreview("skills")).toHaveLength(1);
+    expect(inPreview("awards")).toEqual([]);
     expect(heading(3, text.parts.awards)).toEqual([]);
   });
 

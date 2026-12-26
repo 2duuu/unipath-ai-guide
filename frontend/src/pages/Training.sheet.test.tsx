@@ -10,12 +10,13 @@ import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { readPdf } from "@/test/readFiles";
 import {
-  CV_TEXT, LAYOUT, ORDER, allPuts, answering, button, catchDownloads, chooseTitles, closedEntries, entry, expectStep, field, flush, goTo, main, openCv,
+  CV_TEXT, LAYOUT, ORDER, allPuts, allText, answering, button, catchDownloads, chooseTitles, closedEntries, entry, expectStep, field, flush, goTo, main, openCv,
   page, pressEdit, queryButton, querySheet, resetDownloads, savedPart, screenOf, seconds, sheet, signedIn, spoken, titled, type,
   type Part,
 } from "@/test/training";
 
 const text = CV_TEXT.en;
+vi.setConfig({ testTimeout: 30_000 }); // some go through every section, or make several PDFs
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
   screenOf(1280);
@@ -38,7 +39,7 @@ const TYPED: Record<Part, Record<string, string>> = {
 };
 /** The titles that stand on the sheet only as outlines, in the order of the sheet. */
 const outlines = (language: Language = "en") => [...sheet(language).querySelectorAll<HTMLElement>("[aria-hidden=true]")]
-  .filter((each) => !each.parentElement!.closest("[aria-hidden=true]")).map(textOf).join(" ");
+  .filter((each) => !each.parentElement!.closest("[aria-hidden=true]")).map(allText).join(" ");
 
 describe.each(LANGUAGES)("the CV beside the form in %s", (language) => {
   const own = CV_TEXT[language];
@@ -77,7 +78,7 @@ describe.each(LANGUAGES)("the CV beside the form in %s", (language) => {
       expect(spoken(sheet(language)), part).not.toContain(parts[part]);
     }
     expect(outlines(language)).not.toContain(parts.education);
-    expect(textOf(sheet(language))).not.toContain(parts.awards);
+    expect(allText(sheet(language))).not.toContain(parts.awards);
     await goTo("projects", language);
     type("projects", "title", "Weather station", language);
     await waitFor(() => expect(outlines(language)).not.toContain(parts.projects));
@@ -91,7 +92,7 @@ describe.each(LANGUAGES)("the CV beside the form in %s", (language) => {
     await goTo("preview", language);
     expect(querySheet(language)).toBeNull();
     expect(queryButton(own.showCv)).toBeNull();
-    const hidden = [...main().querySelectorAll("[aria-hidden=true]")].map(textOf).join(" ");
+    const hidden = [...main().querySelectorAll("[aria-hidden=true]")].map(allText).join(" ");
     for (const each of LANGUAGES) expect(hidden).not.toContain(CV_TEXT[each].parts.projects);
     expect(pageText()).not.toContain(own.sheetEmpty);
   });
@@ -173,7 +174,7 @@ describe.each(LANGUAGES)("the CV beside the form in %s", (language) => {
     expect(pageText()).toContain(say(own.manyPages, { n: length }));
     await goTo("projects", language);
     await waitFor(() => expect(pageText()).toContain(say(own.pages, { n: length })), { timeout: 5_000 });
-  }, 20_000);
+  });
 
   it("leaves room for the tips, which can be closed and are open while the section is not written", async () => {
     savedPart("education", titled("education", "Synthetic school"));

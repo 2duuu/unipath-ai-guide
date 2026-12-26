@@ -10,12 +10,13 @@ import { say } from "@/test/documents";
 import { openSite, textOf } from "@/test/quizResults";
 import { pdfText, readPdf, squash, type PdfPage } from "@/test/readFiles";
 import {
-  CARDS, CV, CV_TEXT, LAYOUT, ORDER, allPuts, alerts, answering, button, catchDownloads, cvAccount, entry, findAlert, goTo, lockedBox, main, openCards,
+  CARDS, CV, CV_TEXT, LAYOUT, ORDER, allPuts, allText, alerts, answering, button, catchDownloads, cvAccount, entry, findAlert, goTo, lockedBox, main, openCards,
   openCv, page, previewText, puts, queryButton, querySteps, resetDownloads, savedContent, savedPart, screenOf, seconds, sheet, signedIn, spoken, titled, type,
   type Download, type Layout,
 } from "@/test/training";
 
 const text = CV_TEXT.en;
+vi.setConfig({ testTimeout: 30_000 }); // some go through every section, or make several PDFs
 let downloads: Download[];
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
@@ -123,7 +124,7 @@ describe.each(LANGUAGES)("the order of the sections in %s", (language) => {
     isChosen(own.design, own.designs.modern);
     isChosen(own.color, own.colors.blue);
     // The small sheets show the student's CV, but a screen reader hears only the names.
-    const pictures = [...group(own.design).querySelectorAll("[aria-hidden=true]")].filter((each) => !each.parentElement!.closest("[aria-hidden=true]") && textOf(each).includes(NAME));
+    const pictures = [...group(own.design).querySelectorAll("[aria-hidden=true]")].filter((each) => !each.parentElement!.closest("[aria-hidden=true]") && allText(each).includes(NAME));
     expect(pictures).toHaveLength(3);
     expect(spoken(group(own.design))).not.toContain(NAME);
 
@@ -281,6 +282,9 @@ function colorOf(pages: PdfPage[], part: string) {
   expect(found, part).toBeDefined();
   return found!.color;
 }
+/** The file rounds the colour of a line and of a text in its own way each. */
+const isNear = (one: string | null, other: string) =>
+  one !== null && [1, 3, 5].every((at) => Math.abs(parseInt(one.slice(at, at + 2), 16) - parseInt(other.slice(at, at + 2), 16)) <= 2);
 const linesOf = (pages: PdfPage[]) => [...new Set(pages.flatMap(({ shapes }) => shapes.map(({ stroke, fill }) => stroke ?? fill)))];
 const middleOf = (pages: PdfPage[], part: string) => {
   const { x, width } = textItem(pages, part);
@@ -306,8 +310,8 @@ describe("the PDF", () => {
       colors.push(accent);
     }
     expect(new Set(colors).size, colors.join()).toBe(5);
-    expect(colors[0], "blue is as before").toBe("#1d5fa8");
-  }, 30_000);
+    expect(isNear(colors[0], "#1d5fa8"), `blue is as before: ${colors[0]}`).toBe(true);
+  });
 
   it("has the same text in the same order in every design, with the titles where the design puts them", async () => {
     const designs = { modern: await pdfWith({ color: "green" }), classic: await pdfWith({ design: "classic", color: "green" }), compact: await pdfWith({ design: "compact", color: "green" }) };
@@ -322,18 +326,18 @@ describe("the PDF", () => {
     }
     const centre = classic[0].width / 2;
     for (const part of [NAME, "synthetic@example.com", education, activities, skills]) expect(Math.abs(middleOf(classic, part) - centre), part).toBeLessThan(3);
-    expect(colorOf(classic, education), "dark titles").not.toBe(accent);
+    expect(isNear(colorOf(classic, education), accent), "dark titles").toBe(false);
     expect(contrastOnWhite(colorOf(classic, education))).toBeGreaterThanOrEqual(7);
-    expect(linesOf(classic), "lines in the accent colour").toContain(accent);
+    expect(linesOf(classic).some((color) => isNear(color, accent)), `lines in the accent colour: ${linesOf(classic).join()}`).toBe(true);
     const title = textItem(classic, education);
-    const lines = classic[0].shapes.filter(({ stroke, fill, left, right }) => [stroke, fill].includes(accent) && right - left > 100);
+    const lines = classic[0].shapes.filter(({ stroke, fill, left, right }) => [stroke, fill].some((color) => isNear(color, accent)) && right - left > 100);
     expect(lines.some(({ bottom }) => bottom > title.y && bottom < title.y + 40), "a line above the title").toBe(true);
     expect(lines.some(({ top }) => top < title.y && top > title.y - 20), "and one below it").toBe(true);
     expect(colorOf(await pdfWith({ design: "classic", color: "burgundy" }), education)).toBe(colorOf(classic, education));
 
     for (const part of [NAME, education, SCHOOL, "First line"]) expect(textItem(compact, part).size, part).toBeLessThan(textItem(modern, part).size);
     expect(textItem(compact, SKILL).y, "it ends higher on the page").toBeGreaterThan(textItem(modern, SKILL).y);
-  }, 30_000);
+  });
 
   it.each(LANGUAGES)("has a tip in the preview only when it has more than one page, in %s", async (language) => {
     const own = CV_TEXT[language];
@@ -355,5 +359,5 @@ describe("the PDF", () => {
       counts.push(length);
     }
     expect(counts[1], "the compact one is shorter").toBeLessThan(counts[0]);
-  }, 30_000);
+  });
 });

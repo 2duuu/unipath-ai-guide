@@ -14,6 +14,7 @@ import {
   type Download,
 } from "@/test/training";
 
+vi.setConfig({ testTimeout: 30_000 }); // some make several PDFs
 let downloads: Download[];
 beforeEach(() => {
   signedIn();

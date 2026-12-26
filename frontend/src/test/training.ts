@@ -257,6 +257,8 @@ export async function answering(answer: "yes" | "no", act_: () => void) {
 
 // --- The preview and the PDF ---
 
+/** Everything in it, also what is hidden from a screen reader, which `textOf` leaves out. */
+export const allText = (element: Element) => (element.textContent ?? "").replace(/\s+/g, " ").trim();
 /** What a screen reader finds in it, without what is hidden from it. */
 export function spoken(element: Element) {
   const copy = element.cloneNode(true) as HTMLElement;
