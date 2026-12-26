@@ -123,6 +123,7 @@
         "start": "Ask me questions",
         "progress": "Question {n} of up to 4",
         "write": "Write it now",
+        "answers": "Your answers, so that you can use them yourself:",
         "questions": {
           "part": "What exactly did you do yourself?",
           "amount": "How often, how many or since when?",
@@ -291,6 +292,7 @@
         "start": "Pune-mi întrebări",
         "progress": "Întrebarea {n} din cel mult 4",
         "write": "Scrie acum",
+        "answers": "Răspunsurile tale, ca să le poți folosi tu:",
         "questions": {
           "part": "Ce ai făcut exact tu?",
           "amount": "Cât de des, câți oameni sau de când?",

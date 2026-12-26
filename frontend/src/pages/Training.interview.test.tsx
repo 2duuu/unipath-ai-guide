@@ -77,7 +77,7 @@ const details = (language: Language) => field("activities", "details", language)
 const isGone = (language: Language) => {
   const { question, second, suggestions } = ENTRY[language];
   const { interview, check, failures, working } = own(language);
-  for (const text of [question, second, ...suggestions, ...Object.values(interview.questions), check, working, ...Object.values(failures)]) expect(everything()).not.toContain(text);
+  for (const text of [question, second, ...suggestions, ...Object.values(interview.questions), interview.answers, check, working, ...Object.values(failures)]) expect(everything()).not.toContain(text);
   expectProgress(language, 0);
   expect(uses(language)).toEqual([]);
   expect(queryButton(interview.write)).toBeNull();
@@ -330,6 +330,59 @@ describe.each(LANGUAGES)("an interview in %s", (language) => {
     expect(asked()[4]).toEqual(asked()[3]);
     expect(asked()[4]).toMatchObject({ answers: [first, { about: "amount", answer: more }], write: true });
     expect(uses(language)).toHaveLength(2);
+  });
+
+  it.each(["budget_exceeded", "disabled"] as const)("lists the answers when it ends with %s, and starts over after a change of the entry", async (reason) => {
+    await openWith(language, withDetails(language));
+    const { amount, change } = text.interview.questions;
+    interviewer.says({ about: "part", question }, ownAbout("amount"), ownAbout("change"), { fallback_reason: reason });
+    await start(language);
+    await reply(language, question, `${answer} <b>`);
+    await press(button(text.skip));
+    expect(pageText(), "only at the end").not.toContain(text.interview.answers);
+    write(change, more);
+    await press(button(text.interview.write));
+    const intro = page().getByText(text.interview.answers);
+    expect(page().getByText(text.failures[reason]).compareDocumentPosition(intro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const list = page().getAllByRole("list").filter((each) => textOf(each).includes(answer)).at(-1)!;
+    expect([...list.children].map(textOf), "without the skipped one").toEqual([`${answer} <b>`, more]);
+    expect(answerField(amount)).toBeNull();
+    expect(queryButton(text.again)).toBeNull();
+    expect(details(language)).toHaveValue(written);
+
+    type("activities", "start", "2025", language);
+    await settled();
+    expect(pageText(), "this field was not sent").toContain(text.interview.answers);
+    type("activities", "details", `${answer}, ${more}`, language);
+    await settled();
+    expect(pageText()).not.toContain(text.interview.answers);
+    isAtStart(language);
+    interviewer.says({ about: "part", question });
+    await start(language);
+    expect(lastAsked()).toEqual({ ...request, text: `${answer}, ${more}` });
+  });
+
+  it("lists nothing when there are no answers, or when they can be sent again", async () => {
+    await openWith(language);
+    interviewer.says({ about: "part", question }, { fallback_reason: "budget_exceeded" });
+    await start(language);
+    await press(button(text.skip));
+    expect(pageText()).toContain(text.failures.budget_exceeded);
+    expect(pageText()).not.toContain(text.interview.answers);
+    type("activities", "title", `${title} 2`, language);
+    await settled();
+    interviewer.says({ about: "part", question }, { fallback_reason: "provider_unavailable" });
+    await start(language);
+    await reply(language, question, answer);
+    expect(pageText()).toContain(text.failures.provider_unavailable);
+    expect(pageText()).not.toContain(text.interview.answers);
+  });
+
+  it("waits up to 60 seconds, because the server may ask the AI twice", async () => {
+    await openWith(language);
+    interviewer.says({ about: "part", question });
+    await start(language);
+    expect(server.requests(INTERVIEW)[0].timeout).toBe(60_000);
   });
 
   it.each([[500], [403], [422], [undefined]])("explains an error with status %s, and sends the same again", async (status) => {

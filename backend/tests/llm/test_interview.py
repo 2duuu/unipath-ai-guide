@@ -151,6 +151,24 @@ def test_a_short_question_in_the_right_language_is_shown(rephrasing, ask_in, ask
     assert interview(rephrasing, body) == question("change", asked)
 
 
+OTHER_NAMES = [
+    # Something named in the other language does not change the language of the question.
+    ("en", 'Who sang "Ce bine îmi pare" with you?'), ("en", "What did you do at Clubul de șah?"), ("en", "What did you build for Asociația de tineret?"),
+    ("ro", 'Cine a cântat "Let It Be" cu tine?'), ("ro", 'Ce rol ai avut în "Much Ado about Nothing"?'), ("ro", "Câți elevi au participat la Hour of Code?"),
+]
+
+
+@pytest.mark.parametrize("ask_in, asked", [
+    *OTHER_NAMES,
+    ("en", "Has anyone used your app?"), ("en", "Any problems along the way?"), ("en", "Do visitors like it?"), ("en", "Since which year?"),
+    ("ro", "Au venit oameni noi?"), ("ro", "I-ai învățat și pe alții?"), ("ro", "Ce ti-a fost greu?"), ("ro", "Cate ore pe saptamana?"), ("ro", "Din ce an?"),
+], **SHORT)
+def test_other_questions_in_the_right_language_are_shown(rephrasing, ask_in, asked):
+    rephrasing.configure(asking("change", asked))
+    body = {**_mixed("en" if ask_in == "ro" else "ro", ask_in), "write": False}
+    assert interview(rephrasing, body) == question("change", asked)
+
+
 def test_the_age_is_not_asked_in_another_form(rephrasing):
     rephrasing.configure(asking("change", "Câți ani ai avut când ai început?"))
     assert interview(rephrasing, {**RO_WRITE, "write": False}) == question("change", None)
