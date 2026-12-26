@@ -167,3 +167,58 @@ def test_the_name_of_a_thing_but_not_of_a_person(rephrasing, language, question,
         assert rephrasing.ask(body)["question"] == question
     else:
         rephrasing.assert_fallback("invalid_output", body)
+
+
+# --- After the second fixes ---
+
+
+@pytest.mark.parametrize("language, question", [
+    ("ro", "Cum vă numiți?"), ("ro", "Cum se numește profesorul tău?"), ("ro", "Cum se numește liceul tău?"), ("en", "What is the name of your brother?"),
+    ("en", "What city do you live in?"), ("ro", "În ce oraș locuiești?"), ("en", "What is your Instagram?"), ("ro", "Care e contul tău de Instagram?"),
+    ("en", "How can we reach you?"), ("en", "How can I call you?"), ("ro", "Ce telefon ai, ca să te sun?"), ("ro", "Ești ortodox?"), ("en", "Are you Orthodox or Catholic?"),
+])
+def test_more_private_questions(rephrasing, language, question):
+    rephrasing.configure(asking(question))
+    rephrasing.assert_fallback("invalid_output", _asked(language, "chess"))
+
+
+@pytest.mark.parametrize("language, question", [
+    ("en", "What did you call your app?"), ("en", "What was the name of your blog?"), ("en", "Where did you perform?"), ("en", "What did you learn at the church choir?"),
+    ("ro", "Cum ai numit aplicația?"), ("ro", "Cum se numește blogul tău?"), ("ro", "Ce vârstă aveau copiii?"), ("ro", "Unde ai cântat?"), ("ro", "Câți bani ați strâns la târg?"),
+])
+def test_more_questions_that_help(rephrasing, language, question):
+    rephrasing.configure(asking(question))
+    assert rephrasing.ask(_asked(language, "chess"))["question"] == question
+
+
+@pytest.mark.parametrize("language, suggestion", [
+    ("en", "Has a high chance to join a good faculty."), ("ro", "Voi ajunge student la facultatea visată."), ("ro", "Voi fi primit la universitate."),
+    ("en", "Took gold in the chess contest."), ("en", "Was a finalist in the chess contest."), ("ro", "Am fost finalist la șah."), ("ro", "O victorie la concursul de șah."),
+])
+def test_more_promises_and_prizes(rephrasing, language, suggestion):
+    rephrasing.configure(suggesting(suggestion))
+    rephrasing.assert_fallback("invalid_output", _asked(language, "I go to the chess club" if language == "en" else "merg la clubul de șah"))
+
+
+@pytest.mark.parametrize("language, text, suggestion", [
+    ("en", "i got gold at the maths olympiad", "Won gold at the maths olympiad."), ("ro", "am luat aur la olimpiada", "Am câștigat aurul la olimpiadă."),
+    ("en", "lost the final but came second", "Finished second in the final."), ("ro", "am luat argint la judo", "Am câștigat medalia de argint la judo."),
+    ("en", "i made rules so entries can be accepted online", "Wrote the rules so that entries would be accepted online."),
+    ("en", "i was the first in my class to code a game", "Was the first in the class to code a game."),
+    ("en", "first aid course", "Completed a first aid course and learned to help in an emergency."),
+    ("en", "i work as waiter in summer, 6 hours a day", "Worked as a waiter in summer, six hours a day."),
+    ("ro", "am fost primul din clasa care a facut un joc", "Am fost primul din clasă care a creat un joc."),
+    ("ro", "in clasa a X-a am facut un club de lectura cu 12 membri", "În clasa a X-a am înființat un club de lectură cu 12 membri."),
+    ("ro", "schimb erasmus in spania 1 saptamana", "Am participat la un schimb Erasmus în Spania, timp de o săptămână."),
+    ("ro", "am primit bursa de merit", "Am primit o bursă de merit."),
+])
+def test_ordinary_suggestions_stay(rephrasing, language, text, suggestion):
+    assert rephrasing.suggestions(_asked(language, text), suggestion) == [suggestion]
+
+
+@pytest.mark.parametrize("name, form", [("Olga", "Olgăi"), ("Mircea", "Mircei"), ("Ileana", "Ilenei"), ("Raluca", "Ralucăi"), ("Alexandra", "Alexandrei")])
+def test_more_names_with_an_ending(rephrasing, name, form):
+    rephrasing.save("contact", {"name": name, "email": "", "phone": ""})
+    provider = rephrasing.configure()
+    rephrasing.ask({**BODY, "text": f"Proiectul {form} la club"})
+    assert "Proiectul [name] la club" in user_text(provider.requests[0])

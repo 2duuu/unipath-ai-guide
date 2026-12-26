@@ -85,3 +85,44 @@ it("tabs become spaces, in an answer and in a used version", async () => {
   await seconds(6);
   expect(savedContent("activities")).toEqual([entry("activities", { title: "Synthetic club", details: "Built a site." })]);
 });
+
+/** What a screen reader says by itself about the AI: the status inside this part. */
+const status = (title: string) => page().getByRole("heading", { name: title }).closest("section")!.querySelector("[role=status]")!;
+
+it.each(["en", "ro"] as const)("says that the AI has answered while the student is in another field, in %s", async (language) => {
+  const own = CV_TEXT[language].rephrase;
+  savedPart("activities", [entry("activities", { title: "Synthetic", details: language === "en" ? "I enjoy the club" : "Îmi place la club" })]);
+  await openCv(language);
+  await goTo("activities", language);
+  await seconds(1.1);
+  const place = field("activities", "place", language);
+  const live = status(own.title);
+  for (const reply of [{ question: "Synthetic?" }, { suggestions: ["Synthetic version."] }]) {
+    const release = holdAi(reply);
+    await press(queryButton(own.start) ?? button(own.skip));
+    expect(live).toHaveTextContent(own.working);
+    act(() => place.focus());
+    await release();
+    expect(live, "the same live region, so that the change is read").toHaveTextContent(own.ready);
+    expect(live.isConnected).toBe(true);
+    expect(place).toHaveFocus();
+  }
+  // It goes away together with the suggestions.
+  type("activities", "title", "Synthetic other", language);
+  await seconds(1.1);
+  expect(live).toHaveTextContent(/^$/);
+});
+
+it("says nothing more when the focus goes to the answer, or when the AI fails", async () => {
+  await openWith("I enjoy the club");
+  aiSays({ question: "Who used it?" });
+  await press(button(text.start));
+  expect(status(text.title)).toHaveTextContent(/^$/);
+  const release = holdAi({ fallback_reason: "invalid_output" });
+  await press(button(text.skip));
+  act(() => field("activities", "place").focus());
+  await release();
+  expect(status(text.title)).toHaveTextContent(/^$/);
+  expect(page().getByRole("alert")).toHaveTextContent(text.failures.invalid_output);
+  expect(field("activities", "place")).toHaveFocus();
+});
