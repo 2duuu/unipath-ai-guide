@@ -1,6 +1,6 @@
 /**
- * "CV and letter training" on the real site (docs/decisions/0028-cv-and-letter-training.md). Only HTTP is fake. trainingText.json holds the
- * strings that the contract fixes. The markup is open in it, so everything is found by role and name. All texts are invented.
+ * "CV and letter training" on the real site (docs/decisions/0028-cv-and-letter-training.md and 0029-cv-for-high-school-students.md). Only HTTP is
+ * fake. trainingText.json holds the strings that the contracts fix. The markup is open in it, so everything is found by role and name. All texts are invented.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,14 +17,21 @@ export const CARDS = "/cv-and-letter-training";
 export const CV = "/cv-and-letter-training/cv";
 export const TRAINING = "/api/training";
 export const CV_API = "/api/training/cv";
+/** The five that count. Awards are a section too, but never missing. */
 export const SECTIONS = ["education", "projects", "activities", "languages", "skills"] as const;
 export type Section = (typeof SECTIONS)[number];
-export const PARTS = ["contact", ...SECTIONS] as const;
+/** All sections, in the order of the CV before the student changes it. */
+export const ORDER = ["education", "projects", "activities", "awards", "languages", "skills"] as const;
+export const PARTS = ["contact", ...ORDER] as const;
 export type Part = (typeof PARTS)[number];
 export type Step = Part | "preview";
 export const STEPS: Step[] = [...PARTS, "preview"];
 export type Values = Record<string, string>;
-export type Content = Values | Values[];
+export interface Layout { order: string[]; design: string; color: string }
+export const LAYOUT: Layout = { order: [...ORDER], design: "modern", color: "blue" };
+export type Content = Values | Values[] | Layout;
+/** What the account keeps under one revision. */
+type Saved = Part | "layout";
 
 // --- The server ---
 
@@ -33,6 +40,7 @@ const EMPTY: Record<Part, Values> = {
   education: { title: "", place: "", start: "", end: "", details: "" },
   projects: { title: "", place: "", start: "", end: "", details: "" },
   activities: { title: "", place: "", start: "", end: "", details: "" },
+  awards: { title: "", place: "", start: "", details: "" },
   languages: { language: "", level: "" },
   skills: { name: "", details: "" },
 };
@@ -42,20 +50,20 @@ export const entry = (part: Part, values: Values): Values => ({ ...EMPTY[part], 
 interface SavedPart { content: Content; revision: string; saved_at: string }
 /** What the account holds, and how the next saves fail. The requests change it as the contract says. */
 export const cvAccount = {
-  canEdit: true, cv: {} as Partial<Record<Part, SavedPart>>,
+  canEdit: true, cv: {} as Partial<Record<Saved, SavedPart>>,
   /** Every save fails like this; without a status the connection fails. */
   failure: null as { status?: number } | null,
 };
 let revisions = 0;
 /** Saves a part in the account, as this student did before or another tab does now. */
-export function savedPart(part: Part, content: Content) {
+export function savedPart(part: Saved, content: Content) {
   cvAccount.cv[part] = { content, revision: `revision-${++revisions}`, saved_at: "2027-01-10T09:00:00Z" };
 }
-export const titled = (part: Section, ...titles: string[]) =>
+export const titled = (part: Section | "awards", ...titles: string[]) =>
   titles.map((title) => entry(part, { [Object.keys(EMPTY[part])[0]]: title }));
-export const savedContent = (part: Part) => cvAccount.cv[part]?.content;
+export const savedContent = (part: Saved) => cvAccount.cv[part]?.content;
 /** The titles that the account holds for a section. */
-export const savedTitles = (part: Section) =>
+export const savedTitles = (part: Section | "awards") =>
   (savedContent(part) as Values[] | undefined)?.map((each) => each[Object.keys(EMPTY[part])[0]]);
 
 /** Someone is signed in, with or without the package, and has no CV yet. Call it before opening the site. */
@@ -70,7 +78,7 @@ export function emptyCv(canEdit = true) {
     cvAccount.cv = {};
     return { deleted: true };
   };
-  for (const part of PARTS) {
+  for (const part of [...PARTS, "layout"] as Saved[]) {
     const url = `${CV_API}/${part}`;
     const isSame = (content: Content) => JSON.stringify(savedContent(part)) === JSON.stringify(content);
     server.failures[`PUT ${url}`] = ({ data }) => {
@@ -102,8 +110,8 @@ export function holdFailure(part: Part, failure: { status?: number }) {
     await flush();
   };
 }
-export const puts = (part: Part) => server.requests(`${CV_API}/${part}`, "PUT");
-export const allPuts = () => PARTS.flatMap(puts);
+export const puts = (part: Saved) => server.requests(`${CV_API}/${part}`, "PUT");
+export const allPuts = () => ([...PARTS, "layout"] as Saved[]).flatMap(puts);
 
 /**
  * Each test loads the site afresh, but what earlier ones listen to stays in the window, together with their unsaved text. Without this
@@ -160,6 +168,10 @@ export const stepName = (language: Language, step: Step, isWritten = false) => {
   return isWritten ? say(CV_TEXT[language].written, { step: name }) : name;
 };
 export const stepButtons = (language: Language) => within(querySteps(language)!).getAllByRole("button");
+/** Whether it is written or not. */
+const stepButton = (language: Language, step: Step) => within(querySteps(language)!).getByRole("button", {
+  name: (name) => [stepName(language, step), stepName(language, step, true)].includes(name),
+});
 /** Checks the names of all steps, with these written. */
 export function expectWritten(language: Language, ...written: Step[]) {
   const buttons = stepButtons(language);
@@ -167,12 +179,14 @@ export function expectWritten(language: Language, ...written: Step[]) {
   STEPS.forEach((step, index) => expect(buttons[index]).toHaveAccessibleName(stepName(language, step, written.includes(step))));
 }
 export function expectStep(language: Language, step: Step) {
-  expect(stepButtons(language).map((each) => each.getAttribute("aria-current"))).toEqual(STEPS.map((each) => (each === step ? "step" : null)));
+  const current = stepButtons(language).filter((each) => each.hasAttribute("aria-current"));
+  expect(current).toEqual([stepButton(language, step)]);
+  expect(current[0]).toHaveAttribute("aria-current", "step");
   expect(heading(2, CV_TEXT[language].parts[step])).toHaveLength(1);
 }
 export async function goTo(step: Step, language: Language = "en") {
   await findSteps(language);
-  fireEvent.click(stepButtons(language)[STEPS.indexOf(step)]);
+  fireEvent.click(stepButton(language, step));
   await waitFor(() => expectStep(language, step));
 }
 type Control = HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement;
@@ -193,7 +207,7 @@ export const canPress = (name: string) => {
 };
 /** The names of the closed entries, in order. */
 export const closedEntries = (language: Language = "en") =>
-  page().queryAllByRole("button", { expanded: false }).map(textOf).filter((name) => name !== CV_TEXT[language].tips);
+  page().queryAllByRole("button", { expanded: false }).map(textOf).filter((name) => ![CV_TEXT[language].tips, CV_TEXT[language].showCv].includes(name));
 export const alerts = () => page().queryAllByRole("alert").map(textOf).join(" ").trim();
 export const findAlert = (text: string) => waitFor(() => expect(alerts()).toContain(text));
 /** The state of saving beside the heading, which a screen reader does not announce. */
@@ -243,12 +257,54 @@ export async function answering(answer: "yes" | "no", act_: () => void) {
 
 // --- The preview and the PDF ---
 
-/** What the preview shows, in reading order: the last step without its controls. */
-export function previewText() {
-  const copy = main().cloneNode(true) as HTMLElement;
-  copy.querySelectorAll("nav, button, select, input, label, legend, a, [role=radiogroup], [role=alert]").forEach((each) => each.remove());
+/** What a screen reader finds in it, without what is hidden from it. */
+export function spoken(element: Element) {
+  const copy = element.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("[aria-hidden=true]").forEach((each) => each.remove());
   return textOf(copy);
 }
+/** The texts that the account holds, line by line. */
+const savedLines = () => PARTS.flatMap((part): Values[] => {
+  const content = savedContent(part) ?? [];
+  return Array.isArray(content) ? content : [content as Values];
+}).flatMap((entry) =>
+  Object.entries(entry).filter(([name]) => name !== "level").flatMap(([, value]) => value.split("\n")))
+  .map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+/** What the preview shows, in reading order: the smallest part of the page that has every text of the account. */
+export function previewText() {
+  const found = [main(), ...main().querySelectorAll<HTMLElement>("*")].filter((each) =>
+    !each.closest("[aria-hidden=true]") && savedLines().every((line) => spoken(each).includes(line)));
+  expect(found, "a part of the page with every text").not.toEqual([]);
+  return spoken(found.at(-1)!);
+}
+
+// --- The CV beside the form ---
+
+/** A screen of this width, for what asks with `matchMedia`. */
+export function screenOf(width: number) {
+  vi.stubGlobal("innerWidth", width);
+  const fits = (query: string) => [...query.matchAll(/\(([^)]*)\)/g)].every(([, feature]) => {
+    const [, limit, size, unit] = /^(min-width:|max-width:|width *>=|width *<=|width *<|width *>)\s*([\d.]+)(px|r?em)$/.exec(feature.trim()) ?? [];
+    if (!limit) return false;
+    const pixels = Number(size) * (unit === "px" ? 1 : 16);
+    if (/min|>=/.test(limit)) return width >= pixels;
+    if (/max|<=/.test(limit)) return width <= pixels;
+    return limit.includes("<") ? width < pixels : width > pixels;
+  });
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    matches: fits(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {},
+    addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+  }));
+}
+export const querySheet = (language: Language = "en") => page().queryByRole("region", { name: CV_TEXT[language].sheet });
+export function sheet(language: Language = "en") {
+  const found = querySheet(language);
+  expect(found, "the CV beside the form").not.toBeNull();
+  return found!;
+}
+export const pressEdit = (title: string, language: Language = "en") =>
+  fireEvent.click(within(sheet(language)).getByRole("button", { name: say(CV_TEXT[language].edit, { title }) }));
+
 /** Chooses the language of the titles, in a list or among radio buttons. */
 export function chooseTitles(language: Language, titles: Language) {
   const { titlesIn, languages } = CV_TEXT[language];

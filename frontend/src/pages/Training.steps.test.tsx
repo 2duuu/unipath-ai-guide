@@ -49,11 +49,11 @@ describe.each(LANGUAGES)("the steps in %s", (language) => {
       await goTo(step, language);
       expect(pageText(), step).not.toMatch(new RegExp(own.claims, "iu"));
       const isSection = (SECTIONS as readonly string[]).includes(step);
-      expect(pageText().includes(own.example), `an example in ${step}`).toBe(isSection);
+      if (step !== "awards") expect(pageText().includes(own.example), `an example in ${step}`).toBe(isSection); // 0029 has none for awards
       if (step === "preview") continue;
       for (const name of fieldNames(step)) expect(field(step, name, language)).toHaveValue("");
       if (step === "contact") expect(pageText()).toContain(own.neverAsked);
-      else expect(page().getByText(own.tips)).toBeInTheDocument();
+      else if (isSection) expect(page().getByText(own.tips)).toBeInTheDocument();
       expect(page().queryAllByRole("textbox"), "no other field").toHaveLength(fieldNames(step).filter((name) => name !== "level").length);
     }
   });

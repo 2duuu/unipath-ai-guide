@@ -1,6 +1,6 @@
 /**
  * The page with the three cards, who sees what of the training, and the way there from "Documents"
- * (docs/decisions/0028-cv-and-letter-training.md). Everything is real except HTTP.
+ * (docs/decisions/0028-cv-and-letter-training.md and 0029-cv-for-high-school-students.md). Everything is real except HTTP.
  * The CV: Training.steps.test.tsx, Training.saving.test.tsx, Training.signOut.test.tsx and Training.pdf.test.tsx.
  */
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import { DOCS, item, openCard, openDocuments, say, shownStatus } from "@/test/do
 import { WAYS, address, authenticate, expectPath, openSite, server, textOf } from "@/test/quizResults";
 import {
   CARDS, CV, CV_TEXT, TRAINING, alerts, button, emptyCv, entry, expectStep, findSteps, goTo, heading, lockedBox, main, openCards, openCv, page,
-  puts, querySteps, queryButton, savedPart, signedIn, titled, type,
+  puts, querySteps, queryButton, savedPart, signedIn, spoken, titled, type,
 } from "@/test/training";
 
 const cards = () => page().queryAllByRole("list").flatMap((list) => within(list).queryAllByRole("listitem")).filter((each) => within(each).queryByRole("heading", { level: 2 }));
@@ -81,6 +81,32 @@ describe.each(LANGUAGES)("the training in %s", (language) => {
     expect(address()).toBe(CARDS);
   });
 
+  it("says first who writes, what is never asked and that it can be deleted, to students and to parents", async () => {
+    const facts = () => {
+      const found = text.facts.map((fact) => page().getAllByText((_, element) => textOf(element!) === fact).at(-1)!);
+      for (const each of found) {
+        let part = each;
+        while (!part.querySelector("svg") && part !== main()) part = part.parentElement!;
+        expect(text.facts.filter((fact) => textOf(part).includes(fact)), "each with its own picture").toEqual([textOf(each)]);
+      }
+      expect(pageText()).not.toMatch(new RegExp(`${text.claims}|${text.score}|${text.work}`, "iu"));
+    };
+    await openCards(language); // signed out
+    facts();
+    const example = [...main().querySelectorAll<HTMLElement>("*")].filter((each) => textOf(each).includes(text.example) && !each.closest("[aria-hidden=true]")).at(-1);
+    expect(example, "the example is called what it is").toBeDefined();
+    const names = (["en", "ro"] as const).map((each) => CV_TEXT[each].parts);
+    expect(names.some(({ education, skills }) => spoken(main()).includes(education) && spoken(main()).includes(skills)), "a CV that can be read").toBe(true);
+    expect(page().queryAllByRole("button")).toEqual([]);
+
+    cleanup();
+    signedIn(); // nothing is written yet
+    await openCards(language);
+    await waitFor(() => expect(cards()).toHaveLength(3));
+    facts();
+    expect(pageText()).not.toContain(text.example);
+  });
+
   it("is only a locked box without the package and with nothing saved, at both addresses", async () => {
     signedIn({ canEdit: false });
     await openCards(language);
@@ -89,6 +115,7 @@ describe.each(LANGUAGES)("the training in %s", (language) => {
     expect(pageText()).toContain(text.intro);
     const nothingElse = () => expect(main().querySelectorAll("ul, ol, h2, h3, button, input, textarea, select, [data-testid=training-sheet]")).toHaveLength(0);
     nothingElse();
+    for (const fact of text.facts) expect(pageText()).not.toContain(fact);
     fireEvent.click(links("/packages")[0]);
     await expectPath("/packages");
 
