@@ -1403,6 +1403,7 @@ export const en = {
           start: "Ask me questions",
           progress: (number: number) => `Question ${number} of up to 4`,
           write: "Write it now",
+          answers: "Your answers, so that you can use them yourself:",
           questions: {
             part: "What exactly did you do yourself?",
             amount: "How often, how many or since when?",

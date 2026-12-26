@@ -1406,6 +1406,7 @@ export const ro: Copy = {
           start: "Pune-mi întrebări",
           progress: (number: number) => `Întrebarea ${number} din cel mult 4`,
           write: "Scrie acum",
+          answers: "Răspunsurile tale, ca să le poți folosi tu:",
           questions: {
             part: "Ce ai făcut exact tu?",
             amount: "Cât de des, câți oameni sau de când?",

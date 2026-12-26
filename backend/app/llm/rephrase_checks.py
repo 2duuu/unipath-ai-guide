@@ -239,6 +239,21 @@ def _is_other_language(text: str, language: str) -> bool:
 
 # --- Questions ---
 
+# Most questions are too short for the common words above. Without marks, and without words of both languages (are, care).
+_IN_QUESTIONS = {
+    "en": set("what who whom whose which how when where why did do does is was were you your it the of to with many often".split()),
+    "ro": set("ce cine cum cand cat cata cati cate cui unde ai ati fost este sunt tu tau ta iti ti te s-a i-a si cu la de din pentru".split()),
+}
+
+
+def _is_question_in_other_language(question: str, language: str) -> bool:
+    words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", _CLASS_RO.sub(" ", question))
+    marks = sum(bool(_ROMANIAN_MARK.search(word.lower())) for word in words)
+    count = {each: sum(fold(word) in common for word in words) for each, common in _IN_QUESTIONS.items()}
+    count["ro"] += marks
+    return count["ro" if language == "en" else "en"] > count[language]
+
+
 _THING_EN = r"(?:project|club|team|app|website|site|magazine|band|group|event|competition|book|game|robot|song|play|film|course)"
 _PERSON_EN = (
     r"(?:person|people|members?|leader|brothers?|sisters?|siblings?|teachers?|friends?|child|children|kids?|pupils?|students?|coach|trainer"
@@ -269,7 +284,7 @@ _PRIVATE = re.compile("|".join([
     r"\be-?mail address|\byour e-?mail\b|\be-?mail(?:ul)? tau",
     # Age
     r"\b(?:you|your|were|when) (?:\w+ )?born\b|\bbirth\w*\b|\bhow old (?:are|were) you|\byour age\b|\b(?:at )?what age (?:did|do|were|are) you",
-    r"\bnaster(?:ii|e)\b|\b(?:te-ai|ai fost|esti|v-ati) nascut|\bcati ani (?:ai|aveai)\s*(?:\?|cand|acum)|\bce varsta (?:ai|aveai)|\bvarsta ta\b",
+    r"\bnaster(?:ii|e)\b|\b(?:te-ai|ai fost|esti|v-ati) nascut|\bcati ani (?:ai|aveai|ai avut)\s*(?:\?|cand|acum|atunci|la inceput)|\bce varsta (?:ai|aveai)|\bvarsta ta\b",
     # Health
     r"\byour (?:\w+ )?health\b|\bhealth (?:problem|condition|issue)|\b(?:illness|disease|disabilit|diagnos|medical condition)",
     r"\b(?:are|were) you (?:ill|sick)\b|\btake (?:any )?medic|\bsanatatea (?:ta|voastra)\b|\bcum (?:stai|esti) cu sanatatea|\bprobleme de sanatate",
@@ -289,7 +304,7 @@ def checked_question(raw: str, language: str, given: str) -> str:
         raise InvalidOutput("not one short question")
     if (
         _has_strange_text(question, given) or _predicts_admission(question)
-        or _is_other_language(question, language) or _PRIVATE.search(_NAME_OF_THING.sub(" ", fold(question)))
+        or _is_question_in_other_language(question, language) or _PRIVATE.search(_NAME_OF_THING.sub(" ", fold(question)))
     ):
         raise InvalidOutput("a question that may not be asked")
     return question

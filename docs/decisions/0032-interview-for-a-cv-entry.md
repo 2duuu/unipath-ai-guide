@@ -69,6 +69,8 @@ In the interview:
 - "Write it now" counts what is typed in the open field as an answer. Versions that come after a change of the entry are still shown, because the answers are in them; "Put my text back" gives the newest text back. An entry with neither title nor details ends the interview.
 - Versions: as in 0031. "Try again" asks for new versions from the same answers.
 - After a failure, "Try again" sends the same again, so no answer is lost. After `no_facts` it starts the interview over.
+- When the AI is off or the budget is used up in the middle of an interview, the page lists the answers given so far, so that the student can use them. A change of the entry then starts over.
+- The number of the question is read out with its field. The page waits up to 60 seconds, because one request can mean two to the provider.
 - "Use this version" in an entry without details fills them in; "Put my text back" empties them again.
 - Questions are in the language of the page, so they need no `lang`. The versions have it, as in 0031.
 - Focus, announcements, late answers and "The AI has answered." as in 0031. An answer that comes after the student opened another entry or left the step is ignored, and the interview is forgotten.
@@ -80,6 +82,7 @@ In the interview:
 | Ask me questions | Pune-mi întrebări |
 | Question 2 of up to 4 | Întrebarea 2 din cel mult 4 |
 | Write it now | Scrie acum |
+| Your answers, so that you can use them yourself: | Răspunsurile tale, ca să le poți folosi tu: |
 | Answer at least one question, so that there is something to write. | Răspunde la cel puțin o întrebare, ca să fie ceva de scris. |
 
 Texts: `training.cv.rephrase.title` changes; new are `rephrase.interview`: `hint`, `start`, `progress(n)`, `write`, `questions.{about}`, and `rephrase.failures.no_facts`.
@@ -93,5 +96,7 @@ As in 0031: automatic tests never call a real service. `backend/scripts/try_reph
 Results of 2026-12-26 with the model of 0031: 25 of 30 invented interviews in both languages came to an end, each with two accepted versions; the other 5 met a time limit of the service, which the script does not try again and the page does once. In the first run 2 of 40 questions were refused and the site asked its own. The answers were short notes with mistakes; the versions kept nearly all facts and added no fact that we saw, though one bent the meaning (asked what the class wants became "their opinions about the music"). Romanian has rare slips ("îi ajut fratelui"). About 5 requests for a full interview, some 40 neurons by the price list, so roughly 250 a day for free.
 
 ## Not now
+
+After "use the other version" of two tabs, an open interview stays, even if another entry is now in its place (rare).
 
 An interview for the whole CV, saving an interview, and the letters.

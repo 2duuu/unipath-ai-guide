@@ -595,6 +595,12 @@
   gap: 0.6rem;
 }
 
+.training-said {
+  padding-left: 1.25rem;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
 .training-suggestions li {
   padding: 0.75rem;
   border: 1px solid var(--line);

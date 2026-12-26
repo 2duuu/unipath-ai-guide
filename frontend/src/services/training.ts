@@ -47,9 +47,9 @@ export interface Training {
 type Headers = Record<string, string>;
 
 /** The headers come from the caller, because a last save can still be on its way after the student has signed out. */
-const request = async <T>(method: 'get' | 'put' | 'post' | 'delete', url: string, headers: Headers, data?: object): Promise<T> => {
+const request = async <T>(method: 'get' | 'put' | 'post' | 'delete', url: string, headers: Headers, data?: object, timeout?: number): Promise<T> => {
   try {
-    return (await api.request<T>({ method, url, data, headers })).data;
+    return (await api.request<T>({ method, url, data, headers, ...(timeout && { timeout }) })).data;
   } catch (error) {
     return handleApiError(error);
   }
@@ -82,7 +82,9 @@ export interface InterviewAnswer extends RephraseAnswer {
 export interface Interviewed extends Rephrased {
   about: InterviewTopic | null;
 }
+/** The server may ask the AI twice, and try each time again. */
+const INTERVIEW_TIMEOUT = 60_000;
 export const interviewEntry = (
   entry: { section: CvSection; title: string; text: string; language: 'en' | 'ro'; ask_in: 'en' | 'ro'; answers: InterviewAnswer[]; write: boolean }, headers: Headers,
-) => request<Interviewed>('post', '/api/training/interview', headers, entry);
+) => request<Interviewed>('post', '/api/training/interview', headers, entry, INTERVIEW_TIMEOUT);
 export const removeCv = (headers: Headers) => request<{ deleted: true }>('delete', CV, headers);

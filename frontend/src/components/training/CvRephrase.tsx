@@ -11,7 +11,9 @@ import {
 } from '@/services/training';
 
 const MAX_ANSWER = 500;
-const CAN_TRY_AGAIN: readonly RephraseFailure[] = ['provider_unavailable', 'invalid_output', 'no_facts'];
+/** After these, the answers are still of use. */
+const KEEPS_ANSWERS: readonly RephraseFailure[] = ['provider_unavailable', 'invalid_output'];
+const CAN_TRY_AGAIN: readonly RephraseFailure[] = [...KEEPS_ANSWERS, 'no_facts'];
 
 /** In an interview, each answer says what it is about. */
 type Answer = RephraseAnswer & { about?: InterviewTopic };
@@ -74,7 +76,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
   // What was said about another text no longer fits. An open interview goes on, with the entry as it is then.
   if (about.title !== title || about.text !== text) {
     setAbout({ title, text });
-    if (!talk.isInterview || talk.suggestions.length || talk.failure === 'no_facts') setTalk(START);
+    if (!talk.isInterview || talk.suggestions.length || (talk.failure && !KEEPS_ANSWERS.includes(talk.failure))) setTalk(START);
     if (used && used.after !== text) setUsed(null);
   }
   useEffect(() => () => {
@@ -144,7 +146,8 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
   };
 
   const { isWorking, isUnseen, suggestions, failure } = talk;
-  const hasFacts = [text, answer, ...talk.answers.map((each) => each.answer)].some((each) => each.trim());
+  const said = talk.answers.filter((each) => each.answer);
+  const hasFacts = said.length > 0 || [text, answer].some((each) => each.trim());
   return (
     <section className="training-rephrase" ref={boxRef} aria-labelledby="cv-rephrase">
       <h4 id="cv-rephrase" ref={titleRef} tabIndex={-1}><Sparkles aria-hidden="true" />{t.title}</h4>
@@ -170,11 +173,12 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
             if (!isWorking && answer.trim()) reply(answer);
           }}
         >
-          {talk.isInterview && <p className="applications-small">{t.interview.progress(talk.number)}</p>}
+          {talk.isInterview && <p id="cv-interview-progress" className="applications-small">{t.interview.progress(talk.number)}</p>}
           <Field label={<span lang={talk.isInterview ? undefined : lang}>{question}</span>}>
             {(field) => (
               <textarea
                 {...field}
+                aria-describedby={talk.isInterview ? 'cv-interview-progress' : undefined}
                 ref={answerRef}
                 rows={2}
                 autoComplete="off"
@@ -209,6 +213,12 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
       {failure && (
         <>
           <p role="alert">{t.failures[failure]}</p>
+          {!CAN_TRY_AGAIN.includes(failure) && said.length > 0 && (
+            <>
+              <p className="applications-small">{t.interview.answers}</p>
+              <ul className="training-said">{said.map(({ question: asked, answer: words }) => <li key={asked}>{words}</li>)}</ul>
+            </>
+          )}
           {CAN_TRY_AGAIN.includes(failure) && <button type="button" className="applications-button" onClick={again}>{t.again}</button>}
         </>
       )}
