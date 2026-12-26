@@ -85,6 +85,8 @@ At the end of a section, a list "Look at it again" for what is written there. It
 | No three lines or entries' details in the section begin with the same word (whole words, case ignored, at least 3 letters) | The texts begin differently | Three texts begin with "{word}". Try another beginning |
 | Nothing left to fill in: `...` alone, `xxx`, `TODO`, `[` text `]`, "lorem ipsum" | (shown only when found) | Something is still to fill in: "{text}" |
 
+- "The texts are short" appears when the section has details, "The texts begin differently" when it has at least two lines of them.
+- "{word}" and "{text}" stand as the student typed them; "{word}" as in the third text. `...` also counts as `…`; it is alone when it is a whole field or line. `xxx` is a word of three or more x, case ignored; `TODO` is in capitals.
 - A good point has a tick and the word "Good"; the other has another icon and the words "To look at". Never by colour alone.
 - Each point to look at is a button that opens the first such entry, with the focus in the field it is about. For a repeated beginning, the third such text.
 - When a point becomes good, its tick is drawn once. With reduced motion it is there at once.
@@ -101,7 +103,7 @@ In every section that is not written yet, and at "Awards", a line "Easy to forge
 | Languages | a language you speak at home | o limbă pe care o vorbești acasă |
 | Skills | something you taught yourself | ceva ce ai învățat singur sau singură |
 
-At "Awards" also: "No awards? That is fine. Go on to the next step."
+At "Awards", while it is not written, also: "No awards? That is fine. Go on to the next step."
 
 ## What parents and students see first
 
@@ -120,7 +122,8 @@ In the preview, for who can write:
   - Classic: name, contact details and titles centred, dark titles between thin lines in the accent colour.
   - Compact: like Modern with smaller texts and spaces, for a CV that is just too long.
 - **"Colour":** five radio buttons with their names: Blue, Navy, Green, Burgundy, Graphite. Each has a contrast of at least 4.5:1 on white. It colours titles and lines only.
-- All three save by themselves like the texts, count for the preview, the CV beside the form and the PDF, and are kept for a student without the package.
+- With fewer than two written sections there is no order to change, so that list is not shown.
+- All three save by themselves like the texts, count for the preview, the CV beside the form and the PDF, and are kept for a student without the package. If another tab changed them too, the choice between two versions is called "Order and design".
 - If the PDF has more than one page: "Your CV has {n} pages. One page is often easier to read." It is a tip, not an error.
 - The step "Preview and PDF" shows no second CV beside it.
 
@@ -155,6 +158,7 @@ In the preview, for who can write:
 | Move up: {section}, Move down: {section} | Mută mai sus: {section}, Mută mai jos: {section} |
 | Design: Modern, Classic, Compact | Aspect: Modern, Clasic, Compact |
 | Colour: Blue, Navy, Green, Burgundy, Graphite | Culoare: Albastru, Bleumarin, Verde, Vișiniu, Grafit |
+| Order and design | Ordinea și aspectul |
 | 1 page / {n} pages | 1 pagină / {n} pagini |
 | The student writes every word. The site asks and guides. | Elevul scrie fiecare cuvânt. Site-ul întreabă și îndrumă. |
 | No photo, address or birth date. | Fără fotografie, adresă sau dată a nașterii. |
