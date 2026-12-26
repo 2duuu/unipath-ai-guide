@@ -40,7 +40,12 @@ export function SavingProblems({ state, from }: { state: TrainingState; from: 't
           {failure === 'generic' && <button type="button" className="applications-button" onClick={retryTraining}>{copy.common.tryAgain}</button>}
         </div>
       )}
-      {CV_PARTS.filter((part) => state.cv[part].conflict).map((part) => (
+      {state.deletionFailure && (
+        <p role="alert" className="applications-alert">
+          {copy.applications.failures[state.deletionFailure]} {state.deletionFailure === 'signIn' && <SignInLink from={from}>{copy.nav.logIn}</SignInLink>}
+        </p>
+      )}
+      {!state.isDeleting && CV_PARTS.filter((part) => state.cv[part].conflict).map((part) => (
         <section key={part} className="applications-alert training-conflict" aria-label={t.cv.steps[part]}>
           <h3>{t.cv.steps[part]}</h3>
           <p role="alert">{t.conflict}</p>

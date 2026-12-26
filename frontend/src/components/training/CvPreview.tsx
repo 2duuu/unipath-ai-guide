@@ -1,10 +1,9 @@
 /** The CV as it will be in the PDF. Contract: "Preview and PDF" in docs/decisions/0028-cv-and-letter-training.md */
 import { useId, useState } from 'react';
 import { Download } from 'lucide-react';
-import { SignInLink } from '@/components/applications/Account';
 import { LANGUAGES, dictionaries, useCopy, type Language } from '@/i18n';
 import { cvView, isEmptyView, missingCharacters, writtenSections } from '@/lib/cv';
-import { deleteCv, textsOf, type TrainingFailure, type TrainingState } from '@/lib/training';
+import { deleteCv, textsOf, type TrainingState } from '@/lib/training';
 import { CV_SECTIONS, type CvSection } from '@/services/training';
 
 function download(blob: Blob) {
@@ -20,11 +19,10 @@ function download(blob: Blob) {
 
 /** `onOpen` is null when the package does not include changes. */
 export function CvPreview({ state, onOpen, onDeleted }: { state: TrainingState; onOpen: ((section: CvSection) => void) | null; onDeleted: () => void }) {
-  const copy = useCopy();
-  const { training: { cv: t }, applications: a } = copy;
+  const { training: { cv: t } } = useCopy();
   const [language, setLanguage] = useState<Language>('en');
   const [isBusy, setIsBusy] = useState(false);
-  const [failure, setFailure] = useState<TrainingFailure | 'pdf' | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
   const selectId = useId();
   const texts = textsOf(state);
   const view = cvView(texts, dictionaries[language]);
@@ -36,23 +34,18 @@ export function CvPreview({ state, onOpen, onDeleted }: { state: TrainingState; 
   const makePdf = async () => {
     if (isBusy) return;
     setIsBusy(true);
-    setFailure(null);
+    setHasFailed(false);
     try {
       const { createCvPdf } = await import('@/lib/cvPdf');
       download(createCvPdf(view, language));
     } catch {
-      setFailure('pdf');
+      setHasFailed(true);
     }
     setIsBusy(false);
   };
   const remove = async () => {
-    if (isBusy || !window.confirm(t.confirmDelete)) return;
-    setIsBusy(true);
-    setFailure(null);
-    const failed = await deleteCv();
-    setIsBusy(false);
-    setFailure(failed);
-    if (!failed) onDeleted();
+    if (state.isDeleting || !window.confirm(t.confirmDelete)) return;
+    if (!(await deleteCv())) onDeleted();
   };
 
   return (
@@ -97,12 +90,8 @@ export function CvPreview({ state, onOpen, onDeleted }: { state: TrainingState; 
           </article>
         </>
       )}
-      {failure && (
-        <p role="alert" className="applications-alert">
-          {failure === 'pdf' ? t.downloadFailed : a.failures[failure]} {failure === 'signIn' && <SignInLink from="cv">{copy.nav.logIn}</SignInLink>}
-        </p>
-      )}
-      {!isEmpty && <button type="button" className="applications-quiet" onClick={() => void remove()}>{t.deleteAll}</button>}
+      {hasFailed && <p role="alert" className="applications-alert">{t.downloadFailed}</p>}
+      {!isEmpty && <button type="button" className="applications-quiet" aria-disabled={state.isDeleting} onClick={() => void remove()}>{t.deleteAll}</button>}
     </>
   );
 }

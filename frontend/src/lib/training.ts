@@ -30,6 +30,9 @@ export interface TrainingState {
   canEdit: boolean | null;
   /** Loading failed. */
   failure: TrainingFailure | null;
+  isDeleting: boolean;
+  /** Why the last deletion failed. */
+  deletionFailure: TrainingFailure | null;
   cv: Record<CvPart, PartState>;
 }
 
@@ -59,7 +62,7 @@ const RETRIES = [3000, 10_000, 20_000, 30_000];
 const forParts = <T>(make: (part: CvPart) => T) => Object.fromEntries(CV_PARTS.map((part) => [part, make(part)])) as Record<CvPart, T>;
 const newPart = (part: CvPart): PartState => ({ text: emptyContent(part), saved: null, isTouched: false, failure: null, conflict: null });
 const newSession = (): Session => ({
-  state: { canEdit: null, failure: null, cv: forParts(newPart) },
+  state: { canEdit: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart) },
   headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: forParts(() => 0), deletion: null, tries: 0,
 });
 
@@ -222,12 +225,16 @@ export function chooseVersion(part: CvPart, version: 'own' | 'other'): void {
 /** Deletes the CV as it was at this moment. What is typed meanwhile stays, and is saved afterwards. */
 export function deleteCv(): Promise<TrainingFailure | null> {
   const own = session;
-  own.deletion ??= remove(own).finally(() => {
+  if (own.deletion) return own.deletion;
+  update(own, { isDeleting: true, deletionFailure: null });
+  own.deletion = remove(own).then((failure) => {
     own.deletion = null;
+    update(own, { isDeleting: false, deletionFailure: failure });
     for (const part of unsavedParts(own)) {
       if (own.hasEnded) void save(own, part);
       else plan(own, part, WAIT);
     }
+    return failure;
   });
   return own.deletion;
 }
