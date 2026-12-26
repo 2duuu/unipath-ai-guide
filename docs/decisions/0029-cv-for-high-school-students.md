@@ -1,6 +1,6 @@
 # 0029: A more interactive CV for high-school students
 
-Status: accepted (the owner asked for it on 2026-12-26). It adds to [0028](0028-cv-and-letter-training.md), in the same pull request. What is not named here stays as in 0028.
+Status: accepted (the owner asked for it on 2026-12-26). It adds to [0028](0028-cv-and-letter-training.md), in the same pull request. What is not named here stays as in 0028. The questions under "Details" got more help in [0030](0030-phrasing-help-in-the-cv.md).
 
 ## For whom
 
