@@ -6,7 +6,9 @@ from fastapi.testclient import TestClient
 from app.core.security import create_access_token
 from app.db.database import Base, engine
 from app.main import app
+from tests.core.synthetic_backend import temporary_database
 from tests.llm.helpers import SyntheticData
+from tests.llm.rephrasing import Rephrasing
 
 GENEROUS_LIMIT = 1_000_000
 
@@ -93,3 +95,11 @@ def api(make_settings):
 def disabled_api(api):
     api.configure(enabled=False)
     return api
+
+
+@pytest.fixture
+def rephrasing(tmp_path, make_settings):
+    """A student with the package, on a database of their own (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md)."""
+    with temporary_database(tmp_path / "rephrasing.db") as database:
+        yield Rephrasing(database, make_settings)
+    app.dependency_overrides.clear()
