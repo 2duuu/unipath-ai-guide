@@ -110,6 +110,22 @@
       "awards": ["What was the competition or certificate about?", "Was it at your school, in your county, national or international?", "What did you prepare or make for it?"],
       "skills": ["Where did you use it?", "What did you make or solve with it?"]
     },
+    "phrasing": {
+      "tabs": { "question": "Question", "ways": "Ways to say it", "example": "Before and after" },
+      "topic": "Help for: {topic}",
+      "sport": "Sports",
+      "waysHint": "Fill the gaps with your own facts. Use only what is true.",
+      "before": "Before",
+      "after": "After",
+      "ideas": {
+        "title": "Ideas for your sentences",
+        "count": "Idea {n} of {total}",
+        "show": "Show it in my text",
+        "next": "Next idea",
+        "words": "Words to try:",
+        "none": "Nothing more to suggest here. Read it aloud once: does it sound like you?"
+      }
+    },
     "easyExamples": {
       "education": "an online course, a summer school, a class you chose yourself",
       "projects": "a school project you liked, something you built or wrote at home",
@@ -229,6 +245,22 @@
       "activities": ["Ce ai făcut acolo și cât de des?", "Cui i-a fost de folos?", "Ce ai învățat sau ce s-a schimbat datorită ție?"],
       "awards": ["Despre ce a fost concursul sau certificatul?", "A fost la nivelul școlii, județean, național sau internațional?", "Ce ai pregătit sau ai realizat pentru el?"],
       "skills": ["Unde ai folosit-o?", "Ce ai realizat sau ai rezolvat cu ea?"]
+    },
+    "phrasing": {
+      "tabs": { "question": "Întrebare", "ways": "Moduri de a spune", "example": "Înainte și după" },
+      "topic": "Ajutor pentru: {topic}",
+      "sport": "Sport",
+      "waysHint": "Completează golurile cu faptele tale. Folosește doar ce este adevărat.",
+      "before": "Înainte",
+      "after": "După",
+      "ideas": {
+        "title": "Idei pentru propozițiile tale",
+        "count": "Ideea {n} din {total}",
+        "show": "Arată în textul meu",
+        "next": "Ideea următoare",
+        "words": "Cuvinte de încercat:",
+        "none": "Nu mai avem idei aici. Citește o dată cu voce tare: sună ca tine?"
+      }
     },
     "easyExamples": {
       "education": "un curs online, o școală de vară, un opțional ales de tine",
