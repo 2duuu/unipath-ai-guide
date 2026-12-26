@@ -128,12 +128,13 @@ def test_every_package_gets_exactly_what_the_quick_quiz_found(student, explain, 
 @pytest.mark.parametrize("answers, details, expected", [
     ({"budget": "up_to_10000"}, {"tuition_eur": {"eu_eea": 2000}, "living_costs_eur": 5000}, 7000),
     ({"budget": "up_to_10000"}, {"tuition_eur": {"eu_eea": 0}, "living_costs_eur": 0}, 0),
+    ({"budget": "up_to_10000"}, {"tuition_eur": {"eu_eea": 2000.25}, "living_costs_eur": 5000.5}, 7000.75),
     ({"budget": "up_to_10000"}, {"tuition_eur": {"eu_eea": 2000}}, None),
     ({"budget": "up_to_10000"}, {"living_costs_eur": 5000}, None),
     ({"budget": "up_to_10000"}, {"tuition_eur": {"swiss": 2000}, "living_costs_eur": 5000}, None),
     ({"budget": "no_limit"}, {"tuition_eur": {"eu_eea": 2000}, "living_costs_eur": 5000}, None),
     ({}, {"tuition_eur": {"eu_eea": 2000}, "living_costs_eur": 5000}, None),
-], ids=["known", "zero", "no living costs", "no tuition", "no fee for the citizenship", "no limit", "not asked"])
+], ids=["known", "zero", "not rounded", "no living costs", "no tuition", "no fee for the citizenship", "no limit", "not asked"])
 def test_the_yearly_cost_is_an_amount_or_unknown(student, explained, answers, details, expected):
     add_university(1, program(1, {"subjects": ["art"], **details}))
     account = sign_in("free")
@@ -213,8 +214,8 @@ def test_a_university_without_a_score_today_is_still_explained(student, explaine
 
 
 @pytest.mark.parametrize("answers", [
-    {"subjects": [PRIVATE]}, {PRIVATE: "bachelor"}, {"class_size": "small", "career_goal": PRIVATE}, {"grades": PRIVATE}, [PRIVATE],
-], ids=["unknown option", "unknown question", "question of the full quiz", "wrong shape", "not an object"])
+    {"subjects": [PRIVATE]}, {PRIVATE: "bachelor"}, {"class_size": "small", "career_goal": PRIVATE}, {"grades": PRIVATE}, [PRIVATE], None,
+], ids=["unknown option", "unknown question", "question of the full quiz", "wrong shape", "not an object", "missing"])
 def test_answers_that_are_no_longer_accepted_are_refused_and_not_logged(student, explain, caplog, capfd, answers):
     account = sign_in("free")
     student.quick({"subjects": ["art"]}, headers=account)

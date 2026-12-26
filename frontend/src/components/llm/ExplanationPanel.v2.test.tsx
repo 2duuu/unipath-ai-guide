@@ -147,6 +147,30 @@ it.each([
   expect(count(about(0), gradesLabel[grades])).toBe(1);
 });
 
+it("has the sentence about grades in the list that has grades, or else after the lists", async () => {
+  const { gradesLabel, notices } = v2Copy(dictionaries.en);
+  await show([
+    explained(0, { matches: ["grades"], grades: "meets" }), explained(1, { mismatches: ["country", "grades"], grades: "below", unknowns: ["cost"] }),
+    explained(2, { matches: ["subjects"], unknowns: ["cost"], grades: "slightly_below", notices: ["cost_unknown"] }),
+  ]);
+  const after = (index: number) => about(index).split(`Synthetic Program ${index + 1} `)[1];
+  expect(after(0)).toBe(`What matches ${gradesLabel.meets}`);
+  expect(after(1)).toBe(`What does not match ${SENTENCES.country[1]} ${gradesLabel.below} What we don't know Yearly cost`);
+  expect(after(2)).toBe(
+    `What matches ${SENTENCES.subjects[0]} What we don't know Yearly cost ${gradesLabel.slightly_below} ${notices.cost_unknown}`);
+});
+
+it.each([["en", "7,001"], ["ro", "7.001"]] as const)("rounds the cost to whole euros in %s", async (language, amount) => {
+  await show([explained(0, { matches: ["cost"], yearly_cost_eur: 7000.75 })], language);
+  expect(about(0).match(/\d[\d.,]*(?= EUR)/g)).toEqual([amount]);
+});
+
+it.each(["en", "ro"] as const)("names the part when the main field is \"other\", in %s", async (language) => {
+  const program = { program_id: 14, program_name: "Synthetic Program 1", field: "other" };
+  await show([{ ...explained(0, { matches: ["field"] }), program }], language);
+  expect(sections(about(0), language)).toEqual({ matches: v2Copy(dictionaries[language]).parts.field });
+});
+
 it("shows notices and the tag for invented values only where they belong", async () => {
   const notices = ["cost_unknown", "language_level_unknown"];
   await show([explained(0), explained(1, { notices, sample_data: true })]);
