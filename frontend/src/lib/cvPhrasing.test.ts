@@ -69,15 +69,16 @@ describe("the topic of an entry", () => {
     council: ["Student council", "Class representative", "Club president", "Consiliul elevilor", "Șef de clasă", "Șefa clasei", "Șeful clasei", "Președintele clubului", "Președintă"],
     sport: [
       "Football", "Basketball", "Volleyball", "Handball", "Swimming", "Tennis", "Athletics", "Judo", "Karate", "Chess", "Sports club", "Fotbal", "Baschet", "Volei", "Handbal", "Înot",
-      "Înotător", "Tenis", "Atletism", "Șah", "Sportul meu",
+      "Înotător", "Tenis", "Atletism", "Șah", "Sportul meu", "Physical education", "Running", "Rugby", "Hockey", "Gymnastics", "Fencing", "Cycling", "Paintball", "Educație fizică", "Alergare",
+      "Hochei", "Gimnastică", "Scrimă", "Ciclism",
     ],
     music: [
-      "Choir", "School band", "Piano", "Guitar", "Violin", "Music", "Musical evening", "Orchestra", "I sing", "Singing", "Singer", "Cor", "Corul liceului", "Trupa liceului", "Pian", "Chitară",
+      "Choir", "School band", "Piano", "Guitar", "Violin", "Music", "Musical evening", "Orchestra", "I sing", "Singing", "Singer", "Cor", "Corul liceului", "Trupa rock", "Pian", "Chitară",
       "Vioară", "Muzică", "Muzicuță",
     ],
-    stage: ["Theatre", "Theater", "Debates", "Drama", "Dancer", "Dancing", "Teatru", "Dezbateri", "Debate", "Dansuri"],
+    stage: ["Theatre", "Theater", "Debates", "Drama", "Dancer", "Dancing", "Teatru", "Dezbateri", "Debate", "Dansuri", "Actorie", "Trupa de teatru", "Trupa de dansuri populare"],
     coding: [
-      "Robotics", "Programming", "Programmer", "Coding", "Website", "An app", "Software", "Computer game", "Robotică", "Programare", "Am programat", "Programez", "Un site", "Site-ul liceului",
+      "Robotics", "Programming", "Programmer", "Coding", "Website", "An app", "Software", "Computer game", "Video games", "Programmed a lamp", "Robotică", "Programare", "Am programat", "Programez", "Un site", "Site-ul liceului",
       "Aplicație", "Aplicații", "Un joc video", "Joc pe calculator", "Jocuri",
     ],
     science: [
@@ -85,7 +86,7 @@ describe("the topic of an entry", () => {
       "Biologie", "Chimie", "Fizică", "Astronomie",
     ],
     creative: [
-      "Photography", "Drawing", "Painter", "Writing", "Blog", "School magazine", "Videos", "Films", "Fotografie", "Desene", "Pictură", "Scriere", "Revista liceului", "Video", "Filmare",
+      "Photography", "Drawing", "Painter", "Writing", "Blog", "School magazine", "Videos", "Films", "Fotografie", "Desene", "Pictură", "Scriere", "Paint", "Painted walls", "Paintings", "Scris de mână", "Scrisul", "Scriu versuri", "Scriitor", "Revista liceului", "Video", "Filmare",
     ],
     event: ["Event", "Events", "Festival", "Book fair", "Class trip", "Fundraising", "Evenimente", "Festivalul", "Târg", "Târgul", "Târguri", "Excursie", "Strângere de fonduri"],
     job: [
@@ -98,7 +99,7 @@ describe("the topic of an entry", () => {
 
   it.each([
     "", "Synthetic", "Transport", "Husband", "Bandage", "Apple", "Fairly", "Shopping", "Jobless", "Corect", "Cord", "Microbiology", "Eventually", "Single", "Lucrat singur", "Target", "Târgu Mureș",
-    "Program de lucru", "Programul", "Meditation", "Weather", "Work", "Șef de echipă", "Triple", "Gamer", "Sahara", "Un joc",
+    "Program de lucru", "Programul", "Meditation", "Weather", "Work", "Șef de echipă", "Triple", "Gamer", "Sahara", "Un joc", "Board game evenings", "Trupa liceului", "Exchange programme", "Erasmus+ programme", "Descriere",
   ])("is none for %j", (title) => expect(topic(title)).toBeNull());
 
   it("comes from the word that stands first", () => {
@@ -139,15 +140,15 @@ const PHRASES: Record<string, string[]> = {
     "helped with", "helped out", "took part in", "participated in", "involved in", "was part of", "am ajutat la", "am ajutat cu", "am participat la", "implicat în", "implicată în",
     "am făcut parte din", "am luat parte la",
   ],
-  vague: ["things", "stuff", "various", "a lot of", "lots of", "etc", "lucruri", "chestii", "diverse", "tot felul de", "o mulțime de", "ș.a."],
+  vague: ["things", "stuff", "various", "a lot of", "lots of", "etc", "lucruri", "chestii", "diverse", "tot felul de", "o mulțime de"],
   claim: [
-    "hardworking", "hard-working", "team player", "passionate", "motivated", "communication skills", "leadership skills", "people skills", "fast learner", "quick learner", "muncitor",
+    "hardworking", "hard-working", "team player", "passionate", "communication skills", "leadership skills", "people skills", "fast learner", "quick learner", "muncitor",
     "muncitoare", "pasionat", "pasionată", "motivat", "motivată", "ambițios", "ambițioasă", "abilități de comunicare", "spirit de echipă", "învăț repede",
   ],
   empty: ["very", "really", "successfully", "foarte", "cu succes"],
   passive: [
     ...["was", "were"].flatMap((be) => ["organised", "organized", "made", "built", "created", "done", "written", "held", "planned"].map((word) => `${be} ${word}`)),
-    ...["s-a", "s-au", "a fost", "au fost"].flatMap((be) => DONE_WORDS.flatMap((word) => [word, `${word}ă`, `${word}e`, pluralOf(word)]).map((word) => `${be} ${word}`)),
+    ...["s-a", "s-au", "a fost", "au fost"].flatMap((be) => DONE_WORDS.flatMap((word) => [word, `${word}ă`, `${word}e`, pluralOf(word)]).filter((word) => word !== "ținută").map((word) => `${be} ${word}`)),
   ],
 };
 const APPLIES: Record<string, Section[]> = {
@@ -188,6 +189,14 @@ describe("the ideas for a text", () => {
     "It was fun 2", "They were late 2", "S-a dus 2", "S-au adunat 2", "A fost frumos 2", "Au fost 2", "Am organizat 2 concerte", "Am construit 2 roboți", "Organised 2 concerts", "Wrote 2 pages",
     // Something the student did, not a claim
     "Motivated the 2 teams", "Motivated my 2 friends", "Motivated our 2 teams with my plan", "Motivated other pupils 2", "Am motivat 2 colegi",
+    "Motivated 20 classmates to recycle paper.", "Motivated younger players at 2 matches a week", "Motivated students to vote, and 90 did", "Coached and motivated 10 players", "I-am motivat pe cei 2 frați",
+    // Who did it is there
+    "All 9 cakes were made by me", "The set was built in 3 days by my uncle and me", "A fost scris de mine, 10 pagini", "Au fost create 3 afișe de mine", "S-a construit în 2 zile de către clasă",
+    "Afișele au fost făcute de noi, 2 zile",
+    // Words that only begin like one of the list
+    "Site-ul a fost creativ, 200 de vizite", "A fost scrisoarea lui către primar, 2 pagini", "Festivalul a fost creatorul unei tradiții de 5 ani", "A fost ținuta de scenă, 4 costume", "A fost ținută, 4 costume",
+    // A company, and "us"
+    "Am lucrat la Exemplu S.A. 2 luni", "The 2 teachers showed us", "The mayor gave us an award in 2024", "A contest of the US embassy, 2025",
     // "noi" that means "new", and words with "us" and "we" in them
     "Reguli noi 2", "Am învățat 2 cântece noi", "Course, bus, 2 houses, west",
     "", " \n ",
@@ -200,6 +209,27 @@ describe("the ideas for a text", () => {
     expect(ideas(text)).toEqual([{ rule: "claim", field: "details", start: text.lastIndexOf("motivated"), end: text.length - 1, quote: "motivated" }]);
     expect(rules("Sunt motivat 2")).toEqual(["claim"]);
     expect(rules("Am motivat 2 colegi. Sunt motivat.")).toEqual(["claim"]);
+  });
+
+  it("take \"motivated\" for a claim only after some words", () => {
+    for (const before of ["I am", "I'm", "I’m", "She is", "A", "Very", "Highly", "I AM"]) {
+      const text = `${before} motivated 2`;
+      expect(ideaOf("claim", text), text).toEqual({ rule: "claim", field: "details", start: before.length + 1, end: before.length + 10, quote: "motivated" });
+    }
+  });
+
+  it("know \"ș.a.\" from a company", () => {
+    for (const typed of ["ș.a.", "ş.a.", "s.a."]) {
+      expect(ideas(`Mere, pere ${typed} 2`), typed).toEqual([{ rule: "vague", field: "details", start: 11, end: 15, quote: typed }]);
+    }
+  });
+
+  it("look for who did it only later in the same sentence", () => {
+    const quotes = (text: string) => ideas(text).map(({ rule, quote }) => `${rule}: ${quote}`);
+    expect(quotes("It was built in 2 days. Come by bus")).toEqual(["passive: was built"]);
+    expect(quotes("By May it was built, 2 m high")).toEqual(["passive: was built"]);
+    expect(quotes("S-a organizat în 2 zile. Afișul e de mine")).toEqual(["passive: S-a organizat"]);
+    expect(quotes("The 9 cakes were made by me. The hall was built in 2 days.")).toEqual(["passive: was built"]);
   });
 
   it("give the first words that a rule finds, and each rule once", () => {
@@ -241,7 +271,7 @@ describe("the ideas for a text", () => {
 
   describe("about the team", () => {
     it.each([
-      "We built 2 robots", "Built 2 robots for our class", "The 2 teachers showed us", "Noi am construit 2 roboți", "Noi ne-am întâlnit de 2 ori", "Noi toți, 2 ani", "Echipa noastră, 2 ani",
+      "We built 2 robots", "Built 2 robots for our class", "Noi am construit 2 roboți", "Noi ne-am întâlnit de 2 ori", "Noi toți, 2 ani", "Echipa noastră, 2 ani",
       "Clubul nostru, 2 ani",
     ])("are about all of %j", (text) => {
       for (const typed of variants(text)) expect(ideas(typed), typed).toEqual([{ rule: "team", field: "details", start: 0, end: typed.length, quote: "" }]);
@@ -294,13 +324,15 @@ describe("the ideas for a text", () => {
       expect(ideas("Built a robot with friends")).toEqual([]);
     });
     it.each([
-      "2", "1st", "2025", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twelve", "twenty", "once", "twice", "daily", "weekly", "monthly", "every day", "every week",
-      "every month", "unu", "una", "doi", "două", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă", "zece", "doisprezece", "douăzeci", "o dată", "zilnic", "săptămânal", "lunar", "în fiecare zi",
+      "2", "1st", "2025", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty",
+      "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "a hundred", "hundreds", "a thousand", "thousands", "a dozen", "dozens", "once", "twice", "daily", "weekly", "monthly", "every day", "every week",
+      "every month", "every Saturday", "every evening", "unu", "una", "doi", "două", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă", "zece", "unsprezece", "doisprezece", "treisprezece", "paisprezece", "cincisprezece", "șaisprezece", "șaptesprezece", "optsprezece",
+      "nouăsprezece", "douăzeci", "treizeci", "patruzeci", "cincizeci", "șaizeci", "șaptezeci", "optzeci", "nouăzeci", "zeci", "o sută", "sute", "mii", "în fiecare marți", "în fiecare dimineață", "o dată", "zilnic", "săptămânal", "lunar", "în fiecare zi",
       "în fiecare săptămână", "în fiecare lună",
     ])("are not there with %j", (number) => {
       for (const typed of variants(number)) expect(has(`${PLAIN} ${typed} there`), typed).toBe(false);
     });
-    it.each(["no one", "No one", "this one", "someone", "often", "every evening", "trein", "lunare"])("do not take %j for one", (other) => expect(has(`${PLAIN} ${other} there`)).toBe(true));
+    it.each(["no one", "No one", "this one", "someone", "often", "everyone", "everywhere", "fiecare", "trein", "lunare"])("do not take %j for one", (other) => expect(has(`${PLAIN} ${other} there`)).toBe(true));
     it("do not count one in another field", () => {
       expect(ideasOf("projects", entry("projects", { title: "Robot 2", start: "2025", end: "2026", details: PLAIN })).map(({ rule }) => rule)).toEqual(["number"]);
     });

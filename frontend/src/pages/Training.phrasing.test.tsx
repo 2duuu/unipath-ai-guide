@@ -23,7 +23,7 @@ const LIVE = "[role=status], [role=alert], [role=log], [aria-live]:not([aria-liv
 /** An activity with the topic sport and four ideas, in the order of the text. */
 const SPORT: Record<Language, { title: string; details: string; ideas: [string, string][]; before: string; music: string; plain: string }> = {
   en: {
-    title: "Football team", details: "Responsible for 2 teams. I was very motivated. Wrote etc. there",
+    title: "Football team", details: "Responsible for 2 teams. I am very motivated. Wrote etc. there",
     ideas: [["duty", "Responsible for"], ["empty", "very"], ["claim", "motivated"], ["vague", "etc"]],
     /** Has one more idea in front, for the rule "part". */
     before: "Took part in it. ", music: "Choir", plain: "Trained 12 children for the club",
