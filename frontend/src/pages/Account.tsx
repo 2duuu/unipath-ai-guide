@@ -417,9 +417,9 @@ const Account = () => {
                                   <div className="flex items-start justify-between gap-3 mb-4">
                                     <div>
                                       <h4 className="font-semibold text-lg">{t.mainMatch}</h4>
-                                      <p className="text-primary font-bold text-xl mt-1">{result.main_match_field}</p>
+                                      <p className="text-primary font-bold text-xl max-sm:text-lg mt-1">{result.main_match_field}</p>
                                     </div>
-                                    <Badge className="shrink-0 bg-green-100 text-green-700 text-lg px-3 py-1">
+                                    <Badge className="shrink-0 bg-green-100 text-green-700 text-lg px-3 py-1 max-sm:px-2 max-sm:text-sm">
                                       {Math.round(result.compatibility_score)}%
                                     </Badge>
                                   </div>
@@ -593,14 +593,14 @@ const Account = () => {
                                     <p className="text-sm text-muted-foreground mb-1">
                                       {en.format.date(latestAttempt.created_at)}
                                     </p>
-                                    <h3 className="text-primary font-bold text-xl mb-2">
+                                    <h3 className="text-primary font-bold text-xl max-sm:text-lg mb-2">
                                       {latestAttempt.main_match}
                                     </h3>
                                     <p className="text-muted-foreground text-sm mb-3">
                                       {t.quizTypeLabel(latestAttempt.quiz_type)} • {t.questions(latestAttempt.num_questions)}
                                     </p>
                                   </div>
-                                  <Badge className="shrink-0 bg-green-100 text-green-700 text-lg px-4 py-2 font-bold">
+                                  <Badge className="shrink-0 bg-green-100 text-green-700 text-lg px-4 py-2 max-sm:px-2 max-sm:py-1 max-sm:text-sm font-bold">
                                     {Math.round(latestAttempt.score_percentage)}%
                                   </Badge>
                                 </div>
