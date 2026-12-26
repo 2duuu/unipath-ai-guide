@@ -143,7 +143,7 @@ beforeEach(() => {
     [`GET ${LATEST}`]: () => server.account ?? NO_RESULTS,
     [`PUT ${LATEST}`]: () => {
       server.account = savedResults(server.replies[SUBMIT] as ReturnType<typeof fullQuizResponse>);
-      return { saved_at: SAVED_AT };
+      return { saved_at: SAVED_AT, comparison: server.account.comparison };
     },
     [`DELETE ${LATEST}`]: () => {
       const deleted = server.account !== null;
@@ -210,8 +210,17 @@ export function fakeServer(api: AxiosInstance) {
   };
 }
 
+/** What the page listens to on the window. A page that is left or reloaded stops listening; modules of a test do not. */
+const listening: Parameters<typeof window.removeEventListener>[] = [];
+const addListener = window.addEventListener;
+window.addEventListener = function (this: Window, ...args: Parameters<typeof addListener>) {
+  if (args[0] === "packageUpdated") listening.push([args[0], args[1], args[2]]);
+  addListener.apply(this, args);
+} as typeof addListener;
+
 /** Loads the site afresh, as opening or reloading a page does, and returns its copy. */
 export async function openSite(path: string, language: Language = "en") {
+  listening.splice(0).forEach((args) => window.removeEventListener(...args));
   localStorage.setItem("unihub.language", language);
   window.history.replaceState(null, "", path);
   vi.resetModules();

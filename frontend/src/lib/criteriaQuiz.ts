@@ -2,7 +2,7 @@
  * Version 2's answers: which question is answered, and what each control changes. And the parts of its score.
  * Contract: docs/decisions/0018-quiz-v2-pages.md
  */
-import type { AnswerValue, CriteriaPart, FieldsAnswer, GradesAnswer, PlaceAnswer, Question } from '@/types/quiz';
+import type { AnswerValue, CriteriaFit, CriteriaPart, FieldsAnswer, GradesAnswer, PlaceAnswer, Question } from '@/types/quiz';
 
 /** Every question of version 2 can be skipped; version 1's questions do not say so. */
 export const isCriteriaQuestion = (question: Question): boolean => question.optional === true;
@@ -52,8 +52,13 @@ const MATCHES_FROM = 0.7;
 const MISSES_UP_TO = 0.4;
 const MARGIN = 1e-9;
 
-/** What matches the answers, what does not and what is unknown, the most important first. */
-export function sortParts<T extends Pick<CriteriaPart, 'points' | 'max_points'> & { status: string }>(parts: T[]) {
+/** What matches the answers, what does not and what is unknown, the most important first. `fit`: the server's own lists. */
+export function sortParts<T extends Pick<CriteriaPart, 'points' | 'max_points'> & { id: string; status: string }>(parts: T[], fit?: CriteriaFit) {
+  const unknowns = parts.filter(({ status }) => status === 'unknown');
+  if (fit) {
+    const named = (ids: string[]) => ids.map((id) => parts.find((part) => part.id === id)).filter(Boolean);
+    return { matches: named(fit.matches), mismatches: named(fit.mismatches), unknowns };
+  }
   const scored = parts.filter(({ status }) => status === 'scored');
   const missing = ({ points, max_points }: T) => max_points - points;
   return {
@@ -65,6 +70,6 @@ export function sortParts<T extends Pick<CriteriaPart, 'points' | 'max_points'> 
       .filter(({ points, max_points }) => points <= MISSES_UP_TO * max_points + MARGIN)
       .sort((a, b) => missing(b) - missing(a))
       .slice(0, LISTED),
-    unknowns: parts.filter(({ status }) => status === 'unknown'),
+    unknowns,
   };
 }

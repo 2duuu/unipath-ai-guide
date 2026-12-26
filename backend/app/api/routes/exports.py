@@ -13,7 +13,7 @@ router = APIRouter()
 def export_comparison(
     request: ComparisonExportRequest, response: Response, account_id: int = Depends(get_account_id)
 ):
-    """Return the signed results as export data, if the account's package includes exports."""
+    """Return the results in a snapshot as export data, if the account's package includes exports."""
     if not has_feature_access(package_of(account_id), PackageFeature.COMPARISON_EXPORT):
         raise HTTPException(403, "Your package does not include this feature", headers=NO_STORE)
 

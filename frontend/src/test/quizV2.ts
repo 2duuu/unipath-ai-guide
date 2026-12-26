@@ -39,9 +39,9 @@ const all = (language: Language) => [
 export const question = (id: string, language: Language = "en") => all(language).find((each) => each.id === id)!;
 export const COURSE = data.fullQuestions.en.at(-1)!.id;
 
-/** A copy of the backend's response, which a test may change. */
+/** A copy of the backend's response, which a test may change. The student has the full comparison; a free one's: freeComparison.ts */
 export const response = (kind: Kind) =>
-  structuredClone(kind === "quick" ? data.quickResults : data.fullResults) as unknown as V2Response;
+  ({ access: "full", ...structuredClone(kind === "quick" ? data.quickResults : data.fullResults) }) as unknown as V2Response;
 export const nameOf = (result: V2Result) => result.program_name ?? result.university_name;
 
 /** Offers these questions in the language that a request asks for, as the backend does. */

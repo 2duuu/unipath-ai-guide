@@ -1,22 +1,29 @@
 """The comparison that an account keeps after the full quiz.
 
 Contract: "Results that stay" in docs/contracts.md; decision: docs/decisions/0015-results-that-stay.md.
-The snapshots come from a real full quiz; altered ones are its own claims, signed again.
+The snapshots come from a real full quiz; altered ones hold the same results.
 """
 import json
 import logging
 import re
 from datetime import datetime, timedelta, timezone
 
-import jwt
 import pytest
 
 from app.core import security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
+from tests.core.access_contract import (
+    changed,
+    expired_snapshot,
+    move_clock,
+    results_in as _results_in,
+    server_with_key,
+    snapshot_of,
+)
 from tests.core.quiz_profile_tokens import signed_token
 from tests.core.synthetic_backend import ObservedApp, temporary_database
 from tests.core.test_full_quiz_style_location import _add
-from tests.core.test_program_comparison import ANSWERS, snapshot_claims, submit_full_quiz
+from tests.core.test_program_comparison import ANSWERS, submit_full_quiz
 
 URL = "/api/quiz/latest-results"
 EXPORT = "/api/exports/comparison"
@@ -46,7 +53,7 @@ class Student:
     def save(self, snapshot):
         response = self.send("PUT", {"snapshot": snapshot})
         assert response.status_code == 200, response.text
-        assert set(response.json()) == {"saved_at"}
+        assert set(response.json()) == {"saved_at", "comparison"}
         return response.json()["saved_at"]
 
     def saved(self):
@@ -88,10 +95,6 @@ def _result(response):
     return response.status_code, response.json()
 
 
-def _results_in(snapshot):
-    return snapshot_claims(snapshot)["results"]
-
-
 # --- Saving and loading ---
 
 
@@ -121,17 +124,15 @@ def test_the_loaded_snapshot_works_in_an_export(site):
     assert response.json()["programs"] == _results_in(site.first["snapshot"])["programs"]
 
 
-def test_each_load_signs_a_snapshot_for_24_hours(site, monkeypatch):
-    claims = snapshot_claims(site.first["snapshot"])
-    # Anything signed while saving would have expired by now.
-    monkeypatch.setattr(security, "RESULTS_SNAPSHOT_EXPIRE_HOURS", -5)
-    site.owner.save(signed_token(claims, expires_in=timedelta(minutes=1)))
-    monkeypatch.undo()
-
-    fresh = snapshot_claims(site.owner.saved()["snapshot"])
-    lasts = datetime.fromtimestamp(fresh["exp"], timezone.utc) - datetime.now(timezone.utc)
-    assert timedelta(hours=23, minutes=55) < lasts <= timedelta(hours=24, minutes=1)
-    assert fresh["results"] == claims["results"]
+def test_each_load_makes_a_snapshot_for_24_hours(site, monkeypatch):
+    results = _results_in(site.first["snapshot"])
+    # The saved snapshot has a minute left. The loaded one still works a day later.
+    site.owner.save(expired_snapshot(results, monkeypatch, timedelta(hours=23, minutes=59)))
+    fresh = site.owner.saved()["snapshot"]
+    for later, expected in ((timedelta(hours=23, minutes=55), results), (timedelta(hours=24, minutes=1), None)):
+        with monkeypatch.context() as patch:
+            move_clock(patch, later)
+            assert security.verify_results_snapshot(fresh) == expected, later
 
 
 def test_saved_results_stay_as_they_were_when_the_catalog_changes(site):
@@ -160,8 +161,7 @@ def test_new_results_replace_the_earlier_ones_in_one_row(site):
 
 
 def test_results_with_another_schema_version_are_not_loaded(site):
-    claims = snapshot_claims(site.first["snapshot"])
-    site.owner.save(signed_token({**claims, "results": {**claims["results"], "schema_version": "0"}}))
+    site.owner.save(snapshot_of({**_results_in(site.first["snapshot"]), "schema_version": "0"}))
     assert site.owner.saved() == NOTHING
     # The next quiz replaces them.
     site.owner.save(site.second["snapshot"])
@@ -235,27 +235,21 @@ def test_a_deleted_account_is_signed_out(site, method, reused):
 
 
 @pytest.mark.parametrize("kind", [
-    "malformed", "not ASCII", "expired", "no expiry", "wrong key", "unsigned", "changed content", "no type",
-    "access type", "quiz profile type", "no results", "access token", "1,000,000 characters",
+    "malformed", "not ASCII", "expired", "wrong key", "changed content", "signed the old way", "quiz profile token",
+    "access token", "1,000,000 characters",
 ])
-def test_unusable_snapshots_change_nothing(site, kind):
+def test_unusable_snapshots_change_nothing(site, kind, monkeypatch):
     site.owner.save(site.first["snapshot"])
     before = site.database.rows()
-    claims = snapshot_claims(site.second["snapshot"])
-    header, _, signature = site.second["snapshot"].split(".")
+    results = _results_in(site.second["snapshot"])
     snapshot = {
         "malformed": lambda: "not-a-jwt",
         "not ASCII": lambda: "ășț",
-        "expired": lambda: signed_token(claims, expires_in=timedelta(minutes=-5)),
-        "no expiry": lambda: jwt.encode(
-            {key: value for key, value in claims.items() if key != "exp"}, security.SECRET_KEY, security.ALGORITHM),
-        "wrong key": lambda: signed_token(claims, key="a-different-synthetic-key-of-32-chars"),
-        "unsigned": lambda: jwt.encode(claims, None, algorithm="none"),
-        "changed content": lambda: ".".join([header, signed_token({**claims, "x": 1}).split(".")[1], signature]),
-        "no type": lambda: signed_token({key: value for key, value in claims.items() if key != "type"}),
-        "access type": lambda: signed_token({**claims, "type": "access", "user_id": site.owner.id}),
-        "quiz profile type": lambda: signed_token({**claims, "type": "quiz_profile", "profile_id": 1}),
-        "no results": lambda: signed_token({"type": "results_snapshot"}),
+        "expired": lambda: expired_snapshot(results, monkeypatch),
+        "wrong key": lambda: server_with_key("a-different-synthetic-key-of-32-chars", monkeypatch).create_results_snapshot(results),
+        "changed content": lambda: changed(site.second["snapshot"]),
+        "signed the old way": lambda: signed_token({"type": "results_snapshot", "results": results}),
+        "quiz profile token": lambda: signed_token({"type": "quiz_profile", "profile_id": 1, "results": results}),
         "access token": lambda: site.owner.headers["Authorization"].removeprefix("Bearer "),
         "1,000,000 characters": lambda: "x" * 1_000_000,
     }[kind]()
@@ -287,13 +281,10 @@ def test_only_the_comparison_is_saved(site):
     changed = {table: [row for row in rows if row not in before[table]] for table, rows in after.items()}
     (row,) = [row for rows in changed.values() for row in rows]
     text = str(row)
-    assert "Synthetic program 1" in text or "eyJ" in text
+    assert "Synthetic program 1" in text  # not a token, which would hide what it holds
     questions = {question for answers in ANSWERS for question in answers} | {"generic_focus"}
     # "learning_style" is also the name of a part of the index.
     private = [FREE_TEXT, "profile_token", "answers", *(questions - {"learning_style"})]
-    # A saved token hides its content, so look inside it as well.
-    text += " ".join(json.dumps(jwt.decode(token, options={"verify_signature": False}))
-                     for token in re.findall(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", text))
     assert [value for value in private if value in text] == []
 
 
@@ -323,5 +314,5 @@ def test_nothing_is_logged_and_no_connection_is_held(site, caplog, capfd):
     assert set(site.app.held) == {0}, "a connection was still held as a response ended"
     logged = " ".join(f"{record.getMessage()} {vars(record)}" for record in caplog.records)
     logged += "".join(capfd.readouterr())
-    private = ["eyJ", snapshot[-9:], fresh[-9:], "Synthetic program", FREE_TEXT, "synthetic_owner", "field_interest"]
+    private = ["eyJ", "gAAAA", snapshot[-9:], fresh[-9:], "Synthetic program", FREE_TEXT, "synthetic_owner", "field_interest"]
     assert [value for value in private if value in logged] == []

@@ -253,7 +253,14 @@ SAMPLE_SCRIPT = f"""
 quick = client.post({SUBMIT_QUICK!r}, json={{
     "quiz_version": 2, "answers": {answer_list({"fields": {"options": ["engineering"]}})!r}}})
 assert quick.status_code == 200, quick.text
-full = client.post({SUBMIT_FULL!r}, headers={{"X-Quiz-Profile-Token": quick.json()["profile_token"]}},
+name = f"synthetic_{{quick.json()['profile_id']}}"
+account = client.post("/api/auth/register", json={{
+    "username": name, "email": name + "@example.com", "password": "synthetic-password-1"}})
+assert account.status_code in (200, 201), account.text
+sign_in = {{"Authorization": "Bearer " + account.json()["access_token"]}}
+claimed = client.post("/api/user/claim-package", headers=sign_in, json={{"package_tier": "decision_clarity"}})
+assert claimed.status_code == 200, claimed.text
+full = client.post({SUBMIT_FULL!r}, headers={{**sign_in, "X-Quiz-Profile-Token": quick.json()["profile_token"]}},
                    json={{"answers": {answer_list({"support": ["dorm", "scholarship"]})!r}}})
 assert full.status_code == 200, full.text
 result = {{match["program_id"]: [match["sample_data"], next(c["points"] for c in match["components"] if c["id"] == "support")]

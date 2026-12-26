@@ -4,7 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.exc import IntegrityError
 
-from app.api.dependencies import NO_STORE, get_account_id
+from app.api.dependencies import NO_STORE, get_account_id, has_full_comparison
 from app.api.routes.quiz import shown_comparison
 from app.api.schemas import SaveResultsRequest
 from app.core.security import create_results_snapshot, verify_results_snapshot
@@ -20,7 +20,7 @@ URL = "/api/quiz/latest-results"
 def save_latest_results(
     request: SaveResultsRequest, response: Response, account_id: int = Depends(get_account_id)
 ):
-    """Keep results that this server signed, in place of the account's earlier ones."""
+    """Keep results that this server made, in place of the account's earlier ones."""
     results = verify_results_snapshot(request.snapshot)
     if results is None:
         raise HTTPException(400, "These results are invalid or have expired", headers=NO_STORE)
@@ -37,12 +37,12 @@ def save_latest_results(
     finally:
         db.close()
     response.headers.update(NO_STORE)
-    return {"saved_at": saved_at}
+    return {"saved_at": saved_at, "comparison": shown_comparison(results, has_full_comparison(account_id))}
 
 
 @router.get(URL)
 def load_latest_results(response: Response, account_id: int = Depends(get_account_id)):
-    """The account's results with a new signature, so that downloads work later too."""
+    """The account's results with a new snapshot, so that downloads work later too."""
     db = SessionLocal()
     try:
         saved = db.get(LatestResultsDB, account_id)
@@ -53,7 +53,7 @@ def load_latest_results(response: Response, account_id: int = Depends(get_accoun
         return {"saved_at": None, "comparison": None, "snapshot": None}
     return {
         "saved_at": saved.saved_at,
-        "comparison": shown_comparison(saved.results),
+        "comparison": shown_comparison(saved.results, has_full_comparison(account_id)),
         "snapshot": create_results_snapshot(saved.results),
     }
 

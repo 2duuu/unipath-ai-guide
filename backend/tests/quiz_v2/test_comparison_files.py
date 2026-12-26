@@ -5,14 +5,12 @@ Contract: docs/decisions/0019-quiz-v2-comparison.md, "Response of the full quiz"
 """
 import json
 import logging
-from datetime import datetime, timedelta, timezone
-
 import pytest
 
 from app.core import security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
-from tests.core.quiz_profile_tokens import signed_token
-from tests.core.test_program_comparison import _keys, snapshot_claims, submit_full_quiz
+from tests.core.access_contract import snapshot_of, without_access
+from tests.core.test_program_comparison import _keys, submit_full_quiz
 from tests.quiz_v2.comparison_contract import SOURCE, add_details, comparison_of, results_in
 from tests.quiz_v2.helpers import add_university, ok, program
 
@@ -103,7 +101,7 @@ def test_the_snapshot_holds_100_ranked_and_the_shown_unranked_programs(large):
     assert comparison["in_file"] == {"ranked": 100, "unranked": 10}
     assert _ids(comparison["programs"]) == [*RANKED_IDS[:10], *UNRANKED_IDS[:10]]
 
-    assert {**results, "programs": None} == {**comparison, "programs": None}
+    assert {**results, "programs": None} == {**without_access(comparison), "programs": None}
     assert _ids(results["programs"]) == [*RANKED_IDS[:100], *UNRANKED_IDS[:10]]
     assert [found["rank"] for found in results["programs"]] == [*range(1, 101), *[None] * 10]
     assert [*results["programs"][:10], *results["programs"][100:]] == comparison["programs"]
@@ -149,7 +147,7 @@ def test_a_pdf_has_the_chosen_programs_also_unranked_ones(small, owner, chosen, 
 
 def test_excel_has_every_program_of_the_file(small, owner):
     small = small()
-    assert owner.export(small["snapshot"]) == {**small["comparison"], "format": "xlsx"}
+    assert owner.export(small["snapshot"]) == {**without_access(small["comparison"]), "format": "xlsx"}
 
 
 def test_results_without_programs_can_be_exported_and_saved(student, owner):
@@ -195,8 +193,7 @@ def test_results_of_both_versions_are_saved_and_replace_each_other(small, client
 @pytest.mark.parametrize("version", ["0", "3", "", "quiz-v2-1", 2, None])
 def test_an_unknown_schema_loads_as_nothing(small, owner, version):
     small = small()
-    claims = snapshot_claims(small["snapshot"])
-    owner.save(signed_token({**claims, "results": {**claims["results"], "schema_version": version}}))
+    owner.save(snapshot_of({**results_in(small["snapshot"]), "schema_version": version}))
     assert owner.saved() == NOTHING
     owner.save(small["snapshot"])
     assert owner.saved()["comparison"] == small["comparison"]
@@ -224,7 +221,7 @@ def test_version_1_keeps_its_comparison_and_export(client, owner):
     """Regression guard, with a catalog that has version 2's data."""
     add_university(1, program(1, {"dorm": True, "tuition_eur": {"eu_eea": 1000}, "class_size": "small"}))
     body = _version_1(client)
-    assert set(body["comparison"]) == {"schema_version", "scoring_version", "total", "programs"}
+    assert set(body["comparison"]) == {"access", "schema_version", "scoring_version", "total", "programs"}
     [found] = body["comparison"]["programs"]
     assert set(found) == {
         "rank", "program_id", "program_name", "university_id", "university_name", "field", "match_score", "components",
@@ -233,7 +230,7 @@ def test_version_1_keeps_its_comparison_and_export(client, owner):
         "city", "degree_level", "duration_years", "teaching_language", "tuition_annual_eur", "accommodation_monthly_eur",
         "faculty", "ownership", "university_type", "theory_practice_balance"]
     assert found["facts"]["tuition_annual_eur"]["status"] == "unknown"
-    assert owner.export(body["snapshot"]) == {**body["comparison"], "format": "xlsx"}
+    assert owner.export(body["snapshot"]) == {**without_access(body["comparison"]), "format": "xlsx"}
 
 
 # --- Privacy ---
@@ -276,15 +273,11 @@ def test_the_snapshot_holds_no_answers_and_nothing_about_the_student(private):
     first, second = private(), private()
     comparison_of(first)
     assert first["profile_id"] != second["profile_id"]
-    claims = snapshot_claims(first["snapshot"])
-    assert set(claims) == {"type", "results", "exp"}
-    assert claims["type"] == "results_snapshot"
-    lasts = datetime.fromtimestamp(claims["exp"], timezone.utc) - datetime.now(timezone.utc)
-    assert timedelta(hours=23, minutes=55) < lasts <= timedelta(hours=24)
+    results = results_in(first["snapshot"])
     # Two students with the same answers cannot be told apart.
-    assert claims["results"] == results_in(second["snapshot"])
-    assert _keys(claims) & PRIVATE_KEYS == set()
-    for shown in (claims["results"], first["comparison"]):
+    assert results == results_in(second["snapshot"])
+    assert _keys(results) & PRIVATE_KEYS == set()
+    for shown in (results, first["comparison"]):
         text = json.dumps(shown)
         assert [value for value in PRIVATE_TEXT if value in text] == []
 
@@ -306,6 +299,6 @@ def test_nothing_about_the_comparison_is_logged_and_no_connection_is_held(privat
 
     logged = " ".join(f"{record.getMessage()} {vars(record)}" for record in caplog.records)
     logged += "".join(capfd.readouterr())
-    values = ["eyJ", snapshot[-9:], fresh[-9:], "Program 1", "Synthetic University", FREE_TEXT, "ro_bac", "swiss",
+    values = ["eyJ", "gAAAA", snapshot[-9:], fresh[-9:], "Program 1", "Synthetic University", FREE_TEXT, "ro_bac", "swiss",
               "slightly_below", "synthetic_owner@example.com"]
     assert [value for value in values if value in logged] == []

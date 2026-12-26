@@ -16,7 +16,7 @@
     },
     "extras": [
       "Your quiz results explained",
-      "PDF and Excel files of your comparison"
+      "The full comparison: points of every part, 3 programs, PDF and Excel"
     ],
     "oldPromises": "trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|(?<!CV and )letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
   },
@@ -37,7 +37,7 @@
     },
     "extras": [
       "Explicații pentru rezultatele testului",
-      "Fișiere PDF și Excel cu comparația ta"
+      "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel"
     ],
     "oldPromises": "compromis|verificarea (cerin|potriv)|strategi|depuner|(rezuma|raport)\\S* (PDF|scris)|comparații(le)? AI|pregătire pentru|feedback|dificult|incertitudin|1 la 1"
   }

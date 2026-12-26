@@ -78,13 +78,15 @@ class InitialMatchResponse(MatchResponse):
 
 class FullQuizResponse(MatchResponse):
     comparison: Dict[str, Any]
-    # Signed; holds every matched program. Exports send it back.
+    # Encrypted; holds every matched program. Exports send it back.
     snapshot: str
 
 
 class CriteriaMatchResponse(MatchResponse):
     """Version 2's results (docs/decisions/0017), in both quizzes."""
     scoring_version: str
+    # "basic" or "full" (docs/decisions/0027)
+    access: str
     unranked: List[Dict[str, Any]]
     total: Dict[str, int]
     filtered: List[Dict[str, Any]]

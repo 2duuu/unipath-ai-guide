@@ -85,7 +85,7 @@ export const ro: Copy = {
       cv_letters: "CV-ul tău, pas cu pas. Cele două scrisori vin în curând.",
       counselling: "Sesiuni video, verificare făcută de un om și experiențe de la colegi",
     },
-    extras: ["Explicații pentru rezultatele testului", "Fișiere PDF și Excel cu comparația ta"],
+    extras: ["Explicații pentru rezultatele testului", "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel"],
     soon: "În curând",
     includedIn: (service: string, name: string) => `${service}. Inclus în ${name}`,
     everythingIn: (name: string) => `Tot ce include pachetul ${name}`,
@@ -688,6 +688,9 @@ export const ro: Copy = {
       criterion: "Criteriu",
       points: "Puncte",
       // The maximum is written out, and only a whole number from 20 takes "de".
+      inPackage: (name: string) => `În ${name}`,
+      notShown: "Neafișat",
+      takeAgain: "Pachetul tău include punctele. Fă testul din nou ca să le vezi.",
       pointsOf: (points: string, max: string) => `${points} din ${max} ${Number(max) >= 20 ? "de " : ""}puncte`,
       parts: {
         field: "Domeniu",
@@ -784,6 +787,23 @@ export const ro: Copy = {
       hint: (program: string) => `Ca să adaugi ${program}, alege ce să înlocuiască.`,
       replace: (name: string) => `Înlocuiește ${name}`,
       keep: "Păstrează selecția",
+    },
+    /** What a package adds (docs/decisions/0027-free-and-full-comparison.md). */
+    full: {
+      title: "Vezi comparația completă",
+      intro: "Vezi ce se potrivește și toate informațiile. Comparația completă adaugă cât contează fiecare parte:",
+      adds: [
+        "Punctele fiecărei părți, ca să vezi ce face diferența între programele tale",
+        "Un al treilea program alături",
+        "Fișiere PDF și Excel de păstrat sau de trimis",
+      ],
+      see: "Vezi ce include",
+      partOf: (name: string) => `Face parte din pachetul ${name}.`,
+      stays: "Programele tale rămân selectate.",
+      haveIt: "Ai deja pachetul?",
+      slot: "Al treilea program, în comparația completă",
+      includedIn: (name: string) => `Inclus în ${name}`,
+      third: (name: string) => `Al treilea program face parte din pachetul ${name}.`,
     },
     listLabel: { programs: "Programele comparate", universities: "Universitățile comparate" },
     scoreLabel: "Indice de potrivire cu preferințele",

@@ -63,7 +63,7 @@ If the package cannot be loaded, both menus treat it as free, as today.
 The packages page, the home page's package cards and their windows, the details window, the account page and checkout show the same content for a package, made from the list:
 
 - **Free:** Quiz and results; Compare programs.
-- **Choose Confidently:** "Everything in Free"; "Your quiz results explained"; "PDF and Excel files of your comparison"; Cost calculator (coming soon); AI chat (coming soon).
+- **Choose Confidently:** "Everything in Free"; "Your quiz results explained"; "The full comparison: points of every part, 3 programs, PDF and Excel" (since [0027](0027-free-and-full-comparison.md)); Cost calculator (coming soon); AI chat (coming soon).
 - **Prepare to Apply:** "Everything in Choose Confidently"; My applications; Documents; CV and letter training.
 - **Apply with Support:** "Everything in Prepare to Apply"; Counselling (coming soon).
 
@@ -71,7 +71,7 @@ The packages page, the home page's package cards and their windows, the details 
 | --- | --- |
 | Everything in {package} | Tot ce include pachetul {package} |
 | Your quiz results explained | Explicații pentru rezultatele testului |
-| PDF and Excel files of your comparison | Fișiere PDF și Excel cu comparația ta |
+| The full comparison: points of every part, 3 programs, PDF and Excel | Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel |
 
 - One line after some services says what it does. The words are up to the implementation, in both languages, and they promise only what works:
   My applications: programs, deadlines and reminders. Documents: a checklist for each application. CV and letter training: the CV step by step, and that the letters are coming soon. Counselling: video sessions, a review by a person, and Peer insights.

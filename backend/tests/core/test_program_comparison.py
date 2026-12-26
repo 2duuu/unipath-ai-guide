@@ -4,15 +4,14 @@ Contract: "Program comparison and exports" in docs/contracts.md. The points are 
 hand from docs/decisions/0011-full-quiz-scoring.md.
 """
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
-import jwt
 import pytest
 from sqlalchemy import null
 
-from app.core import security
 from app.db.database import CourseDB, ProgramDB, SessionLocal, StudentProfileDB
-from tests.core.quiz_profile_tokens import HEADER
+from tests.core.access_contract import expired_snapshot, results_in, sign_in
+from tests.core.quiz_profile_tokens import HEADER, signed_token
 from tests.core.test_full_quiz_style_location import FIT, MISFIT, STEM, _add, site  # noqa: F401
 from tests.core.test_full_quiz_without_field import _as_answers, _quick_quiz
 
@@ -32,9 +31,10 @@ HIDDEN_WORDS = ["safety", "target", "reach", "match_type", "acceptance", "gpa", 
                 "international_rank", "admission"]
 
 
-def submit_full_quiz(client, quick=None, full=None):
-    """Take both quizzes and return the whole response of the full quiz."""
-    headers = _quick_quiz(client, quick or {})
+def submit_full_quiz(client, quick=None, full=None, account=None):
+    """Take both quizzes and return the whole response of the full quiz, for a student with the full comparison
+    unless `account` has the headers of another one ({}: signed out)."""
+    headers = {**_quick_quiz(client, quick or {}), **(sign_in() if account is None else account)}
     response = client.post("/api/submit/extended", json={"answers": _as_answers(full or {})}, headers=headers)
     assert response.status_code == 200, response.text
     return response.json()
@@ -327,18 +327,14 @@ ANSWERS = (
 )
 
 
-def snapshot_claims(token):
-    assert token, "the full quiz response has no snapshot"
-    return jwt.decode(token, security.SECRET_KEY, algorithms=[security.ALGORITHM])
-
-
 def test_response_describes_the_shown_programs_and_counts_all(twelve_programs):
     body = submit_full_quiz(twelve_programs, *ANSWERS)
 
     assert set(body) == {"profile_id", "match_type", "matches", "comparison", "snapshot"}
     comparison = body["comparison"]
-    assert set(comparison) == {"schema_version", "scoring_version", "total", "programs"}
-    assert (comparison["schema_version"], comparison["scoring_version"]) == ("1", "full-quiz-3")
+    assert set(comparison) == {"access", "schema_version", "scoring_version", "total", "programs"}
+    assert (comparison["access"], comparison["schema_version"], comparison["scoring_version"]) == (
+        "full", "1", "full-quiz-3")
     assert comparison["total"] == 12
     assert len(body["matches"]) == 10
 
@@ -362,7 +358,7 @@ def test_program_tuition_is_not_shown_in_the_results(site):
 def test_admission_figures_and_ratings_are_left_out(twelve_programs):
     body = submit_full_quiz(twelve_programs, *ANSWERS)
     assert_nothing_hidden_is_shown(compared(body))
-    assert_nothing_hidden_is_shown(snapshot_claims(body["snapshot"]))
+    assert_nothing_hidden_is_shown(results_in(body["snapshot"]))
 
 
 def test_no_matches(site):
@@ -370,8 +366,8 @@ def test_no_matches(site):
     body = submit_full_quiz(site, {"fields_of_interest": ["other"]})
     assert body["matches"] == []
     assert body["comparison"] == {
-        "schema_version": "1", "scoring_version": "full-quiz-3", "total": 0, "programs": []}
-    assert snapshot_claims(body["snapshot"])["type"] == "results_snapshot"
+        "access": "full", "schema_version": "1", "scoring_version": "full-quiz-3", "total": 0, "programs": []}
+    assert results_in(body["snapshot"])["programs"] == []
 
 
 def test_the_quick_quiz_response_does_not_change(site):
@@ -389,23 +385,23 @@ def _keys(value):
     return set().union(*map(_keys, value)) if isinstance(value, list) else set()
 
 
-def test_snapshot_has_a_type_and_expires_after_a_day(site):
+def test_snapshot_expires_after_a_day(site, monkeypatch):
     _add()
-    claims = snapshot_claims(submit_full_quiz(site)["snapshot"])
-    assert claims["type"] == "results_snapshot"
-    lifetime = datetime.fromtimestamp(claims["exp"], timezone.utc) - datetime.now(timezone.utc)
-    assert timedelta(hours=23, minutes=59) < lifetime <= timedelta(hours=24)
+    results = results_in(submit_full_quiz(site)["snapshot"])
+    account = sign_in()
+    for age, status in ((timedelta(hours=23, minutes=59), 200), (timedelta(hours=24, minutes=1), 400)):
+        snapshot = expired_snapshot(results, monkeypatch, age)
+        response = site.post("/api/exports/comparison", json={"format": "xlsx", "snapshot": snapshot}, headers=account)
+        assert response.status_code == status, age
 
 
 def test_snapshot_holds_no_answers_and_nothing_about_the_student(twelve_programs):
     first, second = (submit_full_quiz(twelve_programs, *ANSWERS) for _ in range(2))
     assert first["profile_id"] != second["profile_id"]
-    claims, same_answers = snapshot_claims(first["snapshot"]), snapshot_claims(second["snapshot"])
+    claims = results_in(first["snapshot"])
 
-    # Whatever the claims are called, none differs between two students with the same answers.
-    varying = {"exp", "iat", "jti"}
-    assert {k: v for k, v in claims.items() if k not in varying} == {
-        k: v for k, v in same_answers.items() if k not in varying}
+    # Two students with the same answers cannot be told apart.
+    assert claims == results_in(second["snapshot"])
     private = {"answers", "quiz_answers", "profile", "profile_id", "user_id", "account_id", "sub", "budget_max"}
     assert _keys(claims) & private == set()
     text = json.dumps(claims)
@@ -425,8 +421,7 @@ def test_snapshot_is_not_an_access_or_quiz_profile_token(site):
         db.add(account)
         db.commit()
         account_id = account.id
-    forged = {**snapshot_claims(snapshot), "user_id": account_id, "profile_id": 1}
-    forged = jwt.encode(forged, security.SECRET_KEY, algorithm=security.ALGORITHM)
+    forged = signed_token({"type": "results_snapshot", "results": results_in(snapshot), "user_id": account_id, "profile_id": 1})
     for token in (snapshot, forged):
         assert site.get("/api/user/package-info", headers={"Authorization": f"Bearer {token}"}).status_code == 401
         assert site.get("/api/questions/extended", headers={HEADER: token}).status_code == 403
