@@ -137,7 +137,12 @@ def _catalog_facts(row: UniversityDB) -> Dict[str, Tuple[str, Optional[str]]]:
     }
 
 
-def build_evidence(db: Session, result: QuizResultDB) -> EvidencePack:
+# The points that every package shows (docs/decisions/0028-free-explanations.md)
+_OPEN_SCORES = ("fields", "total")
+
+
+def build_evidence(db: Session, result: QuizResultDB, is_full: bool) -> EvidencePack:
+    """Without the full comparison, the points of the other parts are not in the evidence."""
     quiz = QUIZZES[result.quiz_version or 1]
     profile = _build_profile(quiz, result.quiz_answers)
     answers = {name: _option_ids(getattr(profile, name)) for name in PROFILE_FIELDS}
@@ -161,6 +166,8 @@ def build_evidence(db: Session, result: QuizResultDB) -> EvidencePack:
             uni.university_id = row.id
             uni.scores = score_components(engine, profile, engine.db_query._convert_to_model(row))
             for component, (points, maximum) in uni.scores.items():
+                if not is_full and component not in _OPEN_SCORES:
+                    continue
                 evidence.append(Evidence(
                     id=f"uni.{row.id}.score.{component}",
                     label=_SCORE_LABELS[component],

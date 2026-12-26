@@ -103,11 +103,11 @@ def catalog(database):
 
 
 def test_versions_1_and_2_exist_and_2_is_the_default(client):
-    """docs/decisions/0020-quiz-v2-default.md"""
+    """docs/decisions/0020-quiz-v2-default.md, and 0028-free-explanations.md for explaining both"""
     from app.quiz.versions import QUIZZES, default_quiz_version
 
     assert list(QUIZZES) == [1, 2]
-    assert (QUIZZES[1].explainable, QUIZZES[2].explainable) == (True, False)
+    assert (QUIZZES[1].explainable, QUIZZES[2].explainable) == (True, True)
     assert default_quiz_version() == 2
     body = _quick_questions(client)
     assert (body["quiz_version"], [question["id"] for question in body["questions"]]) == (2, list(QUICK))

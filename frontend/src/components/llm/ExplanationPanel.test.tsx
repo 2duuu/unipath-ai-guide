@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ExplanationPanel } from "@/components/llm/ExplanationPanel";
 import { setLanguage } from "@/i18n";
-import { explainResults } from "@/services/llm";
+import { explainResults, type ExplainResultsResponse } from "@/services/llm";
 
 vi.mock("@/services/llm", () => ({ explainResults: vi.fn() }));
 
-type Explanation = Awaited<ReturnType<typeof explainResults>>;
+type Explanation = ExplainResultsResponse;
 
 const DISCLAIMER = "These are preference matches, not predictions of admission.";
 const UNAVAILABLE = "The AI explanation is unavailable right now.";

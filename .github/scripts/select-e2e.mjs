@@ -41,9 +41,9 @@ export const JOURNEYS = {
   "documents.spec.ts": { pages: ["Documents", "Applications"], routes: ["applications", "auth", "packages"], seconds: 50 },
   "navbar.spec.ts": { pages: ["Contact", "Account"], routes: ["applications", "auth", "packages"], seconds: 34 },
   "quiz-v2.spec.ts": {
-    pages: ["Index", "Quiz", "Compare"],
-    routes: ["quiz", "latest_results", "auth", "packages", "universities"],
-    seconds: 165,
+    pages: ["Index", "Quiz", "Compare", "Account"],
+    routes: ["quiz", "latest_results", "llm", "auth", "packages", "universities"],
+    seconds: 170,
   },
   "quiz.spec.ts": { pages: ["Index", "Quiz"], routes: ["quiz"], seconds: 49 },
   "reminders.spec.ts": { pages: ["Applications", "Contact"], routes: ["applications", "auth", "packages"], seconds: 65 },

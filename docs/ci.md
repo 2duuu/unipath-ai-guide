@@ -159,6 +159,7 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
 - Signing in from the results: a student who creates an account from the comparison returns to the
   same comparison and results, and the quiz is in the account.
 - Comparing universities: added from the universities list, without the quiz.
+- Explanations: a free student has the saved quick quiz (version 2) explained on the account page, in English.
 - Reset: "Start over" clears answers, results and saved state, also after a reload.
 - My applications: from signed out to an account with the package, through the profile to the page, an application, a date with its countdown, a reload,
   done and deleted, in English and Romanian, with the keyboard alone on desktop and 360 px wide on mobile.

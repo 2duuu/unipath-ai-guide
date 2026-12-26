@@ -100,7 +100,17 @@ describe("explainResults", () => {
     expect(message).not.toMatch(/traceback|internals|\[object|status code|network error|failed to fetch/i);
   });
 
-  it.each([401, 403, 404, 500])("explains a %i error in the selected language", async (status) => {
+  it("says that a result of an older quiz cannot be explained, without asking to try again", async () => {
+    const messageIn = async (language: string) => {
+      const { explainResults } = await loadService({ status: 409, body: { detail: "Synthetic raw detail" } }, language);
+      return explainResults(12).then(() => "", (error: Error) => error.message);
+    };
+    // docs/decisions/0028-free-explanations.md
+    expect(await messageIn("en")).toBe("This result is from an older quiz that we can no longer explain.");
+    expect(await messageIn("ro")).not.toMatch(/raw detail|încearcă|încerca/i);
+  });
+
+  it.each([401, 403, 404, 409, 500])("explains a %i error in the selected language", async (status) => {
     const messageIn = async (language: string) => {
       const { explainResults } = await loadService({ status, body: { detail: "Synthetic detail" } }, language);
       return explainResults(12).then(

@@ -17,4 +17,4 @@ Status: accepted. The owner asked to make the new quiz the default once its comp
 
 - Without collected program data, version 2 knows few of the facts that it scores, so many programs have no
   score. The pages show those as "No score", never as a bad match.
-- "Explain my results" does not know version 2 and answers with a 409, as 0016 says.
+- "Explain my results" did not know version 2 and answered with a 409, as 0016 says. Since [0028](0028-free-explanations.md) it explains version 2 too.

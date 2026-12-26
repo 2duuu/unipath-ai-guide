@@ -10,7 +10,7 @@ from app.core.packages import PackageTier
 logger = logging.getLogger(__name__)
 
 DEFAULT_MONTHLY_TOKENS = {
-    PackageTier.FREE.value: 0,
+    PackageTier.FREE.value: 10_000,
     PackageTier.DECISION_CLARITY.value: 60_000,
     PackageTier.APPLICATION_PREP.value: 120_000,
     PackageTier.GUIDED_SUPPORT.value: 240_000,

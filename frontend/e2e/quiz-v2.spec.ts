@@ -4,7 +4,8 @@
  * version 1, so this file sends the page's API requests to the second one.
  *
  * On desktop the whole journey uses only the keyboard; on mobile the screen is 360 px wide.
- * Contracts: docs/decisions/0018-quiz-v2-pages.md and, for comparing, 0019-quiz-v2-comparison.md
+ * Contracts: docs/decisions/0018-quiz-v2-pages.md and, for comparing, 0019-quiz-v2-comparison.md. In English a free
+ * student then has the saved quick quiz explained on the account page (0028-free-explanations.md).
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import comparisonTexts from "../src/test/comparisonV2Text.json" with { type: "json" };
@@ -28,6 +29,7 @@ interface Texts {
     slots: { label: string; add: { programs: string } };
     universities: { matches: string };
   };
+  explanation: Record<"explain" | "heading", string>;
 }
 /** The interface text. The path is a variable, because tsconfig.node.json does not know the "@" imports. */
 async function textsIn(language: string): Promise<Texts> {
@@ -231,7 +233,7 @@ for (const language of ["en", "ro"]) {
 for (const language of ["en", "ro"] as const) {
   test(`version 2's results are compared, in ${language}`, async ({ page, isMobile }) => {
     test.setTimeout(120_000);
-    const { quiz, comparison } = await textsIn(language);
+    const { quiz, comparison, explanation } = await textsIn(language);
     const texts = comparisonTexts[language];
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
@@ -246,10 +248,13 @@ for (const language of ["en", "ro"] as const) {
       data: { username, email: `${username}@example.com`, password: "synthetic-pass-1" },
     });
     const { access_token: token } = await account.json();
-    const claim = await page.request.post(`${API}/api/user/claim-package`, {
-      data: { package_tier: "decision_clarity" }, headers: { Authorization: `Bearer ${token}` },
-    });
-    expect(claim.ok(), await claim.text()).toBe(true);
+    const claimPackage = async (package_tier: string) => {
+      const claim = await page.request.post(`${API}/api/user/claim-package`, {
+        data: { package_tier }, headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(claim.ok(), await claim.text()).toBe(true);
+    };
+    await claimPackage("decision_clarity");
     await page.addInitScript(([code, value]) => {
       localStorage.setItem("unihub.language", code);
       localStorage.setItem("access_token", value);
@@ -329,6 +334,27 @@ for (const language of ["en", "ro"] as const) {
     await expect(page.getByRole("list", { name: comparison.slots.label, exact: true }).getByRole("listitem")).toHaveCount(3);
     await expect(panel.getByRole("button", { name: comparison.slots.add.programs })).toHaveCount(3);
     await noOverflow(page);
+
+    // The quick quiz is saved in the account, and explained to a free student too. The other language is in the unit tests.
+    if (language === "en") {
+      await claimPackage("free");
+      await page.goto("/account");
+      // With the keyboard: on a phone the tabs are wider than the screen, where Playwright cannot tap them.
+      await page.getByRole("tab").nth(1).focus();
+      await page.keyboard.press("Enter");
+      const explain = page.getByRole("button", { name: explanation.explain, exact: true });
+      await expect(explain).toBeVisible(); // so that a missing button fails at once
+      await explain.click();
+      await expect(page.getByRole("heading", { name: explanation.heading, exact: true })).toBeFocused();
+      for (const [position, name] of universities.entries()) {
+        const about = panel.locator("li, article").filter({ has: page.getByRole("heading", { name }) });
+        await expect(about).toContainText(String(position + 1));
+        await expect(about).toContainText(quiz.v2.bestProgram(""));
+        await expect(about).toContainText(quiz.v2.matches);
+        await expect(about).toContainText(quiz.v2.sampleTag);
+        await expect(about).not.toContainText(/undefined|null|NaN/);
+      }
+    }
     expect(problems).toEqual([]);
   });
 }
