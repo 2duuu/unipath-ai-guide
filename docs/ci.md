@@ -143,7 +143,7 @@ cd frontend && npx playwright test applications.spec.ts documents.spec.ts   # th
 If it prints nothing, no journey is needed. (`playwright test` without names runs all of them.)
 
 `npm run test:e2e` starts the API with quiz version 1 (`QUIZ_VERSION=1`) on port 8084, a second one with
-the default, version 2, and invented program data on port 8085 (for `e2e/quiz-v2.spec.ts` only), and the built site on port 4173 by
+the default, version 2, and invented program data on port 8085 (for `e2e/quiz-v2.spec.ts` and the account page in `e2e/saved.spec.ts`), and the built site on port 4173 by
 itself. Each API uses an empty temporary database and copies the catalog into it
 from `backend/data/catalog.db`, so the journeys never change the catalog or a local database. The first time, run
 `npx playwright install chromium`.
@@ -160,6 +160,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   same comparison and results, and the quiz is in the account.
 - Comparing universities: added from the universities list, without the quiz.
 - Explanations: a free student has the saved quick quiz (version 2) explained on the account page, in English.
+- Account page on a phone: every section and tab fits at 360 and 320 px, with a long name and address and an open explanation,
+  without cut or overlapping text, in English and Romanian (mobile only).
 - Reset: "Start over" clears answers, results and saved state, also after a reload.
 - My applications: from signed out to an account with the package, through the profile to the page, an application, a date with its countdown, a reload,
   done and deleted, in English and Romanian, with the keyboard alone on desktop and 360 px wide on mobile.

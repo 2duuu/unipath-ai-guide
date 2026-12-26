@@ -1,6 +1,7 @@
 /**
  * What an account keeps, on a 320 px wide screen, against the real API: deleting saved quizzes, and
  * the messages about saved results. Texts come from docs/contracts.md, "Results that stay".
+ * And the account page itself on a phone: every section fits, with nothing cut off (WCAG 1.4.10).
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import romanian from "../src/test/romanian.json" with { type: "json" };
@@ -58,12 +59,10 @@ const contrast = (target: Locator) => target.evaluate((element) => {
   return (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
 });
 
-/** The account page's tabs are wider than a narrow screen, so there only the contrast is checked. */
-async function expectReadable(target: Locator, { fits = true } = {}) {
+async function expectReadable(target: Locator) {
   await expect(target).toBeVisible();
   // Soft, so that one color does not hide what comes after it.
   expect.soft(await contrast(target), `contrast of ${target}`).toBeGreaterThanOrEqual(4.5);
-  if (!fits) return;
   const box = await target.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
@@ -105,7 +104,7 @@ for (const language of ["en", "ro"] as const) {
     // The quick quiz is under "AI results" too. The failure first, with the keyboard.
     await page.goto("/account");
     const tab = (index: number) => page.getByRole("tab").nth(index);
-    /** With the keyboard: on a phone the tabs are wider than the screen, where Playwright cannot tap them. */
+    /** With the keyboard. The next test taps them. */
     const openTab = async (index: number) => {
       await tab(index).focus();
       await page.keyboard.press("Enter");
@@ -113,7 +112,7 @@ for (const language of ["en", "ro"] as const) {
     };
     const button = (type: string) => page.getByRole("tabpanel").getByRole("button", { name: new RegExp(`^${t.delete}: ${type}, `) });
     await openTab(2);
-    await expectReadable(button(t.quick), { fits: false });
+    await expectReadable(button(t.quick));
     const messages: string[] = [];
     let accept = true;
     page.on("dialog", (dialog) => {
@@ -124,7 +123,7 @@ for (const language of ["en", "ro"] as const) {
     await tabTo(button(t.quick));
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert")).toHaveText(t.failed);
-    await expectReadable(page.getByRole("alert"), { fits: false });
+    await expectReadable(page.getByRole("alert"));
     await expect.soft(button(t.quick), "focus after a failure, to try again").toBeFocused({ timeout: 1000 });
     await button(t.quick).focus();
     await page.unroute("**/api/quiz/attempts/*");
@@ -182,5 +181,147 @@ for (const language of ["en", "ro"] as const) {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await page.reload();
     await expect(panel).toContainText(c.takeQuiz);
+  });
+}
+
+/** The API with version 2 of the quiz (playwright.config.ts). */
+const API_V2 = "http://127.0.0.1:8085";
+// Without a place where a line could break
+const LONG_NAME = "syntheticstudentwithlongname", LONG_ADDRESS = "syntheticstudentwithaverylongaddress";
+
+/**
+ * The text in the page's own part that is not wholly on a screen of this width, reaches out of a box around it (also one
+ * that would hide the rest), or lies on other text. A page that only hides what is too wide fails too.
+ */
+const textThatDoesNotFit = (page: Page, width: number) => page.evaluate((width) => {
+  const main = document.querySelector("main")!;
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  const found = new Set<string>();
+  const lines: { node: Node; text: string; box: DOMRect }[] = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent!.trim();
+    const parent = walker.currentNode.parentElement!;
+    if (!text || parent.closest(".sr-only")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    for (const box of Array.from(range.getClientRects())) {
+      if (box.width === 0) continue;
+      const name = `"${text.slice(0, 40)}"`;
+      if (box.left < -1 || box.right > width + 1) found.add(`${name} is off the screen`);
+      for (let around: Element = parent; around !== main; around = around.parentElement!) {
+        const { display, overflowY } = getComputedStyle(around);
+        const outer = around.getBoundingClientRect();
+        const isOut = display !== "inline" && (box.left < outer.left - 1 || box.right > outer.right + 1);
+        const isTall = (around.matches("button, a, [role=tab]") || overflowY !== "visible") && display !== "inline"
+          && (box.top < outer.top - 1 || box.bottom > outer.bottom + 1);
+        if (isOut || isTall) found.add(`${name} is out of its ${around.tagName.toLowerCase()}`);
+      }
+      lines.push({ node: walker.currentNode, text: name, box });
+    }
+  }
+  lines.forEach((one, index) => lines.slice(index + 1).forEach((other) => {
+    const across = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left);
+    const down = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top);
+    // The boxes of two close lines overlap a little without the letters touching, more so in a heading that wraps.
+    if (one.node !== other.node && across > 1 && down > 5) found.add(`${one.text} lies on ${other.text}`);
+  }));
+  const sideways = document.documentElement.scrollWidth - width;
+  if (sideways > 0) found.add(`the page scrolls ${sideways} px sideways`);
+  return [...found];
+}, width);
+
+for (const language of ["en", "ro"] as const) {
+  test(`the account page fits a phone in every section (${language})`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "about phones only");
+    const dictionary = `../src/i18n/${language}.ts`; // a variable, because tsconfig.node.json does not know the "@" imports
+    const { account: { sidebar }, explanation } = (await import(dictionary))[language];
+    const suffix = `${Date.now()}`.slice(-6) + Math.floor(Math.random() * 90 + 10);
+    const username = LONG_NAME.slice(0, 20) + suffix;
+    const post = async (path: string, data: object, headers = {}) => {
+      const response = await page.request.post(API_V2 + path, { data, headers });
+      expect(response.ok(), await response.text()).toBe(true);
+      return response.json();
+    };
+    const { access_token } = await post("/api/auth/register", {
+      username, email: `${LONG_ADDRESS}${suffix}@example.com`, password: "synthetic-password-1",
+    });
+    const own = { Authorization: `Bearer ${access_token}` };
+    const answers = { fields: { options: ["computing_it"] }, subjects: ["art", "music"], budget: "up_to_5000", countries: ["RO"] };
+    const { matches } = await post("/api/submit/initial", {
+      quiz_version: 2, answers: Object.entries(answers).map(([question_id, answer]) => ({ question_id, answer })),
+    }, own);
+    const names: string[] = matches.map((match: { university_name: string }) => match.university_name);
+    await post("/api/quiz/save-attempt", {
+      quiz_type: "initial", quiz_version: 2, num_questions: 11, score_percentage: 80, quiz_answers: answers, matched_universities: names,
+      main_match: names.sort((a, b) => b.length - a.length)[0],
+    }, own);
+    await post("/api/user/claim-package", { package_tier: "decision_clarity" }, own); // also gives an invoice
+
+    await page.route("**/api/**", (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      return route.continue({ url: API_V2 + pathname + search });
+    });
+    await page.addInitScript(([token, language]) => {
+      localStorage.setItem("access_token", token);
+      localStorage.setItem("unihub.language", language);
+    }, [access_token, language]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const problems: Record<string, string[]> = {};
+    const check = async (place: string) => {
+      for (const width of [360, 320]) {
+        await page.setViewportSize({ width, height: 740 });
+        const found = await textThatDoesNotFit(page, width);
+        if (found.length) problems[`${place}, ${width} px`] = found;
+      }
+    };
+    const open = (section: string) => page.locator("main nav").getByRole("button", { name: sidebar[section], exact: true }).tap();
+    const card = page.locator("main .lg\\:col-span-3");
+
+    /** When the page has slid in from the side. */
+    const arrived = () => expect.poll(() => card.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
+
+    // With a package: what it includes, how to leave it, and the invoice.
+    await page.goto("/account");
+    await arrived();
+    await open("package");
+    await expect(card.getByRole("listitem").first()).toBeVisible();
+    await expect(card.getByRole("button")).toBeVisible();
+    await check("package");
+    await open("payments");
+    await expect(card).toContainText("INV-");
+    await check("payments");
+
+    // Without one the download buttons are longer.
+    await post("/api/user/claim-package", { package_tier: "free" }, own);
+    await page.reload();
+    await arrived();
+    for (const section of ["package", "results", "appointments"]) {
+      await open(section);
+      await expect(card.getByText(section === "results" ? names[0] : /\p{L}/u).first()).toBeVisible();
+      await check(`${section}, free`);
+    }
+    await open("profile");
+    const tab = (index: number) => page.getByRole("tab").nth(index);
+    const panel = page.getByRole("tabpanel");
+    await expect(panel).toContainText(LONG_ADDRESS);
+    await check("profile, first tab");
+    await tab(0).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tab(1)).toHaveAttribute("aria-selected", "true");
+    await panel.getByRole("button", { name: explanation.explain, exact: true }).click();
+    await expect(panel.getByRole("heading", { name: explanation.heading, exact: true })).toBeFocused();
+    await check("profile, second tab");
+    await tab(1).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tab(2)).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText(names[0]);
+    await check("profile, third tab");
+    expect(problems).toEqual({});
+
+    for (const index of [0, 1, 2]) {
+      await tab(index).tap();
+      await expect(tab(index)).toHaveAttribute("aria-selected", "true");
+    }
   });
 }
