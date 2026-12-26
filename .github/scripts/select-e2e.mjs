@@ -49,8 +49,8 @@ export const JOURNEYS = {
   "reminders.spec.ts": { pages: ["Applications", "Contact"], routes: ["applications", "auth", "packages"], seconds: 65 },
   "saved.spec.ts": {
     pages: ["Index", "Quiz", "Compare", "Account"],
-    routes: ["quiz", "latest_results", "auth", "packages"],
-    seconds: 81,
+    routes: ["quiz", "latest_results", "llm", "auth", "packages"],
+    seconds: 90,
   },
   "services.spec.ts": {
     pages: ["Index", "Packages", "Contact"],

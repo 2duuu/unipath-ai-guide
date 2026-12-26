@@ -67,12 +67,12 @@ export function PackageInfoCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between max-sm:flex-wrap gap-3">
           <div>
             <CardTitle>{packageName(en, packageInfo.package_tier)}</CardTitle>
             <CardDescription>{en.packages.descriptions[packageInfo.package_tier]}</CardDescription>
           </div>
-          <Badge variant="default" className="text-lg">
+          <Badge variant="default" className="shrink-0 text-lg">
             {packageDetails.price === '0' ? en.common.free : `€${packageDetails.price}`}
           </Badge>
         </div>
