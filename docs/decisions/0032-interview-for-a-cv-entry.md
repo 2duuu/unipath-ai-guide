@@ -29,15 +29,16 @@ The AI words the question for this activity. When its question does not pass the
   "title": "Programming club",
   "text": "",
   "language": "en",
-  "answers": [{"about": "part", "question": "What did you build in the club?", "answer": "a site for the chess club"}],
+  "ask_in": "ro",
+  "answers": [{"about": "part", "question": "Ce ai construit în club?", "answer": "a site for the chess club"}],
   "write": false
 }
 ```
 
-Fields as in 0031, except: `text` may be blank, but not together with `title`; at most 4 `answers`, each with its `about`, none twice; `write`, true when the student wants the versions now. All fields are required.
+Fields as in 0031, except: `text` may be blank, but not together with `title`; at most 4 `answers`, each with its `about`, none twice; `ask_in`, `en` or `ro`, the language of the page, in which the AI asks, while `language` is the one of the entry, in which the versions are written (a student with a CV in English may think in Romanian); `write`, true when the student wants the versions now. All fields are required.
 
 ```json
-{"question": "How many people use the site?", "about": "amount", "suggestions": [], "fallback_reason": null}
+{"question": "Câți oameni folosesc site-ul?", "about": "amount", "suggestions": [], "fallback_reason": null}
 ```
 
 - A question: `about` says what it is about. `question` is `null` when the site must ask its own question about it.
@@ -47,7 +48,7 @@ Fields as in 0031, except: `text` may be blank, but not together with `title`; a
 
 ## Two kinds of request to the provider
 
-**Ask**, while something of the four was not asked and `write` is false. The model answers `{"about": "...", "question": "..."}`, or `{"done": true}` when everything that is left was already said. `done` counts only when there is a text or an answer that is not empty; before that, it is treated like a bad question. The request names only what is left. Accepted when `about` is one of what is left, and the question passes the checks of 0031 and is not one that was already asked. Otherwise the answer is the first of what is left, with `question` `null`.
+**Ask**, while something of the four was not asked and `write` is false. The model answers `{"about": "...", "question": "..."}`, or `{"done": true}` when everything that is left was already said. `done` counts only when there is a text or an answer that is not empty; before that, it is treated like a bad question. The request names only what is left, and as language only `ask_in`; the question is checked for that language. Accepted when `about` is one of what is left, and the question passes the checks of 0031 and is not one that was already asked. Otherwise the answer is the first of what is left, with `question` `null`.
 
 **Write**, when `write` is true, all four were asked, or the model said `done`; then in the same request of the page. The model answers with `suggestions` as in 0031, checked as in 0031. The instructions ask for at most three sentences; the length limit of 0031 is what is checked.
 
@@ -68,7 +69,8 @@ In the interview:
 - Versions: as in 0031. "Try again" asks for new versions from the same answers.
 - After a failure, "Try again" sends the same again, so no answer is lost. After `no_facts` it starts the interview over.
 - "Use this version" in an entry without details fills them in; "Put my text back" empties them again.
-- Focus, announcements, `lang`, late answers and "The AI has answered." as in 0031. An answer that comes after the student opened another entry or left the step is ignored, and the interview is forgotten.
+- Questions are in the language of the page, so they need no `lang`. The versions have it, as in 0031.
+- Focus, announcements, late answers and "The AI has answered." as in 0031. An answer that comes after the student opened another entry or left the step is ignored, and the interview is forgotten.
 
 | English | Romanian |
 | --- | --- |
