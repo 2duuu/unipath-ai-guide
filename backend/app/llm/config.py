@@ -1,9 +1,10 @@
 """LLM settings, read from server-side environment variables only."""
+import json
 import logging
 import os
-from typing import Any, Dict
+from typing import Annotated, Any, Dict
 
-from pydantic import BaseModel, Field, Json, ValidationError
+from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 
 from app.core.packages import PackageTier
 
@@ -17,6 +18,12 @@ DEFAULT_MONTHLY_TOKENS = {
 }
 
 
+def _json(value: Any) -> Any:
+    def refuse(name: str):
+        raise ValueError("not JSON")  # NaN and Infinity, which Python would accept
+    return json.loads(value, parse_constant=refuse) if isinstance(value, str) else value
+
+
 class LLMSettings(BaseModel):
     enabled: bool = False
     base_url: str = Field("", pattern=r"^$|^https?://[^\s/]+")
@@ -26,7 +33,7 @@ class LLMSettings(BaseModel):
     max_output_tokens: int = Field(1200, gt=0)
     max_retries: int = Field(1, ge=0, le=3)
     # More fields for each request, such as the one that stops a model from thinking first. A JSON object.
-    extra_body: Json[Dict[str, Any]] = Field(default_factory=dict)
+    extra_body: Annotated[Dict[str, Any], BeforeValidator(_json)] = Field(default_factory=dict)
     # Rephrasing in the CV has a switch of its own (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md).
     rephrase_enabled: bool = False
     service_name: str = ""  # shown to the student, who has to know where the text goes

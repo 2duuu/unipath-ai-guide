@@ -127,7 +127,7 @@ def _numbers(text: str) -> Set[str]:
 _RANK_EN = r"(?:first|second|third|1st|2nd|3rd)"
 _PRIZE = re.compile(
     r"\b(?:wins?|won|winn\w*|prizes?|award\w*|medal\w*|champion\w*|troph\w*|runners?-up|podium|finalist\w*|victor\w*|gold|silver|bronze"
-    rf"|{_RANK_EN} (?:place|prize)|(?:place[ds]?|came|come|comes|finish\w*|rank\w*|was|were|got|took|secured) (?:in )?{_RANK_EN}"
+    rf"|{_RANK_EN} (?:place|prize)|(?:place[ds]?|came|come|comes|finish\w*|rank\w*|was|were|got|took|secured) (?:in )?{_RANK_EN}(?! aid)"
     r"|castig\w*|premi\w*|campio\w*|trofe\w*|victori\w*|mentiun\w*|aur(?:ul)?|argint(?:ul)?|bronz|clasat\w*|(?:primul|al doilea|al treilea) loc"
     r"|locul (?:intai|unu|doi|trei|al doilea|al treilea|\d|i{1,3})"
     r"|(?:iesit|terminat) (?:\w+ )?(?:primul|prima|primii|primele|intai|al doilea|a doua|al treilea|a treia))\b"
@@ -259,8 +259,10 @@ _PRIVATE = re.compile("|".join([
     rf"\bcum (?:te|va|il|o|ii|le) (?:cheama|numest\w*|numit\w*|numesc)|\bcum se (?:cheama|numest\w*|numesc) {_PERSON_RO}",
     # Where they live and how to reach them
     r"\byour (?:\w+ )?address\b|\b(?:do|does) (?:you|your family) live\b|\b(?:what|which) street\b",
-    r"\badres[ae]\b|\bunde (?:locui|stai)|\bce strada\b|\blocuiesti\b|\bdin ce (?:oras|sat|localitate)\b",
-    r"\b(?:what|which) (?:\w+ )?school (?:do|did|are) you\b|\b(?:la|din) ce (?:liceu|scoala|colegiu)\b|\byour number\b|\bnumarul tau\b|\bce numar ai\b",
+    r"\badres[ae]\b|\bunde (?:locui|stai)|\bce strada\b|\blocuiesti\b|\b(?:din|in) ce (?:oras|sat|localitate) (?:esti|stai|locui\w*|vii)\b|\bde unde (?:esti|vii)\b",
+    r"\b(?:what|which) (?:\w+ )?school (?:do|did|are) you\b|\b(?:what|which) (?:is|was) your (?:\w+ )?(?:school|city|town|village)\b"
+    r"|\b(?:what|which) (?:city|town|village) (?:are|do|did) you\b|\bwhere are you from\b|\bwhere do you go to school\b"
+    r"|\b(?:la|din) ce (?:liceu|scoala|colegiu) (?:esti|inveti|mergi|studiezi|ai invatat|vii)\b|\bce (?:liceu|scoala) (?:faci|urmezi)\b|\byour number\b|\bnumarul tau\b|\bce numar ai\b",
     r"\b(?:your|you on) (?:instagram|facebook|tiktok|whatsapp|snapchat)|\b(?:instagramul|facebookul|tiktokul|whatsappul|contul) tau",
     r"\b(?:reach|contact|call) you\b|\b(?:sa te|te pot|te putem) (?:sun\w*|contact\w*)|\bce telefon ai\b",
     r"\b(?:phone|mobile|telephone) (?:\w+ )?number|\b(?:your|the) (?:phone|mobile)\s*\?|\bnumar\w* (?:\w+ )?de telefon|\btelefonul tau",
