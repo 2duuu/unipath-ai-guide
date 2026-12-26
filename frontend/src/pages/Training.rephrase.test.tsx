@@ -470,7 +470,7 @@ describe("what no longer fits goes away", () => {
   });
 });
 
-it("a used version can be rephrased again, and the way back leads to the text before it", async () => {
+it("a used version can be rephrased again, and the way back still leads to the student's own text", async () => {
   await openSuggestions("en");
   await press(uses("en")[0]);
   await settled();
@@ -481,7 +481,8 @@ it("a used version can be rephrased again, and the way back leads to the text be
   await press(uses("en")[0]);
   expect(field("activities", "details")).toHaveValue(ENTRY.en.suggestions[1]);
   await press(button(CV_TEXT.en.rephrase.undo));
-  expect(field("activities", "details")).toHaveValue(ENTRY.en.suggestions[0]);
+  expect(field("activities", "details")).toHaveValue(ENTRY.en.details);
+  expect(queryButton(CV_TEXT.en.rephrase.undo)).toBeNull();
 });
 
 it("what the AI says is only text, and is kept nowhere in the browser", async () => {
