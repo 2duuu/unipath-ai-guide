@@ -1,5 +1,6 @@
 /**
- * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md), written out
+ * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md and, for the line
+ * about explanations, 0028-free-explanations.md), written out
  * from the contract; the texts are in servicesText.json. The tests never read the site's own list or texts for it. The markup is open, except that
  * what a package includes is a list; everything else is found by role, name and text.
  */
@@ -144,14 +145,19 @@ export async function expectSoonIsNotClickable(menu: HTMLElement, language: Lang
 
 export interface Line { name: string; soon: boolean; /** One line that says what it does. */ explained: boolean }
 const EXPLAINED = ["applications", "documents", "counselling"];
+/** Lines without a service of their own: first in Choose Confidently, last in Free. */
 const EXTRAS = { en: texts.en.extras, ro: texts.ro.extras };
+const EXPLANATIONS = { en: texts.en.explained, ro: texts.ro.explained };
 const everythingIn = (language: Language, tier: Tier) => `${texts[language].everythingIn} ${packageName(language, tier)}`;
 /** The lines that this package adds to the one below it. */
 export function linesOf(language: Language, tier: Tier): Line[] {
   const services = SERVICES.filter((each) => each.package === tier).map(({ id, status }) =>
     ({ name: SERVICE_NAMES[language][id], soon: status === "coming_soon", explained: EXPLAINED.includes(id) }));
-  const extras = tier === "decision_clarity" ? EXTRAS[language].map((name) => ({ name, soon: false, explained: false })) : [];
-  return [...extras, ...services];
+  const plain = (name: string) => ({ name, soon: false, explained: false });
+  return [
+    ...(tier === "decision_clarity" ? EXTRAS[language].map(plain) : []), ...services,
+    ...(tier === "free" ? [plain(EXPLANATIONS[language])] : []),
+  ];
 }
 export function contentsOf(language: Language, tier: Tier): Line[] {
   const below = TIERS[TIERS.indexOf(tier) - 1];
@@ -159,7 +165,7 @@ export function contentsOf(language: Language, tier: Tier): Line[] {
 }
 
 const known = (language: Language) =>
-  [...TIERS.map((tier) => everythingIn(language, tier)), ...EXTRAS[language], ...Object.values(SERVICE_NAMES[language])];
+  [...TIERS.map((tier) => everythingIn(language, tier)), ...EXTRAS[language], EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
 /** A line that the contract does not have keeps its whole text as its name. */
 function readLine(language: Language, item: Element): Line {
   const text = textOf(item);
