@@ -39,7 +39,7 @@ In projects and activities, the topic comes from words in the title; if there is
 | `sport` | football, basketball, volleyball, handball, swim*, tennis, athletics, judo, karate, chess, sport* | fotbal, baschet, volei, handbal, inot*, tenis, atletism, judo, karate, sah, sport* |
 | `music` | choir, band, piano, guitar, violin, music*, orchestra, sing, singing, singer | cor, corul, trupa, pian, chitara, vioara, muzic*, orchestra |
 | `stage` | theatre, theater, debate*, drama, dance*, dancing | teatru, dezbater*, debate, dans* |
-| `coding` | robot*, programm*, coding, website, app, software, game | robot*, programar*, programat, programez, site, "site-ul", aplicati*, software, joc |
+| `coding` | robot*, programm*, coding, website, app, software, game | robot*, programar*, programat, programez, site, "site-ul", aplicati*, software, "joc video", "joc pe calculator", jocuri |
 | `science` | experiment*, research*, laboratory, sensor*, "weather station", biology, chemistry, physics, astronomy | experiment*, cercet*, laborator*, senzor*, "statie meteo", biologi*, chimi*, fizic*, astronomi* |
 | `creative` | photo*, draw*, paint*, writ*, blog, magazine, video*, film* | foto*, desen*, pict*, scri*, blog, revist*, video*, film* |
 | `event` | event, events, festival, fair, trip, fundrais* | eveniment*, festival*, targ, targul, targuri, excursi*, "strangere de fonduri" |
@@ -55,7 +55,7 @@ The question of 0029 becomes one of three views in the same place, as tabs, with
 - **"Ways to say it"**: three beginnings with gaps, such as "Train [how often] with [which team]", and the line "Fill the gaps with your own facts. Use only what is true." Below them, the words to try.
 - **"Before and after"**: a weak text and a better one, both from an invented student, with one sentence on what changed. Titled "Example from an invented student".
 
-With a topic, a line above says "Help for: Sport". Education, awards and skills have the same three views. Languages has none, as before.
+With a topic, a line above says "Help for: Sports". Education, awards and skills have the same three views. Languages has none, as before.
 
 A tab stays open when the topic changes. Tabs work with the arrow keys.
 
@@ -77,7 +77,7 @@ Below the help, for the open entry, a part "Ideas for your sentences". It is the
 | `vague` | all with details | "things", "stuff", "various", "a lot of", "lots of", "etc"; "lucruri", "chestii", "diverse", "tot felul de", "o mulțime de", "etc", "ș.a." |
 | `claim` | all with details | "hardworking", "hard-working", "team player", "passionate", "motivated", "communication skills", "leadership skills", "people skills", "fast learner", "quick learner"; "muncitor", "muncitoare", "pasionat", "pasionată", "motivat", "motivată", "ambițios", "ambițioasă", "abilități de comunicare", "spirit de echipă", "învăț repede". Not "motivated" before "the", "my", "our" or "other", and not "motivat" after "am": there it is something the student did |
 | `empty` | all with details | "very", "really", "successfully"; "foarte", "cu succes" |
-| `passive` | projects, activities | "was" or "were", then "organised", "organized", "made", "built", "created", "done", "written", "held" or "planned"; "s-a" or "s-au", then "organizat", "făcut", "realizat", "construit", "creat", "scris" or "ținut"; "a fost" or "au fost", then one of "organizat", "făcut", "realizat", "construit", "creat", "scris", also with "-ă", "-i", "-e" |
+| `passive` | projects, activities | "was" or "were", then "organised", "organized", "made", "built", "created", "done", "written", "held" or "planned"; "s-a", "s-au", "a fost" or "au fost", then "organizat", "făcut", "realizat", "construit", "creat", "scris" or "ținut", also with an ending ("organizată") |
 | `broad` | skills, in the name, which must be only this | "computer", "computers", "IT", "communication", "office", "microsoft office", "social media", "sport"; "calculator", "calculatoare", "comunicare", "rețele sociale" |
 | `team` (whole text) | projects, activities | one of "we", "our", "us", "noastră", "nostru", or "noi" directly before "am", "ne" or "toți" (alone, "noi" also means "new"), and none of "i", "i'm", "i've", "my", "me", "eu", "mea", "meu", "mele", "mei", "myself", "singur", "singură" |
 | `long` | all with details | a sentence with more than 25 words; it is quoted by its first five words and "…", and "Show it in my text" selects all of it |
@@ -114,7 +114,7 @@ Under `training.cv.phrasing` in `en.ts` and `ro.ts`. The wording may be improved
 
 ## Rules in one place
 
-`frontend/src/lib/cvPhrasing.ts`, without React and without visible text:
+`frontend/src/lib/cvPhrasing.ts`, without React and without visible text. The words it looks for are in `phrasing.find` of each dictionary, because each language belongs in its own file; both lists are always used:
 
 - `languageOf(section, entry, fallback): Language`
 - `topicOf(section, entry): Topic | null`; always `null` outside projects and activities
