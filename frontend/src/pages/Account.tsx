@@ -32,6 +32,9 @@ import {
 import { useCopy } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 
+/** On a phone a long button grows instead of leaving the screen. */
+const WRAPS = "max-sm:h-auto max-sm:min-h-9 max-sm:flex-wrap max-sm:whitespace-normal max-sm:py-2 max-sm:text-center";
+
 const Account = () => {
   const en = useCopy();
   const t = en.account;
@@ -244,14 +247,14 @@ const Account = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-primary rounded-2xl p-8 mb-8 text-primary-foreground"
+            className="bg-gradient-primary rounded-2xl p-8 max-sm:p-5 mb-8 text-primary-foreground"
           >
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-2xl font-bold">
+              <div className="w-16 h-16 shrink-0 rounded-full bg-white/20 flex items-center justify-center text-2xl font-bold">
                 {getInitials()}
               </div>
-              <div>
-                <h1 className="font-display text-2xl md:text-3xl font-bold">{t.greeting(user.name || user.username)}</h1>
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl md:text-3xl font-bold [overflow-wrap:anywhere]">{t.greeting(user.name || user.username)}</h1>
                 <p className="opacity-90">{t.welcomeBack}</p>
               </div>
             </div>
@@ -263,7 +266,7 @@ const Account = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1 }}
-              className="lg:col-span-1"
+              className="min-w-0 lg:col-span-1"
             >
               <Card className="border-border/50 overflow-hidden">
                 <CardContent className="p-0">
@@ -311,30 +314,30 @@ const Account = () => {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2 }}
-              className="lg:col-span-3"
+              className="min-w-0 lg:col-span-3 break-words"
             >
               {activeSection === "profile" && (
                 <Card className="border-border/50">
                   <CardContent className="p-0">
                     <Tabs defaultValue="user-info" className="w-full">
-                      <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0">
+                      <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 max-sm:h-auto max-sm:items-stretch">
                         <TabsTrigger
                           value="user-info"
-                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
+                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4 max-sm:flex-1 max-sm:whitespace-normal max-sm:px-2 max-sm:py-3"
                         >
                           {t.tabs.info}
                         </TabsTrigger>
                         <TabsTrigger
                           ref={resultsTabRef}
                           value="ai-results"
-                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
+                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4 max-sm:flex-1 max-sm:whitespace-normal max-sm:px-2 max-sm:py-3"
                         >
                           {t.tabs.aiResults}
                         </TabsTrigger>
                         <TabsTrigger
                           ref={historyTabRef}
                           value="history"
-                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4"
+                          className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-4 max-sm:flex-1 max-sm:whitespace-normal max-sm:px-2 max-sm:py-3"
                         >
                           {t.tabs.history}
                         </TabsTrigger>
@@ -349,24 +352,24 @@ const Account = () => {
                         </p>
                       )}
 
-                      <TabsContent value="user-info" className="p-6">
+                      <TabsContent value="user-info" className="p-6 max-sm:p-4">
                         <div className="space-y-6">
                           <div>
                             <h3 className="font-semibold text-lg mb-4">{t.personalInfo}</h3>
                             <div className="space-y-4">
-                              <div className="grid grid-cols-2 gap-4">
+                              <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
                                 <div>
                                   <Label className="text-muted-foreground text-sm">{t.name}</Label>
-                                  <p className="font-medium mt-1">{user.name || t.notSet}</p>
+                                  <p className="font-medium mt-1 [overflow-wrap:anywhere]">{user.name || t.notSet}</p>
                                 </div>
                                 <div>
                                   <Label className="text-muted-foreground text-sm">{t.username}</Label>
-                                  <p className="font-medium mt-1">{user.username}</p>
+                                  <p className="font-medium mt-1 [overflow-wrap:anywhere]">{user.username}</p>
                                 </div>
                               </div>
                               <div>
                                 <Label className="text-muted-foreground text-sm">{t.email}</Label>
-                                <p className="font-medium mt-1">{user.email}</p>
+                                <p className="font-medium mt-1 [overflow-wrap:anywhere]">{user.email}</p>
                               </div>
                               <div>
                                 <Label className="text-muted-foreground text-sm">{t.verification}</Label>
@@ -391,7 +394,7 @@ const Account = () => {
                         </div>
                       </TabsContent>
 
-                      <TabsContent value="ai-results" className="p-6 space-y-6">
+                      <TabsContent value="ai-results" className="p-6 max-sm:p-4 space-y-6">
                         {loadingQuizResults ? (
                           <div className="flex justify-center py-8">
                             <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -408,13 +411,13 @@ const Account = () => {
                                 </p>
                               </div>
                               <Card className="border-border/50">
-                                <CardContent className="p-6">
-                                  <div className="flex items-start justify-between mb-4">
+                                <CardContent className="p-6 max-sm:p-4">
+                                  <div className="flex items-start justify-between gap-3 mb-4">
                                     <div>
                                       <h4 className="font-semibold text-lg">{t.mainMatch}</h4>
                                       <p className="text-primary font-bold text-xl mt-1">{result.main_match_field}</p>
                                     </div>
-                                    <Badge className="bg-green-100 text-green-700 text-lg px-3 py-1">
+                                    <Badge className="shrink-0 bg-green-100 text-green-700 text-lg px-3 py-1">
                                       {Math.round(result.compatibility_score)}%
                                     </Badge>
                                   </div>
@@ -431,7 +434,7 @@ const Account = () => {
                                   )}
                                   <Button 
                                     variant={hasActivePackage ? "default" : "secondary"}
-                                    className={`mt-4 gap-2 ${!hasActivePackage ? 'opacity-60' : ''}`}
+                                    className={`mt-4 gap-2 ${WRAPS} ${!hasActivePackage ? 'opacity-60' : ''}`}
                                     onClick={() => handleDownloadPDF(result.id)}
                                   >
                                     {!hasActivePackage && <Lock className="w-4 h-4" />}
@@ -457,7 +460,7 @@ const Account = () => {
                         )}
                       </TabsContent>
 
-                      <TabsContent value="history" className="p-6">
+                      <TabsContent value="history" className="p-6 max-sm:p-4">
                         {loadingQuizResults ? (
                           <div className="flex justify-center py-8">
                             <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -467,7 +470,7 @@ const Account = () => {
                             {quizAttempts.map((attempt) => (
                               <Card key={attempt.id} className="border-border/50">
                                 <CardContent className="p-4">
-                                  <div className="flex items-center justify-between mb-3">
+                                  <div className="flex items-center justify-between gap-3 mb-3">
                                     <div>
                                       <p className="font-medium">{t.quizTypeLabel(attempt.quiz_type)}</p>
                                       <p className="text-sm text-muted-foreground">
@@ -484,7 +487,7 @@ const Account = () => {
                                   <Button
                                     variant={hasActivePackage ? "default" : "secondary"}
                                     size="sm"
-                                    className={`w-full ${!hasActivePackage ? 'opacity-60' : ''}`}
+                                    className={`w-full ${WRAPS} ${!hasActivePackage ? 'opacity-60' : ''}`}
                                     onClick={() => handleDownloadPDF(attempt.id)}
                                   >
                                     {!hasActivePackage && <Lock className="w-4 h-4 mr-2" />}
@@ -519,7 +522,7 @@ const Account = () => {
                     <CardHeader>
                       <CardTitle>{t.myPackage}</CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="max-sm:px-4">
                       <PackageInfoCard key={refreshKey} />
                       
                       {packageInfo && packageInfo.package_tier !== PackageTier.FREE && (
@@ -566,7 +569,7 @@ const Account = () => {
                   <CardHeader>
                     <CardTitle>{t.yourQuizResults}</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-6">
+                  <CardContent className="space-y-6 max-sm:px-4">
                     {loadingQuizResults ? (
                       <div className="flex justify-center py-8">
                         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -582,9 +585,9 @@ const Account = () => {
                             transition={{ delay: 0.1 }}
                           >
                             <Card className="border-border/50 overflow-hidden hover:border-primary/30 transition-all duration-300">
-                              <CardContent className="p-6">
-                                <div className="flex items-start justify-between mb-4">
-                                  <div className="flex-1">
+                              <CardContent className="p-6 max-sm:p-4">
+                                <div className="flex items-start justify-between gap-3 mb-4">
+                                  <div className="flex-1 min-w-0">
                                     <p className="text-sm text-muted-foreground mb-1">
                                       {en.format.date(latestAttempt.created_at)}
                                     </p>
@@ -595,7 +598,7 @@ const Account = () => {
                                       {t.quizTypeLabel(latestAttempt.quiz_type)} • {t.questions(latestAttempt.num_questions)}
                                     </p>
                                   </div>
-                                  <Badge className="bg-green-100 text-green-700 text-lg px-4 py-2 font-bold">
+                                  <Badge className="shrink-0 bg-green-100 text-green-700 text-lg px-4 py-2 font-bold">
                                     {Math.round(latestAttempt.score_percentage)}%
                                   </Badge>
                                 </div>
@@ -606,11 +609,11 @@ const Account = () => {
                                   </p>
                                 </div>
 
-                                <div className="flex gap-2">
+                                <div className="flex max-sm:flex-col gap-2">
                                   <Button
                                     variant={hasActivePackage ? "default" : "secondary"}
                                     size="sm"
-                                    className={`flex-1 ${!hasActivePackage ? 'opacity-60' : ''}`}
+                                    className={`flex-1 ${WRAPS} ${!hasActivePackage ? 'opacity-60' : ''}`}
                                     onClick={() => handleDownloadPDF(latestAttempt.id)}
                                   >
                                     {!hasActivePackage && <Lock className="w-4 h-4 mr-2" />}
@@ -659,12 +662,12 @@ const Account = () => {
                   <CardHeader>
                     <CardTitle>{t.yourAppointments}</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 max-sm:px-4">
                     {mockAppointments.map((appointment) => (
                       <Card key={appointment.id} className="border-border/50">
-                        <CardContent className="p-4 flex items-center justify-between">
+                        <CardContent className="p-4 flex items-center justify-between max-sm:flex-wrap gap-x-3 gap-y-2">
                           <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <div className="w-12 h-12 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
                               <Calendar className="w-6 h-6 text-primary" />
                             </div>
                             <div>
@@ -672,7 +675,7 @@ const Account = () => {
                               <p className="text-sm text-muted-foreground">{t.appointmentAt(appointment.date, appointment.time)}</p>
                             </div>
                           </div>
-                          <Badge variant={appointment.confirmed ? "default" : "secondary"}>
+                          <Badge variant={appointment.confirmed ? "default" : "secondary"} className="max-sm:ml-auto">
                             {appointment.status}
                           </Badge>
                         </CardContent>
@@ -687,7 +690,7 @@ const Account = () => {
                   <CardHeader>
                     <CardTitle>{t.paymentsTitle}</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 max-sm:px-4">
                     {loadingInvoices ? (
                       <div className="flex justify-center py-8">
                         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -699,9 +702,9 @@ const Account = () => {
                     ) : (
                       invoices.map((invoice) => (
                         <Card key={invoice.id} className="border-border/50">
-                          <CardContent className="p-4 flex items-center justify-between">
+                          <CardContent className="p-4 flex items-center justify-between max-sm:flex-wrap gap-x-3 gap-y-2">
                             <div className="flex items-center gap-4">
-                              <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center">
+                              <div className="w-12 h-12 shrink-0 rounded-lg bg-accent/10 flex items-center justify-center">
                                 <CreditCard className="w-6 h-6 text-accent" />
                               </div>
                               <div>
@@ -711,7 +714,7 @@ const Account = () => {
                                 </p>
                               </div>
                             </div>
-                            <div className="text-right">
+                            <div className="text-right max-sm:ml-auto">
                               <p className="font-semibold">€{invoice.amount.toFixed(2)}</p>
                               <Badge className="mt-1 bg-green-100 text-green-700">
                                 {invoice.status === 'paid' ? t.paid : invoice.status}

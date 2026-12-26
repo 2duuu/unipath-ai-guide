@@ -10,7 +10,7 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 | # | Step | Status and notes |
 | --- | --- | --- |
 | 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | Done. [Services plan](packages/services-plan.md) |
-| 2 | Free explanations of the results (SERV-2) | Built, not merged yet. [0028](decisions/0028-free-explanations.md) |
+| 2 | Free explanations of the results (SERV-2) | Done. [0028](decisions/0028-free-explanations.md) |
 | 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | The owner has the prompt. The name replaces "CV and letters". [Design](applications/applications-design.md) |
 | 4 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
 | 5 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
