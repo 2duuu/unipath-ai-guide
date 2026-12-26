@@ -57,8 +57,8 @@ The section, title, text, language, questions and answers. Never the account, co
 
 Before sending, in title, text, questions and answers:
 
-- an e-mail address becomes `[e-mail]`, a number with 9 or more digits (spaces, dots, dashes, slashes, brackets and a leading `+` between them allowed) becomes `[phone]`;
-- the name in the student's contact details, whole or each of its words with 3 or more letters, as whole words, becomes `[name]`; case and Romanian marks are ignored.
+- an e-mail address becomes `[e-mail]`, a number with 9 or more digits (spaces, dots, dashes of every kind, slashes, brackets and a leading `+` between them allowed) becomes `[phone]`;
+- the name in the student's contact details, whole or each of its words with 3 or more letters, as whole words or with a Romanian ending ("Mariei"), becomes `[name]`; case and Romanian marks are ignored.
 
 The request to the service has at most 400 tokens of output.
 
@@ -73,9 +73,10 @@ A suggestion is dropped when it:
 3. has a word with a capital letter inside a sentence that is not given (case and marks ignored; a word counts as given when its first 4 letters, or a word of 3 as a whole, begin a given word; a shorter one must be given as it is). "I" and the names of days, months and common languages do not count;
 4. has a link or address that is not given, markup, `[` or `]`, or characters of another alphabet;
 5. promises or predicts admission, in either language;
-6. is mostly in the other language, by the counting of 0030.
+6. is mostly in the other language, by the counting of 0030;
+7. speaks of a prize, medal, win or place in a contest when nothing given does. An invented prize harms a CV most.
 
-When none is left: `invalid_output`. A question must have at most 200 characters, end with `?`, have only one `?`, pass 4 to 6, and not ask for a name, address, phone, e-mail, birth date, age, health, religion or family income; otherwise `invalid_output`.
+When none is left: `invalid_output`. A question must have at most 200 characters, end with `?`, have only one `?`, pass 4 to 6, and not ask for a name (other than of a project, club or other thing), address, phone, e-mail, birth date, age, health, religion or family income; otherwise `invalid_output`.
 
 These checks cannot find every invented fact, such as "every week" when the student never said so. The prompt forbids it, and the page tells the student to check.
 
@@ -87,8 +88,8 @@ Under "Ideas for your sentences" (0030), a part "Rephrase with AI", only when `r
   "This sends the title and details of this entry, and your answers, to the AI service {service}. Your contact details are not sent. Do not write private things about yourself or others."
 - While it works: "Thinking...", announced; the button cannot be pressed twice.
 - Question: the question as the label of a field, with "Continue" and "Skip this question". The focus goes to the field.
-- Suggestions: one below the other, each with "Use this version". Above: "Suggested by AI from your words. Use one only if every word is true." The focus goes to the title of that part. Below: "Try again", which starts over.
-- "Use this version" replaces the details, saves them like typing, and shows "Put my text back" until the student types in the details, opens another entry or leaves the step. Focus goes to that button. Putting back moves the focus to the details.
+- Suggestions: one below the other, each with "Use this version". Above: "Suggested by AI from your words. Use one only if every word is true." The focus goes to the title of that part. Neither moves the focus when the student is already writing somewhere else. Below: "Try again", which starts over.
+- "Use this version" replaces the details, saves them like typing, and shows "Put my text back" until the student types in the details, opens another entry or leaves the step. After several versions it still puts back what the student wrote before the first. Focus goes to that button. Putting back moves the focus to the details.
 - When the student changes the title or details while a question or suggestions are open, these go away, because they no longer fit. An answer that arrives late is ignored.
 - Suggestions and questions have the `lang` of the entry.
 - Failures, with "Try again" except for the budget and "disabled":

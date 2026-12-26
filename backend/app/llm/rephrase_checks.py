@@ -48,49 +48,90 @@ _TENS = {
     "douazeci": 20, "treizeci": 30, "patruzeci": 40, "cincizeci": 50, "saizeci": 60, "saptezeci": 70,
     "optzeci": 80, "nouazeci": 90,
 }
-_ONE = {"one": 1, "unu": 1, "una": 1, "un": 1, "o": 1, "a": 1}
-_HUNDREDS = {"hundred": 100, "suta": 100, "sute": 100, "thousand": 1000, "mie": 1000, "mii": 1000,
-             "million": 1_000_000, "milion": 1_000_000, "milioane": 1_000_000}
-# How many is not said, so they count as they are.
-_MANY = {"dozen", "dozens", "hundreds", "thousands", "millions", "zeci"}
+_SMALL = {**_UNITS, **_TEENS, **_TENS}
+_ONE = {"one", "unu", "una", "un", "o", "a"}
+_SCALES = {"hundred": 100, "suta": 100, "sute": 100, "thousand": 1000, "mie": 1000, "mii": 1000,
+           "million": 1_000_000, "milion": 1_000_000, "milioane": 1_000_000}
+# Alone, they do not say how many, so they count as they are.
+_MANY = {"dozen", "dozens", "hundreds", "thousands", "millions", "zeci", "sute", "mii", "milioane"}
+_DIGITS_AND_SCALE = re.compile(r"(\d+)\s+(?:de\s+)?(hundred|sute|thousand|mii|million|milioane)\b")
+
+
+def _small(words: List[str], at: int) -> Tuple[Optional[int], int]:
+    """A number below 100 at this place, and where it ends."""
+    word = words[at] if at < len(words) else ""
+    value = _SMALL.get(word)
+    if word not in _TENS:
+        return value, at + (value is not None)
+    after = at + (2 if words[at + 1:at + 2] == ["si"] else 1)
+    unit = words[after] if after < len(words) else ""
+    if unit in _UNITS or unit in ("one", "unu", "una"):
+        return value + _UNITS.get(unit, 1), after + 1
+    return value, at + 1
+
+
+def _written_number(words: List[str], at: int) -> Tuple[Optional[int], int]:
+    """A number in words at this place, such as "three hundred and twenty", and where it ends."""
+    total, group, end = 0, None, at
+    while True:
+        joined = end + (1 if end > at and words[end:end + 1] in (["and"], ["si"]) else 0)
+        value, after = _small(words, joined)
+        if value is None and words[joined:joined + 1] and words[joined] in _ONE and words[joined + 1:joined + 2] and words[joined + 1] in _SCALES:
+            value, after = 1, joined + 1
+        if value is None or (group is not None and (group < 100 or value >= 100)):
+            break
+        group, end = (group or 0) + value, after
+        while True:
+            scale_at = end + (1 if words[end:end + 1] == ["de"] else 0)
+            scale = _SCALES.get(words[scale_at]) if scale_at < len(words) else None
+            if scale is None:
+                break
+            end = scale_at + 1
+            if scale == 100:
+                group *= scale
+            else:
+                total, group = total + group * scale, None
+                break
+    if end == at:
+        return None, at
+    return total + (group or 0), end
 
 
 def _numbers(text: str) -> Set[str]:
     """The numbers in a text, in digits or as words. The words for one do not count."""
-    found = numbers_in(text)
-    words = _WORD.findall(fold(text))
+    folded = fold(text)
+    found = set()
+    for scaled in _DIGITS_AND_SCALE.finditer(folded):
+        found.add(str(int(scaled[1]) * _SCALES[scaled[2]]))
+    folded = _DIGITS_AND_SCALE.sub(" , ", folded)
+    found |= numbers_in(folded)
+    words = _WORD.findall(folded)
     at = 0
     while at < len(words):
-        word = words[at]
-        after = words[at + 1] if at + 1 < len(words) else ""
-        value = {**_UNITS, **_TEENS, **_TENS}.get(word)
-        if word in _TENS:
-            skip = 2 if after == "si" else 1
-            unit = words[at + skip] if at + skip < len(words) else ""
-            one = 1 if unit in ("one", "unu", "una") else 0
-            if unit in _UNITS or one:
-                value += _UNITS.get(unit, one)
-                at += skip
-        elif word in _ONE and after in _HUNDREDS:
-            value = 1
-        if value is None and word in _HUNDREDS:
-            value = _HUNDREDS[word] if word not in ("sute", "mii", "milioane") else None
-            if value is None:
-                found.add(word)
-        elif value is not None:
-            for _ in range(2):  # "two hundred", also "20 de mii"
-                skip = 2 if words[at + 1:at + 2] == ["de"] else 1
-                scale = words[at + skip] if at + skip < len(words) else ""
-                if scale not in _HUNDREDS:
-                    break
-                value *= _HUNDREDS[scale]
-                at += skip
+        value, end = _written_number(words, at)
         if value is not None:
             found.add(str(value))
-        elif word in _MANY:
-            found.add(word)
+            at = end
+            continue
+        if words[at] in _MANY:
+            found.add(words[at])
+        elif words[at] in _SCALES:
+            found.add(str(_SCALES[words[at]]))
         at += 1
     return found
+
+
+# --- Prizes: the invention that harms a CV most ---
+
+_PRIZE = re.compile(
+    r"\b(?:won|winn\w*|prizes?|awards?|awarded|medal\w*|champion\w*|trophy|trophies|runner-up|podium"
+    r"|(?:first|second|third|1st|2nd|3rd|top) (?:place|prize)|castigat\w*|castigator\w*|premi\w*|campio\w*|trofe\w*"
+    r"|locul (?:intai|unu|doi|trei|al doilea|al treilea|\d|i{1,3}))\b"
+)
+
+
+def _has_new_prize(text: str, given: str) -> bool:
+    return bool(_PRIZE.search(fold(text))) and not _PRIZE.search(fold(given))
 
 
 # --- Names ---
@@ -122,37 +163,50 @@ def _has_new_name(text: str, given: Set[str]) -> bool:
 
 # --- Links, markup and characters ---
 
-_MARKUP = re.compile(r"[\[\]`]|\*\*|__|<\s*[a-z/!]", re.IGNORECASE)
-_LINK = re.compile(r"://|www\.|@|[^\W_][\w-]*\.[a-z]{2,}(?![\w])", re.IGNORECASE)
+_MARKUP = re.compile(r"[\[\]`]|\*\*|__|<\s*[a-z/!]|\*\S[^*\n]*\*|(?<!\w)_[^_\n]+_(?!\w)|^\s*#+\s", re.IGNORECASE | re.MULTILINE)
+_DOMAIN = re.compile(r"[^\W_][\w.-]*\.[a-z]{2,}(?!\w)", re.IGNORECASE)
 
 
 def _has_strange_text(text: str, given: str) -> bool:
     if _MARKUP.search(text) or has_disguised_characters(text):
         return True
     known = {each.strip(".,;:!?()\"'").lower() for each in given.split()}
-    return any(
-        _LINK.search(each) and each.strip(".,;:!?()\"'").lower() not in known for each in text.split()
-    )
+    if any(
+        ("://" in each or "@" in each) and each.strip(".,;:!?()\"'").lower() not in known for each in text.split()
+    ):
+        return True
+    domains = {each.lower() for each in _DOMAIN.findall(given)}
+    return any(each.lower() not in domains for each in _DOMAIN.findall(text))
 
 
 # --- Admission ---
 
-# Elsewhere in a CV, "secured second place" or "accepted 20 entries" is something the student did.
+# Elsewhere in a CV, "secured second place", "accepted 20 entries" or "a chance to teach" is something the student did.
 _ABOUT_ADMISSION = re.compile(r"\b(?:admi[ts]|accept|universit|colleg|facult|guarant|chance|get in)", re.IGNORECASE)
-_ADMISSION_RO = (
-    r"(?:admis\w*|admiter\w*|acceptat\w*|acceptare\w*"
-    r"|intr(?:a|i|am|ati)\s+(?:la|in)\s+(?:\w+\s+)?(?:facultat|universitat)\w*)"
+_CHANCE_TO_DO = re.compile(r"\bchances? to (?!get|enter|be|study)", re.IGNORECASE)
+_SCHOOL = r"(?:universit|colleg|facult)"
+_PREDICTS_EN = re.compile(
+    rf"\b(?:odds|chances?)\W+(?:\w+\W+){{0,5}}{_SCHOOL}|\b(?:certain|sure|likely|bound) to (?:\w+ )?(?:enter|get|be)\b.{{0,30}}{_SCHOOL}"
 )
-_LIKELY_RO = r"(?:sans[ae]\w*|sigur\w*|siguranta|probabil\w*|promi[ts]\w*|voi|vei|va|vom|veti|vor|sa)"
-_PREDICTS_RO = re.compile(
-    rf"\bgarant\w*|\b{_LIKELY_RO}\b.{{0,60}}\b{_ADMISSION_RO}|\b{_ADMISSION_RO}\b.{{0,60}}\b{_LIKELY_RO}\b", re.DOTALL,
-)
+_FACULTY_RO = r"(?:facultat|universitat)\w*"
+_ENTRY_RO = rf"(?:admis\w*|admiter\w*|{_FACULTY_RO})"
+_PREDICTS_RO = re.compile("|".join([
+    # "I enter, will enter": what the student did is "am intrat".
+    rf"\bintr(?:a|u|i|am|ati)\s+(?:\w+\s+)?(?:la|in)\s+(?:\w+\s+){{0,2}}{_FACULTY_RO}",
+    r"\b(?:voi|vei|va|vom|veti|vor|o sa|sa)\s+(?:\w+\s+){0,2}(?:admis|acceptat|primit)\w*",
+    rf"\b(?:asigur|garant|rezerv)\w*\W+(?:\w+\W+){{0,4}}{_ENTRY_RO}",
+    rf"\b{_ENTRY_RO}\W+(?:\w+\W+){{0,4}}(?:asigurat|garantat|sigur|probabil)\w*",
+    rf"\b(?:sans[ae]\w*|probabil\w*|sigur|siguranta|promi[ts]\w*)\W+(?:\w+\W+){{0,4}}(?:{_ENTRY_RO}|acceptat\w*|acceptare\w*)",
+    r"\bgarantat\w*",
+]))
 
 
 def _predicts_admission(text: str) -> bool:
+    text = _CHANCE_TO_DO.sub(" ", text)
     if contains_banned_wording(text) and _ABOUT_ADMISSION.search(text):
         return True
-    return bool(_PREDICTS_RO.search(fold(text)))
+    folded = fold(text)
+    return bool(_PREDICTS_EN.search(folded) or _PREDICTS_RO.search(folded))
 
 
 # --- Language: the counting of docs/decisions/0030-phrasing-help-in-the-cv.md ---
@@ -164,7 +218,12 @@ _COMMON = {
 _ROMANIAN_MARK = re.compile("[ăâîșțşţ]")
 
 
+# "a V-a" is a class in Romanian, not the English "a".
+_CLASS_RO = re.compile(r"\ba [IVX]+-a\b")
+
+
 def _is_other_language(text: str, language: str) -> bool:
+    text = _CLASS_RO.sub(" ", text)
     count = {"en": 0, "ro": 0}
     for word in _WORD.findall(text.lower()):
         count["en"] += word in _COMMON["en"]
@@ -174,18 +233,33 @@ def _is_other_language(text: str, language: str) -> bool:
 
 # --- Questions ---
 
-_PRIVATE = re.compile(
-    r"\bnames?\b|\bnume(?:le|lui)?\b|\bcum (?:te|il|o|se) (?:cheama|numest)"
-    r"|\byour (?:\w+ )?address\b|\bwhere (?:do|does) (?:you|your family) live\b|\badres[ae]\b|\bunde (?:locui|stai)"
-    r"|\bphone number|\b(?:your|the) phone\s*\?|\bnumar\w* de telefon|\btelefonul tau"
-    r"|\bemail address|\be-mail address|\byour e-?mail\b|\be-?mail(?:ul)? tau|\badresa de e-?mail"
-    r"|\b(?:born|birth\w*)\b|\bnascut\w*|\bnaster\w*|\bhow old are you|\byour age\b|\bcati ani ai\s*\?|\bce varsta ai\b|\bvarsta ta\b"
-    r"|\byour (?:\w+ )?health\b|\bhealth (?:problem|condition|issue)|\b(?:illness|disease|disabilit|diagnos|medical condition)"
-    r"|\bsanatatea ta\b|\bprobleme de sanatate|\b(?:boala|boli|dizabilit|handicap)"
-    r"|\breligio\w*|\breligi[ae]\w*|\byour (?:faith|church)|\bconfesiun"
-    r"|\bincome\b|\bvenitu\w*|\bvenitul\b|\bce venit\b|\bsalari\w*|\bparents (?:earn|make)|\bcastiga (?:parintii|familia)"
-    r"|\b(?:parintii|familia) \w* ?castiga"
-)
+_THING = r"(?:the|your|this|that|proiect\w*|club\w*|echip\w*|aplicati\w*|revist\w*|trup\w*|site\w*|asociati\w*)"
+_THING_EN = r"(?:project|club|team|app|website|site|magazine|band|group|event|competition|book|game|robot)"
+_PARENT_EN = r"(?:family|families|parents?|mother|father|mom|mum|dad)"
+_PARENT_RO = r"(?:familia|parintii|mama|tata|tatal)"
+_PRIVATE = re.compile("|".join([
+    # Names, but not the one of a project or a club
+    rf"\bnames? of (?!(?:the|your|this|that) (?:\w+ )?{_THING_EN})", r"\bnames?\b(?! of)", r"\b(?:surname|forename|prenume\w*)\b",
+    rf"\bnume\b(?! (?:are|avea|a primit|ai dat|ati dat) (?:\w+ )?{_THING})", rf"\bnumele\b(?! {_THING})|\bnumelui\b",
+    r"\bcum (?:te|il|o|se) (?:cheama|numest\w* (?:fratele|sora|prieten\w*|mama|tata|profesor\w*))",
+    # Where they live and how to reach them
+    r"\byour (?:\w+ )?address\b|\bwhere (?:do|does) (?:you|your family) live\b|\b(?:what|which) street\b",
+    r"\badres[ae]\b|\bunde (?:locui|stai)|\bce strada\b|\blocuiesti\b",
+    r"\b(?:phone|mobile|telephone) (?:\w+ )?number|\b(?:your|the) (?:phone|mobile)\s*\?|\bnumar\w* (?:\w+ )?de telefon|\btelefonul tau",
+    r"\be-?mail address|\byour e-?mail\b|\be-?mail(?:ul)? tau",
+    # Age
+    r"\b(?:you|your|were|when) (?:\w+ )?born\b|\bbirth\w*\b|\bhow old (?:are|were) you|\byour age\b|\b(?:at )?what age (?:did|do|were|are) you",
+    r"\bnaster(?:ii|e)\b|\b(?:te-ai|ai fost|esti|v-ati) nascut|\bcati ani (?:ai|aveai)\s*(?:\?|cand|acum)|\bce varsta (?:ai|aveai)|\bvarsta ta\b",
+    # Health
+    r"\byour (?:\w+ )?health\b|\bhealth (?:problem|condition|issue)|\b(?:illness|disease|disabilit|diagnos|medical condition)",
+    r"\b(?:are|were) you (?:ill|sick)\b|\btake (?:any )?medic|\bsanatatea (?:ta|voastra)\b|\bcum (?:stai|esti) cu sanatatea|\bprobleme de sanatate",
+    r"\b(?:boala|boli|bolnav\w*|dizabilit\w*|handicap\w*)\b|\biei (?:\w+ )?medicament",
+    # Religion
+    r"\breligio\w*|\breligi[ae]\w*|\b(?:your|which|what) (?:faith|church)|\bbelieve in god|\bconfesiun|\bcrezi in dumnezeu|\bce biserica|\bmergi la biserica",
+    # Money of the family
+    rf"\bincome\b|\b{_PARENT_EN} (?:earn|make)\b|\bhow much money (?:do|does) your",
+    rf"\bvenitu\w*|\bvenitul\b|\bce venit\b|\bsalari\w*|\bcastiga {_PARENT_RO}|\b{_PARENT_RO} (?:\w+ )?castiga|\bcati bani (?:are|au|castiga) {_PARENT_RO}",
+]))
 
 
 def _question(raw: str, language: str, given: str, may_ask: bool) -> str:
@@ -222,10 +296,11 @@ def parse_output(
     seen = {_same(unicodedata.normalize("NFC", text))}
     accepted = []
     for each in output.suggestions:
-        suggestion = unicodedata.normalize("NFC", each).strip()
+        suggestion = unicodedata.normalize("NFC", each).replace("\t", " ").strip()
         if (
             not suggestion or len(suggestion) > MAX_SUGGESTION or _same(suggestion) in seen
             or not _numbers(suggestion) <= numbers
+            or _has_new_prize(suggestion, given)
             or _has_new_name(suggestion, words)
             or _has_strange_text(suggestion, given)
             or _predicts_admission(suggestion)

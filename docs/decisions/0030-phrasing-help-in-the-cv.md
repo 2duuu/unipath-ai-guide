@@ -11,7 +11,7 @@ The tips were the same for everyone and never looked at the text. Now, under "De
 
 Fixed rules in the browser do this. It costs nothing and sends the text nowhere. It is never called AI.
 
-The student still writes every word. Nothing is ever put into a field. The ways to say it have gaps in square brackets, which only the student can fill; a gap left in the text is found by the point "Something is still to fill in" (0029).
+In this help the student writes every word (the AI of 0031 is a part of its own). Nothing is ever put into a field. The ways to say it have gaps in square brackets, which only the student can fill; a gap left in the text is found by the point "Something is still to fill in" (0029).
 
 ## Why there is no AI yet
 

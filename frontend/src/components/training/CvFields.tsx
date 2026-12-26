@@ -91,7 +91,7 @@ function EntryFields({ section, entry, titles, onChange, onShow }: {
         </>
       )}
       {names.includes('details') && field('details')}
-      {section !== 'languages' && <Phrasing section={section} entry={entry} titles={titles} onShow={onShow} onRephrase={(details) => onChange({ ...entry, details })} />}
+      {section !== 'languages' && <Phrasing section={section} entry={entry} titles={titles} onShow={onShow} onRephrase={(details) => onChange({ ...entry, details: withoutControls(details) })} />}
     </>
   );
 }
@@ -109,6 +109,8 @@ export function Entries({ section, content, titles, opened, onOpen, onLost }: {
   const saved = entriesOf(content);
   // The first entry is there before anything is typed.
   const entries = saved.length ? saved : [blankEntry(section)];
+  // After a removal, another entry can have the same place, and must not inherit what was done in it.
+  const [removals, setRemovals] = useState(0);
   const open = Math.min(opened.index, entries.length - 1);
   const ref = useRef<HTMLOListElement>(null);
 
@@ -131,6 +133,7 @@ export function Entries({ section, content, titles, opened, onOpen, onLost }: {
   const remove = () => {
     if (!isBlank(entries[open]) && !window.confirm(t.confirmRemove)) return;
     writePart(section, entries.filter((_, index) => index !== open));
+    setRemovals(removals + 1);
     onOpen({ index: Math.max(0, open - 1), focus: null });
     onLost();
   };
@@ -146,7 +149,7 @@ export function Entries({ section, content, titles, opened, onOpen, onLost }: {
     <>
       <ol className="training-entries" ref={ref}>
         {entries.map((entry, index) => (index === open ? (
-          <li key={index} className="training-entry open">
+          <li key={`${removals}-${index}`} className="training-entry open">
             <h3>{nameOf(entry, index)}</h3>
             <EntryFields
               section={section}
@@ -163,7 +166,7 @@ export function Entries({ section, content, titles, opened, onOpen, onLost }: {
             )}
           </li>
         ) : (
-          <li key={index} className="training-entry">
+          <li key={`${removals}-${index}`} className="training-entry">
             <button type="button" aria-expanded="false" onClick={() => onOpen(openedAt(section, saved, index))}>
               <span>{nameOf(entry, index)}</span>
               <ChevronDown aria-hidden="true" />

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Field } from '@/components/applications/Forms';
 import { useCopy, type Language } from '@/i18n';
+import { withoutControls } from '@/lib/cv';
 import { useTraining } from '@/lib/training';
 import { authHeaders } from '@/services/api';
 import { rephraseEntry, type CvSection, type RephraseAnswer, type Rephrased, type RephraseFailure } from '@/services/training';
@@ -47,6 +48,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
   const [about, setAbout] = useState({ title, text });
   const asked = useRef(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const boxRef = useRef<HTMLElement>(null);
   const answerRef = useRef<HTMLInputElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
 
@@ -59,11 +61,13 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
   useEffect(() => () => {
     asked.current += 1; // an answer that comes later is ignored
   }, [title, text]);
+  // Not while the student writes somewhere else: the next letters would land here.
+  const isElsewhere = () => document.activeElement !== document.body && !boxRef.current?.contains(document.activeElement);
   useEffect(() => {
-    if (talk.question && !talk.isWorking) answerRef.current?.focus();
+    if (talk.question && !talk.isWorking && !isElsewhere()) answerRef.current?.focus();
   }, [talk.question, talk.isWorking]);
   useEffect(() => {
-    if (talk.suggestions.length) titleRef.current?.focus();
+    if (talk.suggestions.length && !isElsewhere()) titleRef.current?.focus();
   }, [talk.suggestions]);
   useEffect(() => {
     if (used) undoRef.current?.focus();
@@ -82,7 +86,8 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
   const reply = (words: string) => void send([...talk.answers, { question: talk.question ?? '', answer: words.trim() }]);
   const choose = (suggestion: string) => {
     onUse(suggestion);
-    setUsed({ before: text, after: suggestion });
+    // After several versions, the way back still leads to what the student wrote.
+    setUsed({ before: used?.before ?? text, after: suggestion });
   };
   const undo = () => {
     if (!used) return;
@@ -92,7 +97,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
 
   const { isWorking, question, suggestions, failure } = talk;
   return (
-    <section className="training-rephrase" aria-labelledby="cv-rephrase">
+    <section className="training-rephrase" ref={boxRef} aria-labelledby="cv-rephrase">
       <h4 id="cv-rephrase" ref={titleRef} tabIndex={-1}><Sparkles aria-hidden="true" />{t.title}</h4>
       {used && <button type="button" className="applications-quiet" ref={undoRef} onClick={undo}>{t.undo}</button>}
       {!suggestions.length && <p className="applications-small">{t.notice(service)}</p>}
@@ -118,7 +123,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
         >
           <Field label={<span lang={lang}>{question}</span>}>
             {(field) => (
-              <input {...field} ref={answerRef} type="text" autoComplete="off" maxLength={MAX_ANSWER} readOnly={isWorking} value={answer} onChange={(event) => setAnswer(event.target.value)} />
+              <input {...field} ref={answerRef} type="text" autoComplete="off" maxLength={MAX_ANSWER} readOnly={isWorking} value={answer} onChange={(event) => setAnswer(withoutControls(event.target.value))} />
             )}
           </Field>
           <div className="training-buttons">
