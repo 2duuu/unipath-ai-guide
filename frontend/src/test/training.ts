@@ -18,6 +18,7 @@ export const CV = "/cv-and-letter-training/cv";
 export const TRAINING = "/api/training";
 export const CV_API = "/api/training/cv";
 export const REPHRASE = "/api/training/rephrase";
+export const INTERVIEW = "/api/training/interview";
 /** The five that count. Awards are a section too, but never missing. */
 export const SECTIONS = ["education", "projects", "activities", "languages", "skills"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -116,29 +117,40 @@ export function holdFailure(part: Part, failure: { status?: number }) {
 
 /** What the AI answers: exactly one of the three. */
 export interface Rephrased { question?: string; suggestions?: string[]; fallback_reason?: string }
-const AI = `POST ${REPHRASE}`;
-const answerOf = (answer: Rephrased) => ({ question: null, suggestions: [], fallback_reason: null, ...answer });
-/** The AI gives these answers in order, and the last one again after that. No service is ever called. */
-export function aiSays(...answers: Rephrased[]) {
-  const left = [...answers];
-  delete server.failures[AI];
-  server.replies[AI] = () => answerOf(left.length > 1 ? left.shift()! : left[0]);
-}
-export function aiFails(failure: { status?: number }) {
-  server.failures[AI] = failure;
-}
-/** The next answer comes only when the returned function is called. */
-export function holdAi(answer: Rephrased) {
-  let release = () => {};
-  const gate = new Promise<void>((resolve) => { release = resolve; });
-  server.replies[AI] = () => gate.then(() => answerOf(answer));
-  return async () => {
-    await act(async () => release());
-    await flush();
+/** The same in an interview (docs/decisions/0032-interview-for-a-cv-entry.md). With `about` but no question, the site asks its own. */
+export interface Interviewed extends Omit<Rephrased, "question"> { about?: string; question?: string | null }
+
+/** The AI behind one address. No service is ever called. */
+function fakeAi<Answer>(url: string, empty: object) {
+  const key = `POST ${url}`;
+  const answerOf = (answer: Answer) => ({ ...empty, ...answer });
+  return {
+    /** It gives these answers in order, and the last one again after that. */
+    says(...answers: Answer[]) {
+      const left = [...answers];
+      delete server.failures[key];
+      server.replies[key] = () => answerOf(left.length > 1 ? left.shift()! : left[0]);
+    },
+    fails(failure: { status?: number }) {
+      server.failures[key] = failure;
+    },
+    /** The next answer comes only when the returned function is called. */
+    holds(answer: Answer) {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      server.replies[key] = () => gate.then(() => answerOf(answer));
+      return async () => {
+        await act(async () => release());
+        await flush();
+      };
+    },
+    /** What was sent to it. */
+    asked: () => server.requests(url, "POST").map(({ data }) => JSON.parse(data)),
   };
 }
-/** What was sent to the AI. */
-export const askedAi = () => server.requests(REPHRASE, "POST").map(({ data }) => JSON.parse(data));
+const NOTHING = { question: null, suggestions: [], fallback_reason: null };
+export const { says: aiSays, fails: aiFails, holds: holdAi, asked: askedAi } = fakeAi<Rephrased>(REPHRASE, NOTHING);
+export const interviewer = fakeAi<Interviewed>(INTERVIEW, { ...NOTHING, about: null });
 
 export const puts = (part: Saved) => server.requests(`${CV_API}/${part}`, "PUT");
 export const allPuts = () => ([...PARTS, "layout"] as Saved[]).flatMap(puts);

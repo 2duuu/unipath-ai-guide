@@ -78,7 +78,7 @@ it("tabs become spaces, in an answer and in a used version", async () => {
   await openWith("I enjoy the club");
   aiSays({ question: "Who used it?" }, { suggestions: ["Built\ta site."] });
   await press(button(text.start));
-  fireEvent.change(main().querySelector("input:focus")!, { target: { value: "the\tclub" } });
+  fireEvent.change(main().querySelector("textarea:focus")!, { target: { value: "the\tclub" } });
   await press(button(text.continue));
   expect(askedAi()[1].answers).toEqual([{ question: "Who used it?", answer: "the club" }]);
   await press(uses()[0]);

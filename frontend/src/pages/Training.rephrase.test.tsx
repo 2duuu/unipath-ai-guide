@@ -1,5 +1,6 @@
 /**
- * "Rephrase with AI" under the ideas for the student's sentences (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md).
+ * "Help me rephrase" in the part for writing with AI, under the ideas for the student's sentences (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md).
+ * What 0032 changed is here too: the title of the part, that it needs a title or details, and the field of two lines. The interview: Training.interview.test.tsx.
  * Everything is real except HTTP and the clock, so no AI is ever called. With a real keyboard: e2e/training.spec.ts. All texts are invented.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +57,7 @@ async function press(target: HTMLElement) {
 }
 const start = (language: Language) => press(button(own(language).start));
 const uses = (language: Language) => page().queryAllByRole<HTMLButtonElement>("button", { name: (name) => name.startsWith(own(language).use) });
-const answerField = (question: string) => page().queryByRole<HTMLInputElement>("textbox", { name: question });
+const answerField = (question: string) => page().queryByRole<HTMLTextAreaElement>("textbox", { name: question });
 /** "Try again" starts over: at once, or with the button to start. */
 async function again(language: Language) {
   await press(button(own(language).again));
@@ -81,7 +82,7 @@ function langOf(text: string) {
 const details = (language: Language) => field("activities", "details", language);
 const isMissing = (language: Language) => {
   for (const text of [own(language).title, SERVICE]) expect(pageText()).not.toContain(text);
-  expect(queryButton(own(language).start)).toBeNull();
+  for (const name of [own(language).start, own(language).interview.start]) expect(queryButton(name)).toBeNull();
 };
 /** Everything up to the suggestions, without a question first. */
 async function openSuggestions(language: Language, suggestions = ENTRY[language].suggestions) {
@@ -123,8 +124,12 @@ describe.each(LANGUAGES)("rephrasing with AI in %s", (language) => {
     expect(input).toHaveFocus();
     expect(input.value).toBe("");
     expect(input.maxLength, "the server takes 500").toBe(500);
+    expect([input.tagName, input.rows], "a field of two lines").toEqual(["TEXTAREA", 2]);
     expect(queryButton(text.skip)).not.toBeNull();
     isMissingSuggestions();
+
+    // Only a question of an interview has these.
+    for (const shown of [text.interview.write, text.interview.hint, say(text.interview.progress, { n: 1 })]) expect(pageText()).not.toContain(shown);
 
     fireEvent.change(input, { target: { value: answer } });
     await press(button(text.continue));
@@ -159,6 +164,22 @@ describe.each(LANGUAGES)("rephrasing with AI in %s", (language) => {
       expect(uses(language)).toEqual([]);
       expect(pageText()).not.toContain(text.check);
     }
+  });
+
+  it("sends the answer with Enter, and makes a new line with Shift and Enter", async () => {
+    await openWith(language);
+    aiSays({ question }, { suggestions });
+    await start(language);
+    const input = answerField(question)!;
+    fireEvent.change(input, { target: { value: answer } });
+    expect(fireEvent.keyDown(input, { key: "Enter", shiftKey: true }), "the field makes the line itself").toBe(true);
+    await flush();
+    expect(askedAi()).toHaveLength(1);
+    fireEvent.change(input, { target: { value: `${answer}\n2 x` } });
+    expect(fireEvent.keyDown(input, { key: "Enter" }), "no new line").toBe(false);
+    await flush();
+    expect(askedAi()[1].answers).toEqual([{ question, answer: `${answer}\n2 x` }]);
+    expect(uses(language)).toHaveLength(2);
   });
 
   it("goes on when questions are skipped, two at most", async () => {
@@ -271,16 +292,24 @@ describe("where rephrasing with AI is", () => {
     expect(pageText()).not.toMatch(/\bAI\b/);
   });
 
-  it("is in every section with details, once there are some", async () => {
+  it("is in every section, and there is something to rephrase only with details", async () => {
+    // Since 0032 the title is enough for the part, but not for this button.
+    const hasNothingToRephrase = () => {
+      expect(pageText()).toContain(own("en").title);
+      expect(queryButton(own("en").start)).toBeNull();
+    };
     aiSays({ suggestions: ["Built it for the club."] });
     for (const part of ["education", "projects", "activities", "awards", "skills"] as const) {
       const name = part === "skills" ? "name" : "title";
       cleanup();
-      await openWith("en", { [name]: "Synthetic" }, part);
+      await openWith("en", { [name]: "" }, part);
       isMissing("en");
+      type(part, name, "Synthetic");
+      await settled();
+      hasNothingToRephrase();
       type(part, "details", "  ");
       await settled();
-      isMissing("en");
+      hasNothingToRephrase();
       type(part, "details", "I enjoy it at the club");
       await settled();
       await start("en");
@@ -288,6 +317,9 @@ describe("where rephrasing with AI is", () => {
       await press(uses("en")[0]);
       expect(field(part, "details")).toHaveValue("Built it for the club.");
       type(part, "details", "");
+      await settled();
+      hasNothingToRephrase();
+      type(part, name, " ");
       await settled();
       isMissing("en");
     }
@@ -491,7 +523,7 @@ it("what the AI says is only text, and is kept nowhere in the browser", async ()
   aiSays({ question: `${code.slice(0, -1)}, who used it?` }, { suggestions: [code, "Zzkept in the club."] });
   await start("en");
   expect(main().querySelector("img")).toBeNull();
-  fireEvent.change(main().querySelector<HTMLInputElement>("input:focus, textarea:focus")!, { target: { value: "zzanswer" } });
+  fireEvent.change(main().querySelector("textarea:focus")!, { target: { value: "zzanswer" } });
   await press(button(CV_TEXT.en.rephrase.continue));
   expect(main().querySelector("img")).toBeNull();
   expect(textOf(main())).toContain(code);
