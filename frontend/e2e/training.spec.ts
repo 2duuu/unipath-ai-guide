@@ -1,7 +1,8 @@
 /**
  * The training's page and the CV against the real API, in both languages (docs/decisions/0028-cv-and-letter-training.md and
  * 0029-cv-for-high-school-students.md). On desktop the first journey uses only the keyboard; on mobile the screen is 320 px wide. Also the help
- * with phrasing (0030), the CV beside the form, order and design, other widths, two tabs, and the pictures with and without motion.
+ * with phrasing (0030), rephrasing with an AI that the browser imitates (0031), the CV beside the form, order and design, other widths, two tabs,
+ * and the pictures with and without motion.
  * All texts are invented.
  */
 import { readFile } from "node:fs/promises";
@@ -374,6 +375,119 @@ for (const language of ["en", "ro"] as const) {
     await expect(tab("example")).toHaveAttribute("aria-selected", "true");
     // Only what the student typed is saved.
     await expect.poll(async () => (await cv()).activities?.content).toEqual([{ title, place: "", start: "", end: "", details: result.replace(quotes[2], last) }]);
+  });
+}
+
+/** What a student writes, what the AI of this test asks and answers, and what they answer. */
+const REPHRASING = {
+  en: {
+    title: "Programming club", details: "I enjoy programming in the club", question: "What did you build, and who used it?", answer: "a site for the chess club, 30 members",
+    suggestions: ["Built the chess club's website, used by 30 members.", "Programmed a site for the 30 members of the chess club, together with the others in the programming club."],
+  },
+  ro: {
+    title: "Clubul de programare", details: "Îmi place să programez la club", question: "Ce ai construit și cine a folosit?", answer: "un site pentru clubul de șah, 30 de membri",
+    suggestions: ["Am construit site-ul clubului de șah, folosit de 30 de membri.", "Am programat un site pentru cei 30 de membri ai clubului de șah, împreună cu ceilalți de la clubul de programare."],
+  },
+};
+for (const language of ["en", "ro"] as const) {
+  // The browser answers instead of the server, which has no AI here. No service is ever called.
+  test(`rephrasing with AI, in ${language}`, async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    const own = all[language];
+    const text = own.rephrase;
+    const { title, details, question, answer, suggestions } = REPHRASING[language];
+    const main = page.getByRole("main");
+    const button = (name: string) => main.getByRole("button", { name, exact: true });
+    const field = main.getByLabel(own.fields.activities.details, { exact: true });
+    const press = async (target: Locator) => {
+      if (isMobile) return target.click();
+      await tabTo(target);
+      await page.keyboard.press("Enter");
+    };
+    const typeInto = async (target: Locator, value: string) => {
+      if (isMobile) return target.fill(value);
+      await tabTo(target);
+      await page.keyboard.type(value);
+    };
+    /** The whole element is on the screen from left to right. */
+    const fits = async (...targets: Locator[]) => {
+      await noOverflow(page);
+      for (const each of targets) {
+        const box = (await each.boundingBox())!;
+        expect.soft(box.x, await each.innerText()).toBeGreaterThanOrEqual(0);
+        expect.soft(box.x + box.width, await each.innerText()).toBeLessThanOrEqual(page.viewportSize()!.width);
+      }
+    };
+
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    const { cv } = await signIn(page, language);
+    const asked: unknown[] = [];
+    await page.route("**/api/training", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), rephrase: { service: "Synthetic Cloud" } } });
+    });
+    await page.route("**/api/training/rephrase", async (route) => {
+      const body = route.request().postDataJSON();
+      asked.push(body);
+      const isAnswered = body.answers.length > 0;
+      await route.fulfill({ json: { question: isAnswered ? null : question, suggestions: isAnswered ? suggestions : [], fallback_reason: null } });
+    });
+
+    await page.goto(CV);
+    await step(page, language, own.parts.activities).click();
+    await typeInto(main.getByLabel(own.fields.activities.title, { exact: true }), title);
+    await expect(main.getByText(text.title, { exact: true })).toHaveCount(0);
+    await typeInto(field, details);
+    await expect(main.getByRole("heading", { name: text.title, exact: true })).toBeVisible();
+    await expect(main.getByText(say(text.notice, { service: "Synthetic Cloud" }))).toBeVisible();
+    await fits(button(text.start));
+    expect(asked).toEqual([]);
+
+    await press(button(text.start));
+    const input = main.getByRole("textbox", { name: question, exact: true });
+    await expect(input).toBeFocused();
+    await expect(input).toBeInViewport();
+    await fits(input, button(text.continue), button(text.skip));
+    await page.keyboard.type(answer);
+    await press(button(text.continue));
+    await expect(main.getByRole("heading", { name: text.title, exact: true })).toBeFocused();
+    for (const suggestion of suggestions) {
+      await expect(main.getByText(suggestion, { exact: true })).toBeVisible();
+      await fits(main.getByText(suggestion, { exact: true }));
+    }
+    await expect(main.getByText(text.check, { exact: true })).toBeVisible();
+    await expect(field).toHaveValue(details);
+    const entry = { section: "activities", title, text: details, language };
+    expect(asked).toEqual([{ ...entry, answers: [] }, { ...entry, answers: [{ question, answer }] }]);
+
+    // One version is used, taken back, and used again.
+    const saved = async () => (await cv()).activities?.content[0].details;
+    const use = main.getByRole("button", { name: text.use }).first();
+    await fits(use, button(text.again));
+    await press(use);
+    await expect(field).toHaveValue(suggestions[0]);
+    await expect(button(text.undo)).toBeFocused();
+    await expect(button(text.undo)).toBeInViewport();
+    await fits(button(text.undo));
+    await expect.poll(saved).toBe(suggestions[0]);
+    await press(button(text.undo));
+    await expect(field).toHaveValue(details);
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport();
+    await expect(button(text.undo)).toHaveCount(0);
+    await expect.poll(saved).toBe(details);
+
+    await press(button(text.start));
+    await expect(input).toBeFocused();
+    await press(button(text.skip));
+    await press(use);
+    await expect(field).toHaveValue(suggestions[0]);
+    expect(asked.slice(2)).toEqual([{ ...entry, answers: [] }, { ...entry, answers: [{ question, answer: "" }] }]);
+    await expect.poll(saved).toBe(suggestions[0]);
+    await page.reload();
+    await step(page, language, say(own.written, { step: own.parts.activities })).click();
+    await expect(field).toHaveValue(suggestions[0]);
+    expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state, location.href]))).not.toMatch(/chess|șah/iu);
   });
 }
 

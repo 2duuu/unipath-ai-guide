@@ -99,7 +99,25 @@
     "onePage": "1 page",
     "pages": "{n} pages",
     "manyPages": "Your CV has {n} pages. One page is often easier to read.",
-    "facts": ["The student writes every word. The site asks and guides.", "No photo, address or birth date.", "Download or delete it at any time."],
+    "rephrase": {
+      "title": "Rephrase with AI",
+      "notice": "This sends the title and details of this entry, and your answers, to the AI service {service}. Your contact details are not sent. Do not write private things about yourself or others.",
+      "start": "Help me rephrase",
+      "working": "Thinking...",
+      "continue": "Continue",
+      "skip": "Skip this question",
+      "check": "Suggested by AI from your words. Use one only if every word is true.",
+      "use": "Use this version",
+      "undo": "Put my text back",
+      "again": "Try again",
+      "failures": {
+        "budget_exceeded": "You have used your AI help for this month. The ideas above still work.",
+        "disabled": "The AI help is off right now. The ideas above still work.",
+        "invalid_output": "The AI gave no good answer. Add a fact to your text, or try again.",
+        "provider_unavailable": "The AI does not answer right now. The ideas above still work."
+      }
+    },
+    "facts": ["The student writes. The site asks, guides and can suggest wording.", "No photo, address or birth date.", "Download or delete it at any time."],
     "score": "\\bscores?\\b|\\brating\\b|\\d\\s*%|\\bout of (10|100)\\b",
     "work": "recruit|career|employ|\\bhir(e|ing)\\b|\\bATS\\b|r[eé]sum[eé]|work experience|job title",
     "questions": {
@@ -113,6 +131,7 @@
       "tabs": { "question": "Question", "ways": "Ways to say it", "example": "Before and after" },
       "topic": "Help for: {topic}",
       "sport": "Sports",
+      "wish": "This says what you like. Show what you did with it.",
       "waysHint": "Fill the gaps with your own facts. Use only what is true.",
       "before": "Before",
       "after": "After",
@@ -234,7 +253,25 @@
     "onePage": "1 pagină",
     "pages": "{n} pagini",
     "manyPages": "CV-ul tău are {n} pagini. O singură pagină este adesea mai ușor de citit.",
-    "facts": ["Elevul scrie fiecare cuvânt. Site-ul întreabă și îndrumă.", "Fără fotografie, adresă sau dată a nașterii.", "Se poate descărca sau șterge oricând."],
+    "rephrase": {
+      "title": "Reformulează cu AI",
+      "notice": "Se trimit titlul și detaliile acestei intrări și răspunsurile tale la serviciul AI {service}. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții.",
+      "start": "Ajută-mă să reformulez",
+      "working": "Se gândește...",
+      "continue": "Continuă",
+      "skip": "Sari peste întrebare",
+      "check": "Sugerat de AI din cuvintele tale. Folosește o variantă doar dacă fiecare cuvânt este adevărat.",
+      "use": "Folosește varianta",
+      "undo": "Pune textul meu înapoi",
+      "again": "Încearcă din nou",
+      "failures": {
+        "budget_exceeded": "Ai folosit ajutorul AI pentru luna aceasta. Ideile de mai sus funcționează în continuare.",
+        "disabled": "Ajutorul AI este oprit acum. Ideile de mai sus funcționează în continuare.",
+        "invalid_output": "AI-ul nu a dat un răspuns bun. Adaugă un fapt în text sau încearcă din nou.",
+        "provider_unavailable": "AI-ul nu răspunde acum. Ideile de mai sus funcționează în continuare."
+      }
+    },
+    "facts": ["Elevul scrie. Site-ul întreabă, îndrumă și poate sugera formulări.", "Fără fotografie, adresă sau dată a nașterii.", "Se poate descărca sau șterge oricând."],
     "score": "\\bscor(ul|uri)?\\b|punctaj|\\d\\s*%|\\bdin (10|100)\\b",
     "work": "recrut|carier|angajat|angajar|\\bATS\\b|experiență profesională",
     "questions": {
@@ -248,6 +285,7 @@
       "tabs": { "question": "Întrebare", "ways": "Moduri de a spune", "example": "Înainte și după" },
       "topic": "Ajutor pentru: {topic}",
       "sport": "Sport",
+      "wish": "Aici spui ce îți place. Arată ce ai făcut cu asta.",
       "waysHint": "Completează golurile cu faptele tale. Folosește doar ce este adevărat.",
       "before": "Înainte",
       "after": "După",

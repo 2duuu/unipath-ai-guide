@@ -36,6 +36,7 @@ describe.each(LANGUAGES)("the texts of the phrasing help in %s", (language: Lang
     const { title, show, next, words, none } = ideas;
     expect({ title, show, next, words, none, count: ideas.count(2, 3) })
       .toEqual({ ...own.phrasing.ideas, count: own.phrasing.ideas.count.replace("{n}", "2").replace("{total}", "3") });
+    expect(ideas.advice.wish).toBe(own.phrasing.wish);
     expect(isText(phrasing.label)).toBe(true);
     expect(sorted(Object.keys(phrasing.topics))).toEqual(sorted(TOPICS));
     expect(sorted(Object.keys(phrasing.questions))).toEqual(sorted(TOPICS));

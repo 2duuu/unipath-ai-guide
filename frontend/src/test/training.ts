@@ -17,6 +17,7 @@ export const CARDS = "/cv-and-letter-training";
 export const CV = "/cv-and-letter-training/cv";
 export const TRAINING = "/api/training";
 export const CV_API = "/api/training/cv";
+export const REPHRASE = "/api/training/rephrase";
 /** The five that count. Awards are a section too, but never missing. */
 export const SECTIONS = ["education", "projects", "activities", "languages", "skills"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -53,6 +54,8 @@ export const cvAccount = {
   canEdit: true, cv: {} as Partial<Record<Saved, SavedPart>>,
   /** Every save fails like this; without a status the connection fails. */
   failure: null as { status?: number } | null,
+  /** The AI service that can rephrase, or null when it is off (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md). */
+  rephrase: null as { service: string } | null,
 };
 let revisions = 0;
 /** Saves a part in the account, as this student did before or another tab does now. */
@@ -72,8 +75,8 @@ export function signedIn({ canEdit = true, userId }: { canEdit?: boolean; userId
   emptyCv(canEdit);
 }
 export function emptyCv(canEdit = true) {
-  Object.assign(cvAccount, { canEdit, cv: {}, failure: null });
-  server.replies[`GET ${TRAINING}`] = () => structuredClone({ can_edit: cvAccount.canEdit, cv: cvAccount.cv });
+  Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: null });
+  server.replies[`GET ${TRAINING}`] = () => structuredClone({ can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase });
   server.replies[`DELETE ${CV_API}`] = () => {
     cvAccount.cv = {};
     return { deleted: true };
@@ -110,6 +113,33 @@ export function holdFailure(part: Part, failure: { status?: number }) {
     await flush();
   };
 }
+
+/** What the AI answers: exactly one of the three. */
+export interface Rephrased { question?: string; suggestions?: string[]; fallback_reason?: string }
+const AI = `POST ${REPHRASE}`;
+const answerOf = (answer: Rephrased) => ({ question: null, suggestions: [], fallback_reason: null, ...answer });
+/** The AI gives these answers in order, and the last one again after that. No service is ever called. */
+export function aiSays(...answers: Rephrased[]) {
+  const left = [...answers];
+  delete server.failures[AI];
+  server.replies[AI] = () => answerOf(left.length > 1 ? left.shift()! : left[0]);
+}
+export function aiFails(failure: { status?: number }) {
+  server.failures[AI] = failure;
+}
+/** The next answer comes only when the returned function is called. */
+export function holdAi(answer: Rephrased) {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  server.replies[AI] = () => gate.then(() => answerOf(answer));
+  return async () => {
+    await act(async () => release());
+    await flush();
+  };
+}
+/** What was sent to the AI. */
+export const askedAi = () => server.requests(REPHRASE, "POST").map(({ data }) => JSON.parse(data));
+
 export const puts = (part: Saved) => server.requests(`${CV_API}/${part}`, "PUT");
 export const allPuts = () => ([...PARTS, "layout"] as Saved[]).flatMap(puts);
 

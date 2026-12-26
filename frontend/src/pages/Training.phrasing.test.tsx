@@ -1,5 +1,6 @@
 /**
- * Phrasing help under "Details" and ideas for the student's own sentences (docs/decisions/0030-phrasing-help-in-the-cv.md).
+ * Phrasing help under "Details" and ideas for the student's own sentences (docs/decisions/0030-phrasing-help-in-the-cv.md), with the
+ * rule `wish` of 0031.
  * Everything is real except HTTP and the clock. The rules themselves: lib/cvPhrasing.test.ts. With a real keyboard: e2e/training.spec.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -342,6 +343,42 @@ describe.each(LANGUAGES)("the ideas for the student's sentences in %s", (languag
     expectIdea(language, 1, 4, ...expected[0]);
     await open("First");
     expect(textOf(ideas(language))).toContain(own.none);
+  });
+});
+
+describe.each(LANGUAGES)("a sentence that says what the student likes, in %s", (language) => {
+  const own = CV_TEXT[language].phrasing;
+  const WISH = { en: { details: "I enjoy playing in the club", quote: "I enjoy" }, ro: { details: "Îmi place să joc la club", quote: "Îmi place" } };
+
+  it.each(LANGUAGES)("shows two ways to say it for an entry in %s", async (entryLanguage) => {
+    const { details, quote } = WISH[entryLanguage];
+    const { help } = phrasingOf(entryLanguage);
+    const cases: [Helped, Values, string][] = [
+      ["activities", { title: SPORT[entryLanguage].title, details }, "sport"], ["projects", { title: "Synthetic", details }, "projects"],
+      ["education", { title: SPORT[entryLanguage].title, details }, "education"], ["awards", { details }, "awards"], ["skills", { details }, "skills"],
+    ];
+    for (const [part, values, name] of cases) {
+      await openWith(part, values, language);
+      expect(textOf(ideas(language)), part).toContain(own.wish);
+      expect(langOf(ideas(language), quote), part).toBe(entryLanguage);
+      const [first, ...lastTwo] = help[name].ways;
+      expect(has(ideas(language), first), "only the last two").toBe(false);
+      for (const way of lastTwo) expect(langOf(ideas(language), way), way).toBe(entryLanguage);
+      expect(langOf(ideas(language), own.tabs.ways)).toBe(language);
+      expect(textOf(ideas(language)), "no single words").not.toContain(own.ideas.words);
+      expect(typed(part, language).details, "nothing is written").toBe(details);
+    }
+  });
+
+  it("shows them for no other idea", async () => {
+    const { title, details, ideas: expected } = SPORT[language];
+    await openWith("activities", { title, details }, language);
+    for (const [index, [rule, quote]] of expected.entries()) {
+      expectIdea(language, index + 1, 4, rule, quote);
+      expect(textOf(ideas(language))).not.toContain(own.tabs.ways);
+      for (const way of phrasingOf(language).help.sport.ways) expect(has(ideas(language), way)).toBe(false);
+      next(language);
+    }
   });
 });
 
