@@ -232,7 +232,7 @@ def _assert_private(text):
 def site(tmp_path, monkeypatch, caplog):
     cheap = CryptContext(schemes=["argon2"], argon2__time_cost=1, argon2__memory_cost=8, argon2__parallelism=1)
     monkeypatch.setattr(security, "pwd_context", cheap)
-    monkeypatch.setitem(app.dependency_overrides, get_llm_settings, LLMSettings)  # disabled: no provider calls
+    monkeypatch.setitem(app.dependency_overrides, get_llm_settings, lambda: LLMSettings())  # disabled: no provider calls
     with temporary_database(tmp_path / "errors.db") as database:
         yield Site(database, caplog)
 

@@ -153,7 +153,7 @@ def api(tmp_path):
 
     Base.metadata.create_all(bind=test_engine)
     SessionLocal.configure(bind=test_engine)
-    app.dependency_overrides[get_llm_settings] = LLMSettings  # disabled: no provider calls
+    app.dependency_overrides[get_llm_settings] = lambda: LLMSettings()  # disabled: no provider calls
     try:
         api = Api(test_engine.pool)
         assert test_engine.pool.checkedout() == 0, "the fixture itself holds a connection"
