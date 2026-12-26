@@ -31,8 +31,11 @@ const ServiceEntry = ({ service, tier }: { service: Service; tier: PackageTier }
   return (
     <>
       <Icon aria-hidden="true" className={`w-4 h-4 shrink-0 ${color}`} />
-      <span className={`text-sm flex-1 ${note ? "text-slate-600 group-focus:text-accent-foreground" : ""}`}>{serviceName(en, service.id)}</span>{" "}
-      {note && <span className="text-xs text-slate-600 group-focus:text-accent-foreground">{note}</span>}
+      {/* The package goes below the name if there is no room beside it. */}
+      <span className="flex flex-1 flex-wrap items-center justify-between gap-x-2">
+        <span className={`text-sm ${note ? "text-slate-600 group-focus:text-accent-foreground" : ""}`}>{serviceName(en, service.id)}</span>{" "}
+        {note && <span className="text-xs text-slate-600 group-focus:text-accent-foreground">{note}</span>}
+      </span>
     </>
   );
 };

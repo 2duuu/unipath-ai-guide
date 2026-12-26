@@ -1,6 +1,7 @@
 # 0026: One list of services
 
 Status: accepted. Task SERV-1 of the [plan](../packages/services-plan.md), approved by the owner on 2026-12-25.
+**Changed by [0028](0028-cv-and-letter-training.md):** `cv_letters` is called "CV and letter training" / "Antrenament pentru CV și scrisori", and is `available` at `/cv-and-letter-training`.
 It replaces the "Package menu" section of `docs/contracts.md`, and in [0025](0025-navbar-order-and-profile-panel.md) only the entries
 "Compare programs" and "Documents" of the mobile menu.
 
@@ -16,7 +17,7 @@ It replaces the "Package menu" section of `docs/contracts.md`, and in [0025](002
 | `ai_chat` | `decision_clarity` | `coming_soon` | none |
 | `applications` | `application_prep` | `available` | `/applications` |
 | `documents` | `application_prep` | `available` | `/documents` |
-| `cv_letters` | `application_prep` | `coming_soon` | none |
+| `cv_letters` | `application_prep` | `available` | `/cv-and-letter-training` |
 | `counselling` | `guided_support` | `coming_soon` | none |
 
 A record is `{"id", "package", "status", "path"}`; `path` is null while the service is coming soon. A package includes the services of the lower ones.
@@ -34,7 +35,7 @@ A record is `{"id", "package", "status", "path"}`; `path` is null while the serv
 | `ai_chat` | AI chat | Chat cu AI |
 | `applications` | My applications | the title of `/applications` |
 | `documents` | Documents | the title of `/documents` |
-| `cv_letters` | CV and letters | CV și scrisori |
+| `cv_letters` | CV and letter training | Antrenament pentru CV și scrisori |
 | `counselling` | Counselling | Consiliere |
 
 "Coming soon" is "În curând". Each package has one name, in both languages: **Choose Confidently**, **Prepare to Apply**, **Apply with Support**.
@@ -63,7 +64,7 @@ The packages page, the home page's package cards and their windows, the details 
 
 - **Free:** Quiz and results; Compare programs; "Your quiz results explained" (since [0028](0028-free-explanations.md)).
 - **Choose Confidently:** "Everything in Free"; "The full comparison: points of every part, 3 programs, PDF and Excel" (since [0027](0027-free-and-full-comparison.md)); Cost calculator (coming soon); AI chat (coming soon).
-- **Prepare to Apply:** "Everything in Choose Confidently"; My applications; Documents; CV and letters (coming soon).
+- **Prepare to Apply:** "Everything in Choose Confidently"; My applications; Documents; CV and letter training.
 - **Apply with Support:** "Everything in Prepare to Apply"; Counselling (coming soon).
 
 | English | Romanian |
@@ -73,7 +74,7 @@ The packages page, the home page's package cards and their windows, the details 
 | The full comparison: points of every part, 3 programs, PDF and Excel | Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel |
 
 - One line after some services says what it does. The words are up to the implementation, in both languages, and they promise only what works:
-  My applications: programs, deadlines and reminders. Documents: a checklist for each application. Counselling: video sessions, a review by a person, and Peer insights.
+  My applications: programs, deadlines and reminders. Documents: a checklist for each application. CV and letter training: the CV step by step, and that the letters are coming soon. Counselling: video sessions, a review by a person, and Peer insights.
 - What is coming soon has no check mark, and says so in text, not only by colour.
 - The note that students write their own application materials stays with Prepare to Apply. The note that UniHub never predicts admission stays with Choose Confidently.
 - Nothing else is listed: no requirements check, trade-off analysis, strategy, submission preparation or PDF report of the results.

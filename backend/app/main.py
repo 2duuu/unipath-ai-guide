@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import HideUnexpectedErrors, invalid_request
-from app.api.routes import applications, auth, exports, latest_results, llm, packages, quiz, system, universities
+from app.api.routes import applications, auth, exports, latest_results, llm, packages, quiz, system, training, universities
 from app.db.database import init_db
 from app.quiz.v2.data import sample_details
 from app.quiz.versions import default_quiz_version
@@ -47,6 +47,7 @@ app.include_router(llm.router)
 app.include_router(exports.router)
 app.include_router(latest_results.router)
 app.include_router(applications.router)
+app.include_router(training.router)
 
 
 if __name__ == "__main__":

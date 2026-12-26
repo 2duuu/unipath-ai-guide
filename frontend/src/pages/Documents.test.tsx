@@ -9,6 +9,7 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { TEXT, addApplication, buttons, links, onPage, pageText, signedIn } from "@/test/applications";
 import { DOCS } from "@/test/documents";
 import { settle } from "@/test/reminders";
+import { CARDS, CV_TEXT } from "@/test/training";
 import { address, expectPath, openSite, server, signOut, textOf } from "@/test/quizResults";
 
 const findTitle = (language: Language) => screen.findByRole("heading", { level: 1, name: TEXT[language].documents });
@@ -30,11 +31,14 @@ describe.each(LANGUAGES)("the page for documents in %s", (language) => {
     const picker = vi.spyOn(HTMLInputElement.prototype, "click");
     await openSite("/documents", language);
     await findTitle(language);
-    // The place of the CV and the letter. Only the checklist above it needs a package.
+    // Where help with the CV is. Only the checklist above it needs a package.
     await waitFor(() => expect(links("/packages")).toHaveLength(needsPackage ? 1 : 0));
     const review = screen.getByRole("heading", { level: 2, name: text.review });
-    const later = screen.getByText(DOCS[language].writingLater);
-    expect(review.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const [training, ...others] = links(CARDS);
+    expect(others).toEqual([]);
+    expect(training).toHaveAccessibleName(CV_TEXT[language].title);
+    expect(training.parentElement!.textContent).toContain(CV_TEXT[language].help);
+    expect(review.compareDocumentPosition(training) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(pageText().indexOf(DOCS[language].intro)).toBeLessThan(pageText().indexOf(text.review));
     await settle();
 

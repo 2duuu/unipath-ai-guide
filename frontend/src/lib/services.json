@@ -5,6 +5,6 @@
   { "id": "ai_chat", "package": "decision_clarity", "status": "coming_soon", "path": null },
   { "id": "applications", "package": "application_prep", "status": "available", "path": "/applications" },
   { "id": "documents", "package": "application_prep", "status": "available", "path": "/documents" },
-  { "id": "cv_letters", "package": "application_prep", "status": "coming_soon", "path": null },
+  { "id": "cv_letters", "package": "application_prep", "status": "available", "path": "/cv-and-letter-training" },
   { "id": "counselling", "package": "guided_support", "status": "coming_soon", "path": null }
 ]

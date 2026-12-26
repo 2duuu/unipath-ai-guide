@@ -2,6 +2,7 @@
 
 Status: accepted. Step APPLY-3 of the [design](../applications/applications-design.md). It builds on [0021](0021-applications-and-deadlines.md),
 [0022](0022-reminders-and-google-calendar.md) and [0023](0023-track-deadline.md), whose rules on accounts, errors, text and privacy stay as they are.
+**Changed by [0028](0028-cv-and-letter-training.md):** the sentence that help with the CV and the motivation letter comes later is now a link to the training, and a general document "CV" has a link to it.
 It replaces what 0021 says about `/documents`, except for the section "Document review".
 
 Decided by the owner on 2026-12-25:

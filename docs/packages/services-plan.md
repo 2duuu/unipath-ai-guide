@@ -20,7 +20,7 @@ After this plan there are 8 services. Each has one name, one page and one packag
 | AI chat | new | 1 | Not built |
 | My applications | `/applications` | 2 | Works |
 | Documents | `/documents` | 2 | Checklist works; no review by a person |
-| CV and letters | new | 2 | Designed, not built |
+| CV and letter training | `/cv-and-letter-training` | 2 | The CV works ([0028](../decisions/0028-cv-and-letter-training.md)); the two letters are coming soon |
 | Counselling | new | 3 | Not built; needs people |
 
 Counselling includes the video sessions, a person's review of the CV, letter and document list, and Peer insights.
@@ -36,7 +36,7 @@ Each package includes everything in the lower ones.
 | AI guidance chat | AI chat |
 | Deadline timeline, deadline tracking, application strategy | My applications |
 | Document checks, submission preparation | Documents |
-| Motivation letter training, CV training, AI feedback | CV and letters |
+| Motivation letter training, CV training, AI feedback | CV and letter training |
 | Video counselling, human guidance, peer insights | Counselling |
 
 "Requirements check" and "application strategy" are not advertised until they exist. The first needs verified university data.
@@ -109,7 +109,7 @@ Each step is usable alone and test-first: `qa` writes the failing tests, then th
 | SERV-2 | Explanations are free. The written-by-AI version keeps its monthly limit for each package, with a limit for free students | SERV-1 |
 | SERV-3 | Free and full comparison, and the same rule on the results page, with the server lock | SERV-1 |
 | SERV-4 | Honest buttons: "Book a session" and the PDF report say "coming soon" | SERV-1 |
-| Later | Cost calculator, CV and letters (APPLY-4 to 6), PDF report, AI chat, counselling | Their own designs |
+| Later | Cost calculator, CV and letter training (APPLY-4 to 6), PDF report, AI chat, counselling | Their own designs |
 
 SERV-4 matters even while testing: "Book a session" on the Contact page says "Appointment confirmed!", but nothing is sent or saved.
 The contact message form on the same page also says "sent" without sending. It is not a package service, so it needs its own task.

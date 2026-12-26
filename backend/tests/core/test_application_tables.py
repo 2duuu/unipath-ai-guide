@@ -1,7 +1,7 @@
-"""Databases from before applications, own deadlines, reminders and documents get what they need and keep everything else.
+"""Databases from before applications, own deadlines, reminders, documents and the CV get what they need and keep everything else.
 
-Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022-reminders-and-google-calendar.md and
-0024-document-checklist.md.
+Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022-reminders-and-google-calendar.md,
+0024-document-checklist.md, 0028-cv-and-letter-training.md and 0029-cv-for-high-school-students.md.
 Every start is the real app in its own process, on a synthetic database that holds student data.
 """
 import sqlite3
@@ -61,6 +61,25 @@ body = {"kind": "diploma", "status": "ready", "due_date": None, "note": "Notă"}
 response = client.put(f"/api/application-documents/{document['id']}", json=body, headers=headers)
 assert response.status_code == 200, response.status_code
 """
+READ_CV = SIGNED_IN + """
+response = client.get("/api/training", headers=headers)
+assert response.status_code == 200, response.status_code
+result = response.json()
+"""
+WRITE_CV = SIGNED_IN + """
+entry = {"title": "Știință", "place": "", "start": "2023", "end": "now", "details": "First\\nSecond"}
+for part, content in {"education": [entry], "contact": {"name": "Synthetic", "email": "", "phone": ""}}.items():
+    response = client.put(f"/api/training/cv/{part}", json={"content": content, "revision": None}, headers=headers)
+    assert response.status_code == 200, response.status_code
+"""
+# The parts of 0029, in a database that already has the CV of 0028.
+WRITE_AWARDS = SIGNED_IN + """
+award = {"title": "Olimpiadă", "place": "", "start": "2025", "details": ""}
+layout = {"order": ["skills", "education", "projects", "activities", "awards", "languages"], "design": "classic", "color": "green"}
+for part, content in {"awards": [award], "layout": layout}.items():
+    response = client.put(f"/api/training/cv/{part}", json={"content": content, "revision": None}, headers=headers)
+    assert response.status_code == 200, response.status_code
+"""
 CHOOSE_3 = SIGNED_IN + """
 response = client.put("/api/application-settings", json={"reminder_days": 3}, headers=headers)
 assert response.status_code == 200, response.status_code
@@ -76,6 +95,7 @@ ACCOUNT_COLUMNS = """
     program_structure_preference course_preferences matched_programs created_at updated_at bac_score
 """.split()  # create_old_database adds the last one
 DATE_COLUMNS = "id student_profile_id application_id title date time time_zone note done".split()
+DOCUMENT_TABLES = ("student_application_documents",)
 
 
 def _remove_later_parts(path, tables):
@@ -229,3 +249,42 @@ def test_workers_starting_together_all_get_the_checklist(backend):
     runs = backend.start_together(4)
     assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
     assert backend.start_ok(READ_DOCUMENTS) == []
+
+
+@pytest.mark.parametrize("prepare", [lambda backend: None, lambda backend: backend.start_ok(ADD + ADD_DOCUMENTS)],
+                         ids=["before-applications", "with-documents"])
+def test_an_older_database_gets_an_empty_cv_and_keeps_it_after_a_restart(backend, prepare):
+    prepare(backend)
+    tables = (*EARLIER_TABLES, *APPLICATION_TABLES, *DOCUMENT_TABLES)
+    backend.start_ok()
+    # Whatever the table is called, a database from before this step does not have it.
+    _remove_later_parts(backend.database, tables)
+    before = _earlier_data(backend.database, tables)
+    assert len(before["student_profiles"]) == 1
+
+    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}}
+    assert _earlier_data(backend.database, tables) == before
+    written = backend.start_ok(WRITE_CV + READ_CV)
+    assert written["cv"]["education"]["content"][0]["title"] == "Știință"
+    assert set(written["cv"]) == {"education", "contact"}
+    write_catalog(backend.catalog, NEW_CATALOG)  # a new catalog leaves it alone too
+    assert backend.start_ok(READ_CV) == written
+    kept = _earlier_data(backend.database, tables)
+    assert {name: kept[name] for name in tables} == {name: before[name] for name in tables}
+
+
+def test_a_database_with_a_cv_takes_awards_and_a_layout_without_a_change_of_its_table(backend):
+    earlier = backend.start_ok(WRITE_CV + READ_CV)["cv"]
+    with closing(sqlite3.connect(backend.database)) as db:
+        columns = [name for _, name, *_ in db.execute("PRAGMA table_info(student_cv_parts)")]
+    assert columns == ["id", "student_profile_id", "part", "content", "revision", "saved_at"], "the table of 0028"
+    written = backend.start_ok(WRITE_AWARDS + READ_CV)["cv"]
+    assert set(written) == {*earlier, "awards", "layout"}
+    assert {part: written[part] for part in earlier} == earlier
+    assert backend.start_ok(READ_CV)["cv"] == written
+
+
+def test_workers_starting_together_all_get_the_cv(backend):
+    runs = backend.start_together(4)
+    assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
+    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}}

@@ -11,7 +11,7 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 | --- | --- | --- |
 | 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | Done. [Services plan](packages/services-plan.md) |
 | 2 | Free explanations of the results (SERV-2) | Done. [0028](decisions/0028-free-explanations.md) |
-| 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | The owner has the prompt. The name replaces "CV and letters". [Design](applications/applications-design.md) |
+| 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | In progress, in three parts: the page and the CV are built ([0028](decisions/0028-cv-and-letter-training.md), [0029](decisions/0029-cv-for-high-school-students.md), [0030](decisions/0030-phrasing-help-in-the-cv.md)); the motivation letter and the recommendation letter come next. The name replaces "CV and letters". [Design](applications/applications-design.md) |
 | 4 | More synthetic data in the catalog, for testing | See "Synthetic data" below |
 | 5 | Cost calculator (COST-1), with the student's own amounts | [Design](applications/cost-calculator-design.md) |
 | 6 | "Book a session" and the contact form: a booking system and messages that really arrive | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" and "sent" but saves and sends nothing; this step ends both (part of SERV-4). Real sessions also need people, see "Later" |

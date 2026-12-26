@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCopy } from "@/i18n";
+import { isAtRisk } from "@/lib/training";
 import { ROUTES } from "@/lib/routes";
 
 /** On a phone a long button grows instead of leaving the screen. */
@@ -166,6 +167,7 @@ const Account = () => {
   };
 
   const handleLogout = () => {
+    if (isAtRisk() && !window.confirm(en.training.leave)) return;
     logout();
     navigate(ROUTES.home);
   };
