@@ -26,7 +26,7 @@ Unknown body fields are rejected (422), so a client cannot send its own scores.
 | 200 | An explanation was produced, by either method | below |
 | 401 | Missing or invalid access token | `{"detail": "..."}` |
 | 404 | The result does not exist **or belongs to someone else** (same body) | `{"detail": "Quiz result not found"}` |
-| 409 | The result is from a quiz version that has no explanation, or that is no longer available (`docs/decisions/0016-quiz-versions.md`) | `{"detail": "This result cannot be explained"}` |
+| 409 | The result is from a quiz version that has no explanation, or that is no longer available (`docs/decisions/0016-quiz-versions.md`), or its saved answers are missing or no longer accepted (version 2) | `{"detail": "This result cannot be explained"}` |
 | 422 | Invalid body, including an ID below 1 or above 2^63 - 1 | FastAPI validation error |
 
 Order of checks: 401, 422, 404, 409. Provider problems and an exhausted budget are not
@@ -189,7 +189,7 @@ These names are fixed so tests can be written before the code.
 | Method label | `llm`: "Written by AI from your quiz results". `deterministic`: "Generated from your match scores, without AI" |
 | Fallback notice | `budget_exceeded`: "You have used this month's AI explanations." `provider_unavailable` and `invalid_output`: "The AI explanation is unavailable right now." No notice for `disabled` or `insufficient_evidence` |
 | Always | "These are preference matches, not predictions of admission." |
-| Error | `role="alert"` with a message and a "Try again" button |
+| Error | `role="alert"` with a message and a "Try again" button; after a 409 no button, and the message gets the focus |
 
 ## Program comparison and exports (schema version 1)
 

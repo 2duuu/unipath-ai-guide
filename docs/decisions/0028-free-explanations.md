@@ -64,7 +64,7 @@ Answers of version 2 are never sent to a provider (0017). Its explanations are m
 - `status` is `explained`, `no_longer_matches` (the university is in the catalog, but its programs are now ruled out by the answers, or it has none) or `not_in_catalog` (`university_id` null).
   In the last two, `program`, `grades` and `yearly_cost_eur` are null, the lists are empty and `sample_data` is false.
 - No points, maximum, score or answer is in the response, for any package. Nothing in it is text for students: the site has the words, in both languages.
-- `explained` includes a university that has no score with today's catalog. If two universities have the saved name, the one with the lowest ID counts.
+- `explained` includes a university that has no score with today's catalog.
 - Saved answers that are missing, or that version 2 no longer accepts: 409, like a version that is no longer available. They are never logged.
 
 ## The page

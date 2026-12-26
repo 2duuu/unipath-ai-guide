@@ -169,7 +169,6 @@ const Account = () => {
 
   const hasActivePackage = packageInfo && packageInfo.package_tier !== PackageTier.FREE;
 
-
   const handleDownloadPDF = (attemptId: number) => {
     if (!hasActivePackage) {
       setShowLockedDialog(true);

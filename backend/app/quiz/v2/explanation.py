@@ -22,9 +22,7 @@ def explain(db: Session, result: QuizResultDB) -> Dict[str, Any]:
     answers = check_answers(result.quiz_answers.items(), QUICK)
     ranking = rank_programs(answers, load_catalog(db).programs)
     best = {own.program.university_id: own for own, _ in rank_universities(ranking.results)}
-    ids: Dict[str, int] = {}
-    for id, name in db.query(UniversityDB.id, UniversityDB.name).order_by(UniversityDB.id):
-        ids.setdefault(name, id)
+    ids = {name: id for id, name in db.query(UniversityDB.id, UniversityDB.name)}  # names are unique
     return {
         "schema_version": "2",
         "quiz_result_id": result.id,
