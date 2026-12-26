@@ -232,7 +232,7 @@ for (const language of ["en", "ro"] as const) {
     // From the CV to the entry behind it.
     await look(async (sheet) => {
       for (const text of [NAME, SCHOOL, "Synthetic station", "Synthetic olympiad"]) await expect(sheet.getByText(text).first()).toBeVisible();
-      await expect(main.or(sheet).getByText(own.onePage).first()).toBeVisible();
+      await expect(sheet.getByText(own.onePage, { exact: true })).toBeVisible();
     });
     if (isMobile) await button(own.showCv).click();
     await (isMobile ? page.getByRole("dialog") : beside).getByRole("button", { name: edit("Synthetic station"), exact: true }).click();
