@@ -10,7 +10,7 @@ The writer is a **high-school student who applies to a university**. The reader 
 - Nothing is called missing because a student has never worked, won or led anything. A job is one possible activity.
 - Ordinary things count: a school project, helping at home, caring for a brother or sister, something learned alone.
 - No score, percentage or grade, because it would read as a chance of admission. No promise about readers or about software that reads CVs.
-- No AI. The site asks and points; the student writes every word.
+- No AI. The site asks and points; the student writes every word. (Changed by [0031](0031-rephrasing-with-ai-in-the-cv.md): the student may ask an AI for wording.)
 
 Parents look at it too. It must look calm and serious, say plainly who writes and who sees the texts, and never frighten or push.
 

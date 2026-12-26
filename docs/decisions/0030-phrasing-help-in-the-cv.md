@@ -1,6 +1,6 @@
 # 0030: Phrasing help in the CV
 
-Status: accepted (on 2026-12-26 the owner asked for tips that are less general and for phrasing suggestions, and left the form to us). It adds to [0028](0028-cv-and-letter-training.md) and [0029](0029-cv-for-high-school-students.md), in the same pull request. What is not named here stays as it is.
+Status: accepted (on 2026-12-26 the owner asked for tips that are less general and for phrasing suggestions, and left the form to us). It adds to [0028](0028-cv-and-letter-training.md) and [0029](0029-cv-for-high-school-students.md), in the same pull request. What is not named here stays as it is. The rule `wish` and rephrasing with AI came with [0031](0031-rephrasing-with-ai-in-the-cv.md).
 
 ## What changes
 
