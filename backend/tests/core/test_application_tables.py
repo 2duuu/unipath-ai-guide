@@ -1,7 +1,7 @@
 """Databases from before applications, own deadlines, reminders, documents and the CV get what they need and keep everything else.
 
 Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022-reminders-and-google-calendar.md,
-0024-document-checklist.md and 0028-cv-and-letter-training.md.
+0024-document-checklist.md, 0028-cv-and-letter-training.md and 0029-cv-for-high-school-students.md.
 Every start is the real app in its own process, on a synthetic database that holds student data.
 """
 import sqlite3
@@ -69,6 +69,14 @@ result = response.json()
 WRITE_CV = SIGNED_IN + """
 entry = {"title": "Știință", "place": "", "start": "2023", "end": "now", "details": "First\\nSecond"}
 for part, content in {"education": [entry], "contact": {"name": "Synthetic", "email": "", "phone": ""}}.items():
+    response = client.put(f"/api/training/cv/{part}", json={"content": content, "revision": None}, headers=headers)
+    assert response.status_code == 200, response.status_code
+"""
+# The parts of 0029, in a database that already has the CV of 0028.
+WRITE_AWARDS = SIGNED_IN + """
+award = {"title": "Olimpiadă", "place": "", "start": "2025", "details": ""}
+layout = {"order": ["skills", "education", "projects", "activities", "awards", "languages"], "design": "classic", "color": "green"}
+for part, content in {"awards": [award], "layout": layout}.items():
     response = client.put(f"/api/training/cv/{part}", json={"content": content, "revision": None}, headers=headers)
     assert response.status_code == 200, response.status_code
 """
@@ -263,6 +271,17 @@ def test_an_older_database_gets_an_empty_cv_and_keeps_it_after_a_restart(backend
     assert backend.start_ok(READ_CV) == written
     kept = _earlier_data(backend.database, tables)
     assert {name: kept[name] for name in tables} == {name: before[name] for name in tables}
+
+
+def test_a_database_with_a_cv_takes_awards_and_a_layout_without_a_change_of_its_table(backend):
+    earlier = backend.start_ok(WRITE_CV + READ_CV)["cv"]
+    with closing(sqlite3.connect(backend.database)) as db:
+        columns = [name for _, name, *_ in db.execute("PRAGMA table_info(student_cv_parts)")]
+    assert columns == ["id", "student_profile_id", "part", "content", "revision", "saved_at"], "the table of 0028"
+    written = backend.start_ok(WRITE_AWARDS + READ_CV)["cv"]
+    assert set(written) == {*earlier, "awards", "layout"}
+    assert {part: written[part] for part in earlier} == earlier
+    assert backend.start_ok(READ_CV)["cv"] == written
 
 
 def test_workers_starting_together_all_get_the_cv(backend):

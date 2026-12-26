@@ -1,6 +1,7 @@
 """The CV in the training (APPLY-4 part 1).
 
-Contract: "Data", "API" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, on top of 0021.
+Contract: "Data", "API" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, on top of 0021. The parts `awards` and
+`layout`: "Data" in docs/decisions/0029-cv-for-high-school-students.md.
 Everything goes through the HTTP API. All texts are synthetic. Older databases: test_application_tables.py. Failures of
 the database: test_internal_errors.py.
 """
@@ -24,6 +25,7 @@ CONTENT = {
     "education": [ENTRY],
     "projects": [ENTRY, {**ENTRY, "title": "Another"}],
     "activities": [ENTRY],
+    "awards": [{"title": "Synthetic olympiad", "place": "Example county", "start": "2025", "details": "Second stage"}],
     "languages": [{"language": "Romanian", "level": "native"}, {"language": "English", "level": "B2"}],
     "skills": [{"name": "Soldering", "details": "In the robot"}],
 }
@@ -34,8 +36,12 @@ LIMITS = [
     ("contact", "name", 200), ("contact", "email", 200), ("contact", "phone", 40),
     *((part, field, limit) for part in ("education", "projects", "activities")
       for field, limit in {"title": 200, "place": 200, "start": 40, "end": 40, "details": 1000}.items()),
+    ("awards", "title", 200), ("awards", "place", 200), ("awards", "start", 40), ("awards", "details", 1000),
     ("languages", "language", 200), ("skills", "name", 200), ("skills", "details", 1000),
 ]
+ORDER = ["education", "projects", "activities", "awards", "languages", "skills"]
+LAYOUT = {"order": ORDER, "design": "modern", "color": "blue"}
+OTHER_LAYOUT = {"order": ORDER[::-1], "design": "compact", "color": "graphite"}
 every_part = pytest.mark.parametrize("part", PARTS)
 every_text = pytest.mark.parametrize("part, field, limit", LIMITS)
 
@@ -199,6 +205,7 @@ def test_only_one_of_two_saves_from_the_same_revision_wins(site, before):
 def test_deleting_the_cv_deletes_all_of_it_and_nothing_else(site):
     for part in PARTS:
         _save(site.owner, part, _with(part, **{next(iter(_first(part))): SECRET}))
+    _save(site.owner, "layout", LAYOUT)
     theirs = _save(site.other, "education")
     application = site.owner.apply()
     for _ in range(2):  # also when there is nothing
@@ -316,6 +323,75 @@ def test_a_list_has_at_most_20_entries(site, part):
     _assert_refused(site.owner, part, CONTENT[part][:1] * 21, saved["revision"])
 
 
+# --- The order and the design ---
+
+
+def test_the_layout_is_kept_beside_the_texts_and_has_revisions_too(site):
+    text = _save(site.owner, "education")
+    first = _save(site.owner, "layout", LAYOUT)
+    assert set(first) == {"content", "revision", "saved_at"}
+    assert first["content"] == LAYOUT
+    assert _cv(site.owner) == {"education": text, "layout": first}
+    assert _put(site.owner, "layout", OTHER_LAYOUT, None).status_code == 409
+    assert _put(site.owner, "layout", OTHER_LAYOUT, text["revision"]).status_code == 409
+    second = _save(site.owner, "layout", OTHER_LAYOUT, first["revision"])
+    assert second["revision"] != first["revision"]
+    assert _save(site.owner, "layout", OTHER_LAYOUT, None) == second, "the same content again"
+    assert _cv(site.owner) == {"education": text, "layout": second}
+    assert _cv(site.other) == {}
+    assert site.owner.send("DELETE", CV).status_code == 200
+    assert _cv(site.owner) == {}
+    assert _put(site.owner, "layout", LAYOUT, second["revision"]).status_code == 409
+
+
+@pytest.mark.parametrize("field, values", [
+    ("design", ["modern", "classic", "compact"]), ("color", ["blue", "navy", "green", "burgundy", "graphite"]),
+    ("order", [ORDER[index:] + ORDER[:index] for index in range(len(ORDER))]),
+], ids=["design", "color", "order"])
+def test_every_choice_of_the_layout(site, field, values):
+    revision = None
+    for value in values:
+        saved = _save(site.owner, "layout", {**LAYOUT, field: value}, revision)
+        assert _cv(site.owner)["layout"]["content"] == {**LAYOUT, field: value}
+        revision = saved["revision"]
+
+
+@pytest.mark.parametrize("field, value", [
+    *((field, value) for field in ("design", "color") for value in ("", "Modern", "Blue", "modern ", "#1d5fa8", SECRET, *NOT_TEXT)),
+    ("design", "blue"), ("color", "modern"),
+    ("order", ORDER[:-1]), ("order", []), ("order", [*ORDER, "skills"]), ("order", [*ORDER[:-1], "education"]),
+    ("order", [*ORDER[:-1], "contact"]), ("order", [*ORDER, "contact"]), ("order", [*ORDER[:-1], "Skills"]), ("order", [*ORDER[:-1], SECRET]),
+    ("order", [*ORDER[:-1], None]), ("order", [*ORDER[:-1], ["skills"]]), ("order", ",".join(ORDER)), ("order", {part: 1 for part in ORDER}),
+    *(("order", value) for value in NOT_TEXT),
+], **SHORT)
+def test_another_order_design_or_color_is_refused(site, field, value):
+    saved = _save(site.owner, "layout", LAYOUT)
+    _assert_refused(site.owner, "layout", {**LAYOUT, field: value}, saved["revision"])
+
+
+def test_a_layout_has_its_three_values_and_nothing_else(site):
+    for field in LAYOUT:
+        _assert_refused(site.owner, "layout", {key: value for key, value in LAYOUT.items() if key != field})
+    for extra in ("title", "font", "photo", "synthetic"):
+        _assert_refused(site.owner, "layout", {**LAYOUT, extra: SECRET})
+    for content in (None, SECRET, 1, True, {}, [], [LAYOUT], *CONTENT.values()):
+        _assert_refused(site.owner, "layout", content)
+    for part in PARTS:
+        _assert_refused(site.owner, part, LAYOUT)
+
+
+def test_the_new_parts_need_the_package_too_but_stay_readable(site):
+    saved = {"awards": _save(site.owner, "awards"), "layout": _save(site.owner, "layout", LAYOUT)}
+    site.owner.set_package("decision_clarity")
+    for part, content in {"awards": [], "layout": OTHER_LAYOUT}.items():
+        assert _result(_put(site.owner, part, content, saved[part]["revision"])) == (403, NOT_INCLUDED)
+    assert _training(site.owner) == {"can_edit": False, "cv": saved}
+
+
+def test_an_award_has_no_end(site):
+    _assert_refused(site.owner, "awards", _with("awards", end="2026"))
+
+
 # --- Refused ---
 
 
@@ -371,7 +447,7 @@ def test_a_save_has_a_content_and_a_revision_and_nothing_else(site, body):
     assert _cv(site.owner) == {}
 
 
-@pytest.mark.parametrize("part", ["photo", "birth_date", "address", "Education", "motivation", "cv", SECRET])
+@pytest.mark.parametrize("part", ["photo", "birth_date", "address", "Education", "motivation", "cv", "Awards", "design", "order", SECRET])
 def test_an_unknown_part_is_not_found(site, part):
     _save(site.owner, "education")
     before = _cv(site.owner)
