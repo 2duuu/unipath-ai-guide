@@ -1,5 +1,5 @@
-"""LLM-backed endpoints for paid features. All of them work without a provider."""
-from typing import Optional
+"""LLM-backed endpoints. All of them work without a provider."""
+from typing import Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -9,22 +9,26 @@ from app.core.security import get_current_user_id
 from app.db.database import QuizResultDB, SessionLocal, StudentProfileDB
 from app.llm.config import LLMSettings, get_llm_settings
 from app.llm.provider import LLMProvider
-from app.llm.schemas import ExplainResultsOutput
+from app.llm.schemas import CriteriaExplanation, ExplainResultsOutput
 from app.llm.service import explain_results, get_llm_provider
-from app.quiz.versions import QUIZZES
+from app.quiz.v2.answers import InvalidAnswer
+from app.quiz.v2.explanation import explain as explain_criteria
+from app.quiz.versions import QUIZZES, CriteriaQuiz
 
 router = APIRouter()
 
+NOT_EXPLAINABLE = "This result cannot be explained"
+
 
 # Not async: the provider call blocks, so FastAPI runs this in its thread pool.
-@router.post("/api/llm/explain-results", response_model=ExplainResultsOutput)
+@router.post("/api/llm/explain-results", response_model=Union[ExplainResultsOutput, CriteriaExplanation])
 def explain_quiz_results(
     request: ExplainResultsRequest,
     user_id: int = Depends(get_current_user_id),
     settings: LLMSettings = Depends(get_llm_settings),
     provider: Optional[LLMProvider] = Depends(get_llm_provider),
 ):
-    """Explain one of the current user's saved quiz results. See docs/contracts.md."""
+    """Explain one of the current user's saved quiz results, with any package. See docs/contracts.md."""
     db = SessionLocal()
     try:
         user = db.query(StudentProfileDB).filter(StudentProfileDB.id == user_id).first()
@@ -35,8 +39,6 @@ def explain_quiz_results(
             tier = PackageTier(user.package_tier or PackageTier.FREE)
         except ValueError:
             tier = PackageTier.FREE
-        if not has_feature_access(tier, PackageFeature.RANKED_RECOMMENDATIONS):
-            raise HTTPException(status_code=403, detail="Your package does not include this feature")
 
         # Someone else's result looks exactly like a missing one.
         result = db.query(QuizResultDB).filter(
@@ -49,8 +51,16 @@ def explain_quiz_results(
         # Another version's rules would explain it wrongly.
         quiz = QUIZZES.get(result.quiz_version or 1)
         if quiz is None or not quiz.explainable:
-            raise HTTPException(status_code=409, detail="This result cannot be explained")
+            raise HTTPException(status_code=409, detail=NOT_EXPLAINABLE)
 
-        return explain_results(db, user_id, tier.value, result, settings, provider)
+        if isinstance(quiz, CriteriaQuiz):
+            try:
+                # Never with the provider, because version 2's answers are not sent to one.
+                return explain_criteria(db, result)
+            except InvalidAnswer:
+                raise HTTPException(status_code=409, detail=NOT_EXPLAINABLE) from None
+
+        is_full = has_feature_access(tier, PackageFeature.TRADEOFF_ANALYSIS)
+        return explain_results(db, user_id, tier.value, result, is_full, settings, provider)
     finally:
         db.close()

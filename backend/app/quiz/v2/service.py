@@ -118,7 +118,7 @@ def _location(result: Result) -> str:
     return ", ".join(filter(None, (result.program.stored_city, result.program.country_name)))
 
 
-def _score(result: Result) -> Dict[str, Any]:
+def describe_score(result: Result) -> Dict[str, Any]:
     """What universities and programs have in common."""
     return {
         "match_score": None if result.score is None else float(result.score),
@@ -140,7 +140,7 @@ def _program(result: Result) -> Dict[str, Any]:
         "program_id": program.id, "program_name": program.name, "university_name": program.university_name,
         "university_location": _location(result), "degree_level": program.degree_level,
         "duration_years": program.duration_years, "language": program.language,
-        "field": program.details.get("quiz_field"), **_score(result),
+        "field": program.details.get("quiz_field"), **describe_score(result),
     }
 
 
@@ -153,5 +153,5 @@ def _university(best: Result, matching_programs: int) -> Dict[str, Any]:
             "program_id": program.id, "program_name": program.name, "degree_level": program.degree_level,
             "field": program.details.get("quiz_field"),
         },
-        **_score(best),
+        **describe_score(best),
     }

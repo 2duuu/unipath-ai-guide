@@ -12,8 +12,8 @@ export enum PackageTier {
 export enum PackageFeature {
   BASIC_QUIZ = 'basic_quiz',
   UNIVERSITY_RECOMMENDATIONS = 'university_recommendations',
-  ADVANCED_AI_COMPARISONS = 'advanced_ai_comparisons',
   RANKED_RECOMMENDATIONS = 'ranked_recommendations',
+  ADVANCED_AI_COMPARISONS = 'advanced_ai_comparisons',
   TRADEOFF_ANALYSIS = 'tradeoff_analysis',
   REQUIREMENTS_FIT_CHECK = 'requirements_fit_check',
   PDF_SUMMARY = 'pdf_summary',

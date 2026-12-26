@@ -42,7 +42,7 @@ QUIZZES: Dict[int, Union[QuizVersion, CriteriaQuiz]] = {
         program_engine=RefinedMatchingEngine,
         explainable=True,
     ),
-    2: CriteriaQuiz(explainable=False),
+    2: CriteriaQuiz(explainable=True),
 }
 
 

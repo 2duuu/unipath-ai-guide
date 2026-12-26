@@ -34,7 +34,7 @@ def _limited(entries: List[Entry]) -> List[Entry]:
 
 
 def _with_fit(entries: List[Entry]) -> List[Entry]:
-    return [{**limited, "fit": _fit(entry["components"])} for limited, entry in zip(_limited(entries), entries)]
+    return [{**limited, "fit": fit_of(entry["components"])} for limited, entry in zip(_limited(entries), entries)]
 
 
 def _limit_part(part: Entry) -> Entry:
@@ -45,7 +45,7 @@ def _limit_part(part: Entry) -> Entry:
     return {**part, "points": None, "max_points": None, "locked": True}
 
 
-def _fit(parts: List[Entry]) -> Dict[str, List[str]]:
+def fit_of(parts: List[Entry]) -> Dict[str, List[str]]:
     """The parts that match and those that do not, the most important first."""
     scored = [part for part in parts if part["status"] == "scored"]
     matches = [part for part in scored if part["points"] >= MATCHES_FROM * part["max_points"] - MARGIN]

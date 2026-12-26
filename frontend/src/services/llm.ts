@@ -46,16 +46,43 @@ export interface ExplainResultsResponse {
   evidence: ExplanationEvidence[];
 }
 
+export interface CriteriaUniversity {
+  rank: number;
+  university_id: number | null;
+  university_name: string;
+  status: 'explained' | 'no_longer_matches' | 'not_in_catalog';
+  program: { program_id: number; program_name: string; field: string | null } | null;
+  /** IDs of parts, as in the quiz's results */
+  matches: string[];
+  mismatches: string[];
+  unknowns: string[];
+  grades: string | null;
+  notices: string[];
+  yearly_cost_eur: number | null;
+  sample_data: boolean;
+}
+
+/** For quiz version 2. Contract: docs/decisions/0028-free-explanations.md */
+export interface CriteriaExplanation {
+  schema_version: '2';
+  quiz_result_id: number;
+  method: 'deterministic';
+  universities: CriteriaUniversity[];
+}
+
+/** `isFinal`: trying again cannot help. */
+export type ExplanationError = Error & { isFinal?: boolean };
+
 const errorMessage = (status: number): string => {
   const { errors } = getCopy().explanation;
   if (status === 401) return errors.signIn;
-  if (status === 403) return errors.notIncluded;
   if (status === 404) return errors.notFound;
+  if (status === 409) return errors.tooOld;
   return errors.generic;
 };
 
 /** Explain one of the current user's saved quiz results. */
-export async function explainResults(quizResultId: number): Promise<ExplainResultsResponse> {
+export async function explainResults(quizResultId: number): Promise<ExplainResultsResponse | CriteriaExplanation> {
   const token = tabToken();
   if (!token) {
     throw new Error(getCopy().explanation.errors.signIn);
@@ -76,7 +103,9 @@ export async function explainResults(quizResultId: number): Promise<ExplainResul
   }
 
   if (!response.ok) {
-    throw new Error(errorMessage(response.status));
+    const error: ExplanationError = new Error(errorMessage(response.status));
+    error.isFinal = response.status === 409;
+    throw error;
   }
   try {
     return await response.json();

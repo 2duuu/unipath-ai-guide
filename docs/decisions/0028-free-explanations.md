@@ -64,7 +64,8 @@ Answers of version 2 are never sent to a provider (0017). Its explanations are m
 - `status` is `explained`, `no_longer_matches` (the university is in the catalog, but its programs are now ruled out by the answers, or it has none) or `not_in_catalog` (`university_id` null).
   In the last two, `program`, `grades` and `yearly_cost_eur` are null, the lists are empty and `sample_data` is false.
 - No points, maximum, score or answer is in the response, for any package. Nothing in it is text for students: the site has the words, in both languages.
-- Saved answers that version 2 no longer accepts: 409, like a version that is no longer available. They are never logged.
+- `explained` includes a university that has no score with today's catalog. If two universities have the saved name, the one with the lowest ID counts.
+- Saved answers that are missing, or that version 2 no longer accepts: 409, like a version that is no longer available. They are never logged.
 
 ## The page
 
@@ -75,7 +76,7 @@ For version 2, after "Explain these results":
 - heading "Why these universities", with focus, and "Based on your answers and our catalog, without AI. The catalog may have changed since you took the quiz."
 - each university in order, with its rank and name, "Best matching program: {name}", and the tag "Contains invented values" where `sample_data` is true, as on the results page;
 - "What matches" and "What does not match": one sentence for each part, below. "What we don't know": the names of the parts. An empty list is not shown;
-- the sentence about grades of the results page, once, also if grades are in a list, and the notices of the results page;
+- the sentence about grades of the results page, once: in the list that has grades, or on its own after the lists; and the notices of the results page;
 - `no_longer_matches`: "Its programs no longer fit your answers in our catalog." `not_in_catalog`: "This university is no longer in our catalog."
 - no university at all: "This result has no university to explain. You can take the quiz again."
 - "These are preference matches, not predictions of admission." stays above it.
@@ -91,10 +92,10 @@ For version 2, after "Explain these results":
 | `country` | It is in a country you chose. | It is not in a country you chose. |
 | `grades` | the results page's sentence | the results page's sentence |
 
-A part without a sentence shows its name. Romanian says the same in natural words. Amounts use the format of the page's language. The cost is tuition plus living costs, and the page says so once if an amount is shown:
+A part without a sentence, or a main field that is "other", shows its name. Amounts are rounded to whole euros on the page. Romanian says the same in natural words. Amounts use the format of the page's language. The cost is tuition plus living costs, and the page says so once if an amount is shown:
 "Yearly cost means tuition and living costs. Check it with the university."
 
-A 409 says "This result is from an older quiz that we can no longer explain." instead of asking to try again.
+A 409 says "This result is from an older quiz that we can no longer explain." instead of asking to try again, gets the focus, and has no "Try again" button.
 
 ## The package lists
 
