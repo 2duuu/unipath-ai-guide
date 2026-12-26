@@ -1,5 +1,5 @@
 """The site's one list of services against the server's access rules, and the package names on invoices
-(docs/decisions/0026-one-list-of-services.md)."""
+(docs/decisions/0026-one-list-of-services.md, with 0028-cv-and-letter-training.md)."""
 import json
 from pathlib import Path
 
@@ -18,7 +18,7 @@ RECORDS = [
     ("ai_chat", "decision_clarity", "coming_soon", None),
     ("applications", "application_prep", "available", "/applications"),
     ("documents", "application_prep", "available", "/documents"),
-    ("cv_letters", "application_prep", "coming_soon", None),
+    ("cv_letters", "application_prep", "available", "/cv-and-letter-training"),
     ("counselling", "guided_support", "coming_soon", None),
 ]
 # The features that already stand for a service. `compare` has no rule until SERV-3, `cost_calculator` has none yet.

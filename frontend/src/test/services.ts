@@ -1,6 +1,6 @@
 /**
- * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md and, for the line
- * about explanations, 0028-free-explanations.md), written out
+ * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md, with
+ * 0028-cv-and-letter-training.md for `cv_letters` and 0028-free-explanations.md for the line about explanations), written out
  * from the contract; the texts are in servicesText.json. The tests never read the site's own list or texts for it. The markup is open, except that
  * what a package includes is a list; everything else is found by role, name and text.
  */
@@ -29,12 +29,14 @@ export const SERVICES: Service[] = [
   { id: "ai_chat", package: "decision_clarity", status: "coming_soon", path: null },
   { id: "applications", package: "application_prep", status: "available", path: "/applications" },
   { id: "documents", package: "application_prep", status: "available", path: "/documents" },
-  { id: "cv_letters", package: "application_prep", status: "coming_soon", path: null },
+  { id: "cv_letters", package: "application_prep", status: "available", path: "/cv-and-letter-training" },
   { id: "counselling", package: "guided_support", status: "coming_soon", path: null },
 ];
 export const SERVICE_NAMES: Record<Language, Record<string, string>> = { en: texts.en.names, ro: texts.ro.names };
 export const SOON = { en: texts.en.soon, ro: texts.ro.soon };
 const soonPattern = (language: Language) => new RegExp(`\\(?${SOON[language]}\\)?`, "iu");
+/** The mark directly after a service's name. What a service does may speak of a part that is coming soon (0028). */
+const soonMark = (language: Language) => new RegExp(`^[\\s\\p{P}]*${SOON[language]}\\)?`, "iu");
 
 /** Signs a student in with this package. The features are left out, because the state of a service follows from the package. */
 export function student(tier: Tier) {
@@ -144,7 +146,7 @@ export async function expectSoonIsNotClickable(menu: HTMLElement, language: Lang
 // --- What a package includes ---
 
 export interface Line { name: string; soon: boolean; /** One line that says what it does. */ explained: boolean }
-const EXPLAINED = ["applications", "documents", "counselling"];
+const EXPLAINED = ["applications", "documents", "cv_letters", "counselling"];
 /** Lines without a service of their own: first in Choose Confidently, last in Free. */
 const EXTRAS = { en: texts.en.extras, ro: texts.ro.extras };
 const EXPLANATIONS = { en: texts.en.explained, ro: texts.ro.explained };
@@ -170,8 +172,9 @@ const known = (language: Language) =>
 function readLine(language: Language, item: Element): Line {
   const text = textOf(item);
   const name = known(language).find((each) => text === each || (text.startsWith(each) && !/^\p{L}/u.test(text.slice(each.length)))) ?? text;
-  const rest = text.slice(name.length).replace(soonPattern(language), "").replace(/^[\s\p{P}]+$/u, "").trim();
-  return { name, soon: soonPattern(language).test(text), explained: rest !== "" };
+  const after = text.slice(name.length);
+  const rest = after.replace(soonMark(language), "").replace(/^[\s\p{P}]+$/u, "").trim();
+  return { name, soon: soonMark(language).test(after), explained: rest !== "" };
 }
 const items = (list: HTMLElement) => within(list).getAllByRole("listitem");
 export const readList = (language: Language, list: HTMLElement) => items(list).map((item) => readLine(language, item));

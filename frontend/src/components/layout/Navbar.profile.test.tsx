@@ -63,7 +63,7 @@ describe.each(LANGUAGES)("the header in %s", (language) => {
     await waitFor(() => expect(header().querySelector("[aria-haspopup=menu]")).not.toBeNull()); // the package is known
     const menu = await openMenu(copy);
     // The profile stays beside the menu and is not in it. The services come last (0026); their names are in Navbar.services.test.tsx.
-    const services = ["/quiz", "/compare", "/applications", "/documents"];
+    const services = ["/quiz", "/compare", "/applications", "/documents", "/cv-and-letter-training"];
     expect(names(menu.slice(0, -services.length))).toEqual([...middle(copy), copy.nav.startQuiz, ...SWITCH, tier(copy)]);
     expect(menu.slice(-services.length).map((each) => each.getAttribute("href"))).toEqual(services);
     expect(within(header()).getAllByRole("button", { name: new RegExp(`^${profile}`) })).not.toEqual([]);
@@ -89,7 +89,7 @@ describe.each(LANGUAGES)("the header in %s", (language) => {
       // The page to sign in has no header.
       expect(screen.queryByRole("button", { name: copy.nav.toggleMenu, expanded: true }), pathname).toBeNull();
     }
-    expect(left).toBe(isSignedIn ? 11 : 7);
+    expect(left).toBe(isSignedIn ? 12 : 7);
   });
 
   it.each([true, false])("has no button inside a link, also in the menu, signed in: %s", async (isSignedIn) => {

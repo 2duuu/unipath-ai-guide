@@ -14,6 +14,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   │   ├── landing/          # Homepage sections (Hero, Features, AI, Pricing, ...)
 │   │   │   ├── comparison/       # Comparing programs and universities, and the downloads
 │   │   │   ├── llm/              # "Explain these results" panel
+│   │   │   ├── training/         # CV and letter training
 │   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
 │   │   ├── contexts/             # React context providers (AuthContext)
@@ -34,7 +35,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── api/
 │   │   │   ├── schemas.py        # Request/response models
 │   │   │   ├── serializers.py    # Engine results -> JSON
-│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm
+│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm, applications, training
 │   │   ├── core/                 # security.py (JWT, hashing), packages.py (tiers and features)
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
 │   │   ├── domain/               # models.py: Pydantic domain models and enums

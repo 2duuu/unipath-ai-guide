@@ -103,7 +103,7 @@ for (const language of ["en", "ro"] as const) {
       const narrow = WIDTHS.filter((width) => width < menuBelow);
       await page.setViewportSize({ width: narrow[0], height: 900 });
       await toggle.click();
-      await expect(header.getByRole("link").filter({ visible: true })).toHaveCount(tier ? 12 : 8); // with the logo, and the four services that have a page (0026)
+      await expect(header.getByRole("link").filter({ visible: true })).toHaveCount(tier ? 13 : 8); // with the logo, and the five services that have a page (0026, 0028)
       await page.waitForTimeout(400); // it opens with a short animation
       for (const width of narrow) {
         await page.setViewportSize({ width, height: 900 });

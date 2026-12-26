@@ -1,12 +1,12 @@
 /**
  * The services in the package menu and in the mobile menu: what fits on the screen, and the keyboard alone, against the real API
- * (docs/decisions/0026-one-list-of-services.md). Names, states and order: Navbar.services.test.tsx.
+ * (docs/decisions/0026-one-list-of-services.md, with 0028 for the training). Names, states and order: Navbar.services.test.tsx.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const NAMES = {
-  en: ["Quiz and results", "Compare programs", "Cost calculator", "AI chat", "My applications", "Documents", "CV and letters", "Counselling"],
-  ro: ["Test și rezultate", "Compară programe", "Calculator de costuri", "Chat cu AI", "Candidaturile mele", "Documente", "CV și scrisori", "Consiliere"],
+  en: ["Quiz and results", "Compare programs", "Cost calculator", "AI chat", "My applications", "Documents", "CV and letter training", "Counselling"],
+  ro: ["Test și rezultate", "Compară programe", "Calculator de costuri", "Chat cu AI", "Candidaturile mele", "Documente", "Antrenament pentru CV și scrisori", "Consiliere"],
 };
 const TOGGLE = { en: "Toggle navigation menu", ro: "Deschide sau închide meniul de navigare" };
 const LANGUAGES = ["en", "ro"] as const;
@@ -85,7 +85,8 @@ test("the package menu works with the keyboard alone and skips what is coming so
   const button = header.locator("[aria-haspopup=menu]");
   const menu = page.getByRole("menu");
   const entries = [
-    "Quiz and results", "Compare programs", "My applications. Included in Prepare to Apply", "Documents. Included in Prepare to Apply", "Upgrade to Premium",
+    "Quiz and results", "Compare programs", "My applications. Included in Prepare to Apply", "Documents. Included in Prepare to Apply",
+    "CV and letter training. Included in Prepare to Apply", "Upgrade to Premium",
   ];
   const entry = (name: string) => menu.getByRole("menuitem", { name, exact: true });
 
@@ -123,13 +124,13 @@ test("the services in the mobile menu are one stop each for the keyboard, withou
   await toggle.focus();
   await page.keyboard.press("Enter");
   await header.getByRole("link", { name: "Prepare to Apply", exact: true }).focus();
-  for (const name of ["Quiz and results", "Compare programs", "My applications", "Documents"]) {
+  for (const name of ["Quiz and results", "Compare programs", "My applications", "Documents", "CV and letter training"]) {
     await page.keyboard.press("Tab");
     await expect(header.getByRole("link", { name, exact: true })).toBeFocused();
     await expect(header.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 0.99 });
   }
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/documents$/);
+  await expect(page).toHaveURL(/\/cv-and-letter-training$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -199,8 +200,8 @@ for (const language of LANGUAGES) {
       await header.getByRole("button", { name: TOGGLE[language], exact: true }).click();
       await page.waitForTimeout(400); // it opens with a short animation
       const links = header.getByRole("link").filter({ visible: true });
-      // The logo, five pages, the quiz, the package and four services.
-      await expect(links).toHaveCount(12);
+      // The logo, five pages, the quiz, the package and five services.
+      await expect(links).toHaveCount(13);
       for (const link of await links.all()) await expect.soft(link).toBeInViewport({ ratio: 0.99 });
     });
   }

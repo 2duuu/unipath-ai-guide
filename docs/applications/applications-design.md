@@ -36,7 +36,9 @@ from the results, the comparison or the catalog, or typed in, so that any progra
 - Once official requirements are collected, they fill the checklist, with their source.
 - It tracks documents only. It does not store them.
 
-### 3. CV and letters
+### 3. CV and letter training
+
+One service with one entry in the menu (owner, 2026-12-25). It opens with three cards: CV, motivation letter, recommendation letter. The page and the CV: [0028](../decisions/0028-cv-and-letter-training.md).
 
 - **CV:** a guided form (education, projects, activities, languages, skills) with tips and a preview, as PDF.
 - **Motivation letter, section by section:** opening, why this field, experiences, why this program, what next. In each section the
@@ -71,9 +73,10 @@ rephrase those sentences step by step, with guidance but not with the AI's words
 
 What it shows:
 
-- **What the site knows:** how much of the letter was typed here and how much was pasted. This is a fact, not a guess.
 - **The detector's estimate**, if one is connected: a percentage with the sentence "This is an estimate and can be wrong, also for
   text that you wrote yourself." It is never called proof, a pass or a guarantee, and never blocks the student or is shown to others.
+
+The site does not count what was typed and what was pasted: the owner found it not relevant (2026-12-25).
 
 **First choice: a free open-source model on our own server.** Letters then never leave the site, and nothing has to be bought. Such models
 are usually less accurate than paid services and need more memory. Steps: check the licences and pick two or three, measure them on
@@ -116,7 +119,7 @@ Each one is usable alone and follows the test-first workflow.
 | APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
 | APPLY-2 | Notifications on the site and "Add to Google Calendar". Contract: [0022](../decisions/0022-reminders-and-google-calendar.md) |
 | APPLY-3 | Document checklist. Contract: [0024](../decisions/0024-document-checklist.md) |
-| APPLY-4 | CV and motivation letter section by section, the checks, PDF, writing history, help with recommendation letters |
+| APPLY-4 | "CV and letter training", in three parts: 1. the page with three cards and the CV ([0028](../decisions/0028-cv-and-letter-training.md)); 2. the motivation letter section by section, the checks, PDF, writing history; 3. help with recommendation letters |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
 | APPLY-6 | Own-words check; the percentage once a detector is chosen |
 | Later | Collected official deadlines and documents, e-mail reminders, uploads |
@@ -129,4 +132,4 @@ Each one is usable alone and follows the test-first workflow.
    Passing AI detectors is not a goal of the first steps. Later the site checks a finished letter and helps the student to put
    AI-like sentences into their own words; see "Own-words check".
 4. **Uploads:** not now. Their place is a page of its own, "Documents", away from the deadlines. It says that they are not available yet, and
-   the CV and motivation letter come there later.
+   the CV and motivation letter have their own page, "CV and letter training" (2026-12-25), and "Documents" links to it.
