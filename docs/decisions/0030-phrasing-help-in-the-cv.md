@@ -33,16 +33,16 @@ In projects and activities, the topic comes from words in the title; if there is
 | Topic | English | Romanian |
 | --- | --- | --- |
 | `care` | brother*, sister*, sibling*, grandmother*, grandfather*, grandparent*, babysit* | frate*, frati*, sora, surori*, bunic*, nepot* |
-| `tutoring` | tutor*, homework, teach*, taught, mentor* | medita*, teme, temele, mentor*, predat, invat pe |
+| `tutoring` | tutor*, homework, teach, teaching, taught, mentor* | meditatii, meditez, teme, temele, mentor*, predat, invat pe |
 | `volunteering` | volunteer*, charit*, shelter, donation* | volunt*, caritabil*, adapost*, donat* |
 | `council` | council, "class representative", president | consiliul, "sef de clasa", "sefa clasei", "seful clasei", presedint* |
 | `sport` | football, basketball, volleyball, handball, swim*, tennis, athletics, judo, karate, chess, sport* | fotbal, baschet, volei, handbal, inot*, tenis, atletism, judo, karate, sah, sport* |
-| `music` | choir, band, piano, guitar, violin, music*, orchestra, sing* | cor, corul, trupa, pian, chitara, vioara, muzic*, orchestra |
+| `music` | choir, band, piano, guitar, violin, music*, orchestra, sing, singing, singer | cor, corul, trupa, pian, chitara, vioara, muzic*, orchestra |
 | `stage` | theatre, theater, debate*, drama, dance*, dancing | teatru, dezbater*, debate, dans* |
-| `coding` | robot*, program*, coding, website, app, software, game | robot*, program*, site, "site-ul", aplicati*, software, joc |
+| `coding` | robot*, programm*, coding, website, app, software, game | robot*, programar*, programat, programez, site, "site-ul", aplicati*, software, joc |
 | `science` | experiment*, research*, laboratory, sensor*, "weather station", biology, chemistry, physics, astronomy | experiment*, cercet*, laborator*, senzor*, "statie meteo", biologi*, chimi*, fizic*, astronomi* |
 | `creative` | photo*, draw*, paint*, writ*, blog, magazine, video*, film* | foto*, desen*, pict*, scri*, blog, revist*, video*, film* |
-| `event` | event*, festival, fair, trip, fundrais* | eveniment*, festival*, targ*, excursi*, "strangere de fonduri" |
+| `event` | event, events, festival, fair, trip, fundrais* | eveniment*, festival*, targ, targul, targuri, excursi*, "strangere de fonduri" |
 | `job` | job, shop, restaurant, waiter, waitress, summer work, internship | "loc de munca", magazin*, restaurant*, ospatar*, "munca de vara", internship |
 
 Otherwise, and in the other sections, the help of the section is used.
@@ -52,7 +52,7 @@ Otherwise, and in the other sections, the help of the section is used.
 The question of 0029 becomes one of three views in the same place, as tabs, with one open at a time:
 
 - **"Question"** is open first, and works as in 0029. With a topic, the three questions of the topic come first, then those of the section. A new topic starts again at the first question.
-- **"Ways to say it"**: three beginnings with gaps, such as "Train [how often] with [which team]", and the line "Fill the gaps with your own facts. Use only what is true."
+- **"Ways to say it"**: three beginnings with gaps, such as "Train [how often] with [which team]", and the line "Fill the gaps with your own facts. Use only what is true." Below them, the words to try.
 - **"Before and after"**: a weak text and a better one, both from an invented student, with one sentence on what changed. Titled "Example from an invented student".
 
 With a topic, a line above says "Help for: Sport". Education, awards and skills have the same three views. Languages has none, as before.
@@ -75,17 +75,17 @@ Below the help, for the open entry, a part "Ideas for your sentences". It is the
 | `duty` | projects, activities | "responsible for", "in charge of", "my role was", "my job was", "my task was"; "responsabil de", "responsabil cu", "responsabil pentru", "responsabilă …" the same three, "rolul meu", "sarcina mea", "m-am ocupat de", "m-am ocupat cu" |
 | `part` | projects, activities | "helped with", "helped out", "took part in", "participated in", "involved in", "was part of"; "am ajutat la", "am ajutat cu", "am participat la", "implicat în", "implicată în", "am făcut parte din", "am luat parte la" |
 | `vague` | all with details | "things", "stuff", "various", "a lot of", "lots of", "etc"; "lucruri", "chestii", "diverse", "tot felul de", "o mulțime de", "etc", "ș.a." |
-| `claim` | all with details | "hardworking", "hard-working", "team player", "passionate", "motivated", "communication skills", "leadership skills", "people skills", "fast learner", "quick learner"; "muncitor", "muncitoare", "pasionat", "pasionată", "motivat", "motivată", "ambițios", "ambițioasă", "abilități de comunicare", "spirit de echipă", "învăț repede" |
+| `claim` | all with details | "hardworking", "hard-working", "team player", "passionate", "motivated", "communication skills", "leadership skills", "people skills", "fast learner", "quick learner"; "muncitor", "muncitoare", "pasionat", "pasionată", "motivat", "motivată", "ambițios", "ambițioasă", "abilități de comunicare", "spirit de echipă", "învăț repede". Not "motivated" before "the", "my", "our" or "other", and not "motivat" after "am": there it is something the student did |
 | `empty` | all with details | "very", "really", "successfully"; "foarte", "cu succes" |
 | `passive` | projects, activities | "was" or "were", then "organised", "organized", "made", "built", "created", "done", "written", "held" or "planned"; "s-a" or "s-au", then "organizat", "făcut", "realizat", "construit", "creat", "scris" or "ținut"; "a fost" or "au fost", then one of "organizat", "făcut", "realizat", "construit", "creat", "scris", also with "-ă", "-i", "-e" |
 | `broad` | skills, in the name, which must be only this | "computer", "computers", "IT", "communication", "office", "microsoft office", "social media", "sport"; "calculator", "calculatoare", "comunicare", "rețele sociale" |
-| `team` (whole text) | projects, activities | one of "we", "our", "us", "noi", "noastră", "nostru", and none of "i", "i'm", "i've", "my", "me", "eu", "mea", "meu", "mele", "mei", "myself", "singur", "singură" |
+| `team` (whole text) | projects, activities | one of "we", "our", "us", "noastră", "nostru", or "noi" directly before "am", "ne" or "toți" (alone, "noi" also means "new"), and none of "i", "i'm", "i've", "my", "me", "eu", "mea", "meu", "mele", "mei", "myself", "singur", "singură" |
 | `long` | all with details | a sentence with more than 25 words; it is quoted by its first five words and "…", and "Show it in my text" selects all of it |
 | `number` (whole text) | projects, activities | no digit, and none of: one to ten, twelve, twenty, once, twice, daily, weekly, monthly, "every day", "every week", "every month"; unu, una, doi, două, trei, patru, cinci, șase, șapte, opt, nouă, zece, doisprezece, douăzeci, "o dată", zilnic, săptămânal, lunar, "în fiecare zi", "în fiecare săptămână", "în fiecare lună"; and at least 6 words. "one" does not count after "no" or "this" |
 
 - Romanian marks may be left out, or be the old `ş` and `ţ`, in every rule. The quote stands as the student typed it. Straight and curved apostrophes are the same.
-- A sentence ends with `.`, `!`, `?` or a new line. "etc." and "ș.a." do not end one when a small letter follows.
-- Words to try, only for `duty`, `part` and `passive`: six verbs in the language of the entry, those of the topic or else of the section.
+- A sentence ends with `.`, `!`, `?` or a new line. A `.` with a letter or digit right after it ends none ("3.5"). "etc." and "ș.a." do not end one when a small letter follows.
+- Words to try, in the ideas only for `duty`, `part` and `passive`: six verbs in the language of the entry, those of the topic or else of the section.
 - `part` never says that helping counts less. Its advice: say which part was the student's.
 
 ## Texts
@@ -98,7 +98,7 @@ Under `training.cv.phrasing` in `en.ts` and `ro.ts`. The wording may be improved
 - `why.{topic or section}`: what changed between before and after
 - `ideas`: `title`; `count(n, total)`; `show`; `next`; `none`; `words`; `advice.{rule}`
 
-"Before" has something that a rule above finds, or no number; "after" has nothing that they find. In both languages.
+"Before" has something that a rule above finds, or no number; "after" has nothing that they find. In both languages. `why` is in the language of the page.
 
 | English | Romanian |
 | --- | --- |
