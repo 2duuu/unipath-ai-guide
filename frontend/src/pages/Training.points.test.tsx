@@ -180,7 +180,7 @@ describe.each(LANGUAGES)("the points to look at again in %s", (language) => {
         continue;
       }
       const part = step as Listed;
-      expect(pageText()).toContain(own.question);
+      expect(page().getByRole("tab", { name: own.phrasing.tabs.question })).toHaveAttribute("aria-selected", "true"); // 0030
       expect(pageText()).toContain(own.notEvery);
       for (const question of [...questions, questions[0]]) {
         expect(shown(), step).toEqual([question]);

@@ -1,7 +1,7 @@
 /**
  * The training's page and the CV against the real API, in both languages (docs/decisions/0028-cv-and-letter-training.md and
- * 0029-cv-for-high-school-students.md). On desktop the first journey uses only the keyboard; on mobile the screen is 320 px wide. Also the CV
- * beside the form, order and design, other widths, two tabs, and the pictures with and without motion.
+ * 0029-cv-for-high-school-students.md). On desktop the first journey uses only the keyboard; on mobile the screen is 320 px wide. Also the help
+ * with phrasing (0030), the CV beside the form, order and design, other widths, two tabs, and the pictures with and without motion.
  * All texts are invented.
  */
 import { readFile } from "node:fs/promises";
@@ -274,6 +274,106 @@ for (const language of ["en", "ro"] as const) {
     for (const missing of [all.en.parts.activities, all.en.parts.skills]) expect(text).not.toContain(missing);
     for (const question of own.questions.projects) expect(text).not.toContain(squash(question));
     expect(JSON.stringify(await cv())).not.toContain(own.questions.projects[1]);
+  });
+}
+
+/** An activity with three ideas: what to do with the first and the second one, and what then stands in the field. */
+const PHRASING = {
+  en: {
+    title: "Football team", details: "Responsible for 2 teams. Played very often. Bought things.", quotes: ["Responsible for", "very", "things"],
+    instead: ["Trained", "quite"], result: "Trained 2 teams. Played quite often. Bought things.", last: "shirts",
+  },
+  ro: {
+    title: "Echipa de fotbal", details: "Responsabil de 2 echipe. Am jucat foarte des. Am strâns lucruri.", quotes: ["Responsabil de", "foarte", "lucruri"],
+    instead: ["Am antrenat", "destul de"], result: "Am antrenat 2 echipe. Am jucat destul de des. Am strâns lucruri.", last: "tricouri",
+  },
+};
+for (const language of ["en", "ro"] as const) {
+  test(`help with the phrasing of an activity, in ${language}`, async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    const own = all[language];
+    const { title, details, quotes, instead, result, last } = PHRASING[language];
+    const main = page.getByRole("main");
+    const button = (name: string) => main.getByRole("button", { name, exact: true });
+    const field = main.getByLabel(own.fields.activities.details, { exact: true });
+    const tab = (name: keyof typeof own.phrasing.tabs) => main.getByRole("tab", { name: own.phrasing.tabs[name], exact: true });
+    const panel = main.getByRole("tabpanel");
+    const { ideas } = own.phrasing;
+    const press = async (target: Locator) => {
+      if (isMobile) return target.click();
+      await tabTo(target);
+      await page.keyboard.press("Enter");
+    };
+    const typeInto = async (target: Locator, text: string) => {
+      if (isMobile) return target.fill(text);
+      await tabTo(target);
+      await page.keyboard.type(text);
+    };
+    const quoted = (n: number, total: number, text: string) => Promise.all([
+      expect(main.getByText(say(ideas.count, { n, total }), { exact: true })).toBeVisible(),
+      expect(main.locator("q, p, blockquote").filter({ hasText: new RegExp(`^\\s*[„“"]?${text}[”"]?\\s*$`) }).first()).toBeVisible(),
+    ]);
+    /** Goes to the words in the field, and writes others over them. */
+    const replace = async (text: string, other: string) => {
+      await press(button(ideas.show));
+      await expect(field).toBeFocused();
+      await expect(field).toBeInViewport();
+      expect(await field.evaluate((element: HTMLTextAreaElement) => element.value.slice(element.selectionStart, element.selectionEnd))).toBe(text);
+      await page.keyboard.type(other);
+    };
+
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    const { cv } = await signIn(page, language);
+    await page.goto(CV);
+    await step(page, language, own.parts.activities).click();
+    await expect(main.getByText(own.questions.activities[0])).toBeVisible();
+    await expect(main.getByText(ideas.title, { exact: true })).toHaveCount(0);
+    await typeInto(main.getByLabel(own.fields.activities.title, { exact: true }), title);
+    await expect(main.getByText(say(own.phrasing.topic, { topic: own.phrasing.sport }), { exact: true })).toBeVisible();
+    await expect(main.getByText(own.questions.activities[0])).toHaveCount(0);
+    await typeInto(field, details);
+    await expect(main.getByText(ideas.title, { exact: true })).toBeVisible();
+    await noOverflow(page);
+
+    // The three tabs.
+    if (!isMobile) await tabTo(tab("question"));
+    for (const [name, text] of [["ways", own.phrasing.waysHint], ["example", own.example]] as const) {
+      if (isMobile) await tab(name).click();
+      else {
+        await page.keyboard.press("ArrowRight");
+        await expect(tab(name)).toBeFocused();
+      }
+      await expect(tab(name)).toHaveAttribute("aria-selected", "true");
+      await expect(panel).toHaveCount(1);
+      await expect(panel).toContainText(text);
+      await noOverflow(page);
+      for (const each of [...await main.getByRole("tab").all(), panel, button(ideas.show), button(ideas.next)]) {
+        const box = (await each.boundingBox())!;
+        expect.soft(box.x, await each.innerText()).toBeGreaterThanOrEqual(0);
+        expect.soft(box.x + box.width, await each.innerText()).toBeLessThanOrEqual(page.viewportSize()!.width);
+      }
+    }
+
+    // One idea after the other, until none is left.
+    await quoted(1, 3, quotes[0]);
+    await press(button(ideas.next));
+    await quoted(2, 3, quotes[1]);
+    await replace(quotes[1], instead[1]);
+    await quoted(2, 2, quotes[2]);
+    await press(button(ideas.next));
+    await quoted(1, 2, quotes[0]);
+    await replace(quotes[0], instead[0]);
+    await quoted(1, 1, quotes[2]);
+    await expect(button(ideas.next)).toHaveCount(0);
+    await expect(field).toHaveValue(result);
+    await replace(quotes[2], last);
+    await expect(main.getByText(ideas.none, { exact: true })).toBeVisible();
+    await expect(button(ideas.show)).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await noOverflow(page);
+    await expect(tab("example")).toHaveAttribute("aria-selected", "true");
+    // Only what the student typed is saved.
+    await expect.poll(async () => (await cv()).activities?.content).toEqual([{ title, place: "", start: "", end: "", details: result.replace(quotes[2], last) }]);
   });
 }
 
