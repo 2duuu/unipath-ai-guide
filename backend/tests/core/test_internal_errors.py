@@ -116,6 +116,8 @@ ENDPOINTS = {
     "delete-cv": ("DELETE", "/api/training/cv", APPLICANT, None),
     "rephrase": ("POST", "/api/training/rephrase", APPLICANT,
                  {"section": "projects", "title": SECRET, "text": SECRET, "language": "en", "answers": []}),
+    "interview": ("POST", "/api/training/interview", APPLICANT,
+                  {"section": "projects", "title": SECRET, "text": SECRET, "language": "en", "ask_in": "en", "answers": [], "write": False}),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
