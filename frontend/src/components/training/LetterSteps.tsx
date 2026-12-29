@@ -90,9 +90,9 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
   }, []);
 
   const go = (next: Step) => {
+    if (next === step) return headingRef.current?.focus();
     pending.current?.();
     saveNow();
-    if (next === step) return headingRef.current?.focus();
     shouldFocus.current = true;
     setStep(next);
   };

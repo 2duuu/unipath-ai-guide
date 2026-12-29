@@ -192,6 +192,7 @@ export function LetterInterview({ application, section, language, answers, servi
   });
   const again = () => {
     if (talk.failure === 'no_facts') {
+      edits.current.clear();
       onAnswers([]);
       void send([], false);
     } else void send(answers, talk.failure ? talk.isLast : true);
@@ -201,6 +202,7 @@ export function LetterInterview({ application, section, language, answers, servi
     asked.current += 1;
     setTalk(IDLE);
     setAnswer('');
+    edits.current.clear();
     onAnswers([]);
     titleRef.current?.focus();
   };
