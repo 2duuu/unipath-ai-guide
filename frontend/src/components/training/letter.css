@@ -555,8 +555,39 @@
   margin-top: 0.35rem;
 }
 
-.request-result > section + section {
-  margin-top: 1.75rem;
+.request-preview {
+  margin: 1rem 0 1.5rem;
+}
+
+.request-preview .training-points {
+  margin: 0 0 1.5rem;
+}
+
+/* As wide as the sheet of paper in it. */
+.request-result {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+/* The message and the fact sheet beside each other. */
+.request-result.both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.5rem 1.5rem;
+  max-width: none;
+}
+
+.request-result.both .letter-rules {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1023px) {
+  .request-result.both {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    max-width: 48rem;
+  }
 }
 
 .request-result .applications-button {

@@ -112,14 +112,14 @@ export function RecommendationPreview({ state, application, others, onOpen, onDe
 
   return (
     <>
-      <div className={onOpen ? 'letter-final' : undefined}>
+      <div className="request-preview">
         {onOpen && (
           <LookAgain
             items={checkRequest(own, application.university_name, others).map((finding) => ({ text: textOf(finding), onOpen: () => onOpen(finding.part) }))}
             nothing={t.nothing}
           />
         )}
-        <div className="request-result">
+        <div className={`request-result${!isDraft && has('request') && has('facts') ? ' both' : ''}`}>
           <p className="letter-rules">{isDraft ? t.draftRule : t.rule}</p>
           {isDraft && (!has('draft') ? <p className="applications-box">{t.draftEmpty}</p> : (
             <>
