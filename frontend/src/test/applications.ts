@@ -43,8 +43,12 @@ export interface ChecklistDocument {
 // --- The server ---
 
 export type Days = 7 | 3 | 1;
+/** The saved parts of a motivation letter (docs/decisions/0033-motivation-letter.md). The tests of the letter fill them in: letters.ts. */
+export type SavedLetter = Record<string, { content: object; revision: string; saved_at: string }>;
 /** What the account holds. The requests change it as the contract says. */
 export const account = {
+  /** By the ID of the application. */
+  letters: {} as Record<number, SavedLetter>,
   canEdit: true, reminderDays: 7 as Days, applications: [] as Application[], dates: [] as OwnDate[], documents: [] as ChecklistDocument[],
 };
 let lastId = 100;
@@ -65,6 +69,7 @@ export function addApplication(values: Partial<Application> = {}): Application {
     account.applications = account.applications.filter(({ id }) => id !== made.id);
     account.dates = account.dates.filter(({ application_id }) => application_id !== made.id);
     account.documents = account.documents.filter(({ application_id }) => application_id !== made.id);
+    delete account.letters[made.id];
     return { deleted: true };
   };
   return made;
@@ -116,7 +121,7 @@ export function signedIn({ canEdit = true, userId = USER.id } = {}) {
   emptyAccount(canEdit);
 }
 export function emptyAccount(canEdit = true) {
-  Object.assign(account, { canEdit, reminderDays: 7, applications: [], dates: [], documents: [] });
+  Object.assign(account, { canEdit, reminderDays: 7, applications: [], dates: [], documents: [], letters: {} });
   server.replies[PACKAGE_INFO] = canEdit
     ? packageInfo("application_prep", ["basic_quiz", "comparison_export", "deadline_timeline"]) : packageInfo("free", ["basic_quiz"]);
   server.replies[`GET ${APPLICATIONS}`] = () => structuredClone({
@@ -126,6 +131,7 @@ export function emptyAccount(canEdit = true) {
       a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.id - b.id),
     documents: [...account.documents].sort((a, b) => a.id - b.id),
     reminder_days: account.reminderDays,
+    letters: Object.keys(account.letters).map(Number).sort((a, b) => a - b),
   });
   server.replies[`PUT ${SETTINGS}`] = () => {
     account.reminderDays = body().reminder_days;

@@ -7,7 +7,7 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { Language } from "./comparisonFixtures";
-import { later, links, signedIn as signedInWithEntries } from "./applications";
+import { account, later, links, signedIn as signedInWithEntries } from "./applications";
 import { say } from "./documents";
 import { openSite, server, textOf } from "./quizResults";
 import texts from "./trainingText.json";
@@ -77,7 +77,7 @@ export function signedIn({ canEdit = true, userId }: { canEdit?: boolean; userId
 }
 export function emptyCv(canEdit = true) {
   Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: null });
-  server.replies[`GET ${TRAINING}`] = () => structuredClone({ can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase });
+  server.replies[`GET ${TRAINING}`] = () => structuredClone({ can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase, letters: account.letters });
   server.replies[`DELETE ${CV_API}`] = () => {
     cvAccount.cv = {};
     return { deleted: true };
@@ -121,7 +121,7 @@ export interface Rephrased { question?: string; suggestions?: string[]; fallback
 export interface Interviewed extends Omit<Rephrased, "question"> { about?: string; question?: string | null }
 
 /** The AI behind one address. No service is ever called. */
-function fakeAi<Answer>(url: string, empty: object) {
+export function fakeAi<Answer>(url: string, empty: object) {
   const key = `POST ${url}`;
   const answerOf = (answer: Answer) => ({ ...empty, ...answer });
   return {
