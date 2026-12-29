@@ -57,7 +57,7 @@ export const JOURNEYS = {
     routes: ["auth", "packages"],
     seconds: 105,
   },
-  "training.spec.ts": { pages: ["Training", "Documents"], routes: ["training", "applications", "auth", "packages"], seconds: 97 },
+  "training.spec.ts": { pages: ["Training", "Documents"], routes: ["training", "applications", "auth", "packages"], seconds: 130 },
   "universities.spec.ts": { pages: ["Faculties"], routes: ["universities"], seconds: 2 },
 };
 

@@ -45,7 +45,7 @@ _NUMBER_WORD = re.compile(
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
-def _numbers(text: str) -> Set[str]:
+def numbers_in(text: str) -> Set[str]:
     """Numbers in a text, with thousands separators and trailing decimal zeros removed."""
     found = set()
     for raw in _NUMBER.findall(text):
@@ -54,7 +54,7 @@ def _numbers(text: str) -> Set[str]:
     return found
 
 
-def _has_disguised_characters(text: str) -> bool:
+def has_disguised_characters(text: str) -> bool:
     """Invisible characters, stray combining marks or letters from another alphabet."""
     return any(
         (unicodedata.category(char)[0] in "CM" and char not in "\n\t")
@@ -81,14 +81,14 @@ def _check(
     text = unicodedata.normalize("NFKC", statement.text)
     for name in names:
         text = text.replace(unicodedata.normalize("NFKC", name), " ")
-    if _has_disguised_characters(text):
+    if has_disguised_characters(text):
         raise InvalidOutput("statement contains disguised characters")
     if _LINK_OR_MARKUP.search(text):
         raise InvalidOutput("statement contains a link or markup")
     if _NUMBER_WORD.search(text):
         raise InvalidOutput("statement contains a number written as a word")
-    cited = set().union(*(_numbers(values[item]) for item in statement.evidence_ids))
-    if not _numbers(text) <= cited:
+    cited = set().union(*(numbers_in(values[item]) for item in statement.evidence_ids))
+    if not numbers_in(text) <= cited:
         raise InvalidOutput("statement contains a number its evidence does not")
 
 

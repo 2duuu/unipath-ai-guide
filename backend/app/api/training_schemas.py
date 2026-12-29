@@ -2,7 +2,7 @@
 import unicodedata
 from typing import Annotated, List, Literal, Optional, get_args
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictStr
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StrictStr, model_validator
 
 
 def _text(limit: int, allowed: str = ""):
@@ -104,6 +104,52 @@ class SkillsPart(_Part):
 
 class LayoutPart(_Part):
     content: Layout
+
+
+InterviewTopic = Literal["part", "amount", "change", "learned"]
+
+
+class RephraseAnswer(_Request):
+    question: _text(300)
+    answer: _text(500, allowed="\n")
+
+
+def _not_blank(text: str) -> str:
+    if not text.strip():
+        raise ValueError("Must not be blank")
+    return text
+
+
+class RephraseRequest(_Request):
+    """One entry and what the student answered. Contract: docs/decisions/0031-rephrasing-with-ai-in-the-cv.md"""
+    section: Literal["education", "projects", "activities", "awards", "skills"]
+    title: Line
+    text: Annotated[Details, AfterValidator(_not_blank)]
+    language: Literal["en", "ro"]
+    answers: Annotated[List[RephraseAnswer], Field(max_length=2)]
+
+
+class InterviewAnswer(RephraseAnswer):
+    about: InterviewTopic
+
+
+class InterviewRequest(_Request):
+    """One entry and its interview so far. Contract: docs/decisions/0032-interview-for-a-cv-entry.md"""
+    section: Literal["education", "projects", "activities", "awards", "skills"]
+    title: Line
+    text: Details
+    language: Literal["en", "ro"]
+    ask_in: Literal["en", "ro"]
+    answers: Annotated[List[InterviewAnswer], Field(max_length=4)]
+    write: StrictBool
+
+    @model_validator(mode="after")
+    def _is_about_something(self):
+        if not self.title.strip() and not self.text.strip():
+            raise ValueError("The title and the text must not both be blank")
+        if len({each.about for each in self.answers}) != len(self.answers):
+            raise ValueError("The same thing must not be answered twice")
+        return self
 
 
 CV_PARTS = {

@@ -1,6 +1,6 @@
 # 0030: Phrasing help in the CV
 
-Status: accepted (on 2026-12-26 the owner asked for tips that are less general and for phrasing suggestions, and left the form to us). It adds to [0028](0028-cv-and-letter-training.md) and [0029](0029-cv-for-high-school-students.md), in the same pull request. What is not named here stays as it is.
+Status: accepted (on 2026-12-26 the owner asked for tips that are less general and for phrasing suggestions, and left the form to us). It adds to [0028](0028-cv-and-letter-training.md) and [0029](0029-cv-for-high-school-students.md), in the same pull request. What is not named here stays as it is. The rule `wish` and rephrasing with AI came with [0031](0031-rephrasing-with-ai-in-the-cv.md).
 
 ## What changes
 
@@ -11,7 +11,7 @@ The tips were the same for everyone and never looked at the text. Now, under "De
 
 Fixed rules in the browser do this. It costs nothing and sends the text nowhere. It is never called AI.
 
-The student still writes every word. Nothing is ever put into a field. The ways to say it have gaps in square brackets, which only the student can fill; a gap left in the text is found by the point "Something is still to fill in" (0029).
+In this help the student writes every word (the AI of 0031 is a part of its own). Nothing is ever put into a field. The ways to say it have gaps in square brackets, which only the student can fill; a gap left in the text is found by the point "Something is still to fill in" (0029).
 
 ## Why there is no AI yet
 

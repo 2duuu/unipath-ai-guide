@@ -5,7 +5,7 @@
 import { type CvTexts, emptyContent, FIELDS, isBlank, isSame, tidied } from '@/lib/cv';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
-import { CV_PARTS, CV_TEXTS, getTraining, putCvPart, removeCv, type Content, type CvPart, type CvSection, type Entry, type Layout, type SavedPart } from '@/services/training';
+import { CV_PARTS, CV_TEXTS, getTraining, putCvPart, removeCv, type Content, type CvPart, type CvSection, type Entry, type Layout, type SavedPart, type Training } from '@/services/training';
 
 /** Why a request failed. */
 export type TrainingFailure = 'signIn' | 'notIncluded' | 'generic';
@@ -28,6 +28,8 @@ interface PartState {
 export interface TrainingState {
   /** Null until it is loaded. */
   canEdit: boolean | null;
+  /** The AI service that can rephrase. */
+  rephrase: Training['rephrase'];
   /** Loading failed. */
   failure: TrainingFailure | null;
   isDeleting: boolean;
@@ -62,7 +64,7 @@ const RETRIES = [3000, 10_000, 20_000, 30_000];
 const forParts = <T>(make: (part: CvPart) => T) => Object.fromEntries(CV_PARTS.map((part) => [part, make(part)])) as Record<CvPart, T>;
 const newPart = (part: CvPart): PartState => ({ text: emptyContent(part), saved: null, isTouched: false, failure: null, conflict: null });
 const newSession = (): Session => ({
-  state: { canEdit: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart) },
+  state: { canEdit: null, rephrase: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart) },
   headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: forParts(() => 0), deletion: null, tries: 0,
 });
 
@@ -174,7 +176,7 @@ export async function loadTraining(): Promise<void> {
   try {
     const training = await getTraining(headersOf(own));
     if (own.hasEnded) return;
-    update(own, { canEdit: training.can_edit, failure: null });
+    update(own, { canEdit: training.can_edit, rephrase: training.rephrase ?? null, failure: null });
     for (const part of CV_PARTS) {
       if (saves[part] === own.saves[part] && !own.running[part] && !own.deletion) receive(own, part, training.cv[part] ?? null);
     }

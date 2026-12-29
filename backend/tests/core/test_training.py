@@ -59,8 +59,10 @@ def _save(student, part, content=None, revision=None):
 def _training(student):
     response = student.send("GET", TRAINING)
     assert response.status_code == 200, response.text
-    assert set(response.json()) == {"can_edit", "cv"}
-    return response.json()
+    answer = response.json()
+    assert answer.pop("rephrase") is None  # off by default; when it is on: tests/llm/test_rephrase.py
+    assert set(answer) == {"can_edit", "cv"}
+    return answer
 
 
 def _cv(student):

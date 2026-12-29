@@ -1,7 +1,8 @@
-/** Help with the words of one entry. It never writes anything. Contract: docs/decisions/0030-phrasing-help-in-the-cv.md */
+/** Help with the words of one entry. Contract: docs/decisions/0030-phrasing-help-in-the-cv.md, and 0031 */
 import { useEffect, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { CircleHelp, MessageCircleMore, PencilLine } from 'lucide-react';
+import { Rephrase } from '@/components/training/CvRephrase';
 import { dictionaries, useCopy, useLanguage, type Language } from '@/i18n';
 import { ideasOf, languageOf, topicOf, type Idea, type Rule, type Topic } from '@/lib/cvPhrasing';
 import type { CvSection, Entry } from '@/services/training';
@@ -9,6 +10,7 @@ import type { CvSection, Entry } from '@/services/training';
 const TABS = ['question', 'ways', 'example'] as const;
 const IDEAS_AFTER = 500;
 const WITH_WORDS: readonly Rule[] = ['duty', 'part', 'passive'];
+const WITH_WAYS: readonly Rule[] = ['wish'];
 type HelpedSection = Exclude<CvSection, 'languages'>;
 
 /** One question at a time. Give it the topic as its key. */
@@ -59,14 +61,15 @@ function useSettled<T>(value: T): T {
   return settled;
 }
 
-function Ideas({ section, entry, verbs, lang, onShow }: {
+function Ideas({ section, entry, verbs, ways, lang, onShow }: {
   section: HelpedSection;
   entry: Entry;
   verbs: string[];
+  ways: string[];
   lang?: Language;
   onShow: (idea: Idea) => void;
 }) {
-  const { ideas: t } = useCopy().training.cv.phrasing;
+  const { ideas: t, tabs } = useCopy().training.cv.phrasing;
   const settled = useSettled(entry);
   const [current, setCurrent] = useState<{ rule: Rule | null; index: number }>({ rule: null, index: 0 });
   const ideas = ideasOf(section, settled);
@@ -93,6 +96,12 @@ function Ideas({ section, entry, verbs, lang, onShow }: {
             {idea.quote && <p className="training-quote"><q lang={lang}>{idea.quote}</q></p>}
             <p>{t.advice[idea.rule]}</p>
             {WITH_WORDS.includes(idea.rule) && <Words words={verbs} lang={lang} />}
+            {WITH_WAYS.includes(idea.rule) && (
+              <>
+                <p className="applications-small">{tabs.ways}</p>
+                <ul className="training-ways" lang={lang}>{ways.slice(-2).map((way) => <li key={way}>{withGaps(way)}</li>)}</ul>
+              </>
+            )}
           </div>
           <div className="training-buttons">
             <button type="button" className="applications-quiet" onClick={show}>{t.show}</button>
@@ -105,12 +114,14 @@ function Ideas({ section, entry, verbs, lang, onShow }: {
 }
 
 /** Give it the entry as its key. */
-export function Phrasing({ section, entry, titles, onShow }: {
+export function Phrasing({ section, entry, titles, onShow, onRephrase }: {
   section: HelpedSection;
   entry: Entry;
   /** The language of the titles in the PDF. */
   titles: Language;
-  onShow: (idea: Idea) => void;
+  onShow: (place: Pick<Idea, 'field' | 'start' | 'end'>) => void;
+  /** The student chose these words for the details. */
+  onRephrase: (details: string) => void;
 }) {
   const { exampleTitle, phrasing: t } = useCopy().training.cv;
   const page = useLanguage();
@@ -143,7 +154,16 @@ export function Phrasing({ section, entry, titles, onShow }: {
           </Tabs.Content>
         </Tabs.Root>
       </div>
-      <Ideas section={section} entry={entry} verbs={help.verbs} lang={lang} onShow={onShow} />
+      <Ideas section={section} entry={entry} verbs={help.verbs} ways={help.ways} lang={lang} onShow={onShow} />
+      <Rephrase
+        section={section}
+        title={entry.title ?? entry.name}
+        text={entry.details}
+        language={language}
+        lang={lang}
+        onUse={onRephrase}
+        onReturn={() => onShow({ field: 'details', start: entry.details.length, end: entry.details.length })}
+      />
     </>
   );
 }
