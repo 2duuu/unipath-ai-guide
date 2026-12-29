@@ -63,7 +63,7 @@ Rows of one letter: `{"id", "section", "kind", "text", "answers", "draft", "copi
 | `ai_draft` | the AI wrote a paragraph that passed the checks, whether it is used or not | `text`, the `answers` it was made from, `draft` null |
 | `copied` | a section was copied | its `text`, `answers` and `draft`, and `copied_from`: "program, university" of the other letter |
 
-`copied_from` is null in the others. A save changes the newest row of its section instead of adding one if that row is a `version` that started less than 10 minutes ago, unless the text or the answers become empty, or `draft` changes to another draft; so what stood there before an AI draft, or before the questions were started again, always stays. A save without a change adds nothing. A blank section that was never written adds nothing.
+`copied_from` is null in the others. A save changes the newest row of its section instead of adding one if that row is a `version` that started less than 10 minutes ago, unless the text or the answers become empty, or `draft` changes to another draft; so what stood there before an AI draft, or before the questions were started again, always stays. A save without a change adds nothing. A section without text and answers that was never written adds nothing. When only `draft` becomes null, the row is changed, not added: the AI's own row stays.
 At most 300 rows for a letter: after that the oldest goes. The page says so.
 
 ### Interview
@@ -80,9 +80,10 @@ At most 300 rows for a letter: after that the oldest goes. The page says so.
 
 - `answers` as in the data; an `about` of another section is a 422. A question: `question` null when the page must ask its own about `about`. A paragraph: `paragraph` is one text, the others null. A reason: those of 0032, the others null.
 - Status codes, order, `disabled`, `no_facts` (every answer empty), asking what is left, `done` and the site's own questions as in 0032. Without any answer yet, the page itself asks the first question only when there is no AI.
+- The answer of the AI itself is JSON: `{"about": "...", "question": "..."}` or `{"paragraph": "..."}`. An application that is not the student's is a 404 only after the package (403) and the request (422) were checked.
 - The task is `interview_letter`, in the same monthly limit. Asking: at most 400 tokens of output; writing: at most 600.
 - When a paragraph does not pass the checks, the server asks once more, within the budget; then `invalid_output`.
-- Nothing of the request is stored but the `ai_draft`. If storing that fails, the student still gets the paragraph. Nothing is logged but counts.
+- Nothing of the request is stored but the `ai_draft`, with the answers as the student typed them: only what is sent to the AI has the names taken out. If storing that fails, the student still gets the paragraph. Nothing is logged but counts.
 
 **Topics**, in their order, with the site's own questions:
 
@@ -193,6 +194,7 @@ In the browser, from fixed rules in `frontend/src/lib/letterChecks.ts`. They nev
 - **`/applications`:** deleting an application whose letter was started also says so: "2 dates, 3 documents and its motivation letter are deleted with it."
 - Packages, `cv_letters`: "Your CV and motivation letters, step by step. The recommendation letter is coming soon."
 - The first fact of 0029 becomes "The student decides every word. The site asks, guides and can suggest text."
+- The Romanian texts are in `ro.ts`; the ones of this list are not repeated here.
 
 ## Texts
 
