@@ -27,7 +27,7 @@ def _choose(student, days):
 def _days(student):
     response = student.send("GET", APPLICATIONS)
     assert response.status_code == 200, response.text
-    assert set(response.json()) == {"can_edit", "applications", "dates", "documents", "reminder_days"}
+    assert set(response.json()) - {"letters"} == {"can_edit", "applications", "dates", "documents", "reminder_days"}  # test_letters.py
     assert type(response.json()["reminder_days"]) is int
     return response.json()["reminder_days"]
 
