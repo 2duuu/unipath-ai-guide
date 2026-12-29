@@ -6,19 +6,9 @@ import { CvPaper } from '@/components/training/CvPaper';
 import { useCvPages } from '@/hooks/useCvPages';
 import { LANGUAGES, dictionaries, useCopy, type Language } from '@/i18n';
 import { COUNTED_SECTIONS, cvView, isEmptyView, missingCharacters, writtenSections } from '@/lib/cv';
+import { download } from '@/lib/download';
 import { deleteCv, layoutOf, textsOf, type TrainingState } from '@/lib/training';
 import type { CvSection } from '@/services/training';
-
-function download(blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'CV.pdf';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** `onOpen` is null when the package does not include changes. */
 export function CvPreview({ state, titles, onTitles, onOpen, onDeleted }: {
@@ -47,7 +37,7 @@ export function CvPreview({ state, titles, onTitles, onOpen, onDeleted }: {
     setHasFailed(false);
     try {
       const { createCvPdf } = await import('@/lib/cvPdf');
-      download(createCvPdf(view, titles, layout));
+      download(createCvPdf(view, titles, layout), 'CV.pdf');
     } catch {
       setHasFailed(true);
     }

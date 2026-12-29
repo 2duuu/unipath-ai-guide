@@ -1,4 +1,4 @@
-/** What a student wrote in the training, in the account. Contract: docs/decisions/0028-cv-and-letter-training.md and 0029 */
+/** What a student wrote in the training, in the account. Contract: docs/decisions/0028-cv-and-letter-training.md 0029 and 0033 */
 import api, { handleApiError } from '@/services/api';
 
 /** The sections, in the order that a CV has at first. */
@@ -26,7 +26,47 @@ export interface Layout {
   design: (typeof DESIGNS)[number];
   color: (typeof COLORS)[number];
 }
-export type Content = TextContent | Layout;
+
+/** The sections of a motivation letter, in their order. */
+export const LETTER_SECTIONS = ['opening', 'field', 'experiences', 'program', 'next'] as const;
+export type LetterSection = (typeof LETTER_SECTIONS)[number];
+export const LETTER_PARTS = [...LETTER_SECTIONS, 'details'] as const;
+export type LetterPart = (typeof LETTER_PARTS)[number];
+/** What is asked in each section, in its order. */
+export const LETTER_TOPICS = {
+  opening: ['moment', 'interest', 'done', 'remember'],
+  field: ['part', 'noticed', 'tried', 'question'],
+  experiences: ['what', 'amount', 'hard', 'learned'],
+  program: ['found', 'matters', 'fits', 'first'],
+  next: ['learn', 'after', 'bring', 'last'],
+} as const satisfies Record<LetterSection, readonly string[]>;
+export interface LetterAnswer {
+  /** One of the section's topics. */
+  about: string;
+  question: string;
+  /** Empty when it was skipped. */
+  answer: string;
+}
+export interface LetterText {
+  answers: LetterAnswer[];
+  text: string;
+  /** The AI draft that the student last put into the text. */
+  draft: string | null;
+}
+export interface LetterDetails {
+  language: 'en' | 'ro';
+  greeting: string;
+  closing: string;
+  name: string;
+  email: string;
+  phone: string;
+  program: string;
+  university: string;
+  min: number | null;
+  max: number | null;
+  unit: 'words' | 'characters';
+}
+export type Content = TextContent | Layout | LetterText | LetterDetails;
 
 export interface SavedPart {
   content: Content;
@@ -42,6 +82,8 @@ export interface Training {
   rephrase: { service: string } | null;
   /** Only the parts that were saved. */
   cv: Partial<Record<CvPart, SavedPart>>;
+  /** By the ID of the application. Only the parts that were saved. */
+  letters: Record<string, Partial<Record<LetterPart, SavedPart>>>;
 }
 
 type Headers = Record<string, string>;
@@ -88,3 +130,42 @@ export const interviewEntry = (
   entry: { section: CvSection; title: string; text: string; language: 'en' | 'ro'; ask_in: 'en' | 'ro'; answers: InterviewAnswer[]; write: boolean }, headers: Headers,
 ) => request<Interviewed>('post', '/api/training/interview', headers, entry, INTERVIEW_TIMEOUT);
 export const removeCv = (headers: Headers) => request<{ deleted: true }>('delete', CV, headers);
+
+const letterOf = (application: number) => `/api/training/letters/${application}`;
+export const putLetterPart = (application: number, part: LetterPart, content: Content, revision: string | null, headers: Headers) =>
+  request<SavedPart>('put', `${letterOf(application)}/${part}`, headers, { content, revision });
+export const removeLetter = (application: number, headers: Headers) => request<{ deleted: true }>('delete', letterOf(application), headers);
+export const copyLetter = (application: number, from: number, headers: Headers) =>
+  request<{ letter: Partial<Record<LetterPart, SavedPart>> }>('post', `${letterOf(application)}/copy`, headers, { from });
+
+/** A step in the writing of a letter. */
+export interface HistoryRow {
+  id: number;
+  section: LetterSection;
+  kind: 'version' | 'ai_draft' | 'copied';
+  text: string;
+  answers: LetterAnswer[];
+  draft: string | null;
+  /** The names of the other letter's application. */
+  copied_from: string | null;
+  started_at: string;
+  updated_at: string;
+}
+export const getLetterHistory = (application: number, headers: Headers) =>
+  request<{ history: HistoryRow[] }>('get', `${letterOf(application)}/history`, headers).then(({ history }) => history);
+export const removeLetterHistory = (application: number, headers: Headers) =>
+  request<{ deleted: true }>('delete', `${letterOf(application)}/history`, headers);
+
+/** One of the three. Contract: "Interview" in docs/decisions/0033-motivation-letter.md */
+export interface LetterInterviewed {
+  /** Null with a topic: the page asks its own question about it. */
+  question: string | null;
+  about: string | null;
+  paragraph: string | null;
+  fallback_reason: RephraseFailure | null;
+}
+export const interviewForLetter = (
+  application: number,
+  talk: { section: LetterSection; language: 'en' | 'ro'; ask_in: 'en' | 'ro'; answers: LetterAnswer[]; write: boolean },
+  headers: Headers,
+) => request<LetterInterviewed>('post', `${letterOf(application)}/interview`, headers, talk, INTERVIEW_TIMEOUT);

@@ -1,6 +1,6 @@
 """CV and letter training: what the student wrote. Contracts: docs/decisions/0028-cv-and-letter-training.md and 0031"""
 from datetime import datetime
-from typing import Annotated, Any, Iterator, Optional
+from typing import Annotated, Any, Callable, Iterator, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Response
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.api.training_schemas import CV_PARTS, InterviewRequest, RephraseRequest
 from app.core.packages import PackageFeature, has_feature_access
-from app.db.database import CVPartDB, SessionLocal
+from app.db.database import CVPartDB, LetterPartDB, SessionLocal
 from app.llm.config import LLMSettings, get_llm_settings
 from app.llm.interview import interview
 from app.llm.provider import LLMProvider
@@ -48,7 +48,7 @@ def get_writer_id(account_id: int = Depends(get_account_id)) -> int:
     return account_id
 
 
-def _answer(part: CVPartDB) -> dict:
+def part_answer(part: CVPartDB | LetterPartDB) -> dict:
     return {"content": part.content, "revision": part.revision, "saved_at": part.saved_at}
 
 
@@ -56,38 +56,56 @@ def _answer(part: CVPartDB) -> dict:
 def get_training(
     db: Database, account_id: int = Depends(get_account_id), settings: LLMSettings = Depends(get_llm_settings),
 ):
-    parts = {part.part: _answer(part) for part in db.query(CVPartDB).filter(CVPartDB.student_profile_id == account_id)}
+    parts = {part.part: part_answer(part) for part in db.query(CVPartDB).filter(CVPartDB.student_profile_id == account_id)}
+    letters: dict[str, dict] = {}
+    of_account = db.query(LetterPartDB).filter(LetterPartDB.student_profile_id == account_id)
+    for part in of_account.order_by(LetterPartDB.application_id, LetterPartDB.id):
+        letters.setdefault(str(part.application_id), {})[part.part] = part_answer(part)
     can_edit = _can_edit(account_id)
     return {
         "can_edit": can_edit,
         "rephrase": {"service": settings.service_name} if can_edit and settings.rephrase_usable else None,
         "cv": {name: parts[name] for name in CV_PARTS if name in parts},
+        "letters": letters,
     }
 
 
-def _checked(part: str, body) -> dict:
+def checked_part(parts: dict, part: str, body) -> dict:
     """The body in the form of its part. Each part has its own, which one route cannot declare."""
-    if part not in CV_PARTS:
+    if part not in parts:
         raise HTTPException(404, "Not found", headers=NO_STORE)
     try:
-        return CV_PARTS[part].model_validate(body).model_dump()
+        return parts[part].model_validate(body).model_dump()
     except ValidationError as error:
         raise RequestValidationError([{**item, "loc": ("body", *item["loc"])} for item in error.errors()]) from None
 
 
-def _save(part: str, content, known_revision: str | None, db: Session, account_id: int) -> dict:
-    """Saves only over the revision that the page knows, so that a second tab never overwrites silently."""
-    own = (CVPartDB.student_profile_id == account_id, CVPartDB.part == part)
-    saved = db.query(CVPartDB).filter(*own).first()
+def new_version(content) -> dict:
+    return {"content": content, "revision": uuid4().hex, "saved_at": f"{datetime.utcnow().isoformat()}Z"}
+
+
+def save_part(
+    db: Session, table: type[CVPartDB] | type[LetterPartDB], own: dict, content, known_revision: str | None,
+    record: Callable[[], None] = lambda: None,
+) -> dict:
+    """Saves only over the revision that the page knows, so that a second tab never overwrites silently.
+
+    `own` says which part of whom it is. `record` adds what is saved together with it.
+    """
+    saved = db.query(table).filter_by(**own).first()
     if saved is not None and saved.content == content:
-        return _answer(saved)  # also when the answer to an earlier try got lost
-    new = {"content": content, "revision": uuid4().hex, "saved_at": f"{datetime.utcnow().isoformat()}Z"}
+        return part_answer(saved)  # also when the answer to an earlier try got lost
+    new = new_version(content)
     try:
         if known_revision is None:
-            db.add(CVPartDB(student_profile_id=account_id, part=part, **new))  # refused if there is one
+            db.add(table(**own, **new))  # refused if there is one
+            db.flush()
             is_saved = True
         else:
-            is_saved = db.execute(update(CVPartDB).where(*own, CVPartDB.revision == known_revision).values(**new)).rowcount == 1
+            changed = update(table).filter_by(**own, revision=known_revision).values(**new)
+            is_saved = db.execute(changed).rowcount == 1
+        if is_saved:
+            record()
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -99,8 +117,8 @@ def _save(part: str, content, known_revision: str | None, db: Session, account_i
 
 @router.put(f"{CV}/{{part}}")
 def save_cv_part(part: str, db: Database, body: Any = Body(), account_id: int = Depends(get_writer_id)):
-    request = _checked(part, body)
-    return _save(part, request["content"], request["revision"], db, account_id)
+    request = checked_part(CV_PARTS, part, body)
+    return save_part(db, CVPartDB, {"student_profile_id": account_id, "part": part}, request["content"], request["revision"])
 
 
 @router.delete(CV)
@@ -120,7 +138,7 @@ def rephrase_entry(
     provider: Optional[LLMProvider] = Depends(get_llm_provider),
 ):
     """Nothing of it is stored or logged."""
-    return rephrase(db, account_id, package_of(account_id).value, _name(db, account_id), request, settings, provider)
+    return rephrase(db, account_id, package_of(account_id).value, name_in_cv(db, account_id), request, settings, provider)
 
 
 @router.post("/api/training/interview")
@@ -132,10 +150,10 @@ def interview_about_entry(
     provider: Optional[LLMProvider] = Depends(get_llm_provider),
 ):
     """Nothing of it is stored or logged."""
-    return interview(db, account_id, package_of(account_id).value, _name(db, account_id), request, settings, provider)
+    return interview(db, account_id, package_of(account_id).value, name_in_cv(db, account_id), request, settings, provider)
 
 
-def _name(db: Session, account_id: int) -> str:
+def name_in_cv(db: Session, account_id: int) -> str:
     """The student's name in the CV, to leave it out of what is sent."""
     contact = db.query(CVPartDB.content).filter(
         CVPartDB.student_profile_id == account_id, CVPartDB.part == "contact",

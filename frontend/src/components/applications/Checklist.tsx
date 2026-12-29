@@ -64,6 +64,9 @@ function Item({ document, due, message, actions }: {
         )}
         {document.note && <p className="applications-note">{document.note}</p>}
         {document.kind === 'cv' && <p><Link to={ROUTES.cv} state={{ focusHeading: true }}>{copy.training.cv.open}</Link></p>}
+        {document.kind === 'motivation_letter' && (
+          <p><Link to={ROUTES.letter} state={{ application: document.application_id, focusHeading: true }}>{copy.training.letter.open}</Link></p>
+        )}
         <p className="applications-small">{a.addedByYou}</p>
       </div>
       <div className="documents-item-side">

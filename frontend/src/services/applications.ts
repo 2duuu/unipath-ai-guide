@@ -86,6 +86,8 @@ export interface Entries {
   dates: ApplicationDate[];
   documents: ApplicationDocument[];
   reminder_days: ReminderDays;
+  /** The applications with a motivation letter that was started. */
+  letters: number[];
 }
 
 export type NewApplication = { program_id: number } | { program_name: string; university_name: string };

@@ -1,0 +1,278 @@
+{
+  "en": {
+    "title": "Motivation letter",
+    "notStarted": "Not started yet",
+    "oneStarted": "1 letter started",
+    "started": "{n} letters started",
+    "choose": "Choose the application this letter is for.",
+    "noApplications": "A letter belongs to an application. Add a program you want to apply to first.",
+    "myApplications": "My applications",
+    "all": "All my letters",
+    "for": "For: {program}, {university}",
+    "languageOf": "Language of the letter",
+    "languages": {
+      "en": "English",
+      "ro": "Romanian"
+    },
+    "progress": "{n} of 5 sections written",
+    "steps": "Steps of your letter",
+    "parts": {
+      "opening": "Opening",
+      "field": "Why this field",
+      "experiences": "Experiences",
+      "program": "Why this program",
+      "next": "What next",
+      "details": "Greeting and details",
+      "preview": "Preview and PDF"
+    },
+    "startFrom": "Start from another letter",
+    "copy": "Copy into this letter",
+    "copyHint": "Your texts and answers are copied. \"Why this program\" stays empty, because it is different for every program.",
+    "answers": "Your answers",
+    "text": "Your text",
+    "hint": "Answer up to 4 short questions. The AI then writes a first paragraph from your answers.",
+    "notice": "This sends your answers in this section and the names of the program and university to the AI service {service}. Your name and contact details are left out. Do not write private things about yourself or others.",
+    "rules": "Some universities have rules about using AI in letters. Check the official website of yours. The letter must be true and your own.",
+    "ownWords": "Now write it in your own words. Your answers stay here.",
+    "goOn": "Go on with the questions",
+    "again": "Start the questions again",
+    "askAgain": "Empty your answers in this section and start again? The writing history keeps them.",
+    "writeFrom": "Write a paragraph from my answers",
+    "change": "Change: {question}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "draft": "AI draft",
+    "draftNote": "Written by AI from your answers. Use it only if every word is true, then make it your own.",
+    "use": "Use this draft",
+    "unchanged": "AI draft, not changed yet",
+    "changed": "Started from an AI draft, changed by you",
+    "own": "Make it your own",
+    "another": "Another idea",
+    "show": "Show it in my text",
+    "ideas": [
+      "Add one detail that only you know: a place, an object, something someone said.",
+      "Find a sentence that could be in anyone's letter. Change it or take it out.",
+      "Find a word that you would never say. What would you say instead?"
+    ],
+    "anyone": "This could be in anyone's letter: \"{sentence}\"",
+    "words": {
+      "1": "1 word",
+      "3": "3 words",
+      "20": "20 words"
+    },
+    "fields": {
+      "greeting": "Greeting (optional)",
+      "closing": "Closing (optional)",
+      "name": "Full name (optional)",
+      "email": "E-mail (optional)",
+      "phone": "Phone (optional)",
+      "program": "Program (optional)",
+      "university": "University (optional)"
+    },
+    "fill": "Fill in from my application",
+    "fillContact": "Fill in my contact details from my CV",
+    "min": "Shortest (optional)",
+    "max": "Longest (optional)",
+    "countedIn": "Counted in",
+    "units": {
+      "words": "Words",
+      "characters": "Characters"
+    },
+    "limit": "Write the limit from the university's official website, if it gives one.",
+    "empty": "Your letter is empty. Write something first, and you will see it here.",
+    "missing": "Not written yet: {section}",
+    "short": "Shorter than your limit: {n} of at least {min}",
+    "long": "Longer than your limit: {n} of at most {max}",
+    "placeholder": "Something is still to fill in: \"{text}\"",
+    "university": "The name of another university: \"{text}\"",
+    "nothing": "Nothing found. Read it aloud once: does it sound like you?",
+    "onlyEnglish": "The check for general sentences only works in English. Read those sentences yourself.",
+    "reminder": "Not changed since the AI wrote it: {sections}. You can still download the letter, but it should be true and in your own words.",
+    "applicationFor": "Application for",
+    "file": "Motivation letter.pdf",
+    "history": "Writing history",
+    "historyFile": "Writing history.pdf",
+    "historyNote": "It shows how your letter was written: your answers, the AI's drafts and your versions. Only you can see it. It keeps the last 300 steps.",
+    "version": "Your version",
+    "copiedFrom": "Copied from {letter}",
+    "fromAi": "From the AI",
+    "downloadHistory": "Download the history",
+    "deleteHistory": "Delete the history",
+    "askHistory": "Delete the writing history? Your letter stays. You cannot undo this.",
+    "delete": "Delete this letter",
+    "askDelete": "Delete this letter and its writing history? You cannot undo this.",
+    "gone": "Not saved: this application was deleted. Copy your text if you want to keep it.",
+    "fromDocuments": "Write this letter in the training",
+    "itsLetter": "motivation letter",
+    "questions": {
+      "opening": {
+        "moment": "What made you want to study this? Think of one day, one thing or one question.",
+        "interest": "What about it stayed with you?",
+        "done": "What did you do next because of it?",
+        "remember": "What should the reader remember about you?"
+      },
+      "field": {
+        "part": "Which part of this field interests you most, and why?",
+        "noticed": "Where did you meet it: at school, at home, in a book?",
+        "tried": "What have you read, made or tried on your own?",
+        "question": "What would you still like to understand?"
+      },
+      "experiences": {
+        "what": "Which experience do you want to tell? What did you do yourself?",
+        "amount": "How often, how many or since when?",
+        "hard": "What was hard, and what did you do about it?",
+        "learned": "What did you learn that will help you in your studies?"
+      },
+      "program": {
+        "found": "What did you find out about this program, and where?",
+        "matters": "Why does that matter to you?",
+        "fits": "How does it fit something you have already done?",
+        "first": "What would you like to do there first?"
+      },
+      "next": {
+        "learn": "What do you most want to learn in your studies?",
+        "after": "What would you like to do afterwards, even if you are not sure?",
+        "bring": "What would you bring to the people you study with?",
+        "last": "What is the last thing you want to say?"
+      }
+    }
+  },
+  "ro": {
+    "title": "Scrisoare de motivație",
+    "notStarted": "Încă nu ai început",
+    "oneStarted": "1 scrisoare începută",
+    "started": "{n} scrisori începute",
+    "choose": "Alege candidatura pentru care este scrisoarea.",
+    "noApplications": "O scrisoare ține de o candidatură. Adaugă mai întâi un program la care vrei să candidezi.",
+    "myApplications": "Candidaturile mele",
+    "all": "Toate scrisorile mele",
+    "for": "Pentru: {program}, {university}",
+    "languageOf": "Limba scrisorii",
+    "languages": {
+      "en": "Engleză",
+      "ro": "Română"
+    },
+    "progress": "{n} din 5 secțiuni scrise",
+    "steps": "Pașii scrisorii tale",
+    "parts": {
+      "opening": "Început",
+      "field": "De ce acest domeniu",
+      "experiences": "Experiențe",
+      "program": "De ce acest program",
+      "next": "Ce urmează",
+      "details": "Salut și detalii",
+      "preview": "Previzualizare și PDF"
+    },
+    "startFrom": "Pornește de la altă scrisoare",
+    "copy": "Copiază în această scrisoare",
+    "copyHint": "Se copiază textele și răspunsurile tale. „De ce acest program” rămâne gol, pentru că diferă de la un program la altul.",
+    "answers": "Răspunsurile tale",
+    "text": "Textul tău",
+    "hint": "Răspunde la cel mult 4 întrebări scurte. AI-ul scrie apoi un prim paragraf din răspunsurile tale.",
+    "notice": "Se trimit răspunsurile tale din această secțiune și numele programului și al universității la serviciul AI {service}. Numele și datele tale de contact sunt lăsate deoparte. Nu scrie lucruri private despre tine sau despre alții.",
+    "rules": "Unele universități au reguli despre folosirea AI în scrisori. Verifică pe site-ul oficial al universității tale. Scrisoarea trebuie să fie adevărată și a ta.",
+    "ownWords": "Acum scrie cu cuvintele tale. Răspunsurile rămân aici.",
+    "goOn": "Continuă cu întrebările",
+    "again": "Ia întrebările de la capăt",
+    "askAgain": "Golești răspunsurile din această secțiune și o iei de la capăt? Istoricul scrierii le păstrează.",
+    "writeFrom": "Scrie un paragraf din răspunsurile mele",
+    "change": "Modifică: {question}",
+    "save": "Salvează",
+    "cancel": "Anulează",
+    "draft": "Ciornă AI",
+    "draftNote": "Scris de AI din răspunsurile tale. Folosește-l doar dacă fiecare cuvânt este adevărat, apoi fă-l al tău.",
+    "use": "Folosește ciorna",
+    "unchanged": "Ciornă AI, încă nemodificată",
+    "changed": "Pornit de la o ciornă AI, modificat de tine",
+    "own": "Fă-l al tău",
+    "another": "Altă idee",
+    "show": "Arată în textul meu",
+    "ideas": [
+      "Adaugă un detaliu pe care doar tu îl știi: un loc, un obiect, ceva ce a spus cineva.",
+      "Găsește o propoziție care ar putea fi în scrisoarea oricui. Schimb-o sau scoate-o.",
+      "Găsește un cuvânt pe care tu nu l-ai spune niciodată. Ce ai spune în loc?"
+    ],
+    "anyone": "Asta ar putea fi în scrisoarea oricui: „{sentence}”",
+    "words": {
+      "1": "1 cuvânt",
+      "3": "3 cuvinte",
+      "20": "20 de cuvinte"
+    },
+    "fields": {
+      "greeting": "Salut (opțional)",
+      "closing": "Încheiere (opțional)",
+      "name": "Nume complet (opțional)",
+      "email": "E-mail (opțional)",
+      "phone": "Telefon (opțional)",
+      "program": "Program (opțional)",
+      "university": "Universitate (opțional)"
+    },
+    "fill": "Completează din candidatura mea",
+    "fillContact": "Completează datele de contact din CV",
+    "min": "Cel puțin (opțional)",
+    "max": "Cel mult (opțional)",
+    "countedIn": "Numărat în",
+    "units": {
+      "words": "Cuvinte",
+      "characters": "Caractere"
+    },
+    "limit": "Scrie limita de pe site-ul oficial al universității, dacă există una.",
+    "empty": "Scrisoarea ta este goală. Scrie mai întâi ceva și o vei vedea aici.",
+    "missing": "Încă nescris: {section}",
+    "short": "Mai scurt decât limita ta: {n} din cel puțin {min}",
+    "long": "Mai lung decât limita ta: {n} din cel mult {max}",
+    "placeholder": "Mai este ceva de completat: „{text}”",
+    "university": "Numele altei universități: „{text}”",
+    "nothing": "Nu am găsit nimic. Citește o dată cu voce tare: sună ca tine?",
+    "onlyEnglish": "Verificarea propozițiilor generale funcționează doar în engleză. Recitește-le tu.",
+    "reminder": "Nemodificat de când a scris AI-ul: {sections}. Poți descărca scrisoarea, dar ar trebui să fie adevărată și în cuvintele tale.",
+    "applicationFor": "Candidatură pentru",
+    "file": "Scrisoare de motivatie.pdf",
+    "history": "Istoricul scrierii",
+    "historyFile": "Istoricul scrierii.pdf",
+    "historyNote": "Arată cum a fost scrisă scrisoarea: răspunsurile tale, ciornele AI și versiunile tale. Doar tu îl poți vedea. Păstrează ultimii 300 de pași.",
+    "version": "Versiunea ta",
+    "copiedFrom": "Copiat din {letter}",
+    "fromAi": "De la AI",
+    "downloadHistory": "Descarcă istoricul",
+    "deleteHistory": "Șterge istoricul",
+    "askHistory": "Ștergi istoricul scrierii? Scrisoarea rămâne. Nu poți anula.",
+    "delete": "Șterge această scrisoare",
+    "askDelete": "Ștergi această scrisoare și istoricul ei? Nu poți anula.",
+    "gone": "Nu s-a salvat: această candidatură a fost ștearsă. Copiază textul dacă vrei să îl păstrezi.",
+    "fromDocuments": "Scrie această scrisoare în antrenament",
+    "itsLetter": "scrisoarea ei de motivație",
+    "questions": {
+      "opening": {
+        "moment": "Ce te-a făcut să vrei să studiezi asta? Gândește-te la o zi, un lucru sau o întrebare.",
+        "interest": "Ce te-a atras cel mai mult?",
+        "done": "Ce ai făcut apoi datorită acestui lucru?",
+        "remember": "Ce ar trebui să rețină despre tine cine citește?"
+      },
+      "field": {
+        "part": "Ce parte a domeniului te interesează cel mai mult și de ce?",
+        "noticed": "Unde ai dat de ea: la școală, acasă, într-o carte?",
+        "tried": "Ce ai citit, ai făcut sau ai încercat pe cont propriu?",
+        "question": "Ce ai vrea încă să înțelegi?"
+      },
+      "experiences": {
+        "what": "Ce experiență vrei să povestești? Ce ai făcut chiar tu?",
+        "amount": "Cât de des, câți oameni sau de când?",
+        "hard": "Ce a fost greu și cum ai rezolvat?",
+        "learned": "Ce ai învățat și te va ajuta la facultate?"
+      },
+      "program": {
+        "found": "Ce ai aflat despre acest program și de unde?",
+        "matters": "De ce contează asta pentru tine?",
+        "fits": "Cum se leagă de ceva ce ai făcut deja?",
+        "first": "Ce ai vrea să faci acolo mai întâi?"
+      },
+      "next": {
+        "learn": "Ce vrei cel mai mult să înveți la facultate?",
+        "after": "Ce ai vrea să faci după aceea, chiar dacă nu știi sigur?",
+        "bring": "Ce ai aduce colegilor tăi?",
+        "last": "Ce vrei să spui la final?"
+      }
+    }
+  }
+}

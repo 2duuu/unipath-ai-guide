@@ -16,7 +16,8 @@ const MAX_DETAILS = 400;
 const SAME = 3;
 /** Lines may start with a dash or a number. */
 const FIRST_WORD = /^\P{L}*(\p{L}{3,})(?!\p{L})/u;
-const TO_FILL = [
+/** Marks for something that is still to be written. The words are in the first group. */
+export const TO_FILL = [
   /^[^\S\n]*(\.{3}|…)[^\S\n]*$/mu,
   /(?<![\p{L}\p{N}])(x{3,})(?![\p{L}\p{N}])/iu,
   /(?<![\p{L}\p{N}])(TODO)(?![\p{L}\p{N}])/u,

@@ -64,8 +64,11 @@ OWN_DATE = {
 OWN_DOCUMENT = {"name": SECRET, "status": "ready", "due_date": "2027-03-01", "note": SECRET}
 
 CV_PART = {"title": SECRET, "place": "", "start": "", "end": "", "details": SECRET}
+LETTER_PART = {"answers": [{"about": "part", "question": SECRET, "answer": SECRET}], "text": SECRET, "draft": None}
+LETTER_PARTS = "opening|field|experiences|program|next|details"
 
-# The applicant's package includes applications and the training; they have application 1, with date 1 and document 1, and a CV.
+# The applicant's package includes applications and the training; they have application 1, with date 1, document 1 and a letter,
+# application 2 without anything, and a CV.
 SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
 # Name: method, path, who sends it, body
 ENDPOINTS = {
@@ -118,13 +121,21 @@ ENDPOINTS = {
                  {"section": "projects", "title": SECRET, "text": SECRET, "language": "en", "answers": []}),
     "interview": ("POST", "/api/training/interview", APPLICANT,
                   {"section": "projects", "title": SECRET, "text": SECRET, "language": "en", "ask_in": "en", "answers": [], "write": False}),
+    "save-letter-part": ("PUT", "/api/training/letters/2/field", APPLICANT, {"content": LETTER_PART, "revision": None}),
+    "copy-letter": ("POST", "/api/training/letters/2/copy", APPLICANT, {"from": 1}),
+    "letter-interview": ("POST", "/api/training/letters/1/interview", APPLICANT,
+                         {"section": "field", "language": "en", "ask_in": "en", "answers": LETTER_PART["answers"], "write": True}),
+    "letter-history": ("GET", "/api/training/letters/1/history", APPLICANT, None),
+    "delete-letter-history": ("DELETE", "/api/training/letters/1/history", APPLICANT, None),
+    "delete-letter": ("DELETE", "/api/training/letters/1", APPLICANT, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
 
 def _shape(path):
     """The same for a path with an ID and for its template, whatever the parameter is called."""
-    return re.sub(r"\{[^}]*\}|/\d+$|(?<=/training/cv)/[a-z]+$", lambda match: "/*" if match[0][0] == "/" else "*", path.split("?")[0])
+    known = rf"\{{[^}}]*\}}|/\d+(?=/|$)|(?<=/training/cv)/[a-z]+$|(?<=\d)/(?:{LETTER_PARTS})$"
+    return re.sub(known, lambda match: "/*" if match[0][0] == "/" else "*", path.split("?")[0])
 
 
 def _template(path):
@@ -194,6 +205,8 @@ class Site:
                          json={"application_id": 1, "documents": [{"kind": "diploma"}]})
         self.client.put("/api/training/cv/education", headers=self.headers[APPLICANT],
                         json={"content": [CV_PART], "revision": None})
+        self.client.put("/api/training/letters/1/field", headers=self.headers[APPLICANT], json={"content": LETTER_PART, "revision": None})
+        self.send("add-application")
         self.caplog.clear()
 
     def send(self, name):

@@ -12,7 +12,8 @@ from app.api.application_schemas import (
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.core.packages import PackageFeature, has_feature_access
 from app.db.database import (
-    ApplicationDateDB, ApplicationDB, ApplicationDocumentDB, ProgramDB, SessionLocal, StudentProfileDB, UniversityDB,
+    ApplicationDateDB, ApplicationDB, ApplicationDocumentDB, LetterHistoryDB, LetterPartDB, ProgramDB, SessionLocal,
+    StudentProfileDB, UniversityDB,
 )
 
 MAX_APPLICATIONS = 50
@@ -64,7 +65,7 @@ def _now() -> str:
     return f"{datetime.utcnow().isoformat()}Z"
 
 
-def _own(db: Session, table, entry_id: int, account_id: int):
+def own_entry(db: Session, table, entry_id: int, account_id: int):
     """The account's entry. Another account's is reported like a missing one."""
     entry = db.query(table).filter(table.id == entry_id, table.student_profile_id == account_id).first()
     if entry is None:
@@ -104,12 +105,14 @@ def list_applications(db: Database, account_id: int = Depends(get_account_id)):
     applications = db.query(ApplicationDB).filter(ApplicationDB.student_profile_id == account_id).order_by(ApplicationDB.id)
     dates = db.query(ApplicationDateDB).filter(ApplicationDateDB.student_profile_id == account_id)
     documents = db.query(ApplicationDocumentDB).filter(ApplicationDocumentDB.student_profile_id == account_id)
+    letters = db.query(LetterPartDB.application_id).filter(LetterPartDB.student_profile_id == account_id).distinct()
     reminder_days = db.query(StudentProfileDB.reminder_days).filter(StudentProfileDB.id == account_id).scalar()
     return {
         "can_edit": _can_edit(account_id),
         "applications": [_application(entry) for entry in applications],
         "dates": [_date(entry) for entry in sorted(dates, key=lambda each: (each.date, each.time or "", each.id))],
         "documents": [_document(entry) for entry in documents.order_by(ApplicationDocumentDB.id)],
+        "letters": [application_id for (application_id,) in letters.order_by(LetterPartDB.application_id)],
         "reminder_days": reminder_days or DEFAULT_REMINDER_DAYS,
     }
 
@@ -152,7 +155,7 @@ def add_application(
 def change_application(
     entry_id: EntryId, request: TypedApplication, db: Database, account_id: int = Depends(get_editor_id)
 ):
-    entry = _own(db, ApplicationDB, entry_id, account_id)
+    entry = own_entry(db, ApplicationDB, entry_id, account_id)
     if entry.program_id is not None:
         raise _error(409, "The names of a program from the catalog cannot be changed")
     entry.program_name, entry.university_name = request.program_name, request.university_name
@@ -162,8 +165,8 @@ def change_application(
 
 @router.delete(f"{APPLICATIONS}/{{entry_id}}")
 def delete_application(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
-    entry = _own(db, ApplicationDB, entry_id, account_id)
-    for table in (ApplicationDateDB, ApplicationDocumentDB):
+    entry = own_entry(db, ApplicationDB, entry_id, account_id)
+    for table in (ApplicationDateDB, ApplicationDocumentDB, LetterPartDB, LetterHistoryDB):
         db.query(table).filter(table.application_id == entry.id).delete()
     db.delete(entry)
     db.commit()
@@ -173,7 +176,7 @@ def delete_application(entry_id: EntryId, db: Database, account_id: int = Depend
 @router.post(DATES, status_code=201)
 def add_date(request: NewDate, db: Database, account_id: int = Depends(get_editor_id)):
     if request.application_id is not None:
-        _own(db, ApplicationDB, request.application_id, account_id)
+        own_entry(db, ApplicationDB, request.application_id, account_id)
     _check_room(db, ApplicationDateDB, account_id, MAX_DATES)
     entry = ApplicationDateDB(student_profile_id=account_id, done=False, created_at=_now(), **request.model_dump())
     db.add(entry)
@@ -185,9 +188,9 @@ def add_date(request: NewDate, db: Database, account_id: int = Depends(get_edito
 def change_date(
     entry_id: EntryId, request: ChangedDate, db: Database, account_id: int = Depends(get_editor_id)
 ):
-    entry = _own(db, ApplicationDateDB, entry_id, account_id)
+    entry = own_entry(db, ApplicationDateDB, entry_id, account_id)
     if request.application_id is not None:
-        _own(db, ApplicationDB, request.application_id, account_id)
+        own_entry(db, ApplicationDB, request.application_id, account_id)
     for name, value in request.model_dump().items():
         setattr(entry, name, value)
     db.commit()
@@ -196,7 +199,7 @@ def change_date(
 
 @router.delete(f"{DATES}/{{entry_id}}")
 def delete_date(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
-    db.delete(_own(db, ApplicationDateDB, entry_id, account_id))
+    db.delete(own_entry(db, ApplicationDateDB, entry_id, account_id))
     db.commit()
     return {"deleted": True}
 
@@ -204,7 +207,7 @@ def delete_date(entry_id: EntryId, db: Database, account_id: int = Depends(get_a
 @router.post(DOCUMENTS, status_code=201)
 def add_documents(request: NewDocuments, db: Database, account_id: int = Depends(get_editor_id)):
     """Adds all of them or none."""
-    application = _own(db, ApplicationDB, request.application_id, account_id)
+    application = own_entry(db, ApplicationDB, request.application_id, account_id)
     there = db.query(ApplicationDocumentDB).filter(ApplicationDocumentDB.application_id == application.id).count()
     if there + len(request.documents) > MAX_DOCUMENTS:
         raise _error(409, f"You can have at most {MAX_DOCUMENTS}")
@@ -225,7 +228,7 @@ def add_documents(request: NewDocuments, db: Database, account_id: int = Depends
 def change_document(
     entry_id: EntryId, request: ChangedDocument, db: Database, account_id: int = Depends(get_editor_id)
 ):
-    entry = _own(db, ApplicationDocumentDB, entry_id, account_id)
+    entry = own_entry(db, ApplicationDocumentDB, entry_id, account_id)
     for name, value in request.model_dump().items():
         setattr(entry, name, value)
     _commit_documents(db)
@@ -234,6 +237,6 @@ def change_document(
 
 @router.delete(f"{DOCUMENTS}/{{entry_id}}")
 def delete_document(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
-    db.delete(_own(db, ApplicationDocumentDB, entry_id, account_id))
+    db.delete(own_entry(db, ApplicationDocumentDB, entry_id, account_id))
     db.commit()
     return {"deleted": True}

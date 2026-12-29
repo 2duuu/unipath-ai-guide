@@ -444,6 +444,38 @@ class CVPartDB(Base):
     saved_at = Column(String, nullable=False)  # ISO 8601, UTC
 
 
+class LetterPartDB(Base):
+    """One part of the motivation letter for an application. Contract: docs/decisions/0033-motivation-letter.md"""
+    __tablename__ = "student_letter_parts"
+    __table_args__ = (UniqueConstraint("application_id", "part"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    application_id = Column(Integer, ForeignKey("student_applications.id"), nullable=False, index=True)
+    part = Column(String, nullable=False)  # opening, field, experiences, program, next, details
+    content = Column(JSON, nullable=False)
+    revision = Column(String, nullable=False)  # a new one at each save
+    saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class LetterHistoryDB(Base):
+    """How a letter was written: the student's versions and the drafts of the AI."""
+    __tablename__ = "student_letter_history"
+    __table_args__ = {"sqlite_autoincrement": True}  # the order of the rows
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    application_id = Column(Integer, ForeignKey("student_applications.id"), nullable=False, index=True)
+    section = Column(String, nullable=False)
+    kind = Column(String, nullable=False)  # version, ai_draft, copied
+    text = Column(Text, nullable=False)
+    answers = Column(JSON, nullable=False)
+    draft = Column(Text)  # the AI draft that the student last put into the text
+    copied_from = Column(String)  # the names of the other letter's application
+    started_at = Column(String, nullable=False)  # ISO 8601, UTC
+    updated_at = Column(String, nullable=False)
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"

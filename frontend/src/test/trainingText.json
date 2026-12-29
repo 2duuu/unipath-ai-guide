@@ -61,7 +61,7 @@
     "askDelete": "Delete your whole CV? You cannot undo this.",
     "deleted": "Deleted.",
     "fromDocuments": "Write your CV in the training",
-    "help": "Help with your CV is in CV and letter training. Help with letters is coming soon.",
+    "help": "Help with your CV and motivation letter is in CV and letter training. Help with recommendation letters is coming soon.",
     "dialogNo": "cancel|keep|^no\\b|stay|close",
     "claims": "\\bAI\\b|detector|guarantee|chances?\\b|obligat|mandatory|compulsory|universit\\S* (requires?|wants?|expects?|needs?)",
     "sheet": "Your CV so far",
@@ -132,7 +132,7 @@
         }
       }
     },
-    "facts": ["The student writes. The site asks, guides and can suggest wording.", "No photo, address or birth date.", "Download or delete it at any time."],
+    "facts": ["The student decides every word. The site asks, guides and can suggest text.", "No photo, address or birth date.", "Download or delete it at any time."],
     "score": "\\bscores?\\b|\\brating\\b|\\d\\s*%|\\bout of (10|100)\\b",
     "work": "recruit|career|employ|\\bhir(e|ing)\\b|\\bATS\\b|r[eé]sum[eé]|work experience|job title",
     "questions": {
@@ -230,7 +230,7 @@
     "askDelete": "Ștergi tot CV-ul? Nu poți anula.",
     "deleted": "Șters.",
     "fromDocuments": "Scrie-ți CV-ul în antrenament",
-    "help": "Ajutorul pentru CV este în Antrenament pentru CV și scrisori. Ajutorul pentru scrisori vine în curând.",
+    "help": "Ajutorul pentru CV și scrisoarea de motivație este în Antrenament pentru CV și scrisori. Ajutorul pentru scrisorile de recomandare vine în curând.",
     "dialogNo": "anul|păstr|rămâi|închide|^nu\\b",
     "claims": "inteligenț|detector|garant|șanse|obligatori|universit\\S* (cere|vrea|solicit|așteapt)",
     "sheet": "CV-ul tău până acum",
@@ -301,7 +301,7 @@
         }
       }
     },
-    "facts": ["Elevul scrie. Site-ul întreabă, îndrumă și poate sugera formulări.", "Fără fotografie, adresă sau dată a nașterii.", "Se poate descărca sau șterge oricând."],
+    "facts": ["Elevul decide fiecare cuvânt. Site-ul întreabă, îndrumă și poate sugera text.", "Fără fotografie, adresă sau dată a nașterii.", "Se poate descărca sau șterge oricând."],
     "score": "\\bscor(ul|uri)?\\b|punctaj|\\d\\s*%|\\bdin (10|100)\\b",
     "work": "recrut|carier|angajat|angajar|\\bATS\\b|experiență profesională",
     "questions": {

@@ -39,6 +39,7 @@ export const JOURNEYS = {
   },
   "dialog.spec.ts": { pages: ["Faculties"], routes: ["auth", "packages", "universities"], seconds: 11 },
   "documents.spec.ts": { pages: ["Documents", "Applications"], routes: ["applications", "auth", "packages"], seconds: 50 },
+  "letter.spec.ts": { pages: ["Training", "Documents"], routes: ["letters", "training", "applications", "auth", "packages"], seconds: 46 },
   "navbar.spec.ts": { pages: ["Contact", "Account"], routes: ["applications", "auth", "packages"], seconds: 34 },
   "quiz-v2.spec.ts": {
     pages: ["Index", "Quiz", "Compare", "Account"],

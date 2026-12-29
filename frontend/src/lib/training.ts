@@ -1,18 +1,31 @@
 /**
  * What the signed-in student writes in the training. It saves by itself, stays in memory only, and is forgotten at sign-out.
- * Contract: "Saving" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, and 0029
+ * Contract: "Saving" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, 0029 and 0033
  */
 import { type CvTexts, emptyContent, FIELDS, isBlank, isSame, tidied } from '@/lib/cv';
+import { emptyLetterPart, forLetterParts, tidiedLetterPart, type LetterContents } from '@/lib/letter';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
-import { CV_PARTS, CV_TEXTS, getTraining, putCvPart, removeCv, type Content, type CvPart, type CvSection, type Entry, type Layout, type SavedPart, type Training } from '@/services/training';
+import {
+  copyLetter, CV_PARTS, CV_TEXTS, getTraining, LETTER_PARTS, putCvPart, putLetterPart, removeCv, removeLetter,
+  type Content, type CvPart, type CvSection, type Entry, type Layout, type LetterPart, type SavedPart, type Training,
+} from '@/services/training';
+
+/** A part of the CV, or one of the letter for an application. */
+export type Place = CvPart | `${number}/${LetterPart}`;
+export const letterPlace = (application: number, part: LetterPart): Place => `${application}/${part}`;
+function inLetter(place: Place): { application: number; part: LetterPart } | null {
+  const [application, part] = place.split('/');
+  return part ? { application: Number(application), part: part as LetterPart } : null;
+}
 
 /** Why a request failed. */
-export type TrainingFailure = 'signIn' | 'notIncluded' | 'generic';
-const FAILURES: Record<number, TrainingFailure> = { 401: 'signIn', 403: 'notIncluded' };
+/** `gone`: the application of a letter was deleted. */
+export type TrainingFailure = 'signIn' | 'notIncluded' | 'gone' | 'generic';
+const FAILURES: Record<number, TrainingFailure> = { 401: 'signIn', 403: 'notIncluded', 404: 'gone' };
 const failureOf = (error: unknown): TrainingFailure => (error instanceof ApiError && FAILURES[error.status ?? 0]) || 'generic';
 
-interface PartState {
+export interface PartState {
   /** On the page, with blank entries that are never sent. */
   text: Content;
   /** What the account has, as far as this tab knows. */
@@ -36,6 +49,8 @@ export interface TrainingState {
   /** Why the last deletion failed. */
   deletionFailure: TrainingFailure | null;
   cv: Record<CvPart, PartState>;
+  /** By the ID of their application, once something is there. */
+  letters: Record<number, Record<LetterPart, PartState>>;
 }
 
 /** One student's visit. After it has ended, its last saves go on without anyone seeing them. */
@@ -44,13 +59,13 @@ interface Session {
   headers: Record<string, string>;
   hasEnded: boolean;
   isLoading: boolean;
-  timers: Partial<Record<CvPart, ReturnType<typeof setTimeout>>>;
+  timers: Partial<Record<Place, ReturnType<typeof setTimeout>>>;
   /** When the oldest unsent change of a part was made. */
-  waitingSince: Partial<Record<CvPart, number>>;
-  running: Partial<Record<CvPart, Promise<void>>>;
+  waitingSince: Partial<Record<Place, number>>;
+  running: Partial<Record<Place, Promise<void>>>;
   /** Counts the finished saves, because an answer that was asked for before one is out of date. */
-  saves: Record<CvPart, number>;
-  /** While the CV is being deleted, nothing is saved. */
+  saves: Partial<Record<Place, number>>;
+  /** While the CV or a letter is being deleted, nothing is saved. */
   deletion: Promise<TrainingFailure | null> | null;
   /** Counts the failures in a row. */
   tries: number;
@@ -63,9 +78,10 @@ const RETRIES = [3000, 10_000, 20_000, 30_000];
 
 const forParts = <T>(make: (part: CvPart) => T) => Object.fromEntries(CV_PARTS.map((part) => [part, make(part)])) as Record<CvPart, T>;
 const newPart = (part: CvPart): PartState => ({ text: emptyContent(part), saved: null, isTouched: false, failure: null, conflict: null });
+const newLetter = () => forLetterParts<PartState>((part) => ({ text: emptyLetterPart(part), saved: null, isTouched: false, failure: null, conflict: null }));
 const newSession = (): Session => ({
-  state: { canEdit: null, rephrase: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart) },
-  headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: forParts(() => 0), deletion: null, tries: 0,
+  state: { canEdit: null, rephrase: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart), letters: {} },
+  headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: {}, deletion: null, tries: 0,
 });
 
 let session = newSession();
@@ -76,8 +92,21 @@ function update(own: Session, change: Partial<TrainingState>) {
   own.state = { ...own.state, ...change };
   if (!own.hasEnded) store.set(own.state);
 }
-const updatePart = (own: Session, part: CvPart, change: Partial<PartState>) =>
-  update(own, { cv: { ...own.state.cv, [part]: { ...own.state.cv[part], ...change } } });
+const NO_LETTER = newLetter();
+const partOf = ({ cv, letters }: TrainingState, place: Place): PartState => {
+  const letter = inLetter(place);
+  return letter ? (letters[letter.application] ?? NO_LETTER)[letter.part] : cv[place as CvPart];
+};
+function updatePart(own: Session, place: Place, change: Partial<PartState>) {
+  const { cv, letters } = own.state;
+  const next = { ...partOf(own.state, place), ...change };
+  const letter = inLetter(place);
+  if (!letter) return update(own, { cv: { ...cv, [place]: next } });
+  const { application, part } = letter;
+  update(own, { letters: { ...letters, [application]: { ...(letters[application] ?? newLetter()), [part]: next } } });
+}
+const placesOf = (application: number | string) => LETTER_PARTS.map((part) => letterPlace(Number(application), part));
+const allPlaces = ({ letters }: TrainingState): Place[] => [...CV_PARTS, ...Object.keys(letters).flatMap(placesOf)];
 
 /** The sign-in of now, or the last one that this visit had. */
 function headersOf(own: Session) {
@@ -85,33 +114,63 @@ function headersOf(own: Session) {
   return own.headers;
 }
 
-const savedContent = (part: CvPart, saved: SavedPart | null) => saved?.content ?? emptyContent(part);
-export const isUnsaved = (part: CvPart, { text, saved }: PartState) => !isSame(part, text, savedContent(part, saved));
+const savedContent = (place: Place, saved: SavedPart | null) => {
+  const letter = inLetter(place);
+  return saved?.content ?? (letter ? emptyLetterPart(letter.part) : emptyContent(place as CvPart));
+};
+const toSend = (place: Place, content: Content) => {
+  const letter = inLetter(place);
+  return letter ? tidiedLetterPart(letter.part, content) : tidied(place as CvPart, content);
+};
+const isSameAt = (place: Place, one: Content, other: Content) =>
+  (inLetter(place) ? JSON.stringify(toSend(place, one)) === JSON.stringify(toSend(place, other)) : isSame(place as CvPart, one, other));
+export const isUnsaved = (place: Place, { text, saved }: PartState) => !isSameAt(place, text, savedContent(place, saved));
 export const textsOf = (state: TrainingState) => Object.fromEntries(CV_TEXTS.map((part) => [part, state.cv[part].text])) as CvTexts;
 export const layoutOf = (state: TrainingState) => state.cv.layout.text as Layout;
-const unsavedParts = (own: Session) => CV_PARTS.filter((part) => isUnsaved(part, own.state.cv[part]));
-export const hasUnsaved = (state: TrainingState) => CV_PARTS.some((part) => isUnsaved(part, state.cv[part]));
+/** What the student sees of a letter, also of one that was never started. */
+export const letterOf = ({ letters }: TrainingState, application: number) =>
+  forLetterParts((part) => (letters[application] ?? NO_LETTER)[part].text) as unknown as LetterContents;
+export const partState = partOf;
+const isUnsavedAt = (state: TrainingState) => (place: Place) => isUnsaved(place, partOf(state, place));
+const unsavedParts = (own: Session) => allPlaces(own.state).filter(isUnsavedAt(own.state));
+/** Of the CV, or of the letter for an application. */
+export const hasUnsaved = (state: TrainingState, application?: number) =>
+  (application === undefined ? CV_PARTS : placesOf(application)).some(isUnsavedAt(state));
+/** What cannot be saved, wherever it is. */
+export const problemsOf = (state: TrainingState) => {
+  const places = allPlaces(state);
+  return {
+    failures: places.filter(isUnsavedAt(state)).map((place) => partOf(state, place).failure),
+    conflicts: places.filter((place) => partOf(state, place).conflict),
+  };
+};
 /** Unsaved text that does not save by itself soon. */
-export const isAtRisk = () => unsavedParts(session).some((part) => session.state.cv[part].failure || session.state.cv[part].conflict);
+export const isAtRisk = () => unsavedParts(session).some((part) => partOf(session.state, part).failure || partOf(session.state, part).conflict);
 
 /** Without a sign-in or the package, another try fails too. */
-const canHelp = (own: Session, part: CvPart) => [null, 'generic'].includes(own.state.cv[part].failure);
+const canHelp = (own: Session, part: Place) => [null, 'generic'].includes(partOf(own.state, part).failure);
 
-function plan(own: Session, part: CvPart, delay: number) {
+function plan(own: Session, part: Place, delay: number) {
   clearTimeout(own.timers[part]);
   own.timers[part] = setTimeout(() => void save(own, part), delay);
 }
 
+const savesOf = (own: Session, part: Place) => own.saves[part] ?? 0;
+const inAccount = ({ cv, letters }: Training, place: Place): SavedPart | null => {
+  const letter = inLetter(place);
+  return (letter ? letters?.[letter.application]?.[letter.part] : cv[place as CvPart]) ?? null;
+};
+
 /** Sends the newest text of a part, one request at a time. */
-function save(own: Session, part: CvPart): Promise<void> {
+function save(own: Session, part: Place): Promise<void> {
   clearTimeout(own.timers[part]);
   const running = own.running[part];
   if (running) return running; // it looks for newer text at its end
-  if (own.deletion || own.state.cv[part].conflict || !isUnsaved(part, own.state.cv[part])) return Promise.resolve();
+  if (own.deletion || partOf(own.state, part).conflict || !isUnsaved(part, partOf(own.state, part))) return Promise.resolve();
   const request = send(own, part).finally(() => {
     delete own.running[part];
-    const { failure, conflict } = own.state.cv[part];
-    if (!failure && !conflict && isUnsaved(part, own.state.cv[part])) {
+    const { failure, conflict } = partOf(own.state, part);
+    if (!failure && !conflict && isUnsaved(part, partOf(own.state, part))) {
       if (own.hasEnded) void save(own, part);
       else plan(own, part, WAIT / 2);
     }
@@ -120,18 +179,23 @@ function save(own: Session, part: CvPart): Promise<void> {
   return request;
 }
 
-async function send(own: Session, part: CvPart) {
-  const { text, saved } = own.state.cv[part];
+async function send(own: Session, part: Place) {
+  const { text, saved } = partOf(own.state, part);
   delete own.waitingSince[part];
   try {
-    const answer = await putCvPart(part, tidied(part, text), saved?.revision ?? null, headersOf(own));
-    own.saves[part] += 1;
+    const letter = inLetter(part);
+    const content = toSend(part, text);
+    const revision = saved?.revision ?? null;
+    const answer = await (letter
+      ? putLetterPart(letter.application, letter.part, content, revision, headersOf(own))
+      : putCvPart(part as CvPart, content, revision, headersOf(own)));
+    own.saves[part] = savesOf(own, part) + 1;
     own.tries = 0;
     updatePart(own, part, { saved: answer, failure: null });
   } catch (error) {
     if (own.hasEnded) {
       // No more tries, except for text that was typed after this one.
-      const isNewer = own.state.cv[part].text !== text && failureOf(error) === 'generic' && !(error instanceof ApiError && error.status === 409);
+      const isNewer = partOf(own.state, part).text !== text && failureOf(error) === 'generic' && !(error instanceof ApiError && error.status === 409);
       return updatePart(own, part, { failure: isNewer ? null : 'generic' });
     }
     if (error instanceof ApiError && error.status === 409) return findOther(own, part);
@@ -139,7 +203,7 @@ async function send(own: Session, part: CvPart) {
   }
 }
 
-function failed(own: Session, part: CvPart, failure: TrainingFailure) {
+function failed(own: Session, part: Place, failure: TrainingFailure) {
   updatePart(own, part, { failure });
   if (failure !== 'generic') return; // it cannot help before the student does something
   plan(own, part, RETRIES[Math.min(own.tries, RETRIES.length - 1)]);
@@ -147,9 +211,9 @@ function failed(own: Session, part: CvPart, failure: TrainingFailure) {
 }
 
 /** The part was changed elsewhere: asks for that version. */
-async function findOther(own: Session, part: CvPart) {
+async function findOther(own: Session, part: Place) {
   try {
-    const other = (await getTraining(headersOf(own))).cv[part] ?? null;
+    const other = inAccount(await getTraining(headersOf(own)), part);
     if (!own.hasEnded) receive(own, part, other);
   } catch (error) {
     if (!own.hasEnded) failed(own, part, failureOf(error));
@@ -157,12 +221,12 @@ async function findOther(own: Session, part: CvPart) {
 }
 
 /** Takes the account's version, or keeps it beside unsaved text. */
-function receive(own: Session, part: CvPart, other: SavedPart | null) {
-  const current = own.state.cv[part];
+function receive(own: Session, part: Place, other: SavedPart | null) {
+  const current = partOf(own.state, part);
   const isKnown = (current.saved?.revision ?? null) === (other?.revision ?? null);
-  if (isKnown) return;
+  if (isKnown || (current.failure === 'gone' && !other)) return; // a deleted application has no other version
   if (!isUnsaved(part, current)) return updatePart(own, part, { saved: other, text: savedContent(part, other), conflict: null, failure: null });
-  if (isSame(part, current.text, savedContent(part, other))) return updatePart(own, part, { saved: other, conflict: null, failure: null });
+  if (isSameAt(part, current.text, savedContent(part, other))) return updatePart(own, part, { saved: other, conflict: null, failure: null });
   updatePart(own, part, { conflict: { other }, failure: null });
 }
 
@@ -177,8 +241,9 @@ export async function loadTraining(): Promise<void> {
     const training = await getTraining(headersOf(own));
     if (own.hasEnded) return;
     update(own, { canEdit: training.can_edit, rephrase: training.rephrase ?? null, failure: null });
-    for (const part of CV_PARTS) {
-      if (saves[part] === own.saves[part] && !own.running[part] && !own.deletion) receive(own, part, training.cv[part] ?? null);
+    const letters = Object.keys(training.letters ?? {}).flatMap(placesOf);
+    for (const part of new Set([...allPlaces(own.state), ...letters])) {
+      if ((saves[part] ?? 0) === savesOf(own, part) && !own.running[part] && !own.deletion) receive(own, part, inAccount(training, part));
     }
     if (training.can_edit) retryTraining();
   } catch (error) {
@@ -188,12 +253,12 @@ export async function loadTraining(): Promise<void> {
   }
 }
 
-export function writePart(part: CvPart, text: Content): void {
+export function writePart(part: Place, text: Content): void {
   const own = session;
   headersOf(own);
   updatePart(own, part, { text, isTouched: true });
-  const current = own.state.cv[part];
-  if (current.conflict || !isUnsaved(part, current)) return;
+  const current = partOf(own.state, part);
+  if (current.conflict || current.failure === 'gone' || !isUnsaved(part, current)) return;
   const now = Date.now();
   const since = (own.waitingSince[part] ??= now);
   // After a failure this is also the next try.
@@ -202,7 +267,7 @@ export function writePart(part: CvPart, text: Content): void {
 
 /** Drops the blank entries, which are never sent. */
 export function tidyPart(part: CvPart): void {
-  const { text } = session.state.cv[part];
+  const { text } = partOf(session.state, part);
   const next = tidied(part, text);
   if (JSON.stringify(next) !== JSON.stringify(text)) updatePart(session, part, { text: next });
 }
@@ -218,17 +283,23 @@ export function openedAt(section: CvSection, content: Entry[], index: number, fi
   return { index: index - content.slice(0, index).filter(isBlank).length, focus: field };
 }
 
+/** Tells whether the visit of the student who was here at the call still goes on. */
+export function thisVisit(): () => boolean {
+  const own = session;
+  return () => own === session && !own.hasEnded;
+}
+
 /** Saves now what waits for its turn, for example before the student goes to another step. */
 export function saveNow(): void {
   for (const part of unsavedParts(session)) if (canHelp(session, part)) void save(session, part);
 }
 export function retryTraining(): void {
-  for (const part of unsavedParts(session)) void save(session, part);
+  for (const part of unsavedParts(session)) if (partOf(session.state, part).failure !== 'gone') void save(session, part);
 }
 
 /** The student's choice between two versions of a part. */
-export function chooseVersion(part: CvPart, version: 'own' | 'other'): void {
-  const { conflict, text } = session.state.cv[part];
+export function chooseVersion(part: Place, version: 'own' | 'other'): void {
+  const { conflict, text } = partOf(session.state, part);
   if (!conflict) return;
   updatePart(session, part, {
     conflict: null, saved: conflict.other, isTouched: true, text: version === 'own' ? text : savedContent(part, conflict.other),
@@ -237,43 +308,81 @@ export function chooseVersion(part: CvPart, version: 'own' | 'other'): void {
 }
 
 /** Deletes the CV as it was at this moment. What is typed meanwhile stays, and is saved afterwards. */
-export function deleteCv(): Promise<TrainingFailure | null> {
+export const deleteCv = () => deleteParts([...CV_PARTS], removeCv);
+/** Deletes a letter with its history, in the same way. */
+export const deleteLetter = (application: number) => deleteParts(placesOf(application), (headers) => removeLetter(application, headers));
+
+function deleteParts(places: Place[], request: (headers: Record<string, string>) => Promise<unknown>): Promise<TrainingFailure | null> {
   const own = session;
   if (own.deletion) return own.deletion;
   update(own, { isDeleting: true, deletionFailure: null });
-  own.deletion = remove(own).then((failure) => {
+  own.deletion = remove(own, places, request).then((failure) => {
     own.deletion = null;
     update(own, { isDeleting: false, deletionFailure: failure });
     for (const part of unsavedParts(own)) {
       if (own.hasEnded) void save(own, part);
-      else plan(own, part, WAIT);
+      else if (canHelp(own, part)) plan(own, part, WAIT);
     }
     return failure;
   });
   return own.deletion;
 }
 
-async function remove(own: Session): Promise<TrainingFailure | null> {
-  const before = forParts((part) => own.state.cv[part].text);
-  await Promise.all(Object.values(own.running));
+async function remove(own: Session, places: Place[], request: (headers: Record<string, string>) => Promise<unknown>): Promise<TrainingFailure | null> {
+  const before = new Map(places.map((place) => [place, partOf(own.state, place).text]));
+  await Promise.all(places.map((place) => own.running[place]));
   try {
-    await removeCv(headersOf(own));
+    await request(headersOf(own));
   } catch (error) {
     return own.hasEnded ? null : failureOf(error);
   }
-  const { cv } = own.state;
-  for (const part of CV_PARTS) own.saves[part] += 1;
-  update(own, {
-    cv: forParts((part) => (isSame(part, cv[part].text, before[part]) ? newPart(part) : { ...newPart(part), text: cv[part].text, isTouched: true })),
-  });
+  for (const place of places) {
+    own.saves[place] = savesOf(own, place) + 1;
+    const { text } = partOf(own.state, place);
+    const isNewer = !isSameAt(place, text, before.get(place) ?? text);
+    updatePart(own, place, { text: isNewer ? text : savedContent(place, null), saved: null, isTouched: isNewer, failure: null, conflict: null });
+  }
   return null;
+}
+
+/** Fills a letter that is still empty from another one, as the account has it. */
+export async function startFrom(application: number, from: number): Promise<TrainingFailure | null> {
+  const own = session;
+  const places = [...placesOf(from), ...placesOf(application)];
+  try {
+    // First what was typed a moment ago, and the language of this letter.
+    await Promise.all(places.map((place) => save(own, place)));
+    const { letter } = await copyLetter(application, from, headersOf(own));
+    if (own.hasEnded) return null;
+    for (const part of LETTER_PARTS) {
+      const place = letterPlace(application, part);
+      own.saves[place] = savesOf(own, place) + 1;
+      receive(own, place, letter[part] ?? null);
+    }
+    return null;
+  } catch (error) {
+    if (own.hasEnded) return null;
+    if (error instanceof ApiError && error.status === 409) void loadTraining(); // another tab has started it
+    return failureOf(error);
+  }
+}
+
+/** Its application was deleted, and the letter with it. */
+export function forgetLetter(application: number): void {
+  const own = session;
+  for (const place of placesOf(application)) {
+    clearTimeout(own.timers[place]);
+    own.saves[place] = savesOf(own, place) + 1;
+  }
+  const { [application]: _, ...letters } = own.state.letters;
+  update(own, { letters });
 }
 
 /** At sign-out: what is not saved is sent once more, and nothing stays on the device. */
 export function forgetTraining(): void {
   const own = session;
   own.hasEnded = true;
-  for (const part of CV_PARTS) clearTimeout(own.timers[part]);
+  for (const timer of Object.values(own.timers)) clearTimeout(timer);
   for (const part of unsavedParts(own)) if (canHelp(own, part)) void save(own, part);
   session = newSession();
   store.set(session.state);
@@ -284,7 +393,7 @@ function listen() {
   if (isListening) return;
   isListening = true;
   window.addEventListener('online', () => {
-    for (const part of unsavedParts(session)) if (session.state.cv[part].failure === 'generic') void save(session, part);
+    for (const part of unsavedParts(session)) if (partOf(session.state, part).failure === 'generic') void save(session, part);
   });
   window.addEventListener('beforeunload', (event) => {
     if (unsavedParts(session).length) event.preventDefault();

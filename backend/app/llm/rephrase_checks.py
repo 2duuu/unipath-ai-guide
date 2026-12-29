@@ -339,21 +339,26 @@ def parse_suggestions(raw: str, language: str, text: str, given: str) -> List[st
     return parse_output(raw, language, text, given, False)[1]
 
 
+def adds_nothing(text: str, language: str, given: str) -> bool:
+    """Whether a text of the model passes the checks 2 to 7."""
+    return not (
+        not _numbers(text) <= _numbers(given)
+        or _has_new_prize(text, given)
+        or _has_new_name(text, set(_WORD.findall(fold(given))))
+        or _has_strange_text(text, given)
+        or _predicts_admission(text)
+        or _is_other_language(text, language)
+    )
+
+
 def _checked(suggestions: List[str], language: str, text: str, given: str) -> List[str]:
-    words = set(_WORD.findall(fold(given)))
-    numbers = _numbers(given)
     seen = {_same(unicodedata.normalize("NFC", text))}
     accepted = []
     for each in suggestions:
         suggestion = unicodedata.normalize("NFC", each).replace("\t", " ").strip()
         if (
             not suggestion or len(suggestion) > MAX_SUGGESTION or _same(suggestion) in seen
-            or not _numbers(suggestion) <= numbers
-            or _has_new_prize(suggestion, given)
-            or _has_new_name(suggestion, words)
-            or _has_strange_text(suggestion, given)
-            or _predicts_admission(suggestion)
-            or _is_other_language(suggestion, language)
+            or not adds_nothing(suggestion, language, given)
         ):
             continue
         seen.add(_same(suggestion))

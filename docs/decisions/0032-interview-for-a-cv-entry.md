@@ -1,6 +1,7 @@
 # 0032: An interview for a CV entry
 
 Status: accepted by the owner on 2026-12-26, in the same pull request as [0031](0031-rephrasing-with-ai-in-the-cv.md). Everything of 0031 that is not named here holds here too: service, switches, never in production, what is taken out before sending, checks, budget, no logs, nothing stored.
+**Extended by [0033](0033-motivation-letter.md):** the same interview, with its own topics and prompt, writes a paragraph of the motivation letter.
 
 ## Why
 

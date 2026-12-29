@@ -1,6 +1,7 @@
 # 0021: Applications and own deadlines
 
 Status: accepted. Step APPLY-1 of the [design](../applications/applications-design.md), which the owner approved.
+**Changed by [0033](0033-motivation-letter.md):** deleting an application also deletes its motivation letter, and says so. The answers list the applications that have a letter.
 
 ## Data
 

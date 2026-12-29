@@ -1,8 +1,10 @@
-"""What a student may save of a CV. Contract: "Data" in docs/decisions/0028-cv-and-letter-training.md and 0029"""
+"""What a student may save of a CV and a letter. Contracts: "Data" in docs/decisions/0028-cv-and-letter-training.md, 0029 and 0033"""
 import unicodedata
 from typing import Annotated, List, Literal, Optional, get_args
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StrictStr, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, create_model, model_validator
+
+from app.api.application_schemas import MAX_ID
 
 
 def _text(limit: int, allowed: str = ""):
@@ -162,3 +164,84 @@ CV_PARTS = {
     "skills": SkillsPart,
     "layout": LayoutPart,
 }
+
+
+# --- The motivation letter: docs/decisions/0033-motivation-letter.md ---
+
+LetterSectionName = Literal["opening", "field", "experiences", "program", "next"]
+# What is asked in each section, in the order of the interview.
+LETTER_TOPICS = {
+    "opening": ("moment", "interest", "done", "remember"),
+    "field": ("part", "noticed", "tried", "question"),
+    "experiences": ("what", "amount", "hard", "learned"),
+    "program": ("found", "matters", "fits", "first"),
+    "next": ("learn", "after", "bring", "last"),
+}
+MAX_PARAGRAPH = 1200
+Limit = Optional[Annotated[StrictInt, Field(ge=1, le=20_000)]]
+
+
+class LetterAnswer(RephraseAnswer):
+    about: _text(40)
+
+
+LetterAnswers = Annotated[List[LetterAnswer], Field(max_length=4)]
+
+
+def _check_topics(section: str, answers: List[LetterAnswer]) -> None:
+    topics = [each.about for each in answers]
+    if not set(topics) <= set(LETTER_TOPICS[section]):
+        raise ValueError("Each answer must be about a topic of the section")
+    if len(set(topics)) != len(topics):
+        raise ValueError("The same thing must not be answered twice")
+
+
+class LetterSection(_Request):
+    answers: LetterAnswers
+    text: _text(5000, allowed="\n")
+    draft: Optional[_text(MAX_PARAGRAPH, allowed="\n")]
+
+
+def _of(section: str):
+    def check(content: LetterSection) -> LetterSection:
+        _check_topics(section, content.answers)
+        return content
+    return create_model(f"{section.title()}Part", __base__=_Part, content=(Annotated[LetterSection, AfterValidator(check)], ...))
+
+
+class LetterDetails(_Request):
+    language: Literal["en", "ro"]
+    greeting: Line
+    closing: Line
+    name: Line
+    email: Line
+    phone: Short
+    program: Line
+    university: Line
+    min: Limit
+    max: Limit
+    unit: Literal["words", "characters"]
+
+
+class LetterDetailsPart(_Part):
+    content: LetterDetails
+
+
+LETTER_PARTS = {**{section: _of(section) for section in LETTER_TOPICS}, "details": LetterDetailsPart}
+
+
+class LetterCopy(_Request):
+    from_: Annotated[StrictInt, Field(alias="from", ge=1, le=MAX_ID)]
+
+
+class LetterInterviewRequest(_Request):
+    section: LetterSectionName
+    language: Literal["en", "ro"]
+    ask_in: Literal["en", "ro"]
+    answers: LetterAnswers
+    write: StrictBool
+
+    @model_validator(mode="after")
+    def _is_about_its_section(self):
+        _check_topics(self.section, self.answers)
+        return self

@@ -31,7 +31,7 @@ export function tidied(part: CvPart, content: Content): Content {
     return { order, design, color };
   }
   const inOrder = (entry: Entry) => Object.fromEntries(FIELDS[part].map((field) => [field, entry[field] ?? '']));
-  return Array.isArray(content) ? content.filter((entry) => !isBlank(entry)).map(inOrder) : inOrder(content);
+  return Array.isArray(content) ? content.filter((entry) => !isBlank(entry)).map(inOrder) : inOrder(content as Entry);
 }
 export const isSame = (part: CvPart, one: Content, other: Content) =>
   JSON.stringify(tidied(part, one)) === JSON.stringify(tidied(part, other));
@@ -76,7 +76,7 @@ export interface CvView {
 }
 
 /** Invisible characters, which only leave gaps. */
-const INVISIBLE = /\u00ad|\u200b|\u200c|\u200d|\u2060|\ufe0e|\ufe0f|\ufeff/g;
+export const INVISIBLE = /\u00ad|\u200b|\u200c|\u200d|\u2060|\ufe0e|\ufe0f|\ufeff/g;
 /** What the PDF's font has (assets/fonts). */
 const NOT_IN_FONT = new RegExp(
   '[^\\n\\u0020-\\u007e\\u00a0-\\u00ac\\u00ae-\\u0148\\u014a-\\u01c3\\u01c5-\\u024f\\u02c6-\\u02dd\\u0386-\\u038a\\u038c\\u038e-\\u03a1\\u03a3-\\u03ce'
@@ -119,6 +119,7 @@ export const isEmptyView = ({ name, contact, sections }: CvView) => !name && !co
 const textsOf = ({ name, contact, sections }: CvView) =>
   [name, contact, ...sections.flatMap(({ lines }) => lines.flatMap(({ title, aside, place, details }) => [title, aside, place, details]))].join('\n');
 /** Each character that the PDF cannot show, once. */
-export const missingCharacters = (view: CvView) => [...new Set(textsOf(view).match(NOT_IN_FONT) ?? [])];
+export const unprintable = (text: string) => [...new Set(text.match(NOT_IN_FONT) ?? [])];
+export const missingCharacters = (view: CvView) => unprintable(textsOf(view));
 /** Without them, because the font would draw a box. */
 export const printable = (text: string) => text.replace(NOT_IN_FONT, '');
