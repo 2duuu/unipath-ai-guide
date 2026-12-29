@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import { HOME_ZONE, account, clock, hold, links, pageText, resetClock } from "@/test/applications";
-import { authenticate, server, stored, visit, visited } from "@/test/quizResults";
+import { authenticate, server, signOut, stored, textOf, visit, visited } from "@/test/quizResults";
+import { say } from "@/test/documents";
 import { accessToken } from "@/test/tokens";
 import {
   CV_TEXT, alerts, answering, button, cvAccount, everything, findAlert, page, saveState, seconds, signedIn,
@@ -150,6 +151,79 @@ it("keeps an answer that was typed but not sent, on the way to the other letters
   fireEvent.click(backToLetters()[0]);
   await chooseLetter(letter);
   expect(everything(), "in its field or in the list").toContain("Private answer");
+});
+
+it("says for which letter two versions wait, also while another letter is open", async () => {
+  const other = addProgram("Synthetic history", "Invented College");
+  await openLetter(letter, "opening");
+  savedLetter(letter, "opening", { text: THEIRS });
+  typeText(MINE);
+  await settled();
+  await findAlert(CV_TEXT.en.conflict);
+  fireEvent.click(backToLetters()[0]);
+  await chooseLetter(other);
+  const box = page().getByRole("button", { name: CV_TEXT.en.keepMine }).closest("section")!;
+  expect(textOf(box)).toContain(say(LETTER_TEXT.en.for, { program: letter.program_name, university: letter.university_name }));
+  expect(textOf(box)).not.toContain(other.program_name);
+  await press(CV_TEXT.en.keepMine);
+  await isSaved();
+});
+
+describe("an answer that was opened and changed, but not saved", () => {
+  const OLD = "The old answer", NEW = "Private new answer";
+  const first = questionOf("en", "opening", "moment");
+  const savedAnswers = () => savedPartOf(letter, "opening")?.answers.map(({ answer }) => answer);
+  const change = async () => {
+    await press(say(LETTER_TEXT.en.change, { question: first }));
+    fireEvent.change(page().getByRole("textbox", { name: first }), { target: { value: NEW } });
+  };
+  beforeEach(async () => {
+    savedLetter(letter, "opening", { text: THEIRS, answers: answered("opening", OLD) });
+    await openLetter(letter, "opening");
+    await change();
+  });
+
+  it.each([["another step", () => goTo("field")], ["all letters", async () => void fireEvent.click(backToLetters()[0])]])("is saved on the way to %s", async (_, leave) => {
+    await leave();
+    await waitFor(() => expect(savedAnswers()).toEqual([NEW]));
+    expect(savedPartOf(letter, "opening")?.text, "the text stays").toBe(THEIRS);
+  });
+
+  it("is not saved after \"Cancel\"", async () => {
+    await press(LETTER_TEXT.en.cancel);
+    await goTo("field");
+    await settled();
+    expect(savedAnswers()).toEqual([OLD]);
+    expect(letterPuts(letter, "opening")).toEqual([]);
+  });
+
+  it("is forgotten by a sign-out on the same page", async () => {
+    await act(async () => signOut());
+    await waitFor(() => expect(localStorage.getItem("access_token")).toBeNull());
+    await settled();
+    expect(everything()).not.toContain(NEW);
+    expect(savedAnswers()).toEqual([OLD]);
+    expect(letterPuts(letter, "opening")).toEqual([]);
+  });
+
+  it("does not come back after the questions were started again", async () => {
+    await answering("yes", () => fireEvent.click(button(LETTER_TEXT.en.again)));
+    fireEvent.change(page().getByRole("textbox", { name: first }), { target: { value: "A fresh answer" } });
+    await press(CV_TEXT.en.rephrase.continue);
+    await goTo("field");
+    await waitFor(() => expect(savedAnswers()).toEqual(["A fresh answer"]));
+  });
+});
+
+it("asks the next question with an empty field after the student pressed the step that is already open", async () => {
+  const [first, second] = ["moment", "interest"].map((about) => questionOf("en", "opening", about));
+  await openLetter(letter);
+  fireEvent.change(page().getByRole("textbox", { name: first }), { target: { value: "Private answer" } });
+  await goTo("opening");
+  const next = page().queryByRole("textbox", { name: second });
+  if (next) expect(next).toHaveValue("");
+  await goTo("field");
+  await waitFor(() => expect(savedPartOf(letter, "opening")?.answers.map(({ about, answer }) => [about, answer])).toEqual([["moment", "Private answer"]]));
 });
 
 it("puts nothing that was written into addresses, the history, storage, the title or the console", async () => {

@@ -393,6 +393,23 @@ def test_nothing_is_kept_for_an_application_that_was_deleted_while_the_ai_wrote(
     assert RADIO["answer"] not in kept
 
 
+def test_nothing_is_kept_for_a_letter_that_was_deleted_while_the_ai_wrote(letter):
+    letter.save("field", {"answers": [RADIO], "text": "", "draft": None})
+    assert len(letter.history()) == 1
+
+    def delete_and_write(_):
+        assert letter.owner.send("DELETE", f"{LETTERS}/{letter.application}").status_code == 200
+        return writing(GOOD)
+    letter.configure(delete_and_write)
+    letter.post(WRITE)  # what it answers is open
+    assert letter.history() == []
+    assert RADIO["answer"] not in str(letter.rephrasing.database.rows())
+    # The next one is kept as usual.
+    letter.configure(writing(GOOD))
+    assert letter.ask(WRITE) == paragraph(GOOD)
+    assert [row["kind"] for row in letter.history()] == ["ai_draft"]
+
+
 def test_nothing_else_is_stored_or_logged(letter, caplog, capfd):
     caplog.set_level(logging.DEBUG)
     rephrasing = letter.rephrasing
