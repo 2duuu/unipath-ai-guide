@@ -75,6 +75,7 @@ class Student:
         answer.pop("reminder_days", None)  # test_reminder_settings.py
         answer.pop("documents", None)  # test_application_documents.py
         answer.pop("letters", None)  # test_letters.py
+        answer.pop("recommendations", None)  # test_recommendations.py
         assert set(answer) == {"can_edit", "applications", "dates"}
         return answer
 

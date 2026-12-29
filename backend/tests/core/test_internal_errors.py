@@ -66,8 +66,10 @@ OWN_DOCUMENT = {"name": SECRET, "status": "ready", "due_date": "2027-03-01", "no
 CV_PART = {"title": SECRET, "place": "", "start": "", "end": "", "details": SECRET}
 LETTER_PART = {"answers": [{"about": "part", "question": SECRET, "answer": SECRET}], "text": SECRET, "draft": None}
 LETTER_PARTS = "opening|field|experiences|program|next|details"
+RECOMMENDATION_PART = {"text": SECRET}
+RECOMMENDATION_PARTS = "teacher|facts|request"
 
-# The applicant's package includes applications and the training; they have application 1, with date 1, document 1 and a letter,
+# The applicant's package includes applications and the training; they have application 1, with date 1, document 1, a letter and a request,
 # application 2 without anything, and a CV.
 SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
 # Name: method, path, who sends it, body
@@ -128,13 +130,15 @@ ENDPOINTS = {
     "letter-history": ("GET", "/api/training/letters/1/history", APPLICANT, None),
     "delete-letter-history": ("DELETE", "/api/training/letters/1/history", APPLICANT, None),
     "delete-letter": ("DELETE", "/api/training/letters/1", APPLICANT, None),
+    "save-recommendation-part": ("PUT", "/api/training/recommendations/2/request", APPLICANT, {"content": RECOMMENDATION_PART, "revision": None}),
+    "delete-recommendation": ("DELETE", "/api/training/recommendations/1", APPLICANT, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
 
 def _shape(path):
     """The same for a path with an ID and for its template, whatever the parameter is called."""
-    known = rf"\{{[^}}]*\}}|/\d+(?=/|$)|(?<=/training/cv)/[a-z]+$|(?<=\d)/(?:{LETTER_PARTS})$"
+    known = rf"\{{[^}}]*\}}|/\d+(?=/|$)|(?<=/training/cv)/[a-z]+$|(?<=\d)/(?:{LETTER_PARTS}|{RECOMMENDATION_PARTS})$"
     return re.sub(known, lambda match: "/*" if match[0][0] == "/" else "*", path.split("?")[0])
 
 
@@ -206,6 +210,7 @@ class Site:
         self.client.put("/api/training/cv/education", headers=self.headers[APPLICANT],
                         json={"content": [CV_PART], "revision": None})
         self.client.put("/api/training/letters/1/field", headers=self.headers[APPLICANT], json={"content": LETTER_PART, "revision": None})
+        self.client.put("/api/training/recommendations/1/request", headers=self.headers[APPLICANT], json={"content": RECOMMENDATION_PART, "revision": None})
         self.send("add-application")
         self.caplog.clear()
 

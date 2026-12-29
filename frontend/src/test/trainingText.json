@@ -11,7 +11,6 @@
     "cards": ["CV", "Motivation letter", "Recommendation letter"],
     "progress": "{n} of {total} sections written",
     "notStarted": "Not started yet",
-    "soon": "Coming soon",
     "general": "The tips here are general. The university's official website decides what you need.",
     "steps": "Steps of your CV",
     "parts": {
@@ -61,7 +60,7 @@
     "askDelete": "Delete your whole CV? You cannot undo this.",
     "deleted": "Deleted.",
     "fromDocuments": "Write your CV in the training",
-    "help": "Help with your CV and motivation letter is in CV and letter training. Help with recommendation letters is coming soon.",
+    "help": "Help with your CV and letters is in CV and letter training.",
     "dialogNo": "cancel|keep|^no\\b|stay|close",
     "claims": "\\bAI\\b|detector|guarantee|chances?\\b|obligat|mandatory|compulsory|universit\\S* (requires?|wants?|expects?|needs?)",
     "sheet": "Your CV so far",
@@ -180,7 +179,6 @@
     "cards": ["CV", "Scrisoare de motivație", "Scrisoare de recomandare"],
     "progress": "{n} din {total} secțiuni scrise",
     "notStarted": "Încă nu ai început",
-    "soon": "În curând",
     "general": "Sfaturile de aici sunt generale. Site-ul oficial al universității decide de ce ai nevoie.",
     "steps": "Pașii CV-ului tău",
     "parts": {
@@ -230,7 +228,7 @@
     "askDelete": "Ștergi tot CV-ul? Nu poți anula.",
     "deleted": "Șters.",
     "fromDocuments": "Scrie-ți CV-ul în antrenament",
-    "help": "Ajutorul pentru CV și scrisoarea de motivație este în Antrenament pentru CV și scrisori. Ajutorul pentru scrisorile de recomandare vine în curând.",
+    "help": "Ajutorul pentru CV și scrisori este în Antrenament pentru CV și scrisori.",
     "dialogNo": "anul|păstr|rămâi|închide|^nu\\b",
     "claims": "inteligenț|detector|garant|șanse|obligatori|universit\\S* (cere|vrea|solicit|așteapt)",
     "sheet": "CV-ul tău până acum",

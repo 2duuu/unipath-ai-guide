@@ -77,7 +77,9 @@ export function signedIn({ canEdit = true, userId }: { canEdit?: boolean; userId
 }
 export function emptyCv(canEdit = true) {
   Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: null });
-  server.replies[`GET ${TRAINING}`] = () => structuredClone({ can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase, letters: account.letters });
+  server.replies[`GET ${TRAINING}`] = () => structuredClone({
+    can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase, letters: account.letters, recommendations: account.recommendations,
+  });
   server.replies[`DELETE ${CV_API}`] = () => {
     cvAccount.cv = {};
     return { deleted: true };
