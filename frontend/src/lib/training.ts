@@ -283,6 +283,12 @@ export function openedAt(section: CvSection, content: Entry[], index: number, fi
   return { index: index - content.slice(0, index).filter(isBlank).length, focus: field };
 }
 
+/** Tells whether the visit of the student who was here at the call still goes on. */
+export function thisVisit(): () => boolean {
+  const own = session;
+  return () => own === session && !own.hasEnded;
+}
+
 /** Saves now what waits for its turn, for example before the student goes to another step. */
 export function saveNow(): void {
   for (const part of unsavedParts(session)) if (canHelp(session, part)) void save(session, part);

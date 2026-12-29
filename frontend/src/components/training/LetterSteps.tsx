@@ -9,7 +9,7 @@ import { LetterSection } from '@/components/training/LetterSection';
 import { SaveState } from '@/components/training/Saving';
 import { LANGUAGES, useCopy, type Language } from '@/i18n';
 import { canBeCopied, isEmptyLetter, nameOfProgram, writtenParts } from '@/lib/letter';
-import { letterOf, letterPlace, saveNow, startFrom, writePart, type TrainingFailure, type TrainingState } from '@/lib/training';
+import { letterOf, letterPlace, saveNow, startFrom, thisVisit, writePart, type TrainingFailure, type TrainingState } from '@/lib/training';
 import type { Application } from '@/services/applications';
 import { LETTER_PARTS, LETTER_SECTIONS, type LetterPart, type LetterSection as Section } from '@/services/training';
 
@@ -79,9 +79,20 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
     headingRef.current?.focus();
   });
 
+  // Also on the way to another page or letter, but not after signing out.
+  useEffect(() => {
+    const isSameVisit = thisVisit();
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the newest one is meant
+      if (isSameVisit()) pending.current?.();
+      saveNow();
+    };
+  }, []);
+
   const go = (next: Step) => {
     pending.current?.();
     saveNow();
+    if (next === step) return headingRef.current?.focus();
     shouldFocus.current = true;
     setStep(next);
   };
