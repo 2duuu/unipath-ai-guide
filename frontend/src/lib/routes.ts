@@ -19,6 +19,7 @@ export const ROUTES = {
   training: "/cv-and-letter-training",
   cv: "/cv-and-letter-training/cv",
   letter: "/cv-and-letter-training/motivation-letter",
+  recommendation: "/cv-and-letter-training/recommendation-letter",
   login: "/login",
   signup: "/signup",
 } as const;

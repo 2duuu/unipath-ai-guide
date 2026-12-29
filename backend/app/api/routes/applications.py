@@ -12,8 +12,8 @@ from app.api.application_schemas import (
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.core.packages import PackageFeature, has_feature_access
 from app.db.database import (
-    ApplicationDateDB, ApplicationDB, ApplicationDocumentDB, LetterHistoryDB, LetterPartDB, ProgramDB, SessionLocal,
-    StudentProfileDB, UniversityDB,
+    ApplicationDateDB, ApplicationDB, ApplicationDocumentDB, LetterHistoryDB, LetterPartDB, ProgramDB, RecommendationPartDB,
+    SessionLocal, StudentProfileDB, UniversityDB,
 )
 
 MAX_APPLICATIONS = 50
@@ -105,14 +105,19 @@ def list_applications(db: Database, account_id: int = Depends(get_account_id)):
     applications = db.query(ApplicationDB).filter(ApplicationDB.student_profile_id == account_id).order_by(ApplicationDB.id)
     dates = db.query(ApplicationDateDB).filter(ApplicationDateDB.student_profile_id == account_id)
     documents = db.query(ApplicationDocumentDB).filter(ApplicationDocumentDB.student_profile_id == account_id)
-    letters = db.query(LetterPartDB.application_id).filter(LetterPartDB.student_profile_id == account_id).distinct()
+
+    def with_part(table) -> list[int]:
+        found = db.query(table.application_id).filter(table.student_profile_id == account_id).distinct()
+        return [application_id for (application_id,) in found.order_by(table.application_id)]
+
     reminder_days = db.query(StudentProfileDB.reminder_days).filter(StudentProfileDB.id == account_id).scalar()
     return {
         "can_edit": _can_edit(account_id),
         "applications": [_application(entry) for entry in applications],
         "dates": [_date(entry) for entry in sorted(dates, key=lambda each: (each.date, each.time or "", each.id))],
         "documents": [_document(entry) for entry in documents.order_by(ApplicationDocumentDB.id)],
-        "letters": [application_id for (application_id,) in letters.order_by(LetterPartDB.application_id)],
+        "letters": with_part(LetterPartDB),
+        "recommendations": with_part(RecommendationPartDB),
         "reminder_days": reminder_days or DEFAULT_REMINDER_DAYS,
     }
 
@@ -166,7 +171,7 @@ def change_application(
 @router.delete(f"{APPLICATIONS}/{{entry_id}}")
 def delete_application(entry_id: EntryId, db: Database, account_id: int = Depends(get_account_id)):
     entry = own_entry(db, ApplicationDB, entry_id, account_id)
-    for table in (ApplicationDateDB, ApplicationDocumentDB, LetterPartDB, LetterHistoryDB):
+    for table in (ApplicationDateDB, ApplicationDocumentDB, LetterPartDB, LetterHistoryDB, RecommendationPartDB):
         db.query(table).filter(table.application_id == entry.id).delete()
     db.delete(entry)
     db.commit()

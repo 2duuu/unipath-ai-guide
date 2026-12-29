@@ -14,6 +14,8 @@ import {
   puts, querySteps, queryButton, savedPart, signedIn, spoken, titled, type,
 } from "@/test/training";
 import { LETTERS } from "@/test/letters";
+import { RECOMMENDATIONS } from "@/test/recommendations";
+import { SOON } from "@/test/services";
 
 const cards = () => page().queryAllByRole("list").flatMap((list) => within(list).queryAllByRole("listitem")).filter((each) => within(each).queryByRole("heading", { level: 2 }));
 const sheetOf = (card: HTMLElement) => {
@@ -26,7 +28,7 @@ const above = (path: string) => links(path).filter((link) => link.compareDocumen
 describe.each(LANGUAGES)("the training in %s", (language) => {
   const text = CV_TEXT[language];
 
-  it("has three cards, and the CV and the motivation letter can be opened", async () => {
+  it("has three cards, and each can be opened", async () => {
     signedIn();
     await openCards(language);
     await waitFor(() => expect(cards()).toHaveLength(3));
@@ -36,12 +38,11 @@ describe.each(LANGUAGES)("the training in %s", (language) => {
     expect(above("/documents").map(textOf)).toEqual([expect.stringContaining(TEXT[language].documents)]);
 
     const [cv, letter, recommendation] = cards();
-    for (const card of [cv, letter]) expect(textOf(card)).toContain(text.notStarted);
+    for (const card of [cv, letter, recommendation]) expect(textOf(card)).toContain(text.notStarted);
     for (const card of cards()) expect(sheetOf(card)).toHaveAttribute("aria-hidden", "true");
-    expect(textOf(letter)).not.toContain(text.soon);
+    expect(pageText()).not.toContain(SOON[language]);
     expect(within(within(letter).getByRole("heading", { level: 2 })).getByRole("link", { name: text.cards[1] })).toHaveAttribute("href", LETTERS);
-    expect(textOf(recommendation)).toContain(text.soon);
-    expect(recommendation.querySelector("a, button, [role=button], [role=link], [tabindex]")).toBeNull();
+    expect(within(within(recommendation).getByRole("heading", { level: 2 })).getByRole("link", { name: text.cards[2] })).toHaveAttribute("href", RECOMMENDATIONS);
     fireEvent.click(within(within(cv).getByRole("heading", { level: 2 })).getByRole("link", { name: text.cards[0] }));
     await expectPath(CV);
     await findSteps(language);

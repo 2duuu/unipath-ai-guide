@@ -1,7 +1,8 @@
-"""Databases from before applications, own deadlines, reminders, documents, the CV and the letters get what they need and keep everything else.
+"""Databases from before applications, own deadlines, reminders, documents, the CV, the letters and the requests for recommendation letters get what they need and keep everything else.
 
 Contracts: docs/decisions/0021-applications-and-deadlines.md, 0022-reminders-and-google-calendar.md,
-0024-document-checklist.md, 0028-cv-and-letter-training.md, 0029-cv-for-high-school-students.md and 0033-motivation-letter.md.
+0024-document-checklist.md, 0028-cv-and-letter-training.md, 0029-cv-for-high-school-students.md, 0033-motivation-letter.md
+and 0034-recommendation-letter.md.
 Every start is the real app in its own process, on a synthetic database that holds student data.
 """
 import sqlite3
@@ -45,6 +46,7 @@ result = response.json()
 REMINDERS = result.pop("reminder_days", None)
 DOCUMENTS = result.pop("documents", None)
 result.pop("letters", None)  # in READ_LETTERS
+result.pop("recommendations", None)  # in READ_RECOMMENDATIONS
 """
 READ_REMINDERS = READ + """
 result = REMINDERS
@@ -93,6 +95,18 @@ WRITE_LETTER = SIGNED_IN + """
 application = client.get("/api/applications", headers=headers).json()["applications"][0]["id"]
 content = {"answers": [{"about": "part", "question": "Ce?", "answer": "Hărți"}], "text": "Știință", "draft": None}
 response = client.put(f"/api/training/letters/{application}/field", json={"content": content, "revision": None}, headers=headers)
+assert response.status_code == 200, response.status_code
+"""
+# The first application gets a request for a recommendation letter.
+READ_RECOMMENDATIONS = SIGNED_IN + """
+result = {
+    "started": client.get("/api/applications", headers=headers).json()["recommendations"],
+    "recommendations": client.get("/api/training", headers=headers).json()["recommendations"],
+}
+"""
+WRITE_RECOMMENDATION = SIGNED_IN + """
+application = client.get("/api/applications", headers=headers).json()["applications"][0]["id"]
+response = client.put(f"/api/training/recommendations/{application}/request", json={"content": {"text": "Știință"}, "revision": None}, headers=headers)
 assert response.status_code == 200, response.status_code
 """
 CHOOSE_3 = SIGNED_IN + """
@@ -277,7 +291,7 @@ def test_an_older_database_gets_an_empty_cv_and_keeps_it_after_a_restart(backend
     before = _earlier_data(backend.database, tables)
     assert len(before["student_profiles"]) == 1
 
-    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}}
+    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}, "recommendations": {}}
     assert _earlier_data(backend.database, tables) == before
     written = backend.start_ok(WRITE_CV + READ_CV)
     assert written["cv"]["education"]["content"][0]["title"] == "Știință"
@@ -302,7 +316,7 @@ def test_a_database_with_a_cv_takes_awards_and_a_layout_without_a_change_of_its_
 def test_workers_starting_together_all_get_the_cv(backend):
     runs = backend.start_together(4)
     assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
-    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}}
+    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}, "recommendations": {}}
 
 
 def test_an_older_database_gets_letters_and_their_history_and_keeps_everything_else(backend):
@@ -321,5 +335,27 @@ def test_an_older_database_gets_letters_and_their_history_and_keeps_everything_e
     assert [len(history) for history in written["histories"]] == [1, 0, 0]
     write_catalog(backend.catalog, NEW_CATALOG)  # a new catalog leaves them alone too
     assert backend.start_ok(READ_LETTERS) == written
+    kept = _earlier_data(backend.database, tables)
+    assert {name: kept[name] for name in tables} == {name: before[name] for name in tables}
+
+
+def test_an_older_database_gets_the_requests_and_keeps_everything_else(backend):
+    backend.start_ok(ADD + ADD_DOCUMENTS + WRITE_CV + WRITE_LETTER)
+    with closing(sqlite3.connect(backend.database)) as db:
+        existing = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")}
+    assert "student_recommendation_parts" in existing
+    tables = tuple(sorted(existing - {"student_recommendation_parts", *CATALOG_TABLES, STATE_TABLE}))
+    _remove_later_parts(backend.database, tables)
+    before, letters = _earlier_data(backend.database, tables), backend.start_ok(READ_LETTERS)
+    assert len(letters["started"]) == 1
+
+    assert backend.start_ok(READ_RECOMMENDATIONS) == {"started": [], "recommendations": {}}
+    assert _earlier_data(backend.database, tables) == before
+    written = backend.start_ok(WRITE_RECOMMENDATION + READ_RECOMMENDATIONS)
+    [application] = written["started"]
+    assert written["recommendations"][str(application)]["request"]["content"] == {"text": "Știință"}
+    write_catalog(backend.catalog, NEW_CATALOG)  # a new catalog leaves them alone too
+    assert backend.start_ok(READ_RECOMMENDATIONS) == written
+    assert backend.start_ok(READ_LETTERS) == letters
     kept = _earlier_data(backend.database, tables)
     assert {name: kept[name] for name in tables} == {name: before[name] for name in tables}

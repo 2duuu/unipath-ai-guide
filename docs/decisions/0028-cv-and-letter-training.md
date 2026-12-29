@@ -4,6 +4,7 @@ Status: accepted. Part 1 of step APPLY-4 of the [design](../applications/applica
 [0024](0024-document-checklist.md) and [0026](0026-one-list-of-services.md), whose rules on accounts, packages, errors, text and privacy stay as they are.
 The motivation letter (part 2) and the recommendation letter (part 3) get their own contracts and extend this page.
 **Changed by [0033](0033-motivation-letter.md):** the card of the motivation letter works, and the first sentence at the top of the page says what the site can suggest.
+**Changed by [0034](0034-recommendation-letter.md):** the card of the recommendation letter works too.
 
 Decided by the owner on 2026-12-25:
 

@@ -39,7 +39,7 @@
   inset: 0;
 }
 
-.training-card:not(.soon):hover {
+.training-card:hover {
   border-color: var(--blue);
 }
 
@@ -62,24 +62,11 @@
   color: var(--navy);
 }
 
-.training-card.soon {
-  border-style: dashed;
-}
-
-.training-card.soon .training-card-state {
-  background: #f1f2f5;
-  color: var(--muted-text);
-}
-
 /* --- The pictures --- */
 
 .sheet {
   padding: 0.75rem;
   background: linear-gradient(135deg, var(--navy), var(--blue));
-}
-
-.sheet.soon {
-  background: #e3e8f0;
 }
 
 .sheet svg:not(.lucide) {
@@ -160,23 +147,19 @@
 }
 
 .sheet-back {
-  fill: #93a5bf;
+  fill: #b3261e;
 }
 
 .sheet-front {
   fill: #b4c2d6;
 }
 
-.sheet.soon .sheet-title {
-  stroke: #b4c2d6;
-}
-
 .sheet-seal {
-  fill: #93a5bf;
+  fill: #b3261e;
 }
 
 .sheet-ribbon {
-  fill: #b4c2d6;
+  fill: #8a1c3b;
 }
 
 .sheet-star {

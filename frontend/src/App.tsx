@@ -51,6 +51,7 @@ const App = () => (
           <Route path={ROUTES.training} element={<Training />} />
           <Route path={ROUTES.cv} element={<Training page="cv" />} />
           <Route path={ROUTES.letter} element={<Training page="letter" />} />
+          <Route path={ROUTES.recommendation} element={<Training page="recommendation" />} />
           <Route path={ROUTES.login} element={<Login />} />
           <Route path={ROUTES.signup} element={<Signup />} />
           {LEGACY_REDIRECTS.map(({ from, to }) => (

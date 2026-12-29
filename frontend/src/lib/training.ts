@@ -1,23 +1,30 @@
 /**
  * What the signed-in student writes in the training. It saves by itself, stays in memory only, and is forgotten at sign-out.
- * Contract: "Saving" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, 0029 and 0033
+ * Contract: "Saving" and "Privacy" in docs/decisions/0028-cv-and-letter-training.md, 0029, 0033 and 0034
  */
 import { type CvTexts, emptyContent, FIELDS, isBlank, isSame, tidied } from '@/lib/cv';
 import { emptyLetterPart, forLetterParts, tidiedLetterPart, type LetterContents } from '@/lib/letter';
+import { emptyRecommendationPart, tidiedRecommendationPart } from '@/lib/recommendation';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
 import {
-  copyLetter, CV_PARTS, CV_TEXTS, getTraining, LETTER_PARTS, putCvPart, putLetterPart, removeCv, removeLetter,
-  type Content, type CvPart, type CvSection, type Entry, type Layout, type LetterPart, type SavedPart, type Training,
+  copyLetter, CV_PARTS, CV_TEXTS, getTraining, LETTER_PARTS, putCvPart, putLetterPart, putRecommendationPart,
+  RECOMMENDATION_PARTS, removeCv, removeLetter, removeRecommendation,
+  type Content, type CvPart, type CvSection, type Entry, type Layout, type LetterPart, type Recommendation, type RecommendationPart, type SavedPart, type Training,
 } from '@/services/training';
 
-/** A part of the CV, or one of the letter for an application. */
-export type Place = CvPart | `${number}/${LetterPart}`;
-export const letterPlace = (application: number, part: LetterPart): Place => `${application}/${part}`;
-function inLetter(place: Place): { application: number; part: LetterPart } | null {
+/** What belongs to an application: the motivation letter and the help with the recommendation letter. No part of one has the name of one of the other. */
+const APPLICATION_PARTS = [...LETTER_PARTS, ...RECOMMENDATION_PARTS] as const;
+export type ApplicationPart = (typeof APPLICATION_PARTS)[number];
+export const isRecommendationPart = (part: ApplicationPart): part is RecommendationPart => (RECOMMENDATION_PARTS as readonly string[]).includes(part);
+/** A part of the CV, or one that belongs to an application. */
+export type Place = CvPart | `${number}/${ApplicationPart}`;
+export const letterPlace = (application: number, part: ApplicationPart): Place => `${application}/${part}`;
+function inLetter(place: Place): { application: number; part: ApplicationPart } | null {
   const [application, part] = place.split('/');
-  return part ? { application: Number(application), part: part as LetterPart } : null;
+  return part ? { application: Number(application), part: part as ApplicationPart } : null;
 }
+const emptyPart = (part: ApplicationPart) => (isRecommendationPart(part) ? emptyRecommendationPart(part) : emptyLetterPart(part));
 
 /** Why a request failed. */
 /** `gone`: the application of a letter was deleted. */
@@ -50,7 +57,7 @@ export interface TrainingState {
   deletionFailure: TrainingFailure | null;
   cv: Record<CvPart, PartState>;
   /** By the ID of their application, once something is there. */
-  letters: Record<number, Record<LetterPart, PartState>>;
+  letters: Record<number, Record<ApplicationPart, PartState>>;
 }
 
 /** One student's visit. After it has ended, its last saves go on without anyone seeing them. */
@@ -78,7 +85,8 @@ const RETRIES = [3000, 10_000, 20_000, 30_000];
 
 const forParts = <T>(make: (part: CvPart) => T) => Object.fromEntries(CV_PARTS.map((part) => [part, make(part)])) as Record<CvPart, T>;
 const newPart = (part: CvPart): PartState => ({ text: emptyContent(part), saved: null, isTouched: false, failure: null, conflict: null });
-const newLetter = () => forLetterParts<PartState>((part) => ({ text: emptyLetterPart(part), saved: null, isTouched: false, failure: null, conflict: null }));
+const newLetter = () => Object.fromEntries(APPLICATION_PARTS.map((part): [ApplicationPart, PartState] =>
+  [part, { text: emptyPart(part), saved: null, isTouched: false, failure: null, conflict: null }])) as Record<ApplicationPart, PartState>;
 const newSession = (): Session => ({
   state: { canEdit: null, rephrase: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart), letters: {} },
   headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: {}, deletion: null, tries: 0,
@@ -105,8 +113,8 @@ function updatePart(own: Session, place: Place, change: Partial<PartState>) {
   const { application, part } = letter;
   update(own, { letters: { ...letters, [application]: { ...(letters[application] ?? newLetter()), [part]: next } } });
 }
-const placesOf = (application: number | string) => LETTER_PARTS.map((part) => letterPlace(Number(application), part));
-const allPlaces = ({ letters }: TrainingState): Place[] => [...CV_PARTS, ...Object.keys(letters).flatMap(placesOf)];
+const placesOf = (application: number | string, parts: readonly ApplicationPart[] = APPLICATION_PARTS) => parts.map((part) => letterPlace(Number(application), part));
+const allPlaces = ({ letters }: TrainingState): Place[] => [...CV_PARTS, ...Object.keys(letters).flatMap((application) => placesOf(application))];
 
 /** The sign-in of now, or the last one that this visit had. */
 function headersOf(own: Session) {
@@ -116,11 +124,12 @@ function headersOf(own: Session) {
 
 const savedContent = (place: Place, saved: SavedPart | null) => {
   const letter = inLetter(place);
-  return saved?.content ?? (letter ? emptyLetterPart(letter.part) : emptyContent(place as CvPart));
+  return saved?.content ?? (letter ? emptyPart(letter.part) : emptyContent(place as CvPart));
 };
 const toSend = (place: Place, content: Content) => {
   const letter = inLetter(place);
-  return letter ? tidiedLetterPart(letter.part, content) : tidied(place as CvPart, content);
+  if (!letter) return tidied(place as CvPart, content);
+  return isRecommendationPart(letter.part) ? tidiedRecommendationPart(letter.part, content) : tidiedLetterPart(letter.part, content);
 };
 const isSameAt = (place: Place, one: Content, other: Content) =>
   (inLetter(place) ? JSON.stringify(toSend(place, one)) === JSON.stringify(toSend(place, other)) : isSame(place as CvPart, one, other));
@@ -130,12 +139,17 @@ export const layoutOf = (state: TrainingState) => state.cv.layout.text as Layout
 /** What the student sees of a letter, also of one that was never started. */
 export const letterOf = ({ letters }: TrainingState, application: number) =>
   forLetterParts((part) => (letters[application] ?? NO_LETTER)[part].text) as unknown as LetterContents;
+export const recommendationOf = ({ letters }: TrainingState, application: number) =>
+  Object.fromEntries(RECOMMENDATION_PARTS.map((part) => [part, (letters[application] ?? NO_LETTER)[part].text])) as unknown as Recommendation;
 export const partState = partOf;
 const isUnsavedAt = (state: TrainingState) => (place: Place) => isUnsaved(place, partOf(state, place));
 const unsavedParts = (own: Session) => allPlaces(own.state).filter(isUnsavedAt(own.state));
-/** Of the CV, or of the letter for an application. */
-export const hasUnsaved = (state: TrainingState, application?: number) =>
-  (application === undefined ? CV_PARTS : placesOf(application)).some(isUnsavedAt(state));
+/** Of the CV, or of these parts of an application. */
+export const hasUnsaved = (state: TrainingState, application?: number, parts?: readonly ApplicationPart[]) =>
+  (application === undefined ? CV_PARTS : placesOf(application, parts)).some(isUnsavedAt(state));
+/** Whether the account has one of these parts of an application. */
+export const hasSaved = (state: TrainingState, application: number, parts: readonly ApplicationPart[]) =>
+  parts.some((part) => partOf(state, letterPlace(application, part)).saved);
 /** What cannot be saved, wherever it is. */
 export const problemsOf = (state: TrainingState) => {
   const places = allPlaces(state);
@@ -156,9 +170,11 @@ function plan(own: Session, part: Place, delay: number) {
 }
 
 const savesOf = (own: Session, part: Place) => own.saves[part] ?? 0;
-const inAccount = ({ cv, letters }: Training, place: Place): SavedPart | null => {
+const inAccount = ({ cv, letters, recommendations }: Training, place: Place): SavedPart | null => {
   const letter = inLetter(place);
-  return (letter ? letters?.[letter.application]?.[letter.part] : cv[place as CvPart]) ?? null;
+  if (!letter) return cv[place as CvPart] ?? null;
+  const { application, part } = letter;
+  return (isRecommendationPart(part) ? recommendations?.[application]?.[part] : letters?.[application]?.[part]) ?? null;
 };
 
 /** Sends the newest text of a part, one request at a time. */
@@ -186,9 +202,9 @@ async function send(own: Session, part: Place) {
     const letter = inLetter(part);
     const content = toSend(part, text);
     const revision = saved?.revision ?? null;
-    const answer = await (letter
-      ? putLetterPart(letter.application, letter.part, content, revision, headersOf(own))
-      : putCvPart(part as CvPart, content, revision, headersOf(own)));
+    const answer = await (!letter ? putCvPart(part as CvPart, content, revision, headersOf(own))
+      : isRecommendationPart(letter.part) ? putRecommendationPart(letter.application, letter.part, content, revision, headersOf(own))
+      : putLetterPart(letter.application, letter.part, content, revision, headersOf(own)));
     own.saves[part] = savesOf(own, part) + 1;
     own.tries = 0;
     updatePart(own, part, { saved: answer, failure: null });
@@ -241,7 +257,7 @@ export async function loadTraining(): Promise<void> {
     const training = await getTraining(headersOf(own));
     if (own.hasEnded) return;
     update(own, { canEdit: training.can_edit, rephrase: training.rephrase ?? null, failure: null });
-    const letters = Object.keys(training.letters ?? {}).flatMap(placesOf);
+    const letters = [...Object.keys(training.letters ?? {}), ...Object.keys(training.recommendations ?? {})].flatMap((application) => placesOf(application));
     for (const part of new Set([...allPlaces(own.state), ...letters])) {
       if ((saves[part] ?? 0) === savesOf(own, part) && !own.running[part] && !own.deletion) receive(own, part, inAccount(training, part));
     }
@@ -310,7 +326,10 @@ export function chooseVersion(part: Place, version: 'own' | 'other'): void {
 /** Deletes the CV as it was at this moment. What is typed meanwhile stays, and is saved afterwards. */
 export const deleteCv = () => deleteParts([...CV_PARTS], removeCv);
 /** Deletes a letter with its history, in the same way. */
-export const deleteLetter = (application: number) => deleteParts(placesOf(application), (headers) => removeLetter(application, headers));
+export const deleteLetter = (application: number) => deleteParts(placesOf(application, LETTER_PARTS), (headers) => removeLetter(application, headers));
+/** Deletes the help with a recommendation letter: the teacher, the fact sheet, the message and the draft. */
+export const deleteRecommendation = (application: number) =>
+  deleteParts(placesOf(application, RECOMMENDATION_PARTS), (headers) => removeRecommendation(application, headers));
 
 function deleteParts(places: Place[], request: (headers: Record<string, string>) => Promise<unknown>): Promise<TrainingFailure | null> {
   const own = session;
@@ -348,7 +367,7 @@ async function remove(own: Session, places: Place[], request: (headers: Record<s
 /** Fills a letter that is still empty from another one, as the account has it. */
 export async function startFrom(application: number, from: number): Promise<TrainingFailure | null> {
   const own = session;
-  const places = [...placesOf(from), ...placesOf(application)];
+  const places = [from, application].flatMap((each) => placesOf(each, LETTER_PARTS));
   try {
     // First what was typed a moment ago, and the language of this letter.
     await Promise.all(places.map((place) => save(own, place)));
@@ -367,8 +386,8 @@ export async function startFrom(application: number, from: number): Promise<Trai
   }
 }
 
-/** Its application was deleted, and the letter with it. */
-export function forgetLetter(application: number): void {
+/** It was deleted, with its letter and its request for a recommendation letter. */
+export function forgetApplication(application: number): void {
   const own = session;
   for (const place of placesOf(application)) {
     clearTimeout(own.timers[place]);

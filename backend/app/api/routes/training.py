@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.api.training_schemas import CV_PARTS, InterviewRequest, RephraseRequest
 from app.core.packages import PackageFeature, has_feature_access
-from app.db.database import CVPartDB, LetterPartDB, SessionLocal
+from app.db.database import CVPartDB, LetterPartDB, RecommendationPartDB, SessionLocal
 from app.llm.config import LLMSettings, get_llm_settings
 from app.llm.interview import interview
 from app.llm.provider import LLMProvider
@@ -48,8 +48,18 @@ def get_writer_id(account_id: int = Depends(get_account_id)) -> int:
     return account_id
 
 
-def part_answer(part: CVPartDB | LetterPartDB) -> dict:
+PartTable = CVPartDB | LetterPartDB | RecommendationPartDB
+
+
+def part_answer(part: PartTable) -> dict:
     return {"content": part.content, "revision": part.revision, "saved_at": part.saved_at}
+
+
+def _by_application(db: Session, table: type[LetterPartDB] | type[RecommendationPartDB], account_id: int) -> dict[str, dict]:
+    found: dict[str, dict] = {}
+    for part in db.query(table).filter(table.student_profile_id == account_id).order_by(table.application_id, table.id):
+        found.setdefault(str(part.application_id), {})[part.part] = part_answer(part)
+    return found
 
 
 @router.get("/api/training")
@@ -57,16 +67,13 @@ def get_training(
     db: Database, account_id: int = Depends(get_account_id), settings: LLMSettings = Depends(get_llm_settings),
 ):
     parts = {part.part: part_answer(part) for part in db.query(CVPartDB).filter(CVPartDB.student_profile_id == account_id)}
-    letters: dict[str, dict] = {}
-    of_account = db.query(LetterPartDB).filter(LetterPartDB.student_profile_id == account_id)
-    for part in of_account.order_by(LetterPartDB.application_id, LetterPartDB.id):
-        letters.setdefault(str(part.application_id), {})[part.part] = part_answer(part)
     can_edit = _can_edit(account_id)
     return {
         "can_edit": can_edit,
         "rephrase": {"service": settings.service_name} if can_edit and settings.rephrase_usable else None,
         "cv": {name: parts[name] for name in CV_PARTS if name in parts},
-        "letters": letters,
+        "letters": _by_application(db, LetterPartDB, account_id),
+        "recommendations": _by_application(db, RecommendationPartDB, account_id),
     }
 
 
@@ -85,7 +92,7 @@ def new_version(content) -> dict:
 
 
 def save_part(
-    db: Session, table: type[CVPartDB] | type[LetterPartDB], own: dict, content, known_revision: str | None,
+    db: Session, table: type[PartTable], own: dict, content, known_revision: str | None,
     record: Callable[[], None] = lambda: None,
 ) -> dict:
     """Saves only over the revision that the page knows, so that a second tab never overwrites silently.

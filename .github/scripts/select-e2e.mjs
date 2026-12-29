@@ -47,6 +47,7 @@ export const JOURNEYS = {
     seconds: 170,
   },
   "quiz.spec.ts": { pages: ["Index", "Quiz"], routes: ["quiz"], seconds: 49 },
+  "recommendation.spec.ts": { pages: ["Training", "Documents"], routes: ["recommendations", "training", "applications", "auth", "packages"], seconds: 40 },
   "reminders.spec.ts": { pages: ["Applications", "Contact"], routes: ["applications", "auth", "packages"], seconds: 65 },
   "saved.spec.ts": {
     pages: ["Index", "Quiz", "Compare", "Account"],

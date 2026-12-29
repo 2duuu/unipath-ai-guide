@@ -476,6 +476,20 @@ class LetterHistoryDB(Base):
     updated_at = Column(String, nullable=False)
 
 
+class RecommendationPartDB(Base):
+    """One part of the help with a recommendation letter. Contract: docs/decisions/0034-recommendation-letter.md"""
+    __tablename__ = "student_recommendation_parts"
+    __table_args__ = (UniqueConstraint("application_id", "part"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    application_id = Column(Integer, ForeignKey("student_applications.id"), nullable=False, index=True)
+    part = Column(String, nullable=False)  # teacher, facts, request, draft
+    content = Column(JSON, nullable=False)
+    revision = Column(String, nullable=False)  # a new one at each save
+    saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"

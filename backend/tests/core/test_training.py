@@ -62,6 +62,7 @@ def _training(student):
     answer = response.json()
     assert answer.pop("rephrase") is None  # off by default; when it is on: tests/llm/test_rephrase.py
     assert answer.pop("letters", {}) == {}  # test_letters.py
+    assert answer.pop("recommendations", {}) == {}  # test_recommendations.py
     assert set(answer) == {"can_edit", "cv"}
     return answer
 

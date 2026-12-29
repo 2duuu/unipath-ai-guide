@@ -1,4 +1,4 @@
-/** "CV and letter training": three cards, the CV and the letters. Contracts: docs/decisions/0028-cv-and-letter-training.md, 0029 and 0033 */
+/** "CV and letter training": three cards, the CV and the letters. Contracts: docs/decisions/0028-cv-and-letter-training.md, 0029, 0033 and 0034 */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
@@ -6,7 +6,8 @@ import Footer from '@/components/layout/Footer';
 import { LockedBox, SignInLink, WithEntries } from '@/components/applications/Account';
 import { CvPreview } from '@/components/training/CvPreview';
 import { CvSteps } from '@/components/training/CvSteps';
-import { isLetterSaved, Letters } from '@/components/training/Letters';
+import { Letters } from '@/components/training/Letters';
+import { Recommendations } from '@/components/training/Recommendations';
 import { SavingProblems } from '@/components/training/Saving';
 import { CvSheet, LetterSheet } from '@/components/training/Sheet';
 import { ExampleCv, Facts } from '@/components/training/Welcome';
@@ -15,15 +16,19 @@ import { useCopy, type Language } from '@/i18n';
 import { COUNTED_SECTIONS, isWritten, writtenSections } from '@/lib/cv';
 import { writtenParts } from '@/lib/letter';
 import { setSignInReason } from '@/lib/keptResults';
+import { isRequestStarted } from '@/lib/recommendation';
 import { ROUTES } from '@/lib/routes';
-import { hasUnsaved, letterOf, loadTraining, saveNow, textsOf, useTraining, type TrainingState } from '@/lib/training';
-import { CV_TEXTS } from '@/services/training';
+import { hasSaved, hasUnsaved, letterOf, loadTraining, recommendationOf, saveNow, textsOf, useTraining, type TrainingState } from '@/lib/training';
+import { CV_TEXTS, LETTER_PARTS, RECOMMENDATION_PARTS } from '@/services/training';
 import '@/components/applications/applications.css';
 import '@/components/training/training.css';
 import '@/components/training/letter.css';
 
-type Page = 'training' | 'cv' | 'letter';
-const lettersOf = (state: TrainingState) => Object.keys(state.letters).map(Number);
+type Page = 'training' | 'cv' | 'letter' | 'recommendation';
+/** What each page shows of an application. */
+const PARTS = { training: [...LETTER_PARTS, ...RECOMMENDATION_PARTS], cv: [], letter: LETTER_PARTS, recommendation: RECOMMENDATION_PARTS };
+/** The applications with something written. */
+const startedIn = (state: TrainingState) => Object.keys(state.letters).map(Number);
 
 /** Loads what the student wrote, again when they come back to the tab. What waits is saved when they leave the page. */
 function useOwnTraining(page: Page) {
@@ -44,10 +49,11 @@ function useOwnTraining(page: Page) {
 }
 
 function Cards({ state }: { state: TrainingState }) {
-  const { training: t, services } = useCopy();
+  const { training: t } = useCopy();
   const texts = textsOf(state);
   const written = COUNTED_SECTIONS.filter((section) => writtenSections(texts).includes(section));
-  const letters = lettersOf(state).filter((id) => writtenParts(letterOf(state, id)).length).length;
+  const letters = startedIn(state).filter((id) => writtenParts(letterOf(state, id)).length).length;
+  const requests = startedIn(state).filter((id) => isRequestStarted(recommendationOf(state, id))).length;
   return (
     <>
       <ul className="training-cards">
@@ -60,19 +66,19 @@ function Cards({ state }: { state: TrainingState }) {
           </div>
         </li>
         <li className="training-card">
-          <LetterSheet kind="motivation_letter" isSoon={false} />
+          <LetterSheet kind="motivation_letter" />
           <div>
             <h2><Link to={ROUTES.letter} state={{ focusHeading: true }}>{t.cards.motivation_letter.title}</Link></h2>
             <p>{t.cards.motivation_letter.about}</p>
             <p className="training-card-state">{t.letter.started(letters)}</p>
           </div>
         </li>
-        <li className="training-card soon">
-          <LetterSheet kind="recommendation_letter" isSoon />
+        <li className="training-card">
+          <LetterSheet kind="recommendation_letter" />
           <div>
-            <h2>{t.cards.recommendation_letter.title}</h2>
+            <h2><Link to={ROUTES.recommendation} state={{ focusHeading: true }}>{t.cards.recommendation_letter.title}</Link></h2>
             <p>{t.cards.recommendation_letter.about}</p>
-            <p className="training-card-state">{services.soon}</p>
+            <p className="training-card-state">{t.recommendation.started(requests)}</p>
           </div>
         </li>
       </ul>
@@ -101,8 +107,11 @@ export default function Training({ page = 'training' }: { page?: Page }) {
   const [titles, setTitles] = useState<Language>('en');
   const [isDeleted, setIsDeleted] = useState(false);
   const isCv = page === 'cv';
-  const isLetter = page === 'letter';
-  /** The application whose letter is open. */
+  /** One for each application. */
+  const isLetter = page === 'letter' || page === 'recommendation';
+  const title = isCv ? t.cards.cv.title : page === 'letter' ? t.cards.motivation_letter.title
+    : page === 'recommendation' ? t.cards.recommendation_letter.title : services.names.cv_letters;
+  /** The application whose letter or request is open. */
   const open: number | null = isLetter && typeof location.state?.application === 'number' ? location.state.application : null;
   useKeptFocus(headingRef);
 
@@ -116,10 +125,10 @@ export default function Training({ page = 'training' }: { page?: Page }) {
 
   const texts = textsOf(state);
   const hasCv = CV_TEXTS.some((part) => isWritten(texts[part]));
-  const hasLetters = lettersOf(state).some((id) => isLetterSaved(state, id));
+  const hasLetters = startedIn(state).some((id) => hasSaved(state, id, PARTS[page]));
   const isEmpty = isCv ? !hasCv : isLetter ? !hasLetters : !hasCv && !hasLetters;
   /** Unsaved text stays on the page to be copied when the package has ended. */
-  const isWriting = state.canEdit || (!isLetter && hasUnsaved(state)) || (!isCv && lettersOf(state).some((id) => hasUnsaved(state, id)));
+  const isWriting = state.canEdit || (!isLetter && hasUnsaved(state)) || startedIn(state).some((id) => hasUnsaved(state, id, PARTS[page]));
   const isKnown = state.canEdit !== null;
 
   return (
@@ -131,10 +140,10 @@ export default function Training({ page = 'training' }: { page?: Page }) {
             <Link to={page === 'training' ? ROUTES.documents : ROUTES.training} state={{ focusHeading: true }}>
               <span aria-hidden="true">← </span>{page === 'training' ? copy.documents.title : services.names.cv_letters}
             </Link>
-            {open !== null && <>{' '}<Link className="letter-all" to={ROUTES.letter} state={{ focusHeading: true }}>{t.letter.all}</Link></>}
+            {open !== null && <>{' '}<Link className="letter-all" to={ROUTES[page]} state={{ focusHeading: true }}>{page === 'letter' ? t.letter.all : t.recommendation.all}</Link></>}
           </p>
         )}
-        <h1 ref={headingRef} tabIndex={-1}>{isCv ? t.cards.cv.title : isLetter ? t.cards.motivation_letter.title : services.names.cv_letters}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
         {!((isCv || isLetter) && isKnown && isWriting) && <p>{t.intro}</p>}
         {loading ? <p role="status">{t.loading}</p> : !user ? (
           <>
@@ -160,18 +169,21 @@ export default function Training({ page = 'training' }: { page?: Page }) {
             {isKnown && !isWriting && <LockedBox>{t.notIncluded}{!isEmpty && ` ${t.keepsTexts}`}</LockedBox>}
             {isKnown && <p role="status" className="applications-status">{isDeleted && (isLetter || isEmpty) && a.deleted}</p>}
             {isKnown && isLetter && (isWriting || !isEmpty) && (
-              <WithEntries key={user.id} from="letter">
-                {({ applications }) => (
-                  <Letters
-                    state={state}
-                    applications={applications}
-                    open={open}
-                    onDeleted={() => {
-                      setIsDeleted(true);
-                      navigate(ROUTES.letter, { state: { focusHeading: true } });
-                    }}
-                  />
-                )}
+              <WithEntries key={user.id} from={page}>
+                {({ applications }) => {
+                  const Ones = page === 'letter' ? Letters : Recommendations;
+                  return (
+                    <Ones
+                      state={state}
+                      applications={applications}
+                      open={open}
+                      onDeleted={() => {
+                        setIsDeleted(true);
+                        navigate(ROUTES[page], { state: { focusHeading: true } });
+                      }}
+                    />
+                  );
+                }}
               </WithEntries>
             )}
             {isKnown && !isLetter && (isWriting || !isEmpty) && (

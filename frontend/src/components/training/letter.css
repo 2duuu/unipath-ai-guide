@@ -23,12 +23,12 @@
 
 /* --- The envelope --- */
 
-.sheet:not(.soon) .sheet-back,
+.sheet-back,
 .letter-back {
   fill: #e0a92e;
 }
 
-.sheet:not(.soon) .sheet-front,
+.sheet-front,
 .letter-front {
   fill: #ffd34d;
 }
@@ -469,5 +469,206 @@
   .letter-draft {
     transition: none;
     animation: none;
+  }
+}
+
+/* --- The recommendation letter --- */
+
+.request-ways {
+  margin-bottom: 0.75rem;
+}
+
+.request-ways legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.request-ways label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.request-ways input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--blue);
+}
+
+.request-tips {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  background: #f5f8ff;
+}
+
+.request-tips h3,
+.request-before h3,
+.request-result h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.request-tips li {
+  margin-left: 1.1rem;
+  list-style: disc;
+}
+
+.request-tips li + li,
+.request-before p + p {
+  margin-top: 0.35rem;
+}
+
+.request-before {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid #e0a92e;
+  border-radius: 8px;
+  background: #fff9e5;
+}
+
+.request-before h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.request-before svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #8a5a00;
+}
+
+.training-step > .applications-field,
+.request-ready,
+.request-hint {
+  margin: 1rem 0;
+}
+
+.request-ready .applications-small {
+  margin-top: 0.35rem;
+}
+
+.request-preview {
+  margin: 1rem 0 1.5rem;
+}
+
+.request-preview .training-points {
+  margin: 0 0 1.5rem;
+}
+
+/* As wide as the sheet of paper in it. */
+.request-result {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+/* The message and the fact sheet beside each other. */
+.request-result.both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.5rem 1.5rem;
+  max-width: none;
+}
+
+.request-result.both .letter-rules {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1023px) {
+  .request-result.both {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    max-width: 48rem;
+  }
+}
+
+.request-result .applications-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.request-result .applications-button svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.request-result .applications-button + .request-copied {
+  min-height: 1.5rem;
+  margin-top: 0.35rem;
+}
+
+.request-message {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.request-result .letter-paper {
+  overflow-wrap: anywhere;
+}
+
+.letter-paper .request-name {
+  font-weight: 600;
+}
+
+.letter-paper > .training-paper-aside {
+  margin-top: 0;
+}
+
+.request-rows {
+  margin-top: 0.9em;
+}
+
+.request-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0 1em;
+}
+
+.request-rows dt {
+  color: var(--muted-text);
+}
+
+.request-signature {
+  width: min(100%, 15em);
+  height: 4em;
+  border-bottom: 1px solid var(--ink);
+}
+
+.letter-paper > .request-signed-by {
+  margin-top: 0.2em;
+}
+
+.training-step > p + .letter-details,
+.training-step > p + .letter-text {
+  margin-top: 1rem;
+}
+
+.request-result .applications-button + .applications-button {
+  margin-left: 0.75rem;
+}
+
+.applications .letter-paper .training-paper-title {
+  color: var(--blue);
+}
+
+@media (max-width: 480px) {
+  .request-result .applications-button + .applications-button {
+    margin: 0.5rem 0 0;
   }
 }

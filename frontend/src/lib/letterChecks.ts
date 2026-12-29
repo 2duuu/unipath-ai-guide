@@ -28,6 +28,9 @@ export const sentencesAt = (text: string) => [...text.matchAll(SENTENCE)]
   .filter((sentence) => /[\p{L}\p{N}]/u.test(sentence.text));
 export const sentencesOf = (text: string) => sentencesAt(text).map((sentence) => sentence.text);
 
+/** The first gap that is still to be filled in. */
+export const gapIn = (text: string) => TO_FILL.map((pattern) => pattern.exec(text)?.[1]).find(Boolean) ?? '';
+
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHRASES = letterPhrases.map((phrase) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(phrase)}(?![\\p{L}\\p{N}])`, 'u'));
 /** The first sentence that could be in anyone's letter. */
@@ -54,7 +57,7 @@ function findName(text: string, name: string): string {
 }
 
 /** The name or the initials of another university in a text. */
-function otherUniversity(text: string, own: string, others: string[]): string {
+export function otherUniversity(text: string, own: string, others: string[]): string {
   const ownName = ` ${plain(own)} `;
   for (const other of others) {
     const name = plain(other);
@@ -82,7 +85,7 @@ export function checkLetter(letter: LetterContents, own: string, others: string[
   if (min !== null && count < min) add('short', null, '', count);
   if (max !== null && count > max) add('long', null, '', count);
   for (const part of LETTER_PARTS) {
-    const found = TO_FILL.map((pattern) => pattern.exec(textOf(part))?.[1]).find(Boolean);
+    const found = gapIn(textOf(part));
     if (found) add('placeholder', part, found);
   }
   for (const part of LETTER_PARTS) {

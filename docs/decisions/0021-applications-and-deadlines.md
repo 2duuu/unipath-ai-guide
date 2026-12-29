@@ -2,6 +2,7 @@
 
 Status: accepted. Step APPLY-1 of the [design](../applications/applications-design.md), which the owner approved.
 **Changed by [0033](0033-motivation-letter.md):** deleting an application also deletes its motivation letter, and says so. The answers list the applications that have a letter.
+**Changed by [0034](0034-recommendation-letter.md):** deleting an application also deletes its request for a recommendation letter, and says so.
 
 ## Data
 

@@ -75,7 +75,7 @@ export const en = {
     about: {
       applications: "Your programs, deadlines and reminders in one place",
       documents: "A checklist for each application",
-      cv_letters: "Your CV and motivation letters, step by step. The recommendation letter is coming soon.",
+      cv_letters: "Your CV, your motivation letters and your recommendation letters, step by step.",
       counselling: "Video sessions, a review by a person, and Peer insights",
     },
     explanations: "Your quiz results explained",
@@ -1159,15 +1159,16 @@ export const en = {
       dates: (n: number) => (n === 0 ? "No dates" : n === 1 ? "1 date" : `${n} dates`),
     },
     confirmDate: (title: string) => `Delete "${title}"? You cannot undo this.`,
-    confirmApplication: (name: string, dates: number, documents: number, hasLetter: boolean) => {
+    confirmApplication: (name: string, dates: number, documents: number, hasLetter: boolean, hasRequest: boolean) => {
       const parts = [
         ...(dates ? [`${dates} ${dates === 1 ? "date" : "dates"}`] : []),
         ...(documents ? [`${documents} ${documents === 1 ? "document" : "documents"}`] : []),
         ...(hasLetter ? ["its motivation letter"] : []),
+        ...(hasRequest ? ["its request for a recommendation letter"] : []),
       ];
       const last = parts.pop();
       const gone = parts.length ? `${parts.join(", ")} and ${last}` : last;
-      return `Delete "${name}"? ${gone ? `${gone[0].toUpperCase()}${gone.slice(1)} ${dates + documents + Number(hasLetter) === 1 ? "is" : "are"} deleted with it. ` : ""}You cannot undo this.`;
+      return `Delete "${name}"? ${gone ? `${gone[0].toUpperCase()}${gone.slice(1)} ${dates + documents + Number(hasLetter) + Number(hasRequest) === 1 ? "is" : "are"} deleted with it. ` : ""}You cannot undo this.`;
     },
     form: {
       newApplication: "New application",
@@ -1271,7 +1272,7 @@ export const en = {
     line: (ready: number, total: number) => (total === 0 ? "Documents: none yet" : `Documents: ${ready} of ${total} ready`),
     open: "Open the documents",
     noGoogle: "Documents have no link to Google Calendar, because their names are not sent to Google.",
-    writingHelp: { before: "Help with your CV and motivation letter is in ", after: ". Help with recommendation letters is coming soon." },
+    writingHelp: { before: "Help with your CV and letters is in ", after: "." },
     review: "Document review",
     upload: "Upload a document",
     notAvailable: "Not available yet. Document review will come in a later version. Please do not send us documents for now.",
@@ -1290,7 +1291,7 @@ export const en = {
     cards: {
       cv: { title: "CV", about: "One CV for all your applications, in five short sections." },
       motivation_letter: { title: "Motivation letter", about: "A separate letter for each application, built from your own answers." },
-      recommendation_letter: { title: "Recommendation letter", about: "Your teacher writes it. You learn how to ask for it and what to give them." },
+      recommendation_letter: { title: "Recommendation letter", about: "Ask your teacher for it, or write the draft that they asked you for." },
     },
     failures: {
       generic: "Not saved yet. What you typed is still here, and we keep trying.",
@@ -1447,6 +1448,124 @@ export const en = {
           last: "What is the last thing you want to say?",
         },
       },
+    },
+    recommendation: {
+      started: (requests: number) => (requests === 0 ? "Not started yet" : requests === 1 ? "1 request started" : `${requests} requests started`),
+      progress: (ready: number, total: number) => (ready === 0 ? "Not started yet" : `${ready} of ${total} parts ready`),
+      open: "Prepare your request in the training",
+      choose: "Choose the application you need a recommendation letter for.",
+      noApplications: "A request belongs to an application. Add a program you want to apply to first.",
+      all: "All my requests",
+      who: "Who writes the letter?",
+      ways: {
+        teacher: "My teacher writes it",
+        draft: "My teacher asked me for a draft",
+      },
+      language: "Language for your teacher",
+      stepsLabel: "Steps of your request",
+      steps: {
+        teacher: "Whom to ask",
+        facts: "Fact sheet",
+        request: "Your message",
+        draft: "Your draft",
+        preview: "Preview and PDF",
+      },
+      copy: {
+        title: "Start from another request",
+        which: "The other request",
+        button: "Copy into this request",
+        hint: "The teacher and what you wrote about yourself are copied. The message and everything about the other program are not.",
+      },
+      goodChoice: "A good choice is a teacher who...",
+      choices: [
+        "knows your work, best in a subject close to what you want to study",
+        "can tell a real example of something you did",
+        "has enough time before the letter is needed",
+      ],
+      teacher: {
+        name: "Teacher's name",
+        subject: "Subject (optional)",
+        know: "What this teacher has seen you do (optional)",
+      },
+      onlyForYou: "Only for you: it helps you choose, and is not in the sheet or the message.",
+      factsPurpose: "Your teacher writes the letter. This sheet gives them the facts, so that they don't have to search for them.",
+      factsHint: "Look up the date and the way to send it on the university's official website.",
+      fillContact: "Fill in my name and e-mail from my CV",
+      facts: {
+        name: "Your name (optional)",
+        email: "Your e-mail (optional)",
+        program: "Program (optional)",
+        university: "University (optional)",
+        needed_by: "Needed by (optional)",
+        send: "How to send it (optional)",
+        work: "What I did in your class or with you (optional)",
+        achievements: "What I am proud of (optional)",
+        plans: "Why I chose this program (optional)",
+        mention: "What I would like you to mention (optional)",
+      },
+      /** The titles in the fact sheet, in the language for the teacher. */
+      sheet: {
+        title: "Facts for a recommendation letter",
+        for: "For",
+        needed_by: "Needed by",
+        send: "How to send it",
+        work: "What I did in your class or with you",
+        achievements: "What I am proud of",
+        plans: "Why I chose this program",
+        mention: "What I would like you to mention",
+      },
+      requestPurpose: "Ask politely, say why you chose this teacher, and make it easy to say no.",
+      ready: "Start from a ready message",
+      readyHint: "Then fill the gaps in [ ] and change what does not sound like you.",
+      /** In the language for the teacher. The reason is always for the student to fill in. */
+      message: (teacher: string, program: string, university: string, neededBy: string, name: string) =>
+        `Dear ${teacher},\n\nI am applying to ${program} at ${university}, and I would like to ask you for a recommendation letter. I am asking you because [why you chose this teacher].\n\nThe letter is needed by ${neededBy}. I have made a short sheet with facts that may help you. If you don't have the time, I completely understand.\n\nThank you,\n${name}`,
+      gaps: { teacher: "[your teacher's name]", neededBy: "[date]", name: "[your name]" },
+      tips: [
+        "Ask as early as you can.",
+        "Ask in person if you can, and send the message with the sheet afterwards.",
+        "Say thank you, also if the answer is no.",
+      ],
+      before: "Before you write",
+      beforeRules: [
+        "Do this only if your teacher asked you for a draft. Your teacher must read it, can change it, and decides whether to sign.",
+        "Some universities want the teacher to write the letter alone, or to send it directly. Check the university's official website first.",
+      ],
+      voice: "Write as your teacher would write about you: 'Ana built...', not 'I built...'. Only what is true and what your teacher has seen.",
+      fillName: "Fill in my name from my CV",
+      draft: {
+        name: "Your name",
+        position: "Your teacher's position (optional)",
+        greeting: "Greeting (optional)",
+        knows: "How your teacher knows you",
+        example: "One real example",
+        strengths: "How you work",
+        fit: "Why this program fits you",
+        closing: "Closing (optional)",
+      },
+      questions: {
+        knows: "Since when, and in which subject or activity?",
+        example: "What did you do that your teacher saw? What came out of it?",
+        strengths: "How do you work with others, or when something is hard?",
+        fit: "What has your teacher seen that fits what you want to study?",
+      },
+      /** In the language of the letter. */
+      letterFor: (name: string) => `Recommendation letter for ${name}`,
+      missing: (part: string) => `Not ready yet: ${part}`,
+      notWritten: (text: string) => `Not written yet: ${text}`,
+      nothing: "Nothing found. Read it once as if you were the teacher.",
+      copyMessage: "Copy the message",
+      copyDraft: "Copy the draft",
+      copied: "Copied.",
+      copyFailed: "Copying did not work. Select the text and copy it yourself.",
+      rule: "Your teacher writes the letter and decides what it says. Never sign it in their name.",
+      draftRule: "Your teacher must read this and may change it. Never sign it or send it in their name. If the university asks who wrote the letter, tell the truth.",
+      empty: "Nothing here yet. Write your message or the fact sheet first.",
+      draftEmpty: "Your draft is empty. Write something first, and you will see it here.",
+      fileName: "Fact sheet.pdf",
+      draftFileName: "Draft recommendation letter.pdf",
+      delete: "Delete this request",
+      confirmDelete: "Delete this request, with its fact sheet, message and draft? You cannot undo this.",
     },
     cv: {
       stepsLabel: "Steps of your CV",

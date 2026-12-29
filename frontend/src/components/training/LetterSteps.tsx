@@ -1,58 +1,21 @@
 /** A letter, one step at a time. Contract: "The letter" in docs/decisions/0033-motivation-letter.md */
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
-import { SignInLink } from '@/components/applications/Account';
+import { CopyBox } from '@/components/training/CopyBox';
 import { LetterDetails } from '@/components/training/LetterDetails';
 import { LetterPreview } from '@/components/training/LetterPreview';
 import { LetterProgress } from '@/components/training/LetterProgress';
 import { LetterSection } from '@/components/training/LetterSection';
 import { SaveState } from '@/components/training/Saving';
+import { StepList } from '@/components/training/StepList';
 import { LANGUAGES, useCopy, type Language } from '@/i18n';
-import { canBeCopied, isEmptyLetter, nameOfProgram, writtenParts } from '@/lib/letter';
-import { letterOf, letterPlace, saveNow, startFrom, thisVisit, writePart, type TrainingFailure, type TrainingState } from '@/lib/training';
+import { canBeCopied, isEmptyLetter, writtenParts } from '@/lib/letter';
+import { letterOf, letterPlace, saveNow, startFrom, thisVisit, writePart, type TrainingState } from '@/lib/training';
 import type { Application } from '@/services/applications';
 import { LETTER_PARTS, LETTER_SECTIONS, type LetterPart, type LetterSection as Section } from '@/services/training';
 
 const STEPS = [...LETTER_PARTS, 'preview'] as const;
 type Step = (typeof STEPS)[number];
 const isSection = (step: Step): step is Section => (LETTER_SECTIONS as readonly string[]).includes(step);
-
-function CopyBox({ application, sources, onCopied }: { application: Application; sources: Application[]; onCopied: () => void }) {
-  const copy = useCopy();
-  const { copy: t } = copy.training.letter;
-  const [from, setFrom] = useState(sources[0].id);
-  const [isBusy, setIsBusy] = useState(false);
-  const [failure, setFailure] = useState<TrainingFailure | null>(null);
-  const id = useId();
-  const start = async () => {
-    if (isBusy) return;
-    setIsBusy(true);
-    const failed = await startFrom(application.id, sources.some((each) => each.id === from) ? from : sources[0].id);
-    setIsBusy(false);
-    setFailure(failed);
-    if (!failed) onCopied();
-  };
-  return (
-    <section className="letter-copy" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{t.title}</h2>
-      <p className="applications-small">{t.hint}</p>
-      <div className="letter-copy-choice">
-        <div className="applications-field">
-          <label htmlFor={id}>{t.which}</label>
-          <select id={id} value={from} onChange={(event) => setFrom(Number(event.target.value))}>
-            {sources.map((each) => <option key={each.id} value={each.id}>{nameOfProgram(each)}</option>)}
-          </select>
-        </div>
-        <button type="button" className="applications-button" aria-disabled={isBusy} onClick={() => void start()}>{t.button}</button>
-      </div>
-      {failure && (
-        <p role="alert" className="applications-alert">
-          {copy.applications.failures[failure]} {failure === 'signIn' && <SignInLink from="letter">{copy.nav.logIn}</SignInLink>}
-        </p>
-      )}
-    </section>
-  );
-}
 
 /** Give it the application as its key. */
 export function LetterSteps({ state, application, applications, onDeleted }: {
@@ -120,35 +83,24 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
       </div>
       {sources.length > 0 && (
         <CopyBox
-          application={application}
+          texts={t.copy}
           sources={sources}
+          page="letter"
+          copyFrom={(from) => startFrom(application.id, from)}
           onCopied={() => {
             shouldFocus.current = true;
             setStep('opening');
           }}
         />
       )}
-      <nav aria-label={t.stepsLabel} className="training-steps letter-steps">
-        <ol>
-          {STEPS.map((each, at) => {
-            const isDone = isSection(each) && written.includes(each);
-            return (
-              <li key={each}>
-                <button
-                  type="button"
-                  className={isDone ? 'written' : undefined}
-                  aria-current={each === step ? 'step' : undefined}
-                  aria-label={isDone ? cv.written(t.steps[each]) : t.steps[each]}
-                  onClick={() => go(each)}
-                >
-                  <span className="training-step-mark">{isDone ? <Check /> : at + 1}</span>
-                  <span className="training-step-name">{t.steps[each]}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <StepList
+        label={t.stepsLabel}
+        steps={STEPS}
+        names={t.steps}
+        open={step}
+        isWritten={(each) => isSection(each) && written.includes(each)}
+        onOpen={go}
+      />
       <section className="training-step" aria-labelledby="letter-step">
         <p className="applications-small">{cv.stepOf(index + 1, STEPS.length)}</p>
         <div className="training-step-title">

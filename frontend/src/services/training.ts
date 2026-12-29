@@ -1,4 +1,4 @@
-/** What a student wrote in the training, in the account. Contract: docs/decisions/0028-cv-and-letter-training.md 0029 and 0033 */
+/** What a student wrote in the training, in the account. Contract: docs/decisions/0028-cv-and-letter-training.md, 0029, 0033 and 0034 */
 import api, { handleApiError } from '@/services/api';
 
 /** The sections, in the order that a CV has at first. */
@@ -66,7 +66,55 @@ export interface LetterDetails {
   max: number | null;
   unit: 'words' | 'characters';
 }
-export type Content = TextContent | Layout | LetterText | LetterDetails;
+
+/** What helps with a recommendation letter. Contract: docs/decisions/0034-recommendation-letter.md */
+export const RECOMMENDATION_PARTS = ['teacher', 'facts', 'request', 'draft'] as const;
+export type RecommendationPart = (typeof RECOMMENDATION_PARTS)[number];
+export interface Teacher {
+  /** Who writes the letter: the teacher, or the student a draft that the teacher signs. */
+  way: 'teacher' | 'draft';
+  /** Of the fact sheet and the ready message. */
+  language: 'ro' | 'en';
+  name: string;
+  subject: string;
+  /** For the student only. */
+  know: string;
+}
+export interface FactSheet {
+  name: string;
+  email: string;
+  program: string;
+  university: string;
+  needed_by: string;
+  send: string;
+  work: string;
+  achievements: string;
+  plans: string;
+  mention: string;
+}
+export interface RequestMessage {
+  text: string;
+}
+export interface RecommendationDraft {
+  language: 'ro' | 'en';
+  name: string;
+  /** Of the teacher. */
+  position: string;
+  greeting: string;
+  knows: string;
+  example: string;
+  strengths: string;
+  fit: string;
+  closing: string;
+}
+/** The content of each part. */
+export interface Recommendation {
+  teacher: Teacher;
+  facts: FactSheet;
+  request: RequestMessage;
+  draft: RecommendationDraft;
+}
+export type Content = TextContent | Layout | LetterText | LetterDetails | Recommendation[RecommendationPart];
 
 export interface SavedPart {
   content: Content;
@@ -84,6 +132,8 @@ export interface Training {
   cv: Partial<Record<CvPart, SavedPart>>;
   /** By the ID of the application. Only the parts that were saved. */
   letters: Record<string, Partial<Record<LetterPart, SavedPart>>>;
+  /** As the letters. */
+  recommendations: Record<string, Partial<Record<RecommendationPart, SavedPart>>>;
 }
 
 type Headers = Record<string, string>;
@@ -135,6 +185,11 @@ const letterOf = (application: number) => `/api/training/letters/${application}`
 export const putLetterPart = (application: number, part: LetterPart, content: Content, revision: string | null, headers: Headers) =>
   request<SavedPart>('put', `${letterOf(application)}/${part}`, headers, { content, revision });
 export const removeLetter = (application: number, headers: Headers) => request<{ deleted: true }>('delete', letterOf(application), headers);
+const recommendationOf = (application: number) => `/api/training/recommendations/${application}`;
+export const putRecommendationPart = (application: number, part: RecommendationPart, content: Content, revision: string | null, headers: Headers) =>
+  request<SavedPart>('put', `${recommendationOf(application)}/${part}`, headers, { content, revision });
+export const removeRecommendation = (application: number, headers: Headers) =>
+  request<{ deleted: true }>('delete', recommendationOf(application), headers);
 export const copyLetter = (application: number, from: number, headers: Headers) =>
   request<{ letter: Partial<Record<LetterPart, SavedPart>> }>('post', `${letterOf(application)}/copy`, headers, { from });
 

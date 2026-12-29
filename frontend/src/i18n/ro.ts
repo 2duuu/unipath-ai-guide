@@ -82,7 +82,7 @@ export const ro: Copy = {
     about: {
       applications: "Programele, termenele și reminderele tale într-un singur loc",
       documents: "O listă de verificare pentru fiecare candidatură",
-      cv_letters: "CV-ul și scrisorile tale de motivație, pas cu pas. Scrisoarea de recomandare vine în curând.",
+      cv_letters: "CV-ul, scrisorile de motivație și scrisorile de recomandare, pas cu pas.",
       counselling: "Sesiuni video, verificare făcută de un om și experiențe de la colegi",
     },
     explanations: "Explicații pentru rezultatele testului",
@@ -1162,15 +1162,16 @@ export const ro: Copy = {
       dates: (n: number) => (n === 0 ? "Nicio dată" : count(n, "dată", "date")),
     },
     confirmDate: (title: string) => `Ștergi „${title}”? Nu poți anula această acțiune.`,
-    confirmApplication: (name: string, dates: number, documents: number, hasLetter: boolean) => {
+    confirmApplication: (name: string, dates: number, documents: number, hasLetter: boolean, hasRequest: boolean) => {
       const parts = [
         ...(dates ? [count(dates, "dată", "date")] : []),
         ...(documents ? [count(documents, "document", "documente")] : []),
         ...(hasLetter ? ["scrisoarea ei de motivație"] : []),
+        ...(hasRequest ? ["cererea ei pentru o scrisoare de recomandare"] : []),
       ];
       const last = parts.pop();
       const gone = parts.length ? `${parts.join(", ")} și ${last}` : last;
-      return `Ștergi „${name}”? ${gone ? `Odată cu ea se ${dates + documents + Number(hasLetter) === 1 ? "șterge" : "șterg"} ${gone}. ` : ""}Nu poți anula această acțiune.`;
+      return `Ștergi „${name}”? ${gone ? `Odată cu ea se ${dates + documents + Number(hasLetter) + Number(hasRequest) === 1 ? "șterge" : "șterg"} ${gone}. ` : ""}Nu poți anula această acțiune.`;
     },
     form: {
       newApplication: "Candidatură nouă",
@@ -1274,7 +1275,7 @@ export const ro: Copy = {
     line: (ready: number, total: number) => (total === 0 ? "Documente: niciunul încă" : `Documente: ${ready} din ${total} gata`),
     open: "Deschide documentele",
     noGoogle: "Documentele nu au link către Google Calendar, pentru că numele lor nu sunt trimise la Google.",
-    writingHelp: { before: "Ajutorul pentru CV și scrisoarea de motivație este în ", after: ". Ajutorul pentru scrisorile de recomandare vine în curând." },
+    writingHelp: { before: "Ajutorul pentru CV și scrisori este în ", after: "." },
     review: "Verificarea documentelor",
     upload: "Încarcă un document",
     notAvailable: "Încă nu este disponibilă. Verificarea documentelor va veni într-o versiune viitoare. Te rugăm să nu ne trimiți documente deocamdată.",
@@ -1293,7 +1294,7 @@ export const ro: Copy = {
     cards: {
       cv: { title: "CV", about: "Un singur CV pentru toate candidaturile, în cinci secțiuni scurte." },
       motivation_letter: { title: "Scrisoare de motivație", about: "O scrisoare separată pentru fiecare candidatură, pornind de la răspunsurile tale." },
-      recommendation_letter: { title: "Scrisoare de recomandare", about: "O scrie profesorul tău. Tu înveți cum să o ceri și ce informații să îi dai." },
+      recommendation_letter: { title: "Scrisoare de recomandare", about: "Roagă-ți profesorul să o scrie sau scrie ciorna pe care ți-a cerut-o." },
     },
     failures: {
       generic: "Încă nu s-a salvat. Ce ai scris este tot aici, iar noi încercăm în continuare.",
@@ -1450,6 +1451,124 @@ export const ro: Copy = {
           last: "Ce vrei să spui la final?",
         },
       },
+    },
+    recommendation: {
+      started: (requests: number) => (requests === 0 ? "Încă nu ai început" : requests === 1 ? "1 cerere începută" : count(requests, "cerere începută", "cereri începute")),
+      progress: (ready: number, total: number) => (ready === 0 ? "Încă nu ai început" : `${ready} din ${total} părți gata`),
+      open: "Pregătește cererea în antrenament",
+      choose: "Alege candidatura pentru care ai nevoie de o scrisoare de recomandare.",
+      noApplications: "O cerere ține de o candidatură. Adaugă mai întâi un program la care vrei să candidezi.",
+      all: "Toate cererile mele",
+      who: "Cine scrie scrisoarea?",
+      ways: {
+        teacher: "O scrie profesorul",
+        draft: "Profesorul mi-a cerut o ciornă",
+      },
+      language: "Limba pentru profesor",
+      stepsLabel: "Pașii cererii tale",
+      steps: {
+        teacher: "Pe cine rogi",
+        facts: "Fișa cu informații",
+        request: "Mesajul tău",
+        draft: "Ciorna ta",
+        preview: "Previzualizare și PDF",
+      },
+      copy: {
+        title: "Pornește de la altă cerere",
+        which: "Cealaltă cerere",
+        button: "Copiază în această cerere",
+        hint: "Se copiază profesorul și ce ai scris despre tine. Mesajul și tot ce ține de celălalt program nu se copiază.",
+      },
+      goodChoice: "O alegere bună este un profesor care...",
+      choices: [
+        "îți cunoaște munca, de preferat la o materie apropiată de ce vrei să studiezi",
+        "poate povesti un exemplu real despre ceva ce ai făcut",
+        "are destul timp până când este nevoie de scrisoare",
+      ],
+      teacher: {
+        name: "Numele profesorului",
+        subject: "Materia (opțional)",
+        know: "Ce te-a văzut făcând acest profesor (opțional)",
+      },
+      onlyForYou: "Doar pentru tine: te ajută să alegi și nu apare în fișă sau în mesaj.",
+      factsPurpose: "Profesorul scrie scrisoarea. Fișa îi oferă informațiile, ca să nu fie nevoie să le caute.",
+      factsHint: "Caută data și modul de trimitere pe site-ul oficial al universității.",
+      fillContact: "Completează numele și e-mailul din CV",
+      facts: {
+        name: "Numele tău (opțional)",
+        email: "E-mailul tău (opțional)",
+        program: "Program (opțional)",
+        university: "Universitate (opțional)",
+        needed_by: "Până când este nevoie de ea (opțional)",
+        send: "Cum se trimite (opțional)",
+        work: "Ce am făcut la ora dumneavoastră sau împreună (opțional)",
+        achievements: "De ce sunt mândru sau mândră (opțional)",
+        plans: "De ce am ales acest program (opțional)",
+        mention: "Ce aș vrea să menționați (opțional)",
+      },
+      /** The titles in the fact sheet, in the language for the teacher. */
+      sheet: {
+        title: "Informații pentru o scrisoare de recomandare",
+        for: "Pentru",
+        needed_by: "Până când este nevoie de ea",
+        send: "Cum se trimite",
+        work: "Ce am făcut la ora dumneavoastră sau împreună",
+        achievements: "De ce sunt mândru sau mândră",
+        plans: "De ce am ales acest program",
+        mention: "Ce aș vrea să menționați",
+      },
+      requestPurpose: "Roagă politicos, spune de ce ai ales acest profesor și lasă-i loc să refuze.",
+      ready: "Pornește de la un mesaj gata făcut",
+      readyHint: "Apoi completează spațiile din [ ] și schimbă ce nu sună ca tine.",
+      /** In the language for the teacher. The reason is always for the student to fill in. */
+      message: (teacher: string, program: string, university: string, neededBy: string, name: string) =>
+        `Bună ziua, ${teacher},\n\nCandidez la ${program}, ${university}, și aș vrea să vă rog să îmi scrieți o scrisoare de recomandare. Vă rog pe dumneavoastră pentru că [de ce ai ales acest profesor].\n\nEste nevoie de scrisoare până la ${neededBy}. Am pregătit o fișă scurtă cu informații care v-ar putea ajuta. Dacă nu aveți timp, înțeleg perfect.\n\nVă mulțumesc,\n${name}`,
+      gaps: { teacher: "[numele profesorului]", neededBy: "[data]", name: "[numele tău]" },
+      tips: [
+        "Roagă cât mai devreme.",
+        "Dacă poți, roagă față în față, apoi trimite mesajul cu fișa.",
+        "Mulțumește, chiar dacă răspunsul este nu.",
+      ],
+      before: "Înainte să scrii",
+      beforeRules: [
+        "Fă asta doar dacă profesorul ți-a cerut o ciornă. Profesorul trebuie să o citească, o poate schimba și decide dacă semnează.",
+        "Unele universități vor ca profesorul să scrie singur scrisoarea sau să o trimită direct. Verifică mai întâi pe site-ul oficial al universității.",
+      ],
+      voice: "Scrie așa cum ar scrie profesorul despre tine: „Ana a construit...”, nu „Am construit...”. Doar ce este adevărat și ce a văzut profesorul.",
+      fillName: "Completează numele din CV",
+      draft: {
+        name: "Numele tău",
+        position: "Funcția profesorului (opțional)",
+        greeting: "Salut (opțional)",
+        knows: "De unde te cunoaște profesorul",
+        example: "Un exemplu real",
+        strengths: "Cum lucrezi",
+        fit: "De ce ți se potrivește programul",
+        closing: "Încheiere (opțional)",
+      },
+      questions: {
+        knows: "De când și la ce materie sau activitate?",
+        example: "Ce ai făcut și a văzut profesorul? Ce a ieșit?",
+        strengths: "Cum lucrezi cu ceilalți sau când ceva este greu?",
+        fit: "Ce a văzut profesorul la tine și se leagă de ce vrei să studiezi?",
+      },
+      /** In the language of the letter. */
+      letterFor: (name: string) => `Scrisoare de recomandare pentru ${name}`,
+      missing: (part: string) => `Încă nu este gata: ${part}`,
+      notWritten: (text: string) => `Încă nescris: ${text}`,
+      nothing: "Nu am găsit nimic. Citește o dată ca și cum ai fi profesorul.",
+      copyMessage: "Copiază mesajul",
+      copyDraft: "Copiază ciorna",
+      copied: "Copiat.",
+      copyFailed: "Copierea nu a reușit. Selectează textul și copiază-l tu.",
+      rule: "Profesorul scrie scrisoarea și decide ce conține. Nu o semna niciodată în numele lui.",
+      draftRule: "Profesorul trebuie să citească ciorna și o poate schimba. Nu o semna și nu o trimite niciodată în numele lui. Dacă universitatea întreabă cine a scris scrisoarea, spune adevărul.",
+      empty: "Încă nu este nimic aici. Scrie mai întâi mesajul sau fișa.",
+      draftEmpty: "Ciorna ta este goală. Scrie mai întâi ceva și o vei vedea aici.",
+      fileName: "Fisa pentru profesor.pdf",
+      draftFileName: "Ciorna scrisoare de recomandare.pdf",
+      delete: "Șterge această cerere",
+      confirmDelete: "Ștergi această cerere, cu fișa, mesajul și ciorna ei? Nu poți anula.",
     },
     cv: {
       stepsLabel: "Pașii CV-ului tău",

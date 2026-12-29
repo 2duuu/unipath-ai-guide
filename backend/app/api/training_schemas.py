@@ -1,4 +1,4 @@
-"""What a student may save of a CV and a letter. Contracts: "Data" in docs/decisions/0028-cv-and-letter-training.md, 0029 and 0033"""
+"""What a student may save of a CV and a letter. Contracts: "Data" in docs/decisions/0028-cv-and-letter-training.md, 0029, 0033 and 0034"""
 import unicodedata
 from typing import Annotated, List, Literal, Optional, get_args
 
@@ -245,3 +245,68 @@ class LetterInterviewRequest(_Request):
     def _is_about_its_section(self):
         _check_topics(self.section, self.answers)
         return self
+
+
+# --- The recommendation letter: docs/decisions/0034-recommendation-letter.md ---
+
+DraftText = _text(2000, allowed="\n")
+
+
+class Teacher(_Request):
+    """Never an address or a phone number: it is somebody else's data."""
+    way: Literal["teacher", "draft"]  # who writes the letter: the teacher, or the student a draft
+    language: Literal["ro", "en"]
+    name: Line
+    subject: Line
+    know: Details
+
+
+class FactSheet(_Request):
+    name: Line
+    email: Line
+    program: Line
+    university: Line
+    needed_by: Line
+    send: Line
+    work: Details
+    achievements: Details
+    plans: Details
+    mention: Details
+
+
+class RequestMessage(_Request):
+    text: _text(3000, allowed="\n")
+
+
+class RecommendationDraft(_Request):
+    """Written by the student in the teacher's voice, for the teacher to change and sign."""
+    language: Literal["ro", "en"]
+    name: Line
+    position: Line
+    greeting: Line
+    knows: DraftText
+    example: DraftText
+    strengths: DraftText
+    fit: DraftText
+    closing: Line
+
+
+class TeacherPart(_Part):
+    content: Teacher
+
+
+class FactSheetPart(_Part):
+    content: FactSheet
+
+
+class RequestMessagePart(_Part):
+    content: RequestMessage
+
+
+class RecommendationDraftPart(_Part):
+    content: RecommendationDraft
+
+
+RECOMMENDATION_PARTS = {
+    "teacher": TeacherPart, "facts": FactSheetPart, "request": RequestMessagePart, "draft": RecommendationDraftPart,
+}

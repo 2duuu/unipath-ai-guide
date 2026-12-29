@@ -102,7 +102,7 @@ def test_each_start_in_production_says_once_that_it_stays_off(tmp_path, app_env,
 
 def test_the_training_names_the_service(rephrasing):
     rephrasing.configure(service_name="Synthetic Service")
-    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "rephrase": {"service": "Synthetic Service"}}
+    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": {"service": "Synthetic Service"}}
 
 
 @pytest.mark.parametrize("off", [
@@ -110,7 +110,7 @@ def test_the_training_names_the_service(rephrasing):
 ], **SHORT)
 def test_without_a_setting_it_is_off_everywhere(rephrasing, off):
     provider = rephrasing.configure(**off)
-    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "rephrase": None}
+    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": None}
     rephrasing.assert_fallback("disabled")
     assert provider.requests == [] and rephrasing.usage() == []
 
