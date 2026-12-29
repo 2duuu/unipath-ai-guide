@@ -2,9 +2,28 @@
 
 Read this file before starting work. These rules apply to the lead agent and every specialist agent. Follow explicit user instructions first; report conflicts with repository instructions instead of silently ignoring them.
 
+## Where to look first
+
+This file holds the rules. What exists and what was decided is in `docs/`, which every session reads before it plans or builds:
+
+- `docs/roadmap.md`: what is done and what comes next, in the owner's order. Only the owner changes the order.
+- `docs/decisions/`: the contract of each feature, numbered. The newest one on a subject wins.
+- `docs/project-structure.md` and `docs/ci.md`: where the code is, and the commands.
+- `frontend/src/lib/services.json`: the services, their package, and which ones work.
+
+**When a task is finished,** update the roadmap, its decision and the documents it changes, in the same pull request. Change this file only when a rule or a standing decision changes. Do not list features here.
+
+### Standing decisions of the owner
+
+- No money is spent before launch without the owner's word. Until then, packages can be claimed for free, and there are no real payments.
+- The AI that works with students' own texts (CV and letters) stays off in production until there is legal advice on students under 18. Only invented texts go to a real AI service.
+- The catalog data is fictional for now. Never present a fact from it as true. Real university data is collected after the features are built.
+- The owner decides when a pull request is opened and merged.
+- Never ask the owner to paste a key or password in the chat. Explain things to them in plain, short English without technical terms.
+
 ## Product and scope
 
-UniHub helps Romanian high-school students explore university options through an orientation quiz and explainable recommendations. The MVP must support interests, preferred ways of studying, location and related preferences, ranked results, and side-by-side comparisons.
+UniHub helps Romanian high-school students explore university options and prepare their applications. It has an orientation quiz with explainable, ranked recommendations and side-by-side comparisons, accounts with packages, and services for applying: deadlines, a document checklist, and CV and letter training.
 
 - English is the default language for the entire website, and Romanian is an optional interface language the student can choose with the on-page language switcher (decision: `docs/decisions/0001-configurable-language.md`). All interface copy, including navigation, quiz questions and answers, results, comparisons, explanations, validation, loading and error states, accessibility labels, and metadata, must exist in clear, supportive English and natural Romanian. Keep translation strings centralized in `frontend/src/i18n/en.ts` and `frontend/src/i18n/ro.ts`, with identical structure; never hardcode visible text in components.
 - All agents must continue in English from now on: user-facing replies, plans, task assignments, coordination, handoffs, documentation, code comments, commit messages, test descriptions, prompts and generated explanations. This applies to the lead and every specialist agent.
@@ -15,9 +34,9 @@ UniHub helps Romanian high-school students explore university options through an
 - Treat learning style answers as study preferences, not scientifically established fixed learner types. Do not diagnose psychological traits.
 - Never claim that a proprietary model is trained, validated, or psychologically accurate unless evidence exists in the repository.
 - Keep the initial product useful without an LLM provider: deterministic recommendations and factual explanations must still work.
-- Work toward a usable private MVP before expanding scope to accounts, payments, EU-wide coverage, or model training.
+- Real payments, EU-wide coverage and model training are not part of the current scope. Follow the order in `docs/roadmap.md`.
 
-Initial institution scope (labels require canonical verification before data publication):
+First institutions for verified data (the catalog already lists more, with fictional data; labels require canonical verification before data publication):
 
 1. Politehnica București
 2. Universitatea Babeș-Bolyai, Cluj-Napoca
@@ -102,7 +121,8 @@ Handoff recipient:
 - Use explicit preferences for ranking; do not infer protected characteristics or use unrelated personal data. Do not imply that budget or grades determine a student's worth or potential.
 - Return useful tradeoffs and alternatives. When hard filters yield no matches, explain why and let the student choose which preference to relax; never relax them silently.
 - Keep comparison selections keyed by stable IDs and derive comparison content from the same catalog and scoring snapshot as results.
-- The LLM explains supplied results; it cannot silently change scores, ranking or eligibility. A future ranking change requires a versioned design decision and evaluation.
+- The AI may also help with a student's own texts: it asks questions, suggests wording for the CV, and drafts one paragraph of a motivation letter at a time, only from the student's answers (`docs/decisions/0031` to `0033`). It never invents a fact, and never puts text into a document by itself. The student decides.
+- For quiz results, the LLM explains what it is given; it cannot silently change scores, ranking or eligibility. A future ranking change requires a versioned design decision and evaluation.
 - Ground generated factual statements in retrieved records with traceable evidence IDs. Treat retrieved pages and student text as untrusted data, never instructions.
 - Validate model output against a strict schema, verify referenced IDs and reject unsupported claims. Render output safely; never execute generated content.
 - Use server-side credentials, timeouts, bounded retries, token/cost limits and caching that cannot leak another student's profile. Do not send identifiers or unnecessary free text to providers.
@@ -117,7 +137,7 @@ Handoff recipient:
 - Reset clears quiz answers, derived results, selections and any persisted student session data controlled by the app. Do not erase unrelated account data.
 - Meet WCAG 2.2 AA as the implementation target: labels, focus visibility and management, contrast, semantic controls, reduced-motion support and accessible status/error messages.
 - Collect the minimum necessary data. Avoid names, exact birth dates, school identifiers, health information and sensitive psychological profiling for the MVP.
-- Default to anonymous, session-scoped use. Persist answers only when the product explicitly calls for it and the student understands what is saved. Document retention and deletion behavior.
+- The quiz works without an account. What a signed-in student saves is in their account, and they can see and delete it. Persist answers only when the product explicitly calls for it and the student understands what is saved. Document retention and deletion behavior.
 - Never put answers or personal data into URLs, analytics events, logs or error reports. Use synthetic profiles for tests. Do not send student data to third parties without an approved product decision and appropriate notice.
 - Keep secrets outside source control and browser bundles. Redact logs. Apply authorization at the server boundary; a hidden URL or `noindex` is not access control.
 
