@@ -1,6 +1,7 @@
 # 0031: Rephrasing with AI in the CV
 
 Status: accepted. On 2026-12-26 the owner asked for AI that turns "I enjoy programming" into a better sentence, through a free service, and chose to build it after the CV. First part of APPLY-5, for the CV only. It adds to [0028](0028-cv-and-letter-training.md), [0029](0029-cv-for-high-school-students.md) and [0030](0030-phrasing-help-in-the-cv.md), and uses the AI layer of [0005](0005-llm-strategy.md).
+**Used by [0033](0033-motivation-letter.md):** the same service, switch, checks and monthly limit work for the motivation letter.
 
 ## What the student gets
 

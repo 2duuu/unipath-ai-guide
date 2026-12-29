@@ -42,24 +42,27 @@ One service with one entry in the menu (owner, 2026-12-25). It opens with three 
 
 - **CV:** a guided form (education, projects, activities, languages, skills) with tips and a preview, as PDF.
 - **Motivation letter, section by section:** opening, why this field, experiences, why this program, what next. In each section the
-  student first answers questions about themselves, sees which of their own answers belong there, and then writes the text.
-  It is a process of self-discovery; the letter is its result. There is a separate version per application, as PDF.
+  student first answers short questions, with their answers beside the text field, and then writes the text. With the AI on, it asks
+  the questions and writes one paragraph from the answers, which the student makes their own (owner, 2026-12-29).
+  It is a process of self-discovery; the letter is its result. There is a separate letter per application, as PDF. Contract: [0033](../decisions/0033-motivation-letter.md).
 - **Recommendation letter:** the teacher writes it. The student gets help with choosing whom to ask, a polite request, and a
   fact sheet for the teacher. The site never writes a letter in a teacher's name.
 - **Checks that need no AI:** missing parts, too short or too long for a limit that the student enters, placeholders left in,
-  and the name of another university from their applications.
+  the name of another university from their applications, and general sentences.
 - **AI guide, optional:** it asks the next useful question ("What did you do when that failed?"), comments on clarity, structure and
   concrete examples, and can suggest a better formulation for a phrase that the student wrote. A suggestion is short, says why
-  it is better, and is never inserted by itself: the student rewrites the phrase. It never writes a sentence, section or letter
-  from nothing, never invents experiences and never predicts admission. Without a provider, fixed questions and the checks still work.
+  it is better, and is never inserted by itself. In the motivation letter it also writes one paragraph at a time, only from the
+  student's answers. It never writes from nothing, never invents experiences and never predicts admission. Without a provider, fixed questions and the checks still work.
 
 #### Letters that read as the student's own
 
 Passing AI detectors is not a goal of these steps (owner, 2026-12-24). The goal is a letter that the student really wrote:
 
-- The site has no "write it for me", and suggestions stay at the level of a phrase.
+- The AI writes a paragraph only from the student's own answers. It is a draft, marked as one, and the student is asked to change it: a detail
+  only they know, a sentence that could be in anyone's letter, a word they would never use (owner, 2026-12-29; until then the AI never wrote a paragraph).
+- The page says that some universities have rules about AI in letters, and that the letter must be true and the student's own. It does not block an unchanged draft.
 - A check points to general sentences that could stand in anyone's letter, and asks for a detail that only the student knows.
-- The writing history (answers, drafts, dates) stays in the account and can be downloaded. If somebody doubts the letter, it shows how it was written.
+- The writing history (answers, AI drafts, versions, dates) stays in the account and can be downloaded and deleted. It marks what came from the AI. If somebody doubts the letter, it shows how it was written.
 
 #### Own-words check (APPLY-6)
 
@@ -119,7 +122,7 @@ Each one is usable alone and follows the test-first workflow.
 | APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
 | APPLY-2 | Notifications on the site and "Add to Google Calendar". Contract: [0022](../decisions/0022-reminders-and-google-calendar.md) |
 | APPLY-3 | Document checklist. Contract: [0024](../decisions/0024-document-checklist.md) |
-| APPLY-4 | "CV and letter training", in three parts: 1. the page with three cards and the CV ([0028](../decisions/0028-cv-and-letter-training.md)); 2. the motivation letter section by section, the checks, PDF, writing history; 3. help with recommendation letters |
+| APPLY-4 | "CV and letter training", in three parts: 1. the page with three cards and the CV ([0028](../decisions/0028-cv-and-letter-training.md)); 2. the motivation letter section by section, the checks, PDF, writing history ([0033](../decisions/0033-motivation-letter.md)); 3. help with recommendation letters |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
 | APPLY-6 | Own-words check; the percentage once a detector is chosen |
 | Later | Collected official deadlines and documents, e-mail reminders, uploads |
@@ -128,7 +131,8 @@ Each one is usable alone and follows the test-first workflow.
 
 1. **Package:** Application Prep and higher, as the packages page says.
 2. **Reminders:** a countdown and notifications on the site now, and a link to Google Calendar instead of a file to download (2026-12-25); e-mail in the future.
-3. **AI and texts:** the AI does not write. It asks the right questions, guides section by section, suggests better formulations and gives feedback.
+3. **AI and texts:** the AI asks the right questions, guides section by section, suggests better formulations and gives feedback. Since 2026-12-29 it
+   also writes a paragraph of the motivation letter from the student's answers. It never writes a letter by itself.
    Passing AI detectors is not a goal of the first steps. Later the site checks a finished letter and helps the student to put
    AI-like sentences into their own words; see "Own-words check".
 4. **Uploads:** not now. Their place is a page of its own, "Documents", away from the deadlines. It says that they are not available yet, and

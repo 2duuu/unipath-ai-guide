@@ -20,7 +20,7 @@ After this plan there are 8 services. Each has one name, one page and one packag
 | AI chat | new | 1 | Not built |
 | My applications | `/applications` | 2 | Works |
 | Documents | `/documents` | 2 | Checklist works; no review by a person |
-| CV and letter training | `/cv-and-letter-training` | 2 | The CV works ([0028](../decisions/0028-cv-and-letter-training.md)); the two letters are coming soon |
+| CV and letter training | `/cv-and-letter-training` | 2 | The CV ([0028](../decisions/0028-cv-and-letter-training.md)) and the motivation letter ([0033](../decisions/0033-motivation-letter.md)) work; the recommendation letter is coming soon |
 | Counselling | new | 3 | Not built; needs people |
 
 Counselling includes the video sessions, a person's review of the CV, letter and document list, and Peer insights.

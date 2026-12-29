@@ -82,7 +82,7 @@ def main() -> None:
     for model in sys.argv[1:] or [settings.model]:
         print(f"\n===== {model}")
         provider = OpenAICompatibleProvider(settings.model_copy(update={"model": model}))
-        with ThreadPoolExecutor(4) as pool:
+        with ThreadPoolExecutor(2) as pool:
             results = list(pool.map(lambda entry: try_section(provider, settings.max_output_tokens, entry), SECTIONS))
         for text, _ in results:
             print(text)
