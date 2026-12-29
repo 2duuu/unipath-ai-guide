@@ -44,9 +44,12 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
       texts[place] = within(lists[0]).getAllByRole("listitem").map(textOf);
     }
     for (const [place, lines] of Object.entries(texts)) expect(lines, place).toEqual(texts[PLACES[0].place]);
-    // The CV works now, the two letters do not yet (0028).
+    // The CV and the motivation letter work now, the recommendation letter does not yet (0033).
     const training = texts[PLACES[0].place].filter((line) => line.startsWith(SERVICE_NAMES[language].cv_letters));
     if (tier === "application_prep") expect(training).toEqual([expect.stringMatching(new RegExp(SOON[language], "iu"))]);
+    if (tier === "application_prep" && language === "en") {
+      expect(training[0]).toContain("Your CV and motivation letters, step by step. The recommendation letter is coming soon.");
+    }
   });
 
   it("keeps the notes about admission and about the student's own writing", async () => {
