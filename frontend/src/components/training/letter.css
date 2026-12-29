@@ -1,0 +1,473 @@
+/* The motivation letter, in the colors of the training. */
+.letter-for {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.applications .letter-all {
+  display: inline-block;
+  margin-left: 0.75rem;
+}
+
+.letter-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.applications .letter-list h2 {
+  font-size: 1.1rem;
+}
+
+/* --- The envelope --- */
+
+.sheet:not(.soon) .sheet-back,
+.letter-back {
+  fill: #e0a92e;
+}
+
+.sheet:not(.soon) .sheet-front,
+.letter-front {
+  fill: #ffd34d;
+}
+
+.letter-progress {
+  overflow: hidden;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, var(--navy), var(--blue));
+}
+
+.letter-progress svg {
+  display: block;
+  width: min(100%, 10rem);
+  margin: 0 auto;
+}
+
+.letter-sheet {
+  transition: transform 0.9s cubic-bezier(0.3, 1.3, 0.6, 1);
+  animation: letter-rise 0.9s ease-out;
+}
+
+.letter-sheet rect {
+  fill: white;
+}
+
+.letter-line {
+  fill: none;
+  stroke: #d5dce8;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.letter-line.written {
+  stroke: var(--blue);
+  stroke-dasharray: 1;
+  animation: sheet-write 0.8s ease-out 0.5s backwards;
+}
+
+@keyframes letter-rise {
+  from {
+    transform: translateY(80px);
+  }
+}
+
+.letter-top {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.letter-top .letter-progress {
+  border-radius: 14px;
+}
+
+.letter-count {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.letter-top .applications-field {
+  max-width: 16rem;
+}
+
+.letter-copy {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+}
+
+.applications .letter-copy h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.letter-copy-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.letter-final .applications-button svg {
+  flex: none;
+}
+
+.letter-final .applications-button.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.letter-copy-choice .applications-field {
+  margin-bottom: 0;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.letter-copy-choice select {
+  width: 100%;
+}
+
+/* --- A section --- */
+
+.letter-beside,
+.letter-final {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.letter-final {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.letter-answers,
+.letter-text {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.letter-answers {
+  background: #f5f8ff;
+}
+
+.letter-text {
+  background: white;
+}
+
+:is(.letter-answers, .letter-text, .letter-history) h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.letter-answers > * + * {
+  margin-top: 0.75rem;
+}
+
+.letter-notice > * + * {
+  margin-top: 0.5rem;
+}
+
+.letter-question,
+.letter-draft {
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 10px;
+  background: white;
+  animation: training-appear 0.35s ease-out;
+}
+
+:is(.letter-draft, .letter-own) h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+:is(.letter-draft, .letter-own) h4 svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--blue);
+}
+
+.letter-paragraph,
+.letter-said {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.letter-draft .letter-paragraph {
+  margin: 0.75rem 0;
+  line-height: 1.6;
+}
+
+.letter-given {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.letter-given li {
+  padding-left: 0.75rem;
+  border-left: 3px solid #b9cde6;
+}
+
+.letter-given .letter-said {
+  font-weight: 600;
+}
+
+.applications .letter-text textarea {
+  width: 100%;
+  min-height: 12rem;
+  padding: 0.75rem;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: white;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.letter-text-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0.35rem 0 0.5rem;
+}
+
+.letter-origin {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--mist);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.letter-origin.still {
+  background: #fff0b8;
+  color: #5c3b00;
+}
+
+.letter-origin svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.letter-own {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: #fff9e5;
+}
+
+.letter-own .training-buttons {
+  margin-top: 0.5rem;
+}
+
+/* --- Details, preview and history --- */
+
+.letter-fill {
+  margin: 0.75rem 0 1rem;
+}
+
+.letter-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.letter-final .training-points {
+  margin-top: 0;
+}
+
+.training-points li.letter-whole {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.5rem;
+}
+
+.letter-limits {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.letter-limits > div {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.letter-reminder {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #e0a92e;
+  border-radius: 8px;
+  background: #fff9e5;
+}
+
+.letter-rules {
+  margin-bottom: 0.75rem;
+}
+
+.letter-paper {
+  margin-top: 1.25rem;
+  white-space: pre-line;
+}
+
+.letter-paper > p + p {
+  margin-top: 0.9em;
+}
+
+.letter-paper > .training-paper-name + .training-paper-aside {
+  margin-top: 0;
+}
+
+.letter-about {
+  font-weight: 700;
+}
+
+.letter-history {
+  margin: 1.5rem 0 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.applications .letter-history h3 {
+  margin: 0;
+}
+
+.letter-history h3 button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.letter-history h3 button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.letter-history ol {
+  margin-top: 1rem;
+}
+
+.letter-step {
+  padding: 0.75rem 0 0.75rem 1rem;
+  border-left: 3px solid var(--line);
+}
+
+.letter-step + .letter-step {
+  margin-top: 0.75rem;
+}
+
+.letter-step.ai {
+  border-left-color: #e0a92e;
+}
+
+.letter-step h4 {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.letter-step dl {
+  margin: 0.5rem 0;
+  font-size: 0.9375rem;
+}
+
+.letter-step dt {
+  color: var(--muted-text);
+}
+
+.letter-step dd {
+  margin-bottom: 0.35rem;
+  white-space: pre-line;
+}
+
+.letter-step mark {
+  border-radius: 4px;
+  background: #fff0b8;
+  color: inherit;
+}
+
+.letter-from-ai {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: #5c3b00;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: white;
+}
+
+@media (max-width: 1023px) {
+  .letter-beside,
+  .letter-final {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* As the cards of the training: the picture beside the text. */
+@media (max-width: 760px) {
+  .letter-list .letter-progress {
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 6.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .applications .letter-all {
+    display: block;
+    margin: 0.35rem 0;
+  }
+
+  .letter-top {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+  }
+
+  .letter-answers,
+  .letter-text {
+    padding: 0.85rem 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-sheet,
+  .letter-line.written,
+  .letter-question,
+  .letter-draft {
+    transition: none;
+    animation: none;
+  }
+}

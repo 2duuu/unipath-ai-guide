@@ -1,23 +1,34 @@
-/** How saving goes, and the choice between two versions. Contract: "Saving" in docs/decisions/0028-cv-and-letter-training.md */
+/** How saving goes, and the choice between two versions. Contract: "Saving" in docs/decisions/0028-cv-and-letter-training.md, and 0033 */
 import { Check, LoaderCircle } from 'lucide-react';
-import { SignInLink } from '@/components/applications/Account';
+import { SignInLink, type From } from '@/components/applications/Account';
 import { useCopy, type Copy } from '@/i18n';
 import { cvView, emptyContent, isLayout, type CvTexts } from '@/lib/cv';
-import { chooseVersion, isUnsaved, retryTraining, type TrainingState } from '@/lib/training';
-import { CV_PARTS, CV_TEXTS, type CvPart } from '@/services/training';
+import { chooseVersion, isUnsaved, partState, problemsOf, retryTraining, type Place, type TrainingState } from '@/lib/training';
+import { CV_TEXTS, type CvPart, type LetterDetails, type LetterPart, type LetterText } from '@/services/training';
 
 /** Not announced: it changes all the time. A failure is. */
-export function SaveState({ part, state }: { part: CvPart; state: TrainingState }) {
+export function SaveState({ part, state }: { part: Place; state: TrainingState }) {
   const { training: t } = useCopy();
-  const current = state.cv[part];
+  const current = partState(state, part);
   if (!current.isTouched || current.failure || current.conflict) return null;
   const isSaving = isUnsaved(part, current);
   const Icon = isSaving ? LoaderCircle : Check;
   return <p className={`training-saving${isSaving ? '' : ' saved'}`}><Icon aria-hidden="true" />{isSaving ? t.saving : t.saved}</p>;
 }
 
-function Version({ part, state, copy }: { part: CvPart; state: TrainingState; copy: Copy }) {
-  const other = state.cv[part].conflict?.other;
+const letterPart = (place: Place) => place.split('/')[1] as LetterPart | undefined;
+
+function Version({ part: place, state, copy }: { part: Place; state: TrainingState; copy: Copy }) {
+  const other = partState(state, place).conflict?.other;
+  const ofLetter = letterPart(place);
+  if (ofLetter) {
+    const lines = !other ? [] : ofLetter === 'details'
+      ? Object.values(other.content as LetterDetails).map((value) => String(value ?? ''))
+      : [...(other.content as LetterText).answers.map(({ answer }) => answer), (other.content as LetterText).text];
+    const filled = lines.filter((line) => line.trim());
+    return filled.length ? <ul>{filled.map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>{copy.training.otherEmpty}</p>;
+  }
+  const part = place as CvPart;
   if (part === 'layout') {
     const content = other?.content ?? emptyContent(part);
     if (!isLayout(content)) return null;
@@ -38,17 +49,20 @@ function Version({ part, state, copy }: { part: CvPart; state: TrainingState; co
 }
 
 /** What stands in the way of saving, for every part, whichever step is open. */
-export function SavingProblems({ state, from }: { state: TrainingState; from: 'training' | 'cv' }) {
+export function SavingProblems({ state, from }: { state: TrainingState; from: From }) {
   const copy = useCopy();
   const { training: t } = copy;
-  const nameOf = (part: CvPart) => (part === 'layout' ? t.cv.layout : t.cv.steps[part]);
-  const failures = CV_PARTS.filter((part) => isUnsaved(part, state.cv[part])).map((part) => state.cv[part].failure);
-  const failure = (['signIn', 'notIncluded', 'generic'] as const).find((each) => failures.includes(each));
+  const nameOf = (place: Place) => {
+    const ofLetter = letterPart(place);
+    return ofLetter ? t.letter.steps[ofLetter] : place === 'layout' ? t.cv.layout : t.cv.steps[place as Exclude<CvPart, 'layout'>];
+  };
+  const { failures, conflicts } = problemsOf(state);
+  const failure = (['signIn', 'notIncluded', 'gone', 'generic'] as const).find((each) => failures.includes(each));
   return (
     <>
       {failure && (
         <div role="alert" className="applications-alert">
-          <p>{t.failures[failure]}</p>
+          <p>{failure === 'gone' ? t.letter.gone : t.failures[failure]}</p>
           {failure === 'signIn' && <p><SignInLink from={from}>{copy.nav.logIn}</SignInLink></p>}
           {failure === 'generic' && <button type="button" className="applications-button" onClick={retryTraining}>{copy.common.tryAgain}</button>}
         </div>
@@ -58,7 +72,7 @@ export function SavingProblems({ state, from }: { state: TrainingState; from: 't
           {copy.applications.failures[state.deletionFailure]} {state.deletionFailure === 'signIn' && <SignInLink from={from}>{copy.nav.logIn}</SignInLink>}
         </p>
       )}
-      {!state.isDeleting && CV_PARTS.filter((part) => state.cv[part].conflict).map((part) => (
+      {!state.isDeleting && conflicts.map((part) => (
         <section key={part} className="applications-alert training-conflict" aria-label={nameOf(part)}>
           <h3>{nameOf(part)}</h3>
           <p role="alert">{t.conflict}</p>
