@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import HideUnexpectedErrors, invalid_request
-from app.api.routes import applications, auth, exports, latest_results, llm, packages, quiz, system, training, universities
+from app.api.routes import applications, auth, exports, latest_results, letters, llm, packages, quiz, system, training, universities
 from app.db.database import init_db
 from app.llm.config import warn_if_rephrasing_is_blocked
 from app.quiz.v2.data import sample_details
@@ -50,6 +50,7 @@ app.include_router(exports.router)
 app.include_router(latest_results.router)
 app.include_router(applications.router)
 app.include_router(training.router)
+app.include_router(letters.router)
 
 
 if __name__ == "__main__":

@@ -5,11 +5,11 @@ from typing import List, Literal, Optional, Tuple, Union
 from pydantic import BaseModel, ConfigDict, StrictStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
-from app.api.training_schemas import InterviewRequest, InterviewTopic
+from app.api.training_schemas import InterviewRequest
 from app.llm.config import LLMSettings
 from app.llm.personal import without_personal_data
 from app.llm.prompts.interview_cv_v1 import TOPICS, build_question_request, build_versions_request
-from app.llm.provider import LLMProvider
+from app.llm.provider import LLMProvider, LLMRequest
 from app.llm.rephrase_checks import checked_question, fold, parse_suggestions
 from app.llm.service import ask
 from app.llm.validate import InvalidOutput
@@ -21,7 +21,7 @@ TASK = "interview_cv"
 
 class _Question(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    about: InterviewTopic
+    about: StrictStr
     question: StrictStr
 
 
@@ -57,6 +57,22 @@ def parse_question(raw: str, language: str, given: str, left: List[str], asked: 
     return question, output.about
 
 
+def next_question(
+    db: Session, user_id: int, tier: str, task: str, request: LLMRequest, settings: LLMSettings, provider: LLMProvider,
+    language: str, given: str, left: List[str], asked: List[str], may_end: bool,
+) -> Optional[dict]:
+    """The next question and what it is about, or why there is none. None when it is time to write."""
+    result, reason = ask(db, user_id, tier, task, request, settings, provider)
+    if result is None:
+        return {"fallback_reason": reason}
+    try:
+        found = parse_question(result.text, language, given, left, asked, may_end)
+    except InvalidOutput as error:
+        logger.warning("LLM output rejected: %s", error)
+        return {"about": left[0]}  # the page has its own question about it
+    return {"question": found[0], "about": found[1]} if found else None
+
+
 def interview(
     db: Session, user_id: int, tier: str, name: str, entry: InterviewRequest,
     settings: LLMSettings, provider: Optional[LLMProvider],
@@ -80,17 +96,11 @@ def interview(
     if left and not entry.write:
         request = build_question_request(
             entry.section, title, text, entry.ask_in, answers, left, settings.max_output_tokens)
-        result, reason = ask(db, user_id, tier, TASK, request, settings, provider)
-        if result is None:
-            return _answer(reason=reason)
-        try:
-            asked = [each["question"] for each in answers]
-            found = parse_question(result.text, entry.ask_in, given, left, asked, has_facts)
-        except InvalidOutput as error:
-            logger.warning("LLM output rejected: %s", error)
-            return _answer(about=left[0])  # the page has its own question about it
+        asked = [each["question"] for each in answers]
+        found = next_question(
+            db, user_id, tier, TASK, request, settings, provider, entry.ask_in, given, left, asked, has_facts)
         if found:
-            return _answer(*found)
+            return {**_answer(), **found}
 
     if not has_facts:
         return _answer(reason="no_facts")
