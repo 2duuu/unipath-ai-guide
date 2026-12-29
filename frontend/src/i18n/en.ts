@@ -1518,7 +1518,7 @@ export const en = {
       ready: "Start from a ready message",
       readyHint: "Then fill the gaps in [ ] and change what does not sound like you.",
       /** In the language for the teacher. The reason is always for the student to fill in. */
-      message: ({ teacher, program, university, neededBy, name }: { teacher: string; program: string; university: string; neededBy: string; name: string }) =>
+      message: (teacher: string, program: string, university: string, neededBy: string, name: string) =>
         `Dear ${teacher},\n\nI am applying to ${program} at ${university}, and I would like to ask you for a recommendation letter. I am asking you because [why you chose this teacher].\n\nThe letter is needed by ${neededBy}. I have made a short sheet with facts that may help you. If you don't have the time, I completely understand.\n\nThank you,\n${name}`,
       gaps: { teacher: "[your teacher's name]", neededBy: "[date]", name: "[your name]" },
       tips: [

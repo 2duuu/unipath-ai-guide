@@ -62,13 +62,13 @@ export function copiedParts(own: Recommendation, other: Recommendation): Partial
 /** `copy` is the dictionary of the teacher's language. */
 export function readyMessage({ teacher, facts }: Recommendation, application: Names, copy: Copy): string {
   const { gaps, message } = copy.training.recommendation;
-  return message({
-    teacher: teacher.name.trim() || gaps.teacher,
-    program: facts.program.trim() || application.program_name,
-    university: facts.university.trim() || application.university_name,
-    neededBy: facts.needed_by.trim() || gaps.neededBy,
-    name: facts.name.trim() || gaps.name,
-  });
+  return message(
+    teacher.name.trim() || gaps.teacher,
+    facts.program.trim() || application.program_name,
+    facts.university.trim() || application.university_name,
+    facts.needed_by.trim() || gaps.neededBy,
+    facts.name.trim() || gaps.name,
+  );
 }
 
 // --- How it reads ---

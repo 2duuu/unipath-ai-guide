@@ -221,4 +221,4 @@ As in 0028: no text or name in URLs, browser storage, router state, logs, analyt
 
 ## Not now
 
-AI help (also for the draft), sending the message from the site, a page where the teacher writes or uploads, several teachers for one application, and a status or reminder beyond those of the document checklist.
+AI help (also for the draft), sending the message from the site, a page where the teacher writes or uploads, several teachers for one application, and a status or reminder beyond those of the document checklist. Without the package, only the way that was chosen last is shown.

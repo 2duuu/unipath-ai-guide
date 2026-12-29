@@ -1521,7 +1521,7 @@ export const ro: Copy = {
       ready: "Pornește de la un mesaj gata făcut",
       readyHint: "Apoi completează spațiile din [ ] și schimbă ce nu sună ca tine.",
       /** In the language for the teacher. The reason is always for the student to fill in. */
-      message: ({ teacher, program, university, neededBy, name }: { teacher: string; program: string; university: string; neededBy: string; name: string }) =>
+      message: (teacher: string, program: string, university: string, neededBy: string, name: string) =>
         `Bună ziua, ${teacher},\n\nCandidez la ${program}, ${university}, și aș vrea să vă rog să îmi scrieți o scrisoare de recomandare. Vă rog pe dumneavoastră pentru că [de ce ai ales acest profesor].\n\nEste nevoie de scrisoare până la ${neededBy}. Am pregătit o fișă scurtă cu informații care v-ar putea ajuta. Dacă nu aveți timp, înțeleg perfect.\n\nVă mulțumesc,\n${name}`,
       gaps: { teacher: "[numele profesorului]", neededBy: "[data]", name: "[numele tău]" },
       tips: [
