@@ -182,8 +182,8 @@ In the browser, from fixed rules in `frontend/src/lib/letterChecks.ts`. They nev
 | `university` | the name of the university of another application, whole, or its capital initials with at least 3 letters ("ASE"), in a section or in the greeting, closing or details; marks and case of the name ignored, initials only in capitals. Not when it is also this application's, or part of its name | all |
 | `general` | a sentence with a phrase that could be in anyone's letter, such as "from a young age", "I have always been passionate", "prestigious university", "broaden my horizons" | English only |
 
-- For a letter in Romanian: "The check for general sentences only works in English. Read those sentences yourself." The other checks run.
-- `lettersOf`-independent functions, without React and visible text: `checkLetter(letter, own, others): Finding[]`, `Finding = {rule, part, quote, count}`; `part` null for the whole letter, `quote` the words found or `""`, `count` the words or characters for `short` and `long`, else null. In the order of the table, then of the parts. `placeholder`, `university` and `general` give one finding at most for a part. `countWords(text)`, `isUnchanged(text, draft)`, `sentencesOf(text)`.
+- For a letter in Romanian `general` is not run, and the page says: "The check for general sentences only works in English. Read those sentences yourself." The other checks run.
+- Without React and visible text: `checkLetter(letter, own, others): Finding[]`, `Finding = {rule, part, quote, count}`; `part` null for the whole letter, `quote` the words found or `""`, `count` the words or characters for `short` and `long`, else null. In the order of the table, then of the parts. `placeholder`, `university` and `general` give one finding at most for a part. `countWords(text)`, `isUnchanged(text, draft)`, `sentencesOf(text)`.
 - The phrases are in `letterPhrases` of the English dictionary.
 
 ## Other pages
