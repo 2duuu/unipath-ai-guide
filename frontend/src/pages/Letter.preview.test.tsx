@@ -242,6 +242,13 @@ describe.each(LANGUAGES)("the writing history in %s", (language: Language) => {
     expect(shown.indexOf(text.fromAi)).toBeLessThan(shown.indexOf(AI));
   });
 
+  it("marks the AI's sentence itself, not the same words inside the student's own", async () => {
+    addHistory(letter, { section: "field", kind: "version", text: "My friend said I did it. I did it.", draft: "I did it." });
+    await openLetter(letter, "preview", language);
+    await open();
+    expect(squash(main().textContent!)).toContain(squash(`My friend said I did it. ${text.fromAi} I did it.`));
+  });
+
   it("can be downloaded in the language of the page", async () => {
     savedLetter(letter, "details", { language: language === "en" ? "ro" : "en" });
     await openLetter(letter, "preview", language);

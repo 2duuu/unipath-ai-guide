@@ -284,6 +284,20 @@ def test_praise_of_a_program_that_the_student_did_not_give(letter, language, sen
     assert_dropped(letter, body, f"{good} {sentence}")
 
 
+@pytest.mark.parametrize("sentence", [
+    # A model often writes a hyphen that does not break, or none
+    "It has state of the art rooms.", "It has state\u2011of\u2011the\u2011art rooms.", "It is a world\u2011class program.", "It is a world\u2010class program.",
+    "I am hard\u2011working.", "I am hard working.",
+], **SHORT)
+def test_a_claim_is_found_with_any_hyphen(letter, sentence):
+    assert_dropped(letter, WRITE, f"{GOOD} {sentence}")
+
+
+@pytest.mark.parametrize("sentence", ["Repar aparate de când eram copil.", "Repar aparate de când eram mic.", "Dragostea mea pentru aparate este mare."], **SHORT)
+def test_love_and_childhood_are_found_as_romanian_says_them(letter, sentence):
+    assert_dropped(letter, RO_WRITE, f"{RO_GOOD} {sentence}")
+
+
 def test_praise_is_dropped_in_every_section(letter):
     for section in TOPICS:
         body = {**BODY, "section": section, "answers": answers(section)}
@@ -366,6 +380,17 @@ def test_the_student_gets_the_paragraph_when_it_cannot_be_stored(letter):
     letter.rephrasing.refuse_usage()
     letter.configure(writing(GOOD))
     assert letter.ask(WRITE) == paragraph(GOOD), "nor when its tokens cannot be counted"
+
+
+def test_nothing_is_kept_for_an_application_that_was_deleted_while_the_ai_wrote(letter):
+    def delete_and_write(_):
+        assert letter.owner.send("DELETE", f"/api/applications/{letter.application}").status_code == 200
+        return writing(GOOD)
+    letter.configure(delete_and_write)
+    letter.post(WRITE)  # what it answers is open
+    kept = str(letter.rephrasing.database.rows())
+    assert GOOD not in kept
+    assert RADIO["answer"] not in kept
 
 
 def test_nothing_else_is_stored_or_logged(letter, caplog, capfd):

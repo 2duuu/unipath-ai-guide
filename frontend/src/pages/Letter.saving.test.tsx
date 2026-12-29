@@ -3,7 +3,7 @@
  * "Privacy"). The rules are those of the CV, so its whole matrix is in Training.saving.test.tsx. Everything is real except HTTP and the clock.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import { HOME_ZONE, account, clock, hold, links, pageText, resetClock } from "@/test/applications";
 import { authenticate, server, stored, visit, visited } from "@/test/quizResults";
@@ -98,6 +98,23 @@ describe.each(LANGUAGES)("saving in %s", (language) => {
     await waitFor(() => expect(textField(language)).toHaveValue(choice === "keepMine" ? MINE : THEIRS));
     expect(document.activeElement?.tagName, "the keyboard goes on at a heading").toMatch(/^H[1-6]$/);
   });
+});
+
+it("still says that the application was deleted when the student comes back to the tab", async () => {
+  savedLetter(letter, "opening", { text: "Saved before" });
+  await openLetter(letter, "opening");
+  server.failures[`PUT ${letterApi(letter, "opening")}`] = { status: 404 };
+  account.applications = [];
+  account.letters = {};
+  typeText(MINE);
+  await settled();
+  await findAlert(LETTER_TEXT.en.gone);
+  await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+  await settled();
+  expect(alerts()).toContain(LETTER_TEXT.en.gone);
+  expect(alerts(), "there is no other version to choose").not.toContain(CV_TEXT.en.conflict);
+  expect(everything()).toContain(MINE);
+  expect(letterPuts(letter, "opening")).toHaveLength(1);
 });
 
 it("finds everything again after a reload", async () => {

@@ -98,6 +98,17 @@ describe("the checks of a letter", () => {
       for (const text of ["I want to study ase.", "I play in the BASE.", "I want to study at A."]) expect(own(text), text).toEqual([]);
     });
 
+    it("by the initials that a student knows, without those of the city", () => {
+      const own = letter({ program: "I want to study at ASE." });
+      expect(find(own, ["Academia de Studii Economice din București"])).toEqual([finding("university", "program", "ASE")]);
+    });
+
+    it("also when it has the name of this one in it", () => {
+      const own = letter({ program: "I want to study at the Polytechnic University of Bucharest." });
+      expect(find(own, ["Polytechnic University of Bucharest"], "University of Bucharest"))
+        .toEqual([finding("university", "program", "Polytechnic University of Bucharest")]);
+    });
+
     it("not by only two initials", () => expect(find(letter({ program: "I met the SU there." }), ["Synthetic University"])).toEqual([]));
 
     it.each(["greeting", "closing", "university"] as const)("in the details too: %s", (field) => {
