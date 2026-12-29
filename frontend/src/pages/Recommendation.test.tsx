@@ -403,7 +403,7 @@ describe.each(LANGUAGES)("the requests in %s", (language) => {
   });
 
   it("are named in the question before their application is deleted", async () => {
-    const words = { en: /its request for a recommendation letter/, ro: /cererea ei pentru o scrisoare de recomandare/ }[language];
+    const words = { en: /[Ii]ts request for a recommendation letter/, ro: /cererea ei pentru o scrisoare de recomandare/ }[language];
     const letterWords = { en: "its motivation letter", ro: "scrisoarea ei de motivație" }[language];
     for (let each = 0; each < 2; each++) addDate(`Synthetic step ${each}`, "2027-03-20", { application_id: robotics.id });
     for (let each = 0; each < 3; each++) addDocument(robotics, `Synthetic paper ${each}`);
@@ -422,7 +422,7 @@ describe.each(LANGUAGES)("the requests in %s", (language) => {
     const one = await pressAndAnswer(language, deleteApplicationButton(language, third), "no");
     expect(one).toMatch(words);
     expect(one).not.toContain(letterWords);
-    if (language === "en") expect(one).toContain("request for a recommendation letter is deleted with it.");
+    if (language === "en") expect(one).toContain("Its request for a recommendation letter is deleted with it.");
     expect(await pressAndAnswer(language, deleteApplicationButton(language, history), "no")).not.toMatch(words);
   });
 });
