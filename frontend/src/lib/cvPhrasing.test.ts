@@ -1,5 +1,6 @@
 /**
  * The fixed rules behind the phrasing help: language, topic and ideas for an entry of the CV (docs/decisions/0030-phrasing-help-in-the-cv.md).
+ * The rule `wish`: docs/decisions/0031-rephrasing-with-ai-in-the-cv.md.
  * The texts of the help: cvPhrasing.texts.test.ts. The page: pages/Training.phrasing.test.tsx. All texts are invented.
  */
 import { describe, expect, it } from "vitest";
@@ -27,7 +28,7 @@ const variants = (text: string) => [...new Set([text, withoutMarks(text), withCe
 
 it("has the topics and rules in the order of the contract", () => {
   expect([...TOPICS]).toEqual(["care", "tutoring", "volunteering", "council", "sport", "music", "stage", "coding", "science", "creative", "event", "job"]);
-  expect([...RULES]).toEqual(["duty", "part", "vague", "claim", "empty", "passive", "broad", "team", "long", "number"]);
+  expect([...RULES]).toEqual(["duty", "part", "vague", "claim", "wish", "empty", "passive", "broad", "team", "long", "number"]);
 });
 
 describe("the language of an entry", () => {
@@ -148,6 +149,10 @@ const PHRASES: Record<string, string[]> = {
     "hardworking", "hard-working", "team player", "passionate", "communication skills", "leadership skills", "people skills", "fast learner", "quick learner", "muncitor",
     "muncitoare", "pasionat", "pasionată", "motivat", "motivată", "ambițios", "ambițioasă", "abilități de comunicare", "spirit de echipă", "învăț repede",
   ],
+  wish: [
+    "i enjoy", "i like", "i love", "i'm interested in", "i\u2019m interested in", "i am interested in", "îmi place", "îmi plac", "ador", "mă interesează", "sunt interesat de",
+    "sunt interesată de",
+  ],
   empty: ["very", "really", "successfully", "foarte", "cu succes"],
   passive: [
     ...["was", "were"].flatMap((be) => ["organised", "organized", "made", "built", "created", "done", "written", "held", "planned"].map((word) => `${be} ${word}`)),
@@ -155,7 +160,7 @@ const PHRASES: Record<string, string[]> = {
   ],
 };
 const APPLIES: Record<string, Section[]> = {
-  duty: DONE, part: DONE, vague: WITH_DETAILS, claim: WITH_DETAILS, empty: WITH_DETAILS, passive: DONE, team: DONE, long: WITH_DETAILS, number: DONE,
+  duty: DONE, part: DONE, vague: WITH_DETAILS, claim: WITH_DETAILS, wish: WITH_DETAILS, empty: WITH_DETAILS, passive: DONE, team: DONE, long: WITH_DETAILS, number: DONE,
 };
 const words = (count: number) => Array.from({ length: count }, (_, index) => `word${index + 1}`).join(" ");
 
@@ -193,6 +198,9 @@ describe("the ideas for a text", () => {
     // Something the student did, not a claim
     "Motivated the 2 teams", "Motivated my 2 friends", "Motivated our 2 teams with my plan", "Motivated other pupils 2", "Am motivat 2 colegi",
     "Motivated 20 classmates to recycle paper.", "Motivated younger players at 2 matches a week", "Motivated students to vote, and 90 did", "Coached and motivated 10 players", "I-am motivat pe cei 2 frați",
+    // Something the student did, or a part of the phrase
+    "I enjoyed 2 days", "I liked 2 of them", "I loved it 2", "Enjoy 2", "Like 2 others", "Likely 2", "Interested in 2", "They like 2", "Îmi plăcea 2", "Place 2", "Adorabil 2", "Matador 2", "Interesează 2",
+    "Sunt interesat 2", "Mă interesau 2",
     // Who did it is there
     "All 9 cakes were made by me", "The set was built in 3 days by my uncle and me", "A fost scris de mine, 10 pagini", "Au fost create 3 afișe de mine", "S-a construit în 2 zile de către clasă",
     "Afișele au fost făcute de noi, 2 zile",
@@ -219,6 +227,14 @@ describe("the ideas for a text", () => {
       const text = `${before} motivated 2`;
       expect(ideaOf("claim", text), text).toEqual({ rule: "claim", field: "details", start: before.length + 1, end: before.length + 10, quote: "motivated" });
     }
+  });
+
+  it("find a wish beside other rules, after a claim at the same place in the order", () => {
+    expect(ideas("I enjoy programming")).toEqual([{ rule: "wish", field: "details", start: 0, end: 7, quote: "I enjoy" }]);
+    expect(rules("I like very hard puzzles, 2 a week")).toEqual(["wish", "empty"]);
+    expect(rules("I am passionate and I love 2 sports")).toEqual(["claim", "wish"]);
+    expect(rules("Îmi place foarte mult șahul, 2 ani")).toEqual(["wish", "empty"]);
+    expect(ideas("I love 2 sports and I like 3 games").map(({ quote }) => quote), "once").toEqual(["I love"]);
   });
 
   it("know \"ș.a.\" from a company", () => {

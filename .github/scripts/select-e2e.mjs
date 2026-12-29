@@ -49,15 +49,15 @@ export const JOURNEYS = {
   "reminders.spec.ts": { pages: ["Applications", "Contact"], routes: ["applications", "auth", "packages"], seconds: 65 },
   "saved.spec.ts": {
     pages: ["Index", "Quiz", "Compare", "Account"],
-    routes: ["quiz", "latest_results", "auth", "packages"],
-    seconds: 81,
+    routes: ["quiz", "latest_results", "llm", "auth", "packages"],
+    seconds: 90,
   },
   "services.spec.ts": {
     pages: ["Index", "Packages", "Contact"],
     routes: ["auth", "packages"],
     seconds: 105,
   },
-  "training.spec.ts": { pages: ["Training", "Documents"], routes: ["training", "applications", "auth", "packages"], seconds: 97 },
+  "training.spec.ts": { pages: ["Training", "Documents"], routes: ["training", "applications", "auth", "packages"], seconds: 130 },
   "universities.spec.ts": { pages: ["Faculties"], routes: ["universities"], seconds: 2 },
 };
 

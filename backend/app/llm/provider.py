@@ -16,6 +16,7 @@ class LLMRequest(BaseModel):
     system: str
     user: str
     max_output_tokens: int
+    temperature: float = 0
 
 
 class LLMResult(BaseModel):
@@ -67,13 +68,14 @@ class OpenAICompatibleProvider:
                 f"{self._settings.base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {self._settings.api_key}"},
                 json={
+                    **self._settings.extra_body,
                     "model": self._settings.model,
                     "messages": [
                         {"role": "system", "content": request.system},
                         {"role": "user", "content": request.user},
                     ],
                     "max_tokens": request.max_output_tokens,
-                    "temperature": 0,
+                    "temperature": request.temperature,
                     "response_format": {"type": "json_object"},
                 },
                 timeout=self._settings.timeout_seconds,

@@ -1388,6 +1388,40 @@ export const ro: Copy = {
         awards: ["Despre ce a fost concursul sau certificatul?", "A fost la nivelul școlii, județean, național sau internațional?", "Ce ai pregătit sau ai realizat pentru el?"],
         skills: ["Unde ai folosit-o?", "Ce ai realizat sau ai rezolvat cu ea?"],
       },
+      rephrase: {
+        title: "Scrie cu ajutorul AI",
+        notice: (service: string) =>
+          `Se trimit titlul și detaliile acestei intrări și răspunsurile tale la serviciul AI ${service}. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții.`,
+        start: "Ajută-mă să reformulez",
+        working: "Se gândește...",
+        ready: "AI-ul a răspuns.",
+        continue: "Continuă",
+        skip: "Sari peste întrebare",
+        check: "Sugerat de AI din cuvintele tale. Folosește o variantă doar dacă fiecare cuvânt este adevărat.",
+        use: "Folosește varianta",
+        undo: "Pune textul meu înapoi",
+        again: "Încearcă din nou",
+        interview: {
+          hint: "Nu știi ce să scrii? Răspunde la cel mult 4 întrebări scurte. AI-ul îți sugerează apoi variante din răspunsurile tale.",
+          start: "Pune-mi întrebări",
+          progress: (number: number) => `Întrebarea ${number} din cel mult 4`,
+          write: "Scrie acum",
+          answers: "Răspunsurile tale, ca să le poți folosi tu:",
+          questions: {
+            part: "Ce ai făcut exact tu?",
+            amount: "Cât de des, câți oameni sau de când?",
+            change: "Ce a ieșit din asta și pentru cine?",
+            learned: "Ce a fost greu și cum ai rezolvat?",
+          },
+        },
+        failures: {
+          budget_exceeded: "Ai folosit ajutorul AI pentru luna aceasta. Ideile de mai sus funcționează în continuare.",
+          disabled: "Ajutorul AI este oprit acum. Ideile de mai sus funcționează în continuare.",
+          invalid_output: "AI-ul nu a dat un răspuns bun. Adaugă un fapt în text sau încearcă din nou.",
+          no_facts: "Răspunde la cel puțin o întrebare, ca să fie ceva de scris.",
+          provider_unavailable: "AI-ul nu răspunde acum. Ideile de mai sus funcționează în continuare.",
+        },
+      },
       phrasing: {
         /** Never shown: what lib/cvPhrasing.ts looks for in this language. Without marks, except in `common`. */
         find: {
@@ -1410,6 +1444,7 @@ export const ro: Copy = {
           part: "am ajutat la, am ajutat cu, am participat la, implicat in, implicata in, am facut parte din, am luat parte la",
           vague: "lucruri, chestii, diverse, tot felul de, o multime de, etc, s.a.",
           claim: "muncitor, muncitoare, pasionat, pasionata, motivata, ambitios, ambitioasa, abilitati de comunicare, spirit de echipa, invat repede",
+          wish: "imi place, imi plac, ador, ma intereseaza, sunt interesat de, sunt interesata de",
           empty: "foarte, cu succes",
           passive: "s-a, s-au, a fost, au fost",
           done: "organizat, organizata, organizati, organizate, facut, facuta, facuti, facute, realizat, realizata, realizati, realizate, construit, construita, construiti, construite, creat, creata, creati, create, scris, scrisa, scrisi, scrise, tinut, tinuti, tinute",
@@ -1656,6 +1691,7 @@ export const ro: Copy = {
             part: "Și ajutorul contează. Spune care a fost partea ta, ca cititorul să își poată imagina.",
             vague: "Poate fi orice. Pune în loc unul sau două exemple adevărate.",
             claim: "Mulți elevi scriu asta. Mai bine arată: o situație în care ai făcut ceva ce o dovedește.",
+            wish: "Aici spui ce îți place. Arată ce ai făcut cu asta.",
             empty: "Încearcă propoziția fără acest cuvânt. De multe ori este mai puternică sau poate sta aici un fapt.",
             passive: "Nu se vede cine a făcut. Dacă ai fost tu, începe cu ce ai făcut.",
             broad: "Este prea larg. La ce program, metodă sau situație te gândești?",
@@ -1699,7 +1735,7 @@ export const ro: Copy = {
       designs: { modern: "Modern", classic: "Clasic", compact: "Compact" },
       color: "Culoare",
       colors: { blue: "Albastru", navy: "Bleumarin", green: "Verde", burgundy: "Vișiniu", graphite: "Grafit" },
-      facts: ["Elevul scrie fiecare cuvânt. Site-ul întreabă și îndrumă.", "Fără fotografie, adresă sau dată a nașterii.", "Se poate descărca sau șterge oricând."],
+      facts: ["Elevul scrie. Site-ul întreabă, îndrumă și poate sugera formulări.", "Fără fotografie, adresă sau dată a nașterii.", "Se poate descărca sau șterge oricând."],
       sample: {
         name: "Maria Exemplu",
         education: [{ title: "Profil matematică-informatică", place: "Liceul Exemplu", start: "2023", end: "prezent" }],

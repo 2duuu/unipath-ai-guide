@@ -114,6 +114,10 @@ ENDPOINTS = {
     "training": ("GET", "/api/training", APPLICANT, None),
     "save-cv-part": ("PUT", "/api/training/cv/projects", APPLICANT, {"content": [CV_PART], "revision": None}),
     "delete-cv": ("DELETE", "/api/training/cv", APPLICANT, None),
+    "rephrase": ("POST", "/api/training/rephrase", APPLICANT,
+                 {"section": "projects", "title": SECRET, "text": SECRET, "language": "en", "answers": []}),
+    "interview": ("POST", "/api/training/interview", APPLICANT,
+                  {"section": "projects", "title": SECRET, "text": SECRET, "language": "en", "ask_in": "en", "answers": [], "write": False}),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
@@ -230,7 +234,7 @@ def _assert_private(text):
 def site(tmp_path, monkeypatch, caplog):
     cheap = CryptContext(schemes=["argon2"], argon2__time_cost=1, argon2__memory_cost=8, argon2__parallelism=1)
     monkeypatch.setattr(security, "pwd_context", cheap)
-    monkeypatch.setitem(app.dependency_overrides, get_llm_settings, LLMSettings)  # disabled: no provider calls
+    monkeypatch.setitem(app.dependency_overrides, get_llm_settings, lambda: LLMSettings())  # disabled: no provider calls
     with temporary_database(tmp_path / "errors.db") as database:
         yield Site(database, caplog)
 

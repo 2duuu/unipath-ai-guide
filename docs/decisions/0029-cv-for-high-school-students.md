@@ -10,7 +10,7 @@ The writer is a **high-school student who applies to a university**. The reader 
 - Nothing is called missing because a student has never worked, won or led anything. A job is one possible activity.
 - Ordinary things count: a school project, helping at home, caring for a brother or sister, something learned alone.
 - No score, percentage or grade, because it would read as a chance of admission. No promise about readers or about software that reads CVs.
-- No AI. The site asks and points; the student writes every word.
+- No AI. The site asks and points; the student writes every word. (Changed by [0031](0031-rephrasing-with-ai-in-the-cv.md): the student may ask an AI for wording.)
 
 Parents look at it too. It must look calm and serious, say plainly who writes and who sees the texts, and never frighten or push.
 
@@ -107,7 +107,7 @@ At "Awards", while it is not written, also: "No awards? That is fine. Go on to t
 
 ## What parents and students see first
 
-- On the page with the cards and for signed-out visitors, three short facts with an icon each: "The student writes every word. The site asks and guides.", "No photo, address or birth date.", "Download or delete it at any time."
+- On the page with the cards and for signed-out visitors, three short facts with an icon each: "The student writes. The site asks, guides and can suggest wording." (since 0031), "No photo, address or birth date.", "Download or delete it at any time."
 - Signed-out visitors also see an example: a small sheet with the CV of an invented student, called "Example from an invented student", as text that can be read. The page of a package without the feature stays as in 0028, also with a saved CV: no facts and no example.
 - Nothing says how well a CV will do.
 
@@ -162,7 +162,7 @@ In the preview, for who can write:
 | Colour: Blue, Navy, Green, Burgundy, Graphite | Culoare: Albastru, Bleumarin, Verde, Vișiniu, Grafit |
 | Order and design | Ordinea și aspectul |
 | 1 page / {n} pages | 1 pagină / {n} pagini |
-| The student writes every word. The site asks and guides. | Elevul scrie fiecare cuvânt. Site-ul întreabă și îndrumă. |
+| The student writes. The site asks, guides and can suggest wording. | Elevul scrie. Site-ul întreabă, îndrumă și poate sugera formulări. |
 | No photo, address or birth date. | Fără fotografie, adresă sau dată a nașterii. |
 | Download or delete it at any time. | Se poate descărca sau șterge oricând. |
 | Your CV has {n} pages. One page is often easier to read. | CV-ul tău are {n} pagini. O singură pagină este adesea mai ușor de citit. |

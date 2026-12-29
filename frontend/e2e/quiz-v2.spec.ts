@@ -339,9 +339,7 @@ for (const language of ["en", "ro"] as const) {
     if (language === "en") {
       await claimPackage("free");
       await page.goto("/account");
-      // With the keyboard: on a phone the tabs are wider than the screen, where Playwright cannot tap them.
-      await page.getByRole("tab").nth(1).focus();
-      await page.keyboard.press("Enter");
+      await page.getByRole("tab").nth(1).click();
       const explain = page.getByRole("button", { name: explanation.explain, exact: true });
       await expect(explain).toBeVisible(); // so that a missing button fails at once
       await explain.click();

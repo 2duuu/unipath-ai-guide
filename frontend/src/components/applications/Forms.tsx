@@ -14,7 +14,7 @@ export const clean = (text: string) => text.replace(/[^\P{Cc}\n]/gu, ' ').trim()
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 export function Field({ label, hint, error, children }: {
-  label: string;
+  label: ReactNode;
   hint?: string;
   error?: string;
   children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined }) => ReactNode;
