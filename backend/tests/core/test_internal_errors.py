@@ -67,7 +67,7 @@ CV_PART = {"title": SECRET, "place": "", "start": "", "end": "", "details": SECR
 LETTER_PART = {"answers": [{"about": "part", "question": SECRET, "answer": SECRET}], "text": SECRET, "draft": None}
 LETTER_PARTS = "opening|field|experiences|program|next|details"
 RECOMMENDATION_PART = {"text": SECRET}
-RECOMMENDATION_PARTS = "teacher|facts|request"
+RECOMMENDATION_PARTS = "teacher|facts|request|draft"
 
 # The applicant's package includes applications and the training; they have application 1, with date 1, document 1, a letter and a request,
 # application 2 without anything, and a CV.

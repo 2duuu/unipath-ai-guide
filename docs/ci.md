@@ -182,7 +182,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
 - Motivation letter, without AI: from the document checklist to the letter, an answer, a text, a reload, the preview, both PDF files, the history and deleting,
   in English and Romanian, with the keyboard alone on desktop and 320 px wide on mobile; long texts at 320, 768 and 1024 px; and the picture with and without motion.
 - Recommendation letter: from the document checklist to the request, the teacher, a reload, the fact sheet, the ready message, copying it, the PDF file and
-  deleting, in English and Romanian, with the keyboard alone on desktop and 320 px wide on mobile; long texts at 320, 768 and 1024 px.
+  deleting, in English and Romanian, with the keyboard alone on desktop and 320 px wide on mobile; the draft for the teacher to sign, from the choice
+  to the PDF file, in English; long texts at 320, 768 and 1024 px.
 - The path and the stopwatch in the countdown: each stands still within 5 seconds, and at once with reduced motion.
 - Universities page: the catalog list, search, and the empty search result.
 

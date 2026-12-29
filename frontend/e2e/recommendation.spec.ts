@@ -1,6 +1,7 @@
 /**
  * The help with the recommendation letter against the real API, in both languages (docs/decisions/0034-recommendation-letter.md). On desktop the journey
- * uses only the keyboard; on mobile the screen is 320 px wide. Also every step at other widths, with long texts. All texts are invented.
+ * uses only the keyboard; on mobile the screen is 320 px wide. Also the draft that a teacher signs, and every step at other
+ * widths, with long texts. All texts are invented.
  */
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -12,6 +13,9 @@ import all from "../src/test/trainingText.json" with { type: "json" };
 
 type Language = keyof typeof requests;
 type Step = keyof typeof requests.en.parts;
+type Way = keyof typeof requests.en.ways;
+/** Who writes the letter, and the steps that this has. */
+const STEPS: Record<Way, Step[]> = { teacher: ["teacher", "facts", "request", "preview"], draft: ["teacher", "draft", "preview"] };
 const RECOMMENDATIONS = "/cv-and-letter-training/recommendation-letter";
 const PROGRAM = { program_name: "Robotics", university_name: "Academy" };
 const NAME = `${PROGRAM.program_name}, ${PROGRAM.university_name}`;
@@ -108,8 +112,8 @@ for (const language of ["en", "ro"] as const) {
     await typeInto(input(own.teacher.name), TEACHER);
     await typeInto(input(own.teacher.know), KNOWN);
     await expect(main.getByText(cv.savedNow, { exact: true })).toBeVisible();
-    await expect(main.getByText(say(own.progress, { n: 1 }))).toBeVisible();
-    await expect.poll(async () => (await request())?.teacher?.content).toEqual({ language: "ro", name: TEACHER, subject: "", know: KNOWN });
+    await expect(main.getByText(say(own.progress, { n: 1, total: 3 }))).toBeVisible();
+    await expect.poll(async () => (await request())?.teacher?.content).toEqual({ way: "teacher", language: "ro", name: TEACHER, subject: "", know: KNOWN });
 
     // Everything is there after the site is loaded again. By way of another page, because a reload alone may keep the request open.
     await page.goto("/documents");
@@ -163,20 +167,95 @@ for (const language of ["en", "ro"] as const) {
   });
 }
 
+test("a student writes a draft that the teacher signs", async ({ page, isMobile }) => {
+  const own = requests.en, letter = letters.en, cv = all.en;
+  const main = page.getByRole("main");
+  const button = (name: string) => main.getByRole("button", { name, exact: true });
+  const input = (name: string) => main.getByRole("textbox", { name, exact: true });
+  const way = (name: Way) => main.getByRole("radio", { name: own.ways[name], exact: true });
+  const progress = (n: number, total: number) => main.getByText(say(own.progress, { n, total }));
+  const open = async () => {
+    await page.goto(RECOMMENDATIONS);
+    await main.getByRole("link", { name: NAME, exact: true }).click();
+  };
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  const { save, request } = await signIn(page, "en");
+  await save("request", { text: "Synthetic message" });
+
+  // The choice, on desktop with the arrow keys.
+  await open();
+  await expect(way("teacher")).toBeChecked();
+  if (isMobile) await way("draft").check();
+  else {
+    await tabTo(way("teacher"));
+    await page.keyboard.press("ArrowDown");
+    await expect(way("draft")).toBeFocused();
+  }
+  await expect(way("draft")).toBeChecked();
+  await expect.poll(async () => (await request()).teacher?.content.way).toBe("draft");
+  await input(own.teacher.name).fill(TEACHER);
+
+  // The draft, still there after the site is loaded again.
+  await stepOf(page, "en", "draft").click();
+  for (const sentence of own.beforeRules) await expect(main.getByText(sentence)).toBeVisible();
+  await noOverflow(page);
+  await input(own.draft.name).fill(STUDENT);
+  await input(own.draft.position).fill("Synthetic position");
+  await input(own.draft.example).fill(WORK);
+  await expect(progress(2, 2)).toBeVisible();
+  await expect.poll(async () => (await request()).draft?.content)
+    .toEqual({ language: "en", name: STUDENT, position: "Synthetic position", greeting: "", knows: "", example: WORK, strengths: "", fit: "", closing: "" });
+  await page.goto("/documents");
+  await open();
+  await expect(way("draft")).toBeChecked();
+
+  // The letter, copied and as a file.
+  await expect(page.getByRole("heading", { level: 2, name: own.parts.preview, exact: true })).toBeVisible();
+  await expect(button(say(own.notWritten, { text: own.draft.knows }))).toBeVisible();
+  await expect(main.getByText(own.draftRule)).toBeVisible();
+  await noOverflow(page);
+  const parts = [say(own.letterFor, { name: STUDENT }), NAME, WORK, TEACHER, "Synthetic position"];
+  await button(own.copyDraft).click();
+  await expect(main.getByText(own.copied, { exact: true })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  for (const part of parts) expect(copied).toContain(part);
+  const downloading = page.waitForEvent("download");
+  await button(cv.download).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe(own.draftFile);
+  const pdf = pdfText(await readPdf(await readFile(await file.path())));
+  for (const part of parts) expect(pdf).toContain(squash(part));
+  expect(pdf).not.toMatch(/unihub|draft/i);
+
+  // The other way has kept its message, and deleting takes everything.
+  await way("teacher").check();
+  await expect(progress(2, 3)).toBeVisible();
+  await expect(main.getByText("Synthetic message")).toBeVisible();
+  await button(own.delete).click();
+  await expect(main.getByText(cv.deleted, { exact: true })).toBeVisible();
+  expect(await request()).toBeUndefined();
+});
+
 test("every step fits screens of 320, 768 and 1024 px, with long texts", async ({ page }) => {
   const { save } = await signIn(page, "ro");
   const long = "Synthetic".repeat(20);
-  await save("teacher", { language: "ro", name: long, subject: long, know: long });
+  await save("teacher", { way: "teacher", language: "ro", name: long, subject: long, know: long });
   await save("facts", Object.fromEntries(Object.keys(requests.ro.facts).map((name) => [name, long])));
   await save("request", { text: `${long} [${long}]` });
+  await save("draft", { ...Object.fromEntries(Object.keys(requests.ro.draft).map((name) => [name, long])), language: "ro" });
   await page.goto(RECOMMENDATIONS);
   await page.getByRole("main").getByRole("link", { name: NAME, exact: true }).click();
-  for (const width of [320, 768, 1024]) {
-    await page.setViewportSize({ width, height: 800 });
-    for (const step of Object.keys(requests.ro.parts) as Step[]) {
-      await stepOf(page, "ro", step).click();
-      await expect(page.getByRole("heading", { level: 2, name: requests.ro.parts[step], exact: true })).toBeVisible();
-      await noOverflow(page);
+  for (const way of ["teacher", "draft"] as const) {
+    await page.getByRole("radio", { name: requests.ro.ways[way], exact: true }).check();
+    for (const width of [320, 768, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const step of STEPS[way]) {
+        await stepOf(page, "ro", step).click();
+        await expect(page.getByRole("heading", { level: 2, name: requests.ro.parts[step], exact: true })).toBeVisible();
+        await noOverflow(page);
+      }
     }
   }
 });

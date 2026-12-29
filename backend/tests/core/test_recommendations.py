@@ -14,21 +14,28 @@ from tests.core.test_applications import (  # noqa: F401
 
 TRAINING, RECOMMENDATIONS = "/api/training", "/api/training/recommendations"
 CONTENT = {
-    "teacher": {"language": "en", "name": "Prof. Ștefan Synthetic", "subject": " Physics ", "know": "I built a radio.\n\nWith Łukasz."},
+    "teacher": {"way": "draft", "language": "en", "name": "Prof. Ștefan Synthetic", "subject": " Physics ", "know": "I built a radio.\n\nWith Łukasz."},
     "facts": {
         "name": "Ana Synthetic", "email": "synthetic@example.com", "program": "Synthetic Physics", "university": "Synthetic University",
         "needed_by": "1 March, or earlier", "send": "By e-mail", "work": "First\nSecond", "achievements": "A prize", "plans": "To build", "mention": "Știință",
     },
     "request": {"text": "  Dear teacher,\n\nthank you. "},
+    "draft": {
+        "language": "ro", "name": "Ana Synthetic", "position": " Physics teacher", "greeting": "Dear committee,", "knows": "Since 2024.\n\nIn class.",
+        "example": "Ana built a radio.", "strengths": "She asks.", "fit": "Știință", "closing": "Kind regards,",
+    },
 }
 EMPTY = {
-    "teacher": {"language": "ro", "name": "", "subject": "", "know": ""},
+    "teacher": {"way": "teacher", "language": "ro", "name": "", "subject": "", "know": ""},
     "facts": dict.fromkeys(CONTENT["facts"], ""),
     "request": {"text": ""},
+    "draft": {**dict.fromkeys(CONTENT["draft"], ""), "language": "en"},
 }
 PARTS = list(CONTENT)
 LINES = [("teacher", "name"), ("teacher", "subject"), *(("facts", name) for name in ("name", "email", "program", "university", "needed_by", "send"))]
+LINES += [("draft", name) for name in ("name", "position", "greeting", "closing")]
 LONG = [("teacher", "know", 1000), *(("facts", name, 1000) for name in ("work", "achievements", "plans", "mention")), ("request", "text", 3000)]
+LONG += [("draft", name, 2000) for name in ("knows", "example", "strengths", "fit")]
 every_part = pytest.mark.parametrize("part", PARTS)
 LETTER_FIELD = {"answers": [], "text": "Synthetic letter", "draft": None}
 
@@ -150,10 +157,21 @@ def test_a_text_has_its_longest_length_and_no_control_characters(site, part, fie
     assert _training(site.owner) == before
 
 
+@pytest.mark.parametrize("part", ["teacher", "draft"])
 @pytest.mark.parametrize("language", ["ro", "en"])
-def test_the_languages_for_the_teacher(site, language):
-    content = {**CONTENT["teacher"], "language": language}
-    assert _save(site.owner, site.owner.apply(), "teacher", content)["content"] == content
+def test_the_languages_for_the_teacher_and_of_the_draft(site, part, language):
+    content = {**CONTENT[part], "language": language}
+    assert _save(site.owner, site.owner.apply(), part, content)["content"] == content
+
+
+def test_changing_who_writes_the_letter_keeps_every_other_part(site):
+    application = site.owner.apply()
+    request = {part: _save(site.owner, application, part) for part in PARTS}
+    for way in ("teacher", "draft"):
+        content = {**CONTENT["teacher"], "way": way}
+        request["teacher"] = _save(site.owner, application, "teacher", content, request["teacher"]["revision"])
+        assert request["teacher"]["content"] == content
+        assert _saved(site.owner) == {str(application["id"]): request}
 
 
 @every_part
@@ -165,9 +183,13 @@ def test_every_field_must_be_there_and_no_other(site, part):
         *(CONTENT[other] for other in PARTS if other != part),
         None, SECRET, [], {}, [content],
     ]
-    if part == "teacher":
+    if "language" in content:
         refused += [{**content, "language": value} for value in ("", "fr", "RO", SECRET, None, 5)]
         refused.append({**content, "email": SECRET})  # never an address of the teacher
+    if part == "teacher":
+        refused += [{**content, "way": value} for value in ("", "student", "Draft", SECRET, None, 5, True, ["draft"])]
+    if part == "draft":
+        refused += [{**content, extra: SECRET} for extra in ("way", "signature", "text")]
     for value in refused:
         response = _put(site.owner, application, part, value)
         assert response.status_code == 422, (ascii(value)[:120], response.text)

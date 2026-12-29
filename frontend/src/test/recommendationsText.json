@@ -5,7 +5,7 @@
     "oneStarted": "1 request started",
     "started": "{n} requests started",
     "twenty": "20 requests started",
-    "progress": "{n} of 3 parts ready",
+    "progress": "{n} of {total} parts ready",
     "choose": "Choose the application you need a recommendation letter for.",
     "noApplications": "A request belongs to an application. Add a program you want to apply to first.",
     "all": "All my requests",
@@ -15,6 +15,7 @@
       "teacher": "Whom to ask",
       "facts": "Fact sheet",
       "request": "Your message",
+      "draft": "Your draft",
       "preview": "Preview and PDF"
     },
     "startFrom": "Start from another request",
@@ -73,10 +74,10 @@
       "mention": "What I would like you to mention"
     },
     "file": "Fact sheet.pdf",
-    "rule": "Your teacher writes the letter and decides what it says. Never write or sign it in their name.",
+    "rule": "Your teacher writes the letter and decides what it says. Never sign it in their name.",
     "empty": "Nothing here yet. Write your message or the fact sheet first.",
     "delete": "Delete this request",
-    "askDelete": "Delete this request, with its fact sheet and message? You cannot undo this.",
+    "askDelete": "Delete this request, with its fact sheet, message and draft? You cannot undo this.",
     "fromDocuments": "Prepare your request in the training",
     "message": "Dear {teacher},\n\nI am applying to {program} at {university}, and I would like to ask you for a recommendation letter. I am asking you because [why you chose this teacher].\n\nThe letter is needed by {needed_by}. I have made a short sheet with facts that may help you. If you don't have the time, I completely understand.\n\nThank you,\n{name}",
     "gaps": {
@@ -84,7 +85,41 @@
       "needed_by": "[date]",
       "name": "[your name]"
     },
-    "why": "[why you chose this teacher]"
+    "why": "[why you chose this teacher]",
+    "who": "Who writes the letter?",
+    "ways": {
+      "teacher": "My teacher writes it",
+      "draft": "My teacher asked me for a draft"
+    },
+    "before": "Before you write",
+    "beforeRules": [
+      "Do this only if your teacher asked you for a draft. Your teacher must read it, can change it, and decides whether to sign.",
+      "Some universities want the teacher to write the letter alone, or to send it directly. Check the university's official website first."
+    ],
+    "voice": "Write as your teacher would write about you: 'Ana built...', not 'I built...'. Only what is true and what your teacher has seen.",
+    "fillName": "Fill in my name from my CV",
+    "draft": {
+      "name": "Your name",
+      "position": "Your teacher's position (optional)",
+      "greeting": "Greeting (optional)",
+      "knows": "How your teacher knows you",
+      "example": "One real example",
+      "strengths": "How you work",
+      "fit": "Why this program fits you",
+      "closing": "Closing (optional)"
+    },
+    "questions": {
+      "knows": "Since when, and in which subject or activity?",
+      "example": "What did you do that your teacher saw? What came out of it?",
+      "strengths": "How do you work with others, or when something is hard?",
+      "fit": "What has your teacher seen that fits what you want to study?"
+    },
+    "letterFor": "Recommendation letter for {name}",
+    "copyDraft": "Copy the draft",
+    "notWritten": "Not written yet: {text}",
+    "draftRule": "Your teacher must read this and may change it. Never sign it or send it in their name. If the university asks who wrote the letter, tell the truth.",
+    "draftEmpty": "Your draft is empty. Write something first, and you will see it here.",
+    "draftFile": "Draft recommendation letter.pdf"
   },
   "ro": {
     "title": "Scrisoare de recomandare",
@@ -92,7 +127,7 @@
     "oneStarted": "1 cerere începută",
     "started": "{n} cereri începute",
     "twenty": "20 de cereri începute",
-    "progress": "{n} din 3 părți gata",
+    "progress": "{n} din {total} părți gata",
     "choose": "Alege candidatura pentru care ai nevoie de o scrisoare de recomandare.",
     "noApplications": "O cerere ține de o candidatură. Adaugă mai întâi un program la care vrei să candidezi.",
     "all": "Toate cererile mele",
@@ -102,6 +137,7 @@
       "teacher": "Pe cine rogi",
       "facts": "Fișa cu informații",
       "request": "Mesajul tău",
+      "draft": "Ciorna ta",
       "preview": "Previzualizare și PDF"
     },
     "startFrom": "Pornește de la altă cerere",
@@ -160,10 +196,10 @@
       "mention": "Ce aș vrea să menționați"
     },
     "file": "Fisa pentru profesor.pdf",
-    "rule": "Profesorul scrie scrisoarea și decide ce conține. Nu o scrie și nu o semna niciodată în numele lui.",
+    "rule": "Profesorul scrie scrisoarea și decide ce conține. Nu o semna niciodată în numele lui.",
     "empty": "Încă nu este nimic aici. Scrie mai întâi mesajul sau fișa.",
     "delete": "Șterge această cerere",
-    "askDelete": "Ștergi această cerere, cu fișa și mesajul ei? Nu poți anula.",
+    "askDelete": "Ștergi această cerere, cu fișa, mesajul și ciorna ei? Nu poți anula.",
     "fromDocuments": "Pregătește cererea în antrenament",
     "message": "Bună ziua, {teacher},\n\nCandidez la {program}, {university}, și aș vrea să vă rog să îmi scrieți o scrisoare de recomandare. Vă rog pe dumneavoastră pentru că [de ce ai ales acest profesor].\n\nEste nevoie de scrisoare până la {needed_by}. Am pregătit o fișă scurtă cu informații care v-ar putea ajuta. Dacă nu aveți timp, înțeleg perfect.\n\nVă mulțumesc,\n{name}",
     "gaps": {
@@ -171,6 +207,40 @@
       "needed_by": "[data]",
       "name": "[numele tău]"
     },
-    "why": "[de ce ai ales acest profesor]"
+    "why": "[de ce ai ales acest profesor]",
+    "who": "Cine scrie scrisoarea?",
+    "ways": {
+      "teacher": "O scrie profesorul",
+      "draft": "Profesorul mi-a cerut o ciornă"
+    },
+    "before": "Înainte să scrii",
+    "beforeRules": [
+      "Fă asta doar dacă profesorul ți-a cerut o ciornă. Profesorul trebuie să o citească, o poate schimba și decide dacă semnează.",
+      "Unele universități vor ca profesorul să scrie singur scrisoarea sau să o trimită direct. Verifică mai întâi pe site-ul oficial al universității."
+    ],
+    "voice": "Scrie așa cum ar scrie profesorul despre tine: „Ana a construit...”, nu „Am construit...”. Doar ce este adevărat și ce a văzut profesorul.",
+    "fillName": "Completează numele din CV",
+    "draft": {
+      "name": "Numele tău",
+      "position": "Funcția profesorului (opțional)",
+      "greeting": "Salut (opțional)",
+      "knows": "De unde te cunoaște profesorul",
+      "example": "Un exemplu real",
+      "strengths": "Cum lucrezi",
+      "fit": "De ce ți se potrivește programul",
+      "closing": "Încheiere (opțional)"
+    },
+    "questions": {
+      "knows": "De când și la ce materie sau activitate?",
+      "example": "Ce ai făcut și a văzut profesorul? Ce a ieșit?",
+      "strengths": "Cum lucrezi cu ceilalți sau când ceva este greu?",
+      "fit": "Ce a văzut profesorul la tine și se leagă de ce vrei să studiezi?"
+    },
+    "letterFor": "Scrisoare de recomandare pentru {name}",
+    "copyDraft": "Copiază ciorna",
+    "notWritten": "Încă nescris: {text}",
+    "draftRule": "Profesorul trebuie să citească ciorna și o poate schimba. Nu o semna și nu o trimite niciodată în numele lui. Dacă universitatea întreabă cine a scris scrisoarea, spune adevărul.",
+    "draftEmpty": "Ciorna ta este goală. Scrie mai întâi ceva și o vei vedea aici.",
+    "draftFile": "Ciorna scrisoare de recomandare.pdf"
   }
 }

@@ -47,8 +47,11 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
     // All three parts of the training work now (0034).
     const training = texts[PLACES[0].place].filter((line) => line.startsWith(SERVICE_NAMES[language].cv_letters));
     if (tier === "application_prep") expect(training).toEqual([expect.not.stringMatching(new RegExp(SOON[language], "iu"))]);
-    if (tier === "application_prep" && language === "en") {
-      expect(training[0]).toContain("Your CV, your motivation letters, and how to ask for a recommendation letter, step by step.");
+    if (tier === "application_prep") {
+      expect(training[0]).toContain({
+        en: "Your CV, your motivation letters and your recommendation letters, step by step.",
+        ro: "CV-ul, scrisorile de motivație și scrisorile de recomandare, pas cu pas.",
+      }[language]);
     }
   });
 

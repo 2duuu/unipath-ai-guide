@@ -1,7 +1,8 @@
 /**
- * The help with the recommendation letter: choosing a request, its four steps, the ready message, the preview with its checks, the PDF, and the ways
- * there (docs/decisions/0034-recommendation-letter.md). Everything is real except HTTP, the clock and the clipboard. The PDFs are the files that the
- * browser would download, read back with pdf.js. Saving and signing out: Recommendation.saving.test.tsx. All texts are invented.
+ * The help with the recommendation letter: choosing a request, its steps, the ready message, the preview with its checks, the PDF, and the ways there
+ * (docs/decisions/0034-recommendation-letter.md). Everything is real except HTTP, the clock and the clipboard. The PDFs are the files that the
+ * browser would download, read back with pdf.js. The draft that a teacher signs: Recommendation.draft.test.tsx. Saving and signing out:
+ * Recommendation.saving.test.tsx. All texts are invented.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
@@ -12,10 +13,10 @@ import {
 import { DOCS, item, openCard, openDocuments, say, shownStatus } from "@/test/documents";
 import { LETTER_TEXT, choose, chosen, inOrder, nameOf, offered, press, savedLetter } from "@/test/letters";
 import { WAYS, address, authenticate, expectPath, openSite, server, textOf } from "@/test/quizResults";
-import { count, pdfText, readPdf, squash } from "@/test/readFiles";
+import { count, pdfText, squash } from "@/test/readFiles";
 import {
-  EMPTY, PARTS, RECOMMENDATIONS, REQUEST_TEXT, STEPS, addTarget, backToRequests, chooseRequest, expectStep, factField, goTo, messageField, openRequest, openRequests, querySteps,
-  readyMessage, requestApi, requestPuts, savedOf, savedRequest, stepNames, teacherField, typeInto,
+  EMPTY, PARTS, RECOMMENDATIONS, REQUEST_TEXT, STEPS, addTarget, backToRequests, chooseRequest, clipboard, entryOf, expectStep, factField, findings, goTo, messageField, openRequest,
+  openRequests, pressDownload, querySteps, readyMessage, requestApi, requestPuts, savedOf, savedRequest, stepNames, teacherField, typeInto,
 } from "@/test/recommendations";
 import {
   CARDS, CV_TEXT, TRAINING, alerts, answering, button, catchDownloads, emptyCv, everything, heading, lockedBox, main, openCards, page, queryButton, resetDownloads, savedPart,
@@ -39,34 +40,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const TEACHER = { language: "en", name: "Prof. Synthetic", subject: "Invented physics", know: "Private: saw me solder" };
+const TEACHER = { way: "teacher", language: "en", name: "Prof. Synthetic", subject: "Invented physics", know: "Private: saw me solder" };
 const FACTS = {
   name: "Ștefania Synthetic", email: "synthetic@example.com", program: "Robotics", university: "Example Academy", needed_by: "1 March", send: "By e-mail",
   work: "I built a radio.\nI showed it in class.", achievements: "A synthetic prize.", plans: "Știința începe cu o întrebare.", mention: "My patience.",
 };
 const MESSAGE = "Dear Prof. Synthetic,\n\nwould you write a letter for me?";
-const entryOf = (application: Application) => textOf(page().getByRole("link", { name: nameOf(application) }).closest("li")!);
-/** The buttons that say what to look at again, in their order. */
-const findings = () => {
-  const starts = LANGUAGES.flatMap((each) => [REQUEST_TEXT[each].missing, LETTER_TEXT[each].placeholder, LETTER_TEXT[each].university]).map((text) => text.split("{")[0]);
-  return page().queryAllByRole("button").filter((each) => starts.some((start) => textOf(each).includes(start)));
-};
-/** What the browser's clipboard does with a text. */
-function clipboard(write: (text: string) => Promise<void>) {
-  const writeText = vi.fn(write);
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-  return writeText;
-}
-async function downloadPdf(name: string, file: string) {
-  fireEvent.click(button(name));
-  await waitFor(() => expect(downloads).toHaveLength(1), { timeout: 10_000 });
-  expect(downloads[0].name).toBe(file);
-  return pdfText(await readPdf(new Uint8Array(await downloads[0].blob.arrayBuffer())));
-}
+const downloadPdf = async (name: string, file: string) => pdfText((await pressDownload(downloads, name, file)).pages);
 
 describe.each(LANGUAGES)("the requests in %s", (language) => {
   const text = REQUEST_TEXT[language], cv = CV_TEXT[language], letter = LETTER_TEXT[language];
-  const progress = (n: number) => say(text.progress, { n });
+  const progress = (n: number) => say(text.progress, { n, total: 3 });
 
   it("are opened from their card, one for each application in their order", async () => {
     savedRequest(history, "teacher", TEACHER);
@@ -110,17 +94,17 @@ describe.each(LANGUAGES)("the requests in %s", (language) => {
     expect(links("/applications").map(textOf)).toEqual([expect.stringContaining(letter.myApplications)]);
   });
 
-  it("open with their four steps and lead back to all requests", async () => {
+  it("open with their steps and lead back to all requests", async () => {
     savedRequest(robotics, "teacher", TEACHER);
     await openRequest(robotics, undefined, language);
     expect(heading(1, text.title)).toHaveLength(1);
     expectStep("facts", language);
-    expect(stepNames(language)).toEqual(STEPS.map((step) => expect.stringContaining(text.parts[step])));
+    expect(stepNames(language)).toEqual(STEPS.teacher.map((step) => expect.stringContaining(text.parts[step])));
     expect(stepNames(language)[0]).toBe(say(cv.written, { step: text.parts.teacher }));
     expect(pageText()).toContain(progress(1));
     typeInto(factField("plans", language), FACTS.plans);
     await waitFor(() => expect(pageText()).toContain(progress(2)));
-    for (const step of STEPS) {
+    for (const step of STEPS.teacher) {
       await goTo(step, language);
       expect(heading(2, text.parts[step])[0]).toHaveFocus();
       expect(pageText()).not.toMatch(new RegExp(cv.claims, "iu"));
@@ -143,7 +127,7 @@ describe.each(LANGUAGES)("the requests in %s", (language) => {
     expect(chosen(text.languageOf)).toBe(letter.languages.en);
     expect(document.documentElement.lang).toBe(language);
     expect(heading(2, text.parts.teacher)).toHaveLength(1);
-    expect(pageText(), "a language alone makes no part ready").not.toContain(progress(1));
+    expect(pageText(), "a language alone makes no part ready").toContain(text.notStarted);
   });
 
   it("help with choosing whom to ask", async () => {
@@ -154,7 +138,7 @@ describe.each(LANGUAGES)("the requests in %s", (language) => {
     typeInto(teacherField("subject", language), TEACHER.subject);
     typeInto(teacherField("know", language), "First\nSecond");
     await seconds(2.1);
-    await waitFor(() => expect(savedOf(robotics, "teacher")).toEqual({ language: "ro", name: TEACHER.name, subject: TEACHER.subject, know: "First\nSecond" }));
+    await waitFor(() => expect(savedOf(robotics, "teacher")).toEqual({ ...EMPTY.teacher, name: TEACHER.name, subject: TEACHER.subject, know: "First\nSecond" }));
     expect(page().queryAllByRole("textbox"), "nothing else about the teacher is asked for").toHaveLength(3);
     expect(pageText()).toContain(progress(1));
   });
@@ -419,7 +403,7 @@ describe.each(LANGUAGES)("the requests in %s", (language) => {
   });
 
   it("are named in the question before their application is deleted", async () => {
-    const words = { en: /its request for a recommendation letter/, ro: /cererea ei\b.*scrisoare de recomandare/ }[language];
+    const words = { en: /its request for a recommendation letter/, ro: /cererea ei pentru o scrisoare de recomandare/ }[language];
     const letterWords = { en: "its motivation letter", ro: "scrisoarea ei de motivație" }[language];
     for (let each = 0; each < 2; each++) addDate(`Synthetic step ${each}`, "2027-03-20", { application_id: robotics.id });
     for (let each = 0; each < 3; each++) addDocument(robotics, `Synthetic paper ${each}`);
@@ -447,7 +431,7 @@ describe("a request", () => {
   const text = REQUEST_TEXT.en, cv = CV_TEXT.en;
 
   it("opens at the first part that is not written", async () => {
-    for (const [index, part] of PARTS.entries()) {
+    for (const [index, part] of STEPS.teacher.slice(0, 3).entries()) {
       await openRequest(robotics);
       expectStep(part);
       cleanup();
@@ -456,7 +440,7 @@ describe("a request", () => {
     }
   });
 
-  it("offers another one only while nothing here is written, and only one with a teacher or facts", async () => {
+  it("offers another one only while nothing here is written, and only one with a teacher, facts or a draft", async () => {
     const isOffered = async () => {
       cleanup();
       await openRequest(robotics);
@@ -471,9 +455,15 @@ describe("a request", () => {
     expect(await isOffered(), "a chosen language is not written yet").toBe(true);
     typeInto(teacherField("name"), "Mine");
     await waitFor(() => expect(page().queryByText(text.startFrom)).toBeNull());
-    savedRequest(robotics, "teacher", { language: "en" });
+    savedRequest(robotics, "teacher", { way: "draft", language: "en" });
     savedRequest(robotics, "request", { text: "Mine" });
-    expect(await isOffered()).toBe(false);
+    expect(await isOffered(), "the message is written, although a draft does not show it").toBe(false);
+    delete account.recommendations[robotics.id];
+    delete account.recommendations[history.id];
+    savedRequest(history, "draft", { language: "ro", name: "Synthetic" });
+    expect(await isOffered(), "a name alone is no draft").toBe(false);
+    savedRequest(history, "draft", { example: "Synthetic example" });
+    expect(await isOffered()).toBe(true);
   });
 
   it("offers the name and e-mail of the CV only when it has one of them", async () => {
@@ -552,7 +542,7 @@ describe("a request", () => {
   it("sends nothing when it is only read", async () => {
     savedRequest(robotics, "facts", FACTS);
     await openRequest(robotics, "teacher");
-    for (const step of STEPS) await goTo(step);
+    for (const step of STEPS.teacher) await goTo(step);
     await seconds(5);
     expect(PARTS.flatMap((part) => requestPuts(robotics, part))).toEqual([]);
   });

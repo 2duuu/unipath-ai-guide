@@ -3,27 +3,33 @@
  * recommendationsText.json holds the strings that the contract fixes; those of the CV and the motivation letter are in trainingText.json and
  * lettersText.json. All texts are invented.
  */
-import { expect } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import type { Language } from "./comparisonFixtures";
+import { expect, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { LANGUAGES, type Language } from "./comparisonFixtures";
 import { account, links, type Application } from "./applications";
 import { say } from "./documents";
 import { LETTER_TEXT, addProgram, nameOf } from "./letters";
 import { openSite, server, textOf } from "./quizResults";
+import { readPdf } from "./readFiles";
 import texts from "./recommendationsText.json";
-import { CV_TEXT, cvAccount, flush, heading, main, page } from "./training";
+import { CV_TEXT, button, cvAccount, flush, heading, main, page, type Download } from "./training";
 
 export const REQUEST_TEXT = texts;
 export const RECOMMENDATIONS = "/cv-and-letter-training/recommendation-letter";
-export const PARTS = ["teacher", "facts", "request"] as const;
+export const PARTS = ["teacher", "facts", "request", "draft"] as const;
 export type Part = (typeof PARTS)[number];
 export type Step = Part | "preview";
-export const STEPS: Step[] = [...PARTS, "preview"];
+/** Who writes the letter, and the steps that this has: its parts and the preview. */
+export type Way = "teacher" | "draft";
+export const STEPS: Record<Way, Step[]> = { teacher: ["teacher", "facts", "request", "preview"], draft: ["teacher", "draft", "preview"] };
+/** The four texts of a draft. */
+export const DRAFT_TEXTS = ["knows", "example", "strengths", "fit"] as const;
 /** Each part as it is without a saved one. */
 export const EMPTY = {
-  teacher: { language: "ro", name: "", subject: "", know: "" },
+  teacher: { way: "teacher", language: "ro", name: "", subject: "", know: "" },
   facts: { name: "", email: "", program: "", university: "", needed_by: "", send: "", work: "", achievements: "", plans: "", mention: "" },
   request: { text: "" },
+  draft: { language: "en", name: "", position: "", greeting: "", knows: "", example: "", strengths: "", fit: "", closing: "" },
 };
 type Contents = typeof EMPTY;
 
@@ -108,6 +114,19 @@ export async function goTo(step: Step, language: Language = "en") {
 type Field = HTMLInputElement | HTMLTextAreaElement;
 export const teacherField = (name: keyof typeof texts.en.teacher, language: Language = "en") => page().getByRole<Field>("textbox", { name: texts[language].teacher[name] });
 export const factField = (name: keyof typeof texts.en.facts, language: Language = "en") => page().getByRole<Field>("textbox", { name: texts[language].facts[name] });
+export const draftField = (name: keyof typeof texts.en.draft, language: Language = "en") => page().getByRole<Field>("textbox", { name: texts[language].draft[name] });
+/** One of the two answers to "Who writes the letter?". */
+export function wayButton(way: Way, language: Language = "en") {
+  const { who, ways } = texts[language];
+  const group = page().queryByRole("radiogroup", { name: who }) ?? page().getByRole("group", { name: who });
+  return within(group).getByRole<HTMLInputElement>("radio", { name: ways[way] });
+}
+/** Chooses it as with the keyboard, which leaves the focus on it. */
+export async function chooseWay(way: Way, language: Language = "en") {
+  act(() => wayButton(way, language).focus());
+  fireEvent.click(wayButton(way, language));
+  await flush();
+}
 /** "Your message". */
 export const messageField = (language: Language = "en") => page().getByRole<HTMLTextAreaElement>("textbox", { name: texts[language].request });
 export const typeInto = (field: Field, value: string) => fireEvent.change(field, { target: { value } });
@@ -115,3 +134,28 @@ export const backToRequests = (language: Language = "en") => links(RECOMMENDATIO
 /** The ready message, with these values and a gap for each other one. */
 export const readyMessage = (language: Language, values: { program: string; university: string; teacher?: string; needed_by?: string; name?: string }) =>
   say(texts[language].message, { ...texts[language].gaps, ...values });
+/** What the list to choose from says about an application. */
+export const entryOf = (application: Application) => textOf(page().getByRole("link", { name: nameOf(application) }).closest("li")!);
+/** The buttons that say what to look at again, in their order. */
+export const findings = () => {
+  const starts = LANGUAGES.flatMap((each) => [texts[each].missing, texts[each].notWritten, LETTER_TEXT[each].placeholder, LETTER_TEXT[each].university]).map((text) => text.split("{")[0]);
+  return page().queryAllByRole("button").filter((each) => starts.some((start) => textOf(each).includes(start)));
+};
+/** What the browser's clipboard does with a text. Undo with `Reflect.deleteProperty(navigator, "clipboard")`. */
+export function clipboard(write: (text: string) => Promise<void>) {
+  const writeText = vi.fn(write);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  return writeText;
+}
+/** Presses the button, and reads the one file that is downloaded: its pages, and what it says about itself. */
+export async function pressDownload(downloads: Download[], name: string, file: string) {
+  fireEvent.click(button(name));
+  await waitFor(() => expect(downloads).toHaveLength(1), { timeout: 10_000 });
+  expect(downloads[0].name).toBe(file);
+  const bytes = new Uint8Array(await downloads[0].blob.arrayBuffer());
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({ data: bytes.slice(), verbosity: 0 });
+  const { info } = await (await task.promise).getMetadata();
+  await task.destroy();
+  return { pages: await readPdf(bytes), about: JSON.stringify(info) };
+}
