@@ -56,14 +56,14 @@ All need a signed-in account (401) and send `Cache-Control: no-store`. An applic
 
 Signed out, loading, failure, saving, a deleted application (404) and signing out as in 0033, with its texts. Above the heading the link "CV and letter training"; with one open, "All my requests" too.
 
-**On `/cv-and-letter-training`** the card "Recommendation letter" is a link now. Its state: "Not started yet", "1 request started" or "{n} requests started" (applications with one of the four parts written). Its picture is no longer grey.
+**On `/cv-and-letter-training`** the card "Recommendation letter" is a link now. Its state: "Not started yet", "1 request started" or "{n} requests started" (applications with one of the four parts written). Its picture is no longer grey. Its sentence: "Ask your teacher for it, or write the draft that they asked you for."
 
 **Choosing** (heading level 1 "Recommendation letter"): "Choose the application you need a recommendation letter for." and a list like that of the motivation letter: a link "{program}, {university}" as heading (level 2), and "{n} of {total} parts ready" or "Not started yet" with none. Without applications: a text and the link "My applications".
 
 **One request**: heading (level 1) "Recommendation letter", below it "For: {program}, {university}", then:
 
 - "{n} of {total} parts ready", or "Not started yet" with none.
-- **"Who writes the letter?"**, two radio buttons: "My teacher writes it" and "My teacher asked me for a draft", saved in `teacher` at once. A change keeps the open step if the new way has it, otherwise it opens Whom to ask.
+- **"Who writes the letter?"**, two radio buttons: "My teacher writes it" and "My teacher asked me for a draft", saved in `teacher` at once. A change keeps the open step if the new way has it, otherwise it opens Whom to ask. The focus stays on the choice, so that the arrow keys go on working.
 - "Language for your teacher", Romanian or English, saved in `teacher`; with a draft instead "Language of the letter", English or Romanian, saved in `draft`.
 - **Start from another request:** when none of the four parts here is written, and another request has `teacher`, `facts` or `draft` written: "Start from another request", a choice of the others, "Copy into this request". It copies `teacher`, and of `facts` only `name`, `email`, `work`, `achievements` and `mention`, and of `draft` only `language`, `name`, `position`, `closing`, `knows`, `example` and `strengths`. Never the message, and nothing about the other program. What was typed here before in another field stays; in a copied field, a value that is not blank here stays too; `way` and the two languages are always copied with their part. It goes away once something is written here. It is made in the browser from the texts on the page, and saved as if typed.
 - **Steps, one at a time**, as in the CV (navigation "Steps of your request"): Whom to ask, Fact sheet, Your message, Preview and PDF; with a draft Whom to ask, Your draft, Preview and PDF. It opens at the first part that is not written, or at the preview.

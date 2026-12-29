@@ -622,3 +622,22 @@
 .letter-paper > .request-signed-by {
   margin-top: 0.2em;
 }
+
+.training-step > p + .letter-details,
+.training-step > p + .letter-text {
+  margin-top: 1rem;
+}
+
+.request-result .applications-button + .applications-button {
+  margin-left: 0.75rem;
+}
+
+.letter-paper {
+  --accent: var(--blue);
+}
+
+@media (max-width: 480px) {
+  .request-result .applications-button + .applications-button {
+    margin: 0.5rem 0 0;
+  }
+}

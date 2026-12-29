@@ -1,6 +1,7 @@
 # 0033: The motivation letter
 
 Status: accepted. Part 2 of step APPLY-4 of the [design](../applications/applications-design.md). It adds to [0028](0028-cv-and-letter-training.md) to [0032](0032-interview-for-a-cv-entry.md), whose rules on accounts, saving, package, errors, checks of the AI, budget and privacy hold here unless this page says otherwise. It uses the same store, checks, provider, budget and PDF writer, not a second system.
+**Changed by [0034](0034-recommendation-letter.md):** the recommendation letter works too, so its "Coming soon" on the cards, the packages and `/documents` is gone.
 
 Decided by the owner on 2026-12-29:
 

@@ -45,8 +45,9 @@ One service with one entry in the menu (owner, 2026-12-25). It opens with three 
   student first answers short questions, with their answers beside the text field, and then writes the text. With the AI on, it asks
   the questions and writes one paragraph from the answers, which the student makes their own (owner, 2026-12-29).
   It is a process of self-discovery; the letter is its result. There is a separate letter per application, as PDF. Contract: [0033](../decisions/0033-motivation-letter.md).
-- **Recommendation letter:** the teacher writes it. The student gets help with choosing whom to ask, a polite request, and a
-  fact sheet for the teacher. The site never writes a letter in a teacher's name.
+- **Recommendation letter,** in two ways (owner, 2026-12-29): the teacher writes it, and the student gets help with choosing whom to ask, a polite
+  request, and a fact sheet for the teacher; or the teacher asked the student for a draft, which the student writes in guided parts and the teacher
+  reads, changes and signs. The site never writes it. Contract: [0034](../decisions/0034-recommendation-letter.md).
 - **Checks that need no AI:** missing parts, too short or too long for a limit that the student enters, placeholders left in,
   the name of another university from their applications, and general sentences.
 - **AI guide, optional:** it asks the next useful question ("What did you do when that failed?"), comments on clarity, structure and
@@ -122,7 +123,7 @@ Each one is usable alone and follows the test-first workflow.
 | APPLY-1 | Applications and own deadlines, the page with countdown, list and month view, "Add to my applications" on results and comparison, and the page "Documents" as the place for document review. Contract: [0021](../decisions/0021-applications-and-deadlines.md) |
 | APPLY-2 | Notifications on the site and "Add to Google Calendar". Contract: [0022](../decisions/0022-reminders-and-google-calendar.md) |
 | APPLY-3 | Document checklist. Contract: [0024](../decisions/0024-document-checklist.md) |
-| APPLY-4 | "CV and letter training", in three parts: 1. the page with three cards and the CV ([0028](../decisions/0028-cv-and-letter-training.md)); 2. the motivation letter section by section, the checks, PDF, writing history ([0033](../decisions/0033-motivation-letter.md)); 3. help with recommendation letters |
+| APPLY-4 | "CV and letter training", in three parts: 1. the page with three cards and the CV ([0028](../decisions/0028-cv-and-letter-training.md)); 2. the motivation letter section by section, the checks, PDF, writing history ([0033](../decisions/0033-motivation-letter.md)); 3. help with recommendation letters ([0034](../decisions/0034-recommendation-letter.md)) |
 | APPLY-5 | Optional AI guide: questions, feedback and formulations |
 | APPLY-6 | Own-words check; the percentage once a detector is chosen |
 | Later | Collected official deadlines and documents, e-mail reminders, uploads |
