@@ -67,6 +67,11 @@ function Item({ document, due, message, actions }: {
         {document.kind === 'motivation_letter' && (
           <p><Link to={ROUTES.letter} state={{ application: document.application_id, focusHeading: true }}>{copy.training.letter.open}</Link></p>
         )}
+        {document.kind === 'recommendation_letter' && (
+          <p>
+            <Link to={ROUTES.recommendation} state={{ application: document.application_id, focusHeading: true }}>{copy.training.recommendation.open}</Link>
+          </p>
+        )}
         <p className="applications-small">{a.addedByYou}</p>
       </div>
       <div className="documents-item-side">

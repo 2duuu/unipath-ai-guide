@@ -1,8 +1,9 @@
 /** The whole letter as in its PDF, and what to look at again. Contract: "Preview and PDF" in docs/decisions/0033-motivation-letter.md */
 import { useState } from 'react';
-import { CircleCheck, Download, Eye } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { Field } from '@/components/applications/Forms';
 import { LetterHistory } from '@/components/training/LetterHistory';
+import { LookAgain } from '@/components/training/LookAgain';
 import { dictionaries, useCopy, useLanguage } from '@/i18n';
 import { download } from '@/lib/download';
 import { letterView, MAX_LIMIT, missingInLetter, nameOfProgram, writtenParts, type LetterContents } from '@/lib/letter';
@@ -52,26 +53,11 @@ function Checks({ letter, findings, onOpen }: { letter: LetterContents; findings
     return null;
   };
   const { own } = useCopy().training.letter;
-  return (
-    <section className="training-points" aria-labelledby="letter-checks">
-      <h3 id="letter-checks">{t.title}</h3>
-      <ul>
-        {findings.map((finding, index) => {
-          const { part } = finding;
-          const text = textOf(finding) ?? own.general(finding.quote);
-          return (
-            <li key={index} className={part ? undefined : 'letter-whole'}>
-              {part
-                ? <button type="button" onClick={() => onOpen(part)}><Eye aria-hidden="true" /><span>{text}</span></button>
-                : <><Eye aria-hidden="true" /><span>{text}</span></>}
-            </li>
-          );
-        })}
-        {!findings.length && <li className="good"><CircleCheck aria-hidden="true" /><span>{t.nothing}</span></li>}
-      </ul>
-      {language !== 'en' && <p className="applications-small">{t.onlyEnglish}</p>}
-    </section>
-  );
+  const items = findings.map((finding) => {
+    const { part } = finding;
+    return { text: textOf(finding) ?? own.general(finding.quote), onOpen: part && (() => onOpen(part)) };
+  });
+  return <LookAgain items={items} nothing={t.nothing} note={language === 'en' ? undefined : t.onlyEnglish} />;
 }
 
 /** `onOpen` is null when the package does not include changes. */

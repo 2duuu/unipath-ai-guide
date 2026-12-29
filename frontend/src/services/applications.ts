@@ -88,6 +88,8 @@ export interface Entries {
   reminder_days: ReminderDays;
   /** The applications with a motivation letter that was started. */
   letters: number[];
+  /** The applications with help for a recommendation letter that was started. */
+  recommendations: number[];
 }
 
 export type NewApplication = { program_id: number } | { program_name: string; university_name: string };

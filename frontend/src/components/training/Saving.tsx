@@ -1,12 +1,12 @@
-/** How saving goes, and the choice between two versions. Contract: "Saving" in docs/decisions/0028-cv-and-letter-training.md, and 0033 */
+/** How saving goes, and the choice between two versions. Contract: "Saving" in docs/decisions/0028-cv-and-letter-training.md, 0033 and 0034 */
 import { Check, LoaderCircle } from 'lucide-react';
 import { SignInLink, type From } from '@/components/applications/Account';
 import { useCopy, type Copy } from '@/i18n';
 import { useApplicationsState } from '@/lib/applications';
 import { nameOfProgram } from '@/lib/letter';
 import { cvView, emptyContent, isLayout, type CvTexts } from '@/lib/cv';
-import { chooseVersion, isUnsaved, letterPlace, partState, problemsOf, retryTraining, type Place, type TrainingState } from '@/lib/training';
-import { CV_TEXTS, type CvPart, type LetterDetails, type LetterPart, type LetterText } from '@/services/training';
+import { chooseVersion, isRecommendationPart, isUnsaved, letterPlace, partState, problemsOf, retryTraining, type ApplicationPart, type Place, type TrainingState } from '@/lib/training';
+import { CV_TEXTS, type CvPart, type LetterDetails, type LetterText, type Teacher } from '@/services/training';
 
 /** Not announced: it changes all the time. A failure is. */
 export function SaveState({ part, state }: { part: Place; state: TrainingState }) {
@@ -18,13 +18,16 @@ export function SaveState({ part, state }: { part: Place; state: TrainingState }
   return <p className={`training-saving${isSaving ? '' : ' saved'}`}><Icon aria-hidden="true" />{isSaving ? t.saving : t.saved}</p>;
 }
 
-const letterPart = (place: Place) => place.split('/')[1] as LetterPart | undefined;
+const letterPart = (place: Place) => place.split('/')[1] as ApplicationPart | undefined;
 
 function Version({ part: place, state, copy }: { part: Place; state: TrainingState; copy: Copy }) {
   const other = partState(state, place).conflict?.other;
   const ofLetter = letterPart(place);
   if (ofLetter) {
-    const lines = !other ? [] : ofLetter === 'details'
+    const { recommendation: t, cv } = copy.training;
+    const namesOf = ({ way, language, ...texts }: Partial<Teacher>) => [way && t.ways[way], language && cv.languageNames[language], ...Object.values(texts)];
+    const lines = !other ? [] : isRecommendationPart(ofLetter) ? namesOf(other.content as Partial<Teacher>).map((value) => value ?? '')
+      : ofLetter === 'details'
       ? Object.values(other.content as LetterDetails).map((value) => String(value ?? ''))
       : [...(other.content as LetterText).answers.map(({ answer }) => answer), (other.content as LetterText).text];
     const filled = lines.filter((line) => line.trim());
@@ -56,7 +59,8 @@ export function SavingProblems({ state, from }: { state: TrainingState; from: Fr
   const { training: t } = copy;
   const nameOf = (place: Place) => {
     const ofLetter = letterPart(place);
-    return ofLetter ? t.letter.steps[ofLetter] : place === 'layout' ? t.cv.layout : t.cv.steps[place as Exclude<CvPart, 'layout'>];
+    if (ofLetter) return isRecommendationPart(ofLetter) ? t.recommendation.steps[ofLetter] : t.letter.steps[ofLetter];
+    return place === 'layout' ? t.cv.layout : t.cv.steps[place as Exclude<CvPart, 'layout'>];
   };
   const { entries } = useApplicationsState();
   const letterFor = (place: Place) => entries?.applications.find(({ id }) => letterPlace(id, 'details').split('/')[0] === place.split('/')[0]);

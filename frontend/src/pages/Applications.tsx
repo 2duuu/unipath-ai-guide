@@ -24,7 +24,7 @@ const HEADING = 'applications-heading';
 type OpenForm = { kind: 'application' } | { kind: 'date'; entry: ApplicationDate | null };
 
 function MyEntries({ entries }: { entries: Entries }) {
-  const { can_edit: canEdit, applications, dates, documents, letters } = entries;
+  const { can_edit: canEdit, applications, dates, documents, letters, recommendations } = entries;
   const copy = useCopy();
   const t = copy.applications;
   const now = useNow();
@@ -73,7 +73,10 @@ function MyEntries({ entries }: { entries: Entries }) {
   };
   const datesOf = (id: number) => dates.filter((date) => date.application_id === id).length;
   const removeApplication = ({ id }: Application) => {
-    if (window.confirm(t.confirmApplication(nameOf(id), datesOf(id), documentsOf(documents, id).length, letters?.includes(id) ?? false))) void send(() => deleteApplication(id), HEADING, t.deleted);
+    const question = t.confirmApplication(
+      nameOf(id), datesOf(id), documentsOf(documents, id).length, letters?.includes(id) ?? false, recommendations?.includes(id) ?? false,
+    );
+    if (window.confirm(question)) void send(() => deleteApplication(id), HEADING, t.deleted);
   };
 
   return (

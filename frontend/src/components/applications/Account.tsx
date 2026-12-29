@@ -10,7 +10,7 @@ import { ROUTES } from '@/lib/routes';
 import type { Entries } from '@/services/applications';
 
 /** The page to which the student comes back. */
-export type From = 'applications' | 'documents' | 'training' | 'cv' | 'letter';
+export type From = 'applications' | 'documents' | 'training' | 'cv' | 'letter' | 'recommendation';
 
 export function SignInLink({ from, children }: { from: From; children: string }) {
   return <Link to={ROUTES.login} onClick={() => setSignInReason(from)}>{children}</Link>;

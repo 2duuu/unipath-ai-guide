@@ -4,7 +4,10 @@ import { saveFinishedQuizzes } from '@/lib/finishedQuizzes';
 import { keptResults, takeSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 
-const PATHS = { downloads: ROUTES.compare, applications: ROUTES.applications, documents: ROUTES.documents, training: ROUTES.training, cv: ROUTES.cv, letter: ROUTES.letter };
+const PATHS = {
+  downloads: ROUTES.compare, applications: ROUTES.applications, documents: ROUTES.documents,
+  training: ROUTES.training, cv: ROUTES.cv, letter: ROUTES.letter, recommendation: ROUTES.recommendation,
+};
 
 export interface SignedIn {
   /** What to tell the student about a quiz taken before, if there was one. */

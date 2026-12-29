@@ -37,10 +37,10 @@ export function CvSheet({ written }: { written: boolean[] }) {
   );
 }
 
-/** The pictures of the letters. One that is still coming is grey. */
-export function LetterSheet({ kind, isSoon }: { isSoon: boolean; kind: 'motivation_letter' | 'recommendation_letter' }) {
+/** The pictures of the letters. */
+export function LetterSheet({ kind }: { kind: 'motivation_letter' | 'recommendation_letter' }) {
   return (
-    <div className={isSoon ? 'sheet soon' : 'sheet'} data-testid="training-sheet" aria-hidden="true">
+    <div className="sheet" data-testid="training-sheet" aria-hidden="true">
       <svg viewBox="0 0 200 176" focusable="false">
         {kind === 'motivation_letter' ? (
           <>

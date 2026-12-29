@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { createStore, useStore } from '@/lib/store';
-import { forgetLetter } from '@/lib/training';
+import { forgetApplication } from '@/lib/training';
 import { ApiError } from '@/services/api';
 import * as service from '@/services/applications';
 import type {
@@ -131,15 +131,16 @@ export async function trackProgram(programId: number, deadline: { title: string;
   return failure ? 'dateFailed' : null;
 }
 
-/** Its dates, documents and letter go too. */
+/** Its dates, documents, letter and request for a recommendation letter go too. */
 export async function deleteApplication(id: number): Promise<Failure | null> {
-  const failure = await change(() => service.removeApplication(id), ({ applications, dates, documents, letters }) => ({
+  const failure = await change(() => service.removeApplication(id), ({ applications, dates, documents, letters, recommendations }) => ({
     applications: without(applications, id),
     dates: dates.filter((date) => date.application_id !== id),
     documents: documents.filter((document) => document.application_id !== id),
     letters: letters?.filter((letter) => letter !== id),
+    recommendations: recommendations?.filter((each) => each !== id),
   }));
-  if (!failure) forgetLetter(id);
+  if (!failure) forgetApplication(id);
   return failure;
 }
 
