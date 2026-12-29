@@ -56,13 +56,22 @@ function AnswerField({ label, value, onChange, fieldRef, readOnly, describedBy }
   );
 }
 
-function Given({ given, onChange }: { given: LetterAnswer; onChange: (answer: string) => void }) {
+function Given({ given, onChange, onEdit }: {
+  given: LetterAnswer;
+  onChange: (answer: string) => void;
+  /** What is typed but not saved yet, or null. */
+  onEdit: (answer: string | null) => void;
+}) {
   const { letter: t } = useCopy().training;
   const [text, setText] = useState<string | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const isOpen = text !== null;
+  const edit = (words: string | null) => {
+    setText(words);
+    onEdit(words);
+  };
   useEffect(() => {
     if (isOpen) fieldRef.current?.focus();
     else if (wasOpen.current) buttonRef.current?.focus();
@@ -76,13 +85,13 @@ function Given({ given, onChange }: { given: LetterAnswer; onChange: (answer: st
           onSubmit={(event) => {
             event.preventDefault();
             onChange(text.trim());
-            setText(null);
+            edit(null);
           }}
         >
-          <AnswerField label={given.question} value={text} onChange={setText} fieldRef={fieldRef} />
+          <AnswerField label={given.question} value={text} onChange={edit} fieldRef={fieldRef} />
           <div className="training-buttons">
             <button type="submit" className="applications-button">{t.save}</button>
-            <button type="button" className="applications-quiet" onClick={() => setText(null)}>{t.cancel}</button>
+            <button type="button" className="applications-quiet" onClick={() => edit(null)}>{t.cancel}</button>
           </div>
         </form>
       </li>
@@ -121,6 +130,7 @@ export function LetterInterview({ application, section, language, answers, servi
   const titleRef = useRef<HTMLHeadingElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const draftRef = useRef<HTMLHeadingElement>(null);
+  const edits = useRef(new Map<string, string>());
   /** An answer by hand moves the focus to the next question. */
   const shouldFocus = useRef(false);
 
@@ -171,7 +181,11 @@ export function LetterInterview({ application, section, language, answers, servi
     if (!isAlone) void send(said, write);
   };
   useEffect(() => {
-    pending.current = answer.trim() && !talk.isWorking ? () => onAnswers(withReply(answer)) : null;
+    pending.current = () => {
+      const isNew = Boolean(answer.trim()) && !talk.isWorking;
+      if (!isNew && !edits.current.size) return;
+      onAnswers((isNew ? withReply(answer) : answers).map((each) => ({ ...each, answer: edits.current.get(each.about)?.trim() ?? each.answer })));
+    };
     return () => {
       pending.current = null;
     };
@@ -203,6 +217,7 @@ export function LetterInterview({ application, section, language, answers, servi
             <Given
               key={each.about}
               given={each}
+              onEdit={(words) => (words === null ? edits.current.delete(each.about) : edits.current.set(each.about, words))}
               onChange={(words) => onAnswers(answers.map((one) => (one.about === each.about ? { ...one, answer: words } : one)))}
             />
           ))}

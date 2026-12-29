@@ -2,8 +2,10 @@
 import { Check, LoaderCircle } from 'lucide-react';
 import { SignInLink, type From } from '@/components/applications/Account';
 import { useCopy, type Copy } from '@/i18n';
+import { useApplicationsState } from '@/lib/applications';
+import { nameOfProgram } from '@/lib/letter';
 import { cvView, emptyContent, isLayout, type CvTexts } from '@/lib/cv';
-import { chooseVersion, isUnsaved, partState, problemsOf, retryTraining, type Place, type TrainingState } from '@/lib/training';
+import { chooseVersion, isUnsaved, letterPlace, partState, problemsOf, retryTraining, type Place, type TrainingState } from '@/lib/training';
 import { CV_TEXTS, type CvPart, type LetterDetails, type LetterPart, type LetterText } from '@/services/training';
 
 /** Not announced: it changes all the time. A failure is. */
@@ -56,6 +58,8 @@ export function SavingProblems({ state, from }: { state: TrainingState; from: Fr
     const ofLetter = letterPart(place);
     return ofLetter ? t.letter.steps[ofLetter] : place === 'layout' ? t.cv.layout : t.cv.steps[place as Exclude<CvPart, 'layout'>];
   };
+  const { entries } = useApplicationsState();
+  const letterFor = (place: Place) => entries?.applications.find(({ id }) => letterPlace(id, 'details').split('/')[0] === place.split('/')[0]);
   const { failures, conflicts } = problemsOf(state);
   const failure = (['signIn', 'notIncluded', 'gone', 'generic'] as const).find((each) => failures.includes(each));
   return (
@@ -75,6 +79,7 @@ export function SavingProblems({ state, from }: { state: TrainingState; from: Fr
       {!state.isDeleting && conflicts.map((part) => (
         <section key={part} className="applications-alert training-conflict" aria-label={nameOf(part)}>
           <h3>{nameOf(part)}</h3>
+          {letterFor(part) && <p>{t.letter.for(nameOfProgram(letterFor(part)!))}</p>}
           <p role="alert">{t.conflict}</p>
           <h4>{t.other}</h4>
           <Version part={part} state={state} copy={copy} />

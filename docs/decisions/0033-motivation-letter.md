@@ -83,7 +83,7 @@ At most 300 rows for a letter: after that the oldest goes. The page says so.
 - The answer of the AI itself is JSON: `{"about": "...", "question": "..."}` or `{"paragraph": "..."}`. An application that is not the student's is a 404 only after the package (403) and the request (422) were checked.
 - The task is `interview_letter`, in the same monthly limit. Asking: at most 400 tokens of output; writing: at most 600.
 - When a paragraph does not pass the checks, the server asks once more, within the budget; then `invalid_output`.
-- Nothing of the request is stored but the `ai_draft`, with the answers as the student typed them: only what is sent to the AI has the names taken out. If storing that fails, the student still gets the paragraph. Nothing is logged but counts.
+- Nothing of the request is stored but the `ai_draft`, with the answers as the student typed them: only what is sent to the AI has the names taken out. If storing that fails, the student still gets the paragraph. If the application or the whole letter was deleted while the AI wrote, nothing is stored. Nothing is logged but counts.
 
 **Topics**, in their order, with the site's own questions:
 
@@ -121,7 +121,7 @@ The section, the language, the names of the program and the university of the ap
 8. it has no word of a **feeling or a claim about oneself** that is not given: passion, dream, love, fascination, excitement, inspiration, "always", "since childhood", "from a young age", determined, dedicated, hard-working and the like, in both languages;
 9. it has no **praise of or claim about a university or program** that is not given: prestigious, renowned, leading, excellent, unique, world-class, modern, "state-of-the-art", laboratory, professor, research, internship, ranking and the like, in both languages. In every section.
 
-A word counts as given when a word with the same beginning, or one of the same group, is given. They are lists, so they cannot find everything. The prompt forbids the rest, and the page says to check.
+A word counts as given when a word with the same beginning, or one of the same group, is given. Every kind of hyphen counts as a space. They are lists, so they cannot find everything. The prompt forbids the rest, and the page says to check.
 
 ## The page
 
@@ -144,7 +144,7 @@ Signed out, loading, failure and saving as in 0028, with its texts. Above the he
    - The question is asked as in 0032: "Question 2 of up to 4", a field of two lines, "Continue", "Skip this question". Each answer is saved at once with the section.
    - With AI: what is sent and to whom, and the note about rules, before "Ask me questions". "Write it now" as soon as one answer is not empty.
    - Without AI: the site's own questions, one at a time, at once, without mentioning AI. After the last: "Now write it in your own words. Your answers stay here."
-   - The answers that are there are listed with their questions; "Change: {question}" opens one in a field with "Save" and "Cancel". Changing one never changes the text. Skipped ones are not listed. "Start the questions again" empties the list after asking; the history keeps them.
+   - The answers that are there are listed with their questions; "Change: {question}" opens one in a field with "Save" and "Cancel"; going to another step or page saves it too. Changing one never changes the text. Skipped ones are not listed. "Start the questions again" empties the list after asking; the history keeps them.
    - When the student comes back to a section with fewer than four answers, "Go on with the questions" continues; with AI and four, "Write a paragraph from my answers".
    - The AI's paragraph is shown as "AI draft", with "Written by AI from your answers. Use it only if every word is true, then make it your own.", "Use this draft" and "Try again". It is never put into the text by itself.
    - Failures as in 0032. The answers stay in the list.
@@ -180,7 +180,7 @@ In the browser, from fixed rules in `frontend/src/lib/letterChecks.ts`. They nev
 | `missing` | a section that is not written | all |
 | `short`, `long` | fewer than "Shortest", more than "Longest" | all |
 | `placeholder` | the marks of 0029: `...` alone, `xxx`, `TODO`, `[` text `]`, "lorem ipsum" | all |
-| `university` | the name of the university of another application, whole, or its capital initials with at least 3 letters ("ASE"), in a section or in the greeting, closing or details; marks and case of the name ignored, initials only in capitals. Not when it is also this application's, or part of its name | all |
+| `university` | the name of the university of another application, whole, or its capital initials with at least 3 letters, also without the city ("ASE" for "Academia de Studii Economice din București"), in a section or in the greeting, closing or details; marks and case of the name ignored, initials only in capitals. Not when it is also this application's, or part of its name | all |
 | `general` | a sentence with a phrase that could be in anyone's letter, such as "from a young age", "I have always been passionate", "prestigious university", "broaden my horizons" | English only |
 
 - For a letter in Romanian `general` is not run, and the page says: "The check for general sentences only works in English. Read those sentences yourself." The other checks run.

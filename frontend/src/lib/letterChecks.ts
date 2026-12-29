@@ -23,7 +23,10 @@ export const isUnchanged = (text: string, draft: string | null) =>
 
 /** "e.g." and initials do not end a sentence. */
 const SENTENCE = /(?:[^.!?…\n]|[.!?…]+(?=[^\s.!?…"”»')\]])|(?<=(?:^|[\s(])(?:\p{L}|e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|Prof|dl|dna|nr|St))\.(?=\s))+(?:[.!?…]+["”»')\]]*)?/gu;
-export const sentencesOf = (text: string) => (text.match(SENTENCE) ?? []).map((sentence) => sentence.trim()).filter((sentence) => /[\p{L}\p{N}]/u.test(sentence));
+export const sentencesAt = (text: string) => [...text.matchAll(SENTENCE)]
+  .map((found) => ({ text: found[0].trim(), start: found.index! + found[0].length - found[0].trimStart().length }))
+  .filter((sentence) => /[\p{L}\p{N}]/u.test(sentence.text));
+export const sentencesOf = (text: string) => sentencesAt(text).map((sentence) => sentence.text);
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHRASES = letterPhrases.map((phrase) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(phrase)}(?![\\p{L}\\p{N}])`, 'u'));
@@ -31,8 +34,9 @@ const PHRASES = letterPhrases.map((phrase) => new RegExp(`(?<![\\p{L}\\p{N}])${e
 export const generalSentence = (text: string) =>
   sentencesOf(text).find((sentence) => PHRASES.some((phrase) => phrase.test(plain(sentence)))) ?? '';
 
-/** Of the words that begin with a capital: "Academia de Studii Economice" is ASE. */
-const initialsOf = (name: string) => (name.match(/(?<![\p{L}\p{N}])\p{Lu}/gu) ?? []).join('');
+/** Of the words that begin with a capital, also without the city: "Academia de Studii Economice din București" is ASEB and ASE. */
+const initialsOf = (name: string) => [...new Set([name, name.split(/,|\s(?:din|in|from)\s/u)[0]]
+  .map((each) => (each.match(/(?<![\p{L}\p{N}])\p{Lu}/gu) ?? []).join('')))].filter((initials) => initials.length >= 3);
 
 /** The place of a name in a text, with the marks and case of both ignored. */
 function findName(text: string, name: string): string {
@@ -55,12 +59,11 @@ function otherUniversity(text: string, own: string, others: string[]): string {
   for (const other of others) {
     const name = plain(other);
     if (!name || ownName.includes(` ${name} `)) continue;
-    // This application's own name can hold the other one: "University of Bucharest" in "Polytechnic University of Bucharest".
-    const rest = own.trim() ? text.replace(findName(text, own) || /(?!)/, ' ') : text;
-    const found = findName(rest, other);
+    const found = findName(text, other);
     if (found) return found;
-    const initials = initialsOf(other);
-    if (initials.length >= 3 && initials !== initialsOf(own) && new RegExp(`(?<![\\p{L}\\p{N}])${initials}(?![\\p{L}\\p{N}])`, 'u').test(text)) return initials;
+    const initials = initialsOf(other).find((each) =>
+      !initialsOf(own).includes(each) && new RegExp(`(?<![\\p{L}\\p{N}])${each}(?![\\p{L}\\p{N}])`, 'u').test(text));
+    if (initials) return initials;
   }
   return '';
 }

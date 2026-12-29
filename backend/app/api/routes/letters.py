@@ -177,7 +177,8 @@ def interview_about_section(
 ):
     """Keeps only the paragraph that the AI wrote, in the history. Nothing is logged."""
     application = own_entry(db, ApplicationDB, application_id, account_id)
-    details = _parts(db, application_id).get("details")
+    parts = _parts(db, application_id)
+    was_started, details = bool(parts), parts.get("details")
     names = [name_in_cv(db, account_id), details.content["name"] if details else ""]
     answer = interview_for_letter(
         db, account_id, package_of(account_id).value, names, application.program_name, application.university_name, request,
@@ -188,7 +189,12 @@ def interview_about_section(
         own = {"student_profile_id": account_id, "application_id": application_id, "section": request.section}
         try:
             _add_history(db, own, "ai_draft", content)
-            db.commit()
+            # Asked after the insert, when no other request can delete them any more: writing takes a while.
+            is_there = db.query(ApplicationDB.id).filter_by(id=application_id, student_profile_id=account_id).first()
+            if is_there and (not was_started or db.query(LetterPartDB.id).filter_by(application_id=application_id).first()):
+                db.commit()
+            else:
+                db.rollback()
         except SQLAlchemyError as error:
             db.rollback()  # the student should not lose the paragraph because of its history
             logger.error("The history of a letter could not be stored: %s", type(error).__name__)

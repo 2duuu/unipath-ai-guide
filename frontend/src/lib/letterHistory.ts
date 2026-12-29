@@ -1,5 +1,5 @@
 /** Which text of a letter came from the AI. Contract: "Writing history" in docs/decisions/0033-motivation-letter.md */
-import { sentencesOf } from '@/lib/letterChecks';
+import { sentencesAt, sentencesOf } from '@/lib/letterChecks';
 import type { HistoryRow } from '@/services/training';
 
 export interface Segment {
@@ -16,9 +16,8 @@ export function segmentsOf(row: HistoryRow, rows: HistoryRow[]): Segment[] {
   const known = new Set([row.draft ?? '', ...drafts].flatMap(sentencesOf).map(same));
   const segments: Segment[] = [];
   let at = 0;
-  for (const sentence of sentencesOf(row.text)) {
+  for (const { text: sentence, start } of sentencesAt(row.text)) {
     if (!known.has(same(sentence))) continue;
-    const start = row.text.indexOf(sentence, at);
     if (start > at) segments.push({ text: row.text.slice(at, start), isFromAi: false });
     segments.push({ text: sentence, isFromAi: true });
     at = start + sentence.length;

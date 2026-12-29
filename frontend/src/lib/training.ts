@@ -224,7 +224,7 @@ async function findOther(own: Session, part: Place) {
 function receive(own: Session, part: Place, other: SavedPart | null) {
   const current = partOf(own.state, part);
   const isKnown = (current.saved?.revision ?? null) === (other?.revision ?? null);
-  if (isKnown) return;
+  if (isKnown || (current.failure === 'gone' && !other)) return; // a deleted application has no other version
   if (!isUnsaved(part, current)) return updatePart(own, part, { saved: other, text: savedContent(part, other), conflict: null, failure: null });
   if (isSameAt(part, current.text, savedContent(part, other))) return updatePart(own, part, { saved: other, conflict: null, failure: null });
   updatePart(own, part, { conflict: { other }, failure: null });
