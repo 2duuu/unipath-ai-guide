@@ -198,6 +198,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await save("next", section(TEXT));
     await page.goto(LETTERS);
     await page.getByRole("main").getByRole("link", { name: NAME, exact: true }).click();
+    // The list has the same picture with the same numbers, which goes away when the letter opens.
+    await expect(stepOf(page, "en", "preview")).toBeVisible();
     const picture = page.getByTestId("letter-progress");
     await expect(picture).toHaveAttribute("data-written", "2");
     await expect(picture).toHaveAttribute("data-total", "5");
