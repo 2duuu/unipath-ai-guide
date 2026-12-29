@@ -189,6 +189,8 @@ for (const language of ["en", "ro"] as const) {
       const dialog = page.getByRole("dialog");
       await check(dialog);
       await noOverflow(page);
+      // The dialog appears some milliseconds before it listens for Escape, and gets this style when it does.
+      await expect(dialog).toHaveAttribute("style", /pointer-events: auto/);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
       await expect(button(own.showCv)).toBeFocused();
