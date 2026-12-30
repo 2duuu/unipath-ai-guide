@@ -1,6 +1,6 @@
 /** What the academic year is made of. Contract: "The split" in docs/decisions/0036-cost-calculator.md */
 import {
-  calculate, COST_GROUPS, COST_IDS, NOT_AT_HOME, type CostGroup, type CostId, type Costs, type Extra, type Rates, type Result, type Stay, type Total,
+  calculate, COST_GROUPS, COST_IDS, NOT_AT_HOME, type CostGroup, type CostId, type Costs, type Currency, type Extra, type Rates, type Result, type Stay, type Total,
 } from '@/lib/costs';
 
 export interface SplitGroup {
@@ -13,9 +13,9 @@ export interface SplitGroup {
 }
 
 /** The totals as if the student paid only these costs. */
-export function resultOfOnly(ids: readonly string[], stay: Stay, costs: Costs, rates: Rates, extras: Extra[]): Result {
+export function resultOfOnly(ids: readonly string[], stay: Stay, costs: Costs, rates: Rates, extras: Extra[], currency: Currency): Result {
   const chosen = Object.fromEntries(COST_IDS.map((id) => [id, ids.includes(id) ? costs[id] : { ...costs[id], state: 'not_paid' }])) as Costs;
-  return calculate(stay, chosen, rates, extras.filter(({ id }) => ids.includes(id)));
+  return calculate(stay, chosen, rates, extras.filter(({ id }) => ids.includes(id)), currency);
 }
 
 const middle = ({ low, high }: Total) => (low + high) / 2;
@@ -33,11 +33,11 @@ function sharesOf(amounts: (number | null)[]): (number | null)[] {
   return shares.map((share, index) => (amounts[index] === null ? null : share));
 }
 
-export function splitOf(stay: Stay, costs: Costs, rates: Rates, extras: Extra[] = []): SplitGroup[] {
+export function splitOf(stay: Stay, costs: Costs, rates: Rates, extras: Extra[] = [], currency: Currency = 'EUR'): SplitGroup[] {
   const isAtHome = stay.housing === 'home';
   const isListed = (id: CostId) => !(isAtHome && NOT_AT_HOME.includes(id))
     && ((id !== 'deposit' && id !== 'university_deposit') || costs[id].refundable === false);
-  const totalOf = (ids: string[]) => resultOfOnly(ids, stay, costs, rates, extras).yearWithTuition;
+  const totalOf = (ids: string[]) => resultOfOnly(ids, stay, costs, rates, extras, currency).yearWithTuition;
   const groups = (Object.keys(COST_GROUPS) as CostGroup[]).filter((group) => !(isAtHome && group === 'home')).map((id) => {
     const ids: string[] = [...COST_GROUPS[id].filter(isListed), ...(id === 'other' ? extras.map((extra) => extra.id) : [])];
     return { id, total: totalOf(ids), costs: ids.map((each) => ({ id: each, total: totalOf([each]) })) };

@@ -1,7 +1,7 @@
 """
 Database configuration and models for UniHub with SQLite/SQLAlchemy.
 """
-from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Float, Boolean, JSON, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import create_engine, inspect, text, Column, DateTime, Integer, String, Float, Boolean, JSON, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
@@ -512,6 +512,15 @@ class CostExportDB(Base):
     format = Column(String, nullable=False)  # pdf, xlsx
     key = Column(String, nullable=False)  # from the page, so that a repeated request counts once
     created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class ExchangeRatesDB(Base):
+    """The last rates that the source gave, in one row. Nothing about a student."""
+    __tablename__ = "exchange_rates"
+    
+    id = Column(Integer, primary_key=True)
+    rates = Column(JSON, nullable=False)  # {currency: {"per_euro", "date"}}
+    fetched_at = Column(DateTime, nullable=False)  # UTC
 
 
 class LLMUsageDB(Base):

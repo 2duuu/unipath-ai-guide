@@ -1,9 +1,9 @@
 /** What the PDF and the Excel file of an estimate say, in the interface language. Contract: "The files" in docs/decisions/0036-cost-calculator.md */
 import { getCopy, getLanguage, type Copy } from '@/i18n';
-import { COST_GROUPS, NOT_AT_HOME, type Cost, type CostGroup, type Total } from '@/lib/costs';
+import { COST_GROUPS, NOT_AT_HOME, type Cost, type CostGroup, type Currency, type Rates, type Total } from '@/lib/costs';
 import { resultOfOnly, splitOf, type SplitGroup } from '@/lib/costSplit';
 import { allUnconvertedText, containsInvented, estimateName, inOrder, namesOf, rangeText } from '@/lib/costText';
-import { inputOf, resultOf, type Content } from '@/lib/estimate';
+import { inputOf, resultOf, usedRates, type Content } from '@/lib/estimate';
 import type { TestData } from '@/services/costs';
 
 export interface ReportCost {
@@ -16,16 +16,17 @@ export interface ReportCost {
   notes: string[];
 }
 
-export function costReport(content: Content, position: number, testData: TestData) {
+export function costReport(content: Content, position: number, testData: TestData, allRates: Rates) {
   const copy = getCopy();
   const { costs: t, format } = copy;
-  const { stay, costs, rates, extras } = inputOf(content, testData);
-  const result = resultOf(content, testData);
+  const input = inputOf(content, testData, allRates);
+  const { stay, costs, rates, extras, currency } = input;
+  const result = resultOf(content, testData, allRates);
   const nameOf = namesOf(content, testData, copy, getLanguage());
   const groups = Object.keys(COST_GROUPS) as CostGroup[];
 
   const reportCost = (id: string, cost: Cost): ReportCost => {
-    const only = resultOfOnly([id], stay, costs, rates, extras);
+    const only = resultOfOnly([id], stay, costs, rates, extras, currency);
     const isDeposit = id === 'deposit' || id === 'university_deposit';
     const isKnown = cost.state === 'amount';
     return {
@@ -41,19 +42,22 @@ export function costReport(content: Content, position: number, testData: TestDat
     };
   };
 
+  const totals = [
+    [t.totals.month, result.month], [t.totals.start, result.start], [t.totals.year, result.year], [t.totals.tuition, result.tuition],
+    [t.totals.withTuition, result.yearWithTuition], ...(result.yearIfDepositsLost ? [[t.totals.lost, result.yearIfDepositsLost]] : []),
+  ] as [string, Total][];
+
   return {
     /** The files are made a moment later, when the language may be another one. */
     copy,
     language: getLanguage(),
+    currency,
     title: t.files.heading,
     name: estimateName(content, position, testData, copy, getLanguage()),
     facts: [format.date(new Date()), t.files.where(t.place.housing[content.housing]), t.files.months(content.study_months)],
     warning: containsInvented(content, testData) ? t.totals.invented : null,
-    totals: [
-      [t.totals.month, result.month], [t.totals.start, result.start], [t.totals.year, result.year], [t.totals.tuition, result.tuition],
-      [t.totals.withTuition, result.yearWithTuition], ...(result.yearIfDepositsLost ? [[t.totals.lost, result.yearIfDepositsLost]] : []),
-    ] as [string, Total][],
-    split: splitOf(stay, costs, rates, extras).map((group) => ({ ...group, name: t.groups[group.id] })),
+    totals,
+    split: splitOf(stay, costs, rates, extras, currency).map((group) => ({ ...group, name: t.groups[group.id] })),
     together: result.yearWithTuition,
     groups: groups.map((group) => ({
       name: t.groups[group],
@@ -64,9 +68,9 @@ export function costReport(content: Content, position: number, testData: TestDat
     })).filter((group) => group.costs.length),
     missing: inOrder([...result.start.missing, ...result.yearWithTuition.missing]).map(nameOf),
     notConverted: allUnconvertedText(result, costs, copy),
-    rates: Object.entries(rates).map(([currency, { perEuro, date }]) => t.files.rate(format.exact(perEuro), currency, format.date(date))),
+    rates: usedRates(input).map((each) => t.files.rate(format.exact(rates[each].perEuro), each, format.date(rates[each].date))),
     how: t.totals.howLines,
-    notes: t.totals.notes,
+    notes: [...(totals.some(([, { complete, low }]) => !complete && low !== null) ? [t.totals.means] : []), ...t.totals.notes],
   };
 }
 export type CostReport = ReturnType<typeof costReport>;
@@ -80,8 +84,8 @@ export function typedAmount({ state, low, high, currency }: Cost, copy: Copy): s
 }
 
 /** The part of a cost in a total: nothing for a cost that is unknown, not paid, not converted or never in it. */
-export const partText = (cost: Cost, total: Total | null, copy: Copy): string =>
-  (!total || cost.state !== 'amount' || total.low === null ? '–' : rangeText(total, copy));
+export const partText = (cost: Cost, total: Total | null, copy: Copy, currency: Currency): string =>
+  (!total || cost.state !== 'amount' || total.low === null ? '–' : rangeText(total, copy, currency));
 
 export function shareText({ share, total }: Pick<SplitGroup, 'share' | 'total'>, copy: Copy): string {
   const { split } = copy.costs;

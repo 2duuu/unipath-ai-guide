@@ -1,18 +1,18 @@
 /** The form of an estimate. It keeps nothing itself: every change goes to the estimates, which save it. */
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react';
 import { Bus, GraduationCap, Home, Utensils, Wallet, type LucideIcon } from 'lucide-react';
-import { Field, isDate, NAME_LENGTH } from '@/components/applications/Forms';
+import { Field, NAME_LENGTH } from '@/components/applications/Forms';
 import { CostFields, type Typed } from '@/components/costs/CostFields';
-import { inField, ownDay, rateFrom, wholeFrom } from '@/components/costs/numbers';
+import { inField, wholeFrom } from '@/components/costs/numbers';
 import { OtherCosts } from '@/components/costs/OtherCosts';
 import { useCopy, useLanguage } from '@/i18n';
 import { costsFrom } from '@/lib/costRecords';
-import { COST_GROUPS, FREQUENCIES, NOT_AT_HOME, type CostId, type Currency, type Frequency, type Housing } from '@/lib/costs';
+import { COST_GROUPS, CURRENCIES, FREQUENCIES, NOT_AT_HOME, type CostId, type Currency, type Frequency, type Housing, type Rates } from '@/lib/costs';
 import { COST_COLORS } from '@/lib/costRing';
 import { splitOf } from '@/lib/costSplit';
 import { extraName, totalText } from '@/lib/costText';
 import {
-  currenciesIn, extraCost, extraId, inputOf, newCost, savedCost, specialsOf, testUniversityOf, withCost, withTestUniversity, type Content,
+  extraCost, extraId, inputOf, newCost, savedCost, specialsOf, testUniversityOf, withCost, withTestUniversity, type Content,
 } from '@/lib/estimate';
 import { writeEstimate, type EstimateState } from '@/lib/estimates';
 import { COUNTRIES, type Country, type SavedExtra, type TestData } from '@/services/costs';
@@ -46,7 +46,7 @@ function Section({ icon: Icon, title, color, total, children }: {
   );
 }
 
-export function EstimateForm({ estimate, testData }: { estimate: EstimateState; testData: TestData }) {
+export function EstimateForm({ estimate, testData, rates }: { estimate: EstimateState; testData: TestData; rates: Rates }) {
   const copy = useCopy();
   const language = useLanguage();
   const { costs: t } = copy;
@@ -60,12 +60,12 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
   const university = testUniversityOf(content, testData);
   const records = university && costsFrom(university, testData.records, content.housing);
   const specials = specialsOf(content, testData);
-  const input = inputOf(content, testData);
+  const input = inputOf(content, testData, rates);
   const isAtHome = content.housing === 'home';
-  const split = splitOf(input.stay, input.costs, input.rates, input.extras);
+  const split = splitOf(input.stay, input.costs, rates, input.extras, content.currency);
   const subtotal = (group: string) => {
     const total = split.find(({ id: each }) => each === group)?.total;
-    return total && total.low !== null ? t.country.amount(totalText(total, copy), t.fields.frequencies.year) : undefined;
+    return total && total.low !== null ? t.country.amount(totalText(total, copy, content.currency), t.fields.frequencies.year) : undefined;
   };
 
   useEffect(() => {
@@ -140,31 +140,6 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
     ref.current?.querySelector<HTMLElement>('[data-add]')?.focus();
   };
 
-  const rate = (currency: Currency) => {
-    const known = content.rates[currency];
-    const [rateKey, dateKey] = [`rate-${currency}`, `rate-date-${currency}`];
-    const text = typed[rateKey] ?? inField(known?.per_euro ?? null);
-    const date = typed[dateKey] ?? known?.date ?? ownDay();
-    const write = (nextText: string, nextDate: string) => {
-      const perEuro = rateFrom(nextText);
-      const { [currency]: _, ...others } = content.rates;
-      set(
-        { rates: typeof perEuro === 'number' && isDate(nextDate) ? { ...others, [currency]: { per_euro: perEuro, date: nextDate } } : others },
-        { [rateKey]: nextText, [dateKey]: nextDate },
-      );
-    };
-    return (
-      <div key={currency} className="cost-fields">
-        <Field label={t.rates.rate(currency)} error={rateFrom(text) === 'wrong' ? t.errors.rate : undefined}>
-          {(props) => <input {...props} type="text" inputMode="decimal" autoComplete="off" maxLength={20} value={text} onChange={(event) => write(event.target.value, date)} />}
-        </Field>
-        <Field label={t.rates.date} error={isDate(date) ? undefined : t.errors.date}>
-          {(props) => <input {...props} type="date" value={date} onChange={(event) => write(text, event.target.value)} />}
-        </Field>
-      </div>
-    );
-  };
-  const currencies = currenciesIn(input);
   const isFull = content.extras.length >= MAX_EXTRAS;
 
   return (
@@ -193,7 +168,7 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
                 onChange={(event) => writeEstimate(
                   id, withTestUniversity(content, testData.universities.find((each) => each.id === event.target.value) ?? null),
                   // What was typed over the old amounts is out of date. Without a test university the student's own fields stay.
-                  (before) => (event.target.value ? Object.fromEntries(Object.entries(before).filter(([key]) => /^(rate|extra)-/.test(key))) : {}),
+                  (before) => (event.target.value ? Object.fromEntries(Object.entries(before).filter(([key]) => /^extra-/.test(key))) : {}),
                 )}
               >
                 <option value="">{t.place.none}</option>
@@ -216,6 +191,13 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
           {whole('semesters', t.place.semesters, 1, 4)}
           {(!isAtHome || content.extras.some(({ cost }) => cost.frequency === 'trip')) && whole('trips', t.place.trips, 0, 50)}
         </div>
+        <Field label={t.place.currency} hint={t.place.currencyHint}>
+          {(props) => (
+            <select {...props} data-field="currency" value={content.currency} onChange={(event) => set({ currency: event.target.value as Currency })}>
+              {CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}
+            </select>
+          )}
+        </Field>
       </Section>
 
       <OtherCosts content={content} testData={testData} specials={specials} isFull={isFull} onAdd={addExtra} />
@@ -276,15 +258,6 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
           </Section>
         ))}
       </div>
-
-      {currencies.length > 0 && (
-        <Section title={t.rates.title}>
-          <p className="applications-small">
-            {t.rates.hint} <a href="https://www.ecb.europa.eu/stats/eurofxref/index.en.html" target="_blank" rel="noopener noreferrer">{t.rates.bank}</a>.
-          </p>
-          {currencies.map(rate)}
-        </Section>
-      )}
     </form>
   );
 }

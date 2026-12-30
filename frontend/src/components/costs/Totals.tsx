@@ -1,8 +1,9 @@
 /** What the estimate adds up to, what is missing, and the same for each way to live. */
 import { useCopy, useLanguage } from '@/i18n';
-import type { CostId, Housing, Total } from '@/lib/costs';
+import type { CostId, Housing, Rates, Total } from '@/lib/costs';
 import { allUnconvertedText, containsInvented, inOrder, namesOf, totalText } from '@/lib/costText';
-import { inputOf, resultOf, type Content } from '@/lib/estimate';
+import { inputOf, resultOf, usedRates, type Content } from '@/lib/estimate';
+import { loadRates } from '@/lib/estimates';
 import type { TestData } from '@/services/costs';
 
 type Input = ReturnType<typeof inputOf>;
@@ -17,20 +18,29 @@ function goTo(id: string, content: Content, { costs, extras }: Input) {
   field?.focus();
 }
 
-export function Totals({ content, testData, isEditable }: { content: Content; testData: TestData; isEditable: boolean }) {
+export function Totals({ content, testData, rates, areRatesKnown, isEditable }: {
+  content: Content;
+  testData: TestData;
+  rates: Rates;
+  areRatesKnown: boolean;
+  isEditable: boolean;
+}) {
   const copy = useCopy();
   const language = useLanguage();
   const { totals: t, names } = copy.costs;
-  const result = resultOf(content, testData);
+  const result = resultOf(content, testData, rates);
   const nameOf = namesOf(content, testData, copy, language);
   const missing = inOrder([...result.start.missing, ...result.yearWithTuition.missing]);
-  const input = inputOf(content, testData);
+  const input = inputOf(content, testData, rates);
   const rentMonths = input.costs.rent.months;
   const isLongRent = content.housing !== 'home' && input.costs.rent.state === 'amount' && rentMonths !== null && rentMonths > content.study_months;
   const main: [string, Total][] = [[t.month, result.month], [t.start, result.start], [t.year, result.year]];
   const more: [string, Total][] = [[t.tuition, result.tuition], [t.withTuition, result.yearWithTuition]];
   const unconverted = allUnconvertedText(result, input.costs, copy);
-  const row = ([name, total]: [string, Total]) => <div key={name}><dt>{name}</dt> <dd>{totalText(total, copy)}</dd></div>;
+  const row = ([name, total]: [string, Total]) => <div key={name}><dt>{name}</dt> <dd>{totalText(total, copy, content.currency)}</dd></div>;
+  const converted = usedRates(input);
+  const [before, after] = converted.length ? t.converted(copy.format.date(rates[converted[0]].date)).split(t.bank) : [];
+  const isPartOnly = [...main, ...more].some(([, total]) => !total.complete && total.low !== null);
   const deposits = result.deposits.filter(({ total }) => (total.low ?? 0) > 0 || total.unconverted.length > 0);
 
   return (
@@ -43,7 +53,7 @@ export function Totals({ content, testData, isEditable }: { content: Content; te
           const { refundable } = input.costs[id];
           return (
             <div key={id}>
-              <dt>{names[id]}</dt> <dd>{totalText(total, copy)}</dd>
+              <dt>{names[id]}</dt> <dd>{totalText(total, copy, content.currency)}</dd>
               <dd className="cost-note">{t.deposit[refundable === null ? 'unknown' : refundable ? 'yes' : 'no']}</dd>
             </div>
           );
@@ -51,7 +61,18 @@ export function Totals({ content, testData, isEditable }: { content: Content; te
         {result.yearIfDepositsLost && row([t.lost, result.yearIfDepositsLost])}
       </dl>
       {containsInvented(content, testData) && <p className="cost-mark cost-invented">{t.invented}</p>}
-      {unconverted && <p><strong>{t.notConverted}</strong> {unconverted}. {isEditable && t.typeRate}</p>}
+      {unconverted && <p><strong>{t.notConverted}</strong> {unconverted}.</p>}
+      {unconverted && areRatesKnown && (
+        <p className="cost-rates">
+          {t.ratesFailed} <button type="button" className="applications-quiet" onClick={() => void loadRates()}>{copy.common.tryAgain}</button>
+        </p>
+      )}
+      {converted.length > 0 && (
+        <p className="cost-rates">
+          {before}<a href="https://www.ecb.europa.eu/stats/eurofxref/index.en.html" target="_blank" rel="noopener noreferrer">{t.bank}</a>{after}
+        </p>
+      )}
+      {isPartOnly && <p className="cost-rates">{t.means}</p>}
       {missing.length > 0 && (
         <div className="cost-missing">
           <p><strong>{t.missing}</strong></p>
@@ -78,7 +99,7 @@ export function Totals({ content, testData, isEditable }: { content: Content; te
 
 const HOUSINGS: Housing[] = ['campus', 'off_campus', 'home'];
 
-export function CompareHomes({ content, testData }: { content: Content; testData: TestData }) {
+export function CompareHomes({ content, testData, rates }: { content: Content; testData: TestData; rates: Rates }) {
   const copy = useCopy();
   const { compare: t, totals, place } = copy.costs;
   return (
@@ -93,11 +114,11 @@ export function CompareHomes({ content, testData }: { content: Content; testData
           </thead>
           <tbody>
             {HOUSINGS.map((housing) => {
-              const { month, start, year } = resultOf(content, testData, housing);
+              const { month, start, year } = resultOf(content, testData, rates, housing);
               return (
                 <tr key={housing} className={housing === content.housing ? 'chosen' : undefined}>
                   <th scope="row">{place.housing[housing]}</th>
-                  {[month, start, year].map((total, index) => <td key={index}>{totalText(total, copy)}</td>)}
+                  {[month, start, year].map((total, index) => <td key={index}>{totalText(total, copy, content.currency)}</td>)}
                 </tr>
               );
             })}

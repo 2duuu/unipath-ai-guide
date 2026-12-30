@@ -2,10 +2,11 @@
  * The student's saved estimates. They save by themselves, stay in memory only, and are forgotten at sign-out.
  * Contract: "Saving" in docs/decisions/0036-cost-calculator.md
  */
+import type { Rates } from '@/lib/costs';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
 import {
-  getCosts, postEstimate, postExport, putEstimate, removeEstimate, removeEstimates,
+  getCosts, getExchangeRates, postEstimate, postExport, putEstimate, removeEstimate, removeEstimates,
   type CostsAnswer, type Estimate, type EstimateContent, type FileFormat, type TestData,
 } from '@/services/costs';
 
@@ -37,6 +38,9 @@ export interface CostsState {
   limits: CostsAnswer['limits'];
   exportsUsed: number;
   testData: TestData;
+  rates: Rates;
+  /** Whether they were asked for and an answer came, good or bad. */
+  areRatesKnown: boolean;
   /** Loading failed. */
   failure: CostFailure | null;
   /** The last deletion failed. */
@@ -49,6 +53,7 @@ interface Session {
   headers: Record<string, string>;
   hasEnded: boolean;
   isLoading: boolean;
+  isLoadingRates: boolean;
   timers: Map<number, ReturnType<typeof setTimeout>>;
   running: Map<number, Promise<void>>;
   /** When the oldest unsent change was made. */
@@ -66,9 +71,9 @@ const RETRIES = [3000, 10_000, 20_000, 28_000];
 const newSession = (): Session => ({
   state: {
     canEdit: null, estimates: [], limits: { estimates: null, exports: null }, exportsUsed: 0,
-    testData: { universities: [], records: [] }, failure: null, deletionFailure: null,
+    testData: { universities: [], records: [] }, rates: {}, areRatesKnown: false, failure: null, deletionFailure: null,
   },
-  headers: {}, hasEnded: false, isLoading: false, timers: new Map(), running: new Map(), waitingSince: new Map(), changes: 0, tries: 0,
+  headers: {}, hasEnded: false, isLoading: false, isLoadingRates: false, timers: new Map(), running: new Map(), waitingSince: new Map(), changes: 0, tries: 0,
 });
 let session = newSession();
 const store = createStore<CostsState>(session.state);
@@ -195,6 +200,21 @@ export async function loadCosts(): Promise<void> {
     if (!own.hasEnded) update(own, { failure: failureOf(error) });
   } finally {
     own.isLoading = false;
+  }
+}
+
+/** Asks for the exchange rates of today. Without an answer the last ones stay. */
+export async function loadRates(): Promise<void> {
+  const own = session;
+  if (own.isLoadingRates) return;
+  own.isLoadingRates = true;
+  try {
+    update(own, { rates: await getExchangeRates(headersOf(own)) });
+  } catch {
+    // The page says it where an amount needs one.
+  } finally {
+    own.isLoadingRates = false;
+    update(own, { areRatesKnown: true });
   }
 }
 

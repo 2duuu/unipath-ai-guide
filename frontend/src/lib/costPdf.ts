@@ -36,7 +36,7 @@ interface Cell {
 }
 
 export function createCostPdf(report: CostReport): Blob {
-  const { copy } = report;
+  const { copy, currency } = report;
   const { files: t, totals, split } = copy.costs;
   const pdf = createDocument(report.title);
   pdf.setLanguage(report.language === 'ro' ? 'ro' : 'en-GB');
@@ -83,7 +83,7 @@ export function createCostPdf(report: CostReport): Blob {
   // The three totals that matter most, side by side on navy.
   out.heading(t.totals);
   const third = (WIDTH - 12) / 3;
-  const main = report.totals.slice(0, 3).map(([name, total], index) => ({ name, value: totalText(total, copy), x: MARGIN + 6 + index * third }));
+  const main = report.totals.slice(0, 3).map(([name, total], index) => ({ name, value: totalText(total, copy, currency), x: MARGIN + 6 + index * third }));
   const linesOf = (value: string, size: number, bold: boolean) => out.lines(value, { size, bold, width: third - 4 });
   const nameHeight = Math.max(...main.map(({ name }) => linesOf(name, SIZE, false).length)) * lineHeight(SIZE);
   const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, 15, true).length)) * lineHeight(15);
@@ -99,7 +99,7 @@ export function createCostPdf(report: CostReport): Blob {
   });
   out.y = bandTop + bandHeight + 3;
   for (const [name, total] of report.totals.slice(3)) {
-    out.row(name, totalText(total, copy), 105, { bold: true });
+    out.row(name, totalText(total, copy, currency), 105, { bold: true });
     line(out.y);
     out.space(1);
   }
@@ -119,7 +119,7 @@ export function createCostPdf(report: CostReport): Blob {
       const middle = { x: MARGIN + RING, y: top + RING };
       drawRing(pdf, slices, middle.x, middle.y);
       const width = RING * 1.1;
-      const texts = [{ text: split.inYear, size: 7.5, color: MUTED }, { text: totalText(report.together, copy), size: 11, bold: true }]
+      const texts = [{ text: split.inYear, size: 7.5, color: MUTED }, { text: totalText(report.together, copy, currency), size: 11, bold: true }]
         .map((each) => ({ ...each, lines: out.lines(each.text, { ...each, width }) }));
       let y = middle.y - texts.reduce((sum, { lines, size }) => sum + lines.length * lineHeight(size), 0) / 2;
       for (const { lines, size, bold, color } of texts) {
@@ -138,7 +138,7 @@ export function createCostPdf(report: CostReport): Blob {
       out.text(group.name, { size: SIZE, bold: true, x: start, width: 28 });
       let end = out.y;
       out.y = rowTop;
-      if (group.total.low !== null) out.text(totalText(group.total, copy), { size: SIZE, x: amountStart, width: 34 });
+      if (group.total.low !== null) out.text(totalText(group.total, copy, currency), { size: SIZE, x: amountStart, width: 34 });
       end = Math.max(end, out.y);
       out.y = rowTop;
       pdf.setFillColor(TRACK);
@@ -155,7 +155,7 @@ export function createCostPdf(report: CostReport): Blob {
     out.y = rowTop;
     out.text(split.together, { size: SIZE, bold: true, x: start, width: 28 });
     out.y = rowTop;
-    out.text(totalText(report.together, copy), { size: SIZE, bold: true, x: amountStart, width: RIGHT - amountStart });
+    out.text(totalText(report.together, copy, currency), { size: SIZE, bold: true, x: amountStart, width: RIGHT - amountStart });
     out.y = Math.max(out.y + 2, slices.length ? top + RING * 2 + 3 : 0);
     out.text(`${split.withoutDeposit}${report.together.complete ? '' : ` ${split.onlyKnown}`}`, { size: 8.5, color: MUTED });
   }
@@ -182,7 +182,7 @@ export function createCostPdf(report: CostReport): Blob {
           text: [isKnown ? `${typedAmount(cost, copy)} ${copy.costs.fields.frequencies[cost.frequency]}` : typedAmount(cost, copy), ...notes].join('\n'),
           color: isKnown ? INK : MUTED,
         },
-        ...[month, start, year].map((total) => ({ text: partText(cost, total, copy) })),
+        ...[month, start, year].map((total) => ({ text: partText(cost, total, copy, currency) })),
       ]);
       line(out.y);
     }

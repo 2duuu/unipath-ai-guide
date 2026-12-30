@@ -11,12 +11,6 @@ export function amountFrom(text: string): Typed {
   const value = Number(typed.replace(',', '.'));
   return /^\d+(?:[.,]\d{0,2})?$/.test(typed) && value <= 1_000_000 ? value : 'wrong';
 }
-export function rateFrom(text: string): Typed {
-  const typed = text.trim();
-  if (!typed) return null;
-  const value = Number(typed.replace(',', '.'));
-  return /^\d+(?:[.,]\d*)?$/.test(typed) && value > 0 && value <= 100_000 ? value : 'wrong';
-}
 export function wholeFrom(text: string, min: number, max: number): Typed {
   const typed = text.trim();
   if (!typed) return null;

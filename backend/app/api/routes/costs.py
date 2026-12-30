@@ -11,6 +11,7 @@ from app.api.cost_schemas import ChangedEstimate, EstimateContent, NewEstimate, 
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.api.routes.training import Database, new_version
 from app.core.packages import COST_LIMITS, PackageFeature, has_feature_access
+from app.costs.rates import latest_rates
 from app.costs.records import sample_costs
 from app.db.database import CostEstimateDB, CostExportDB
 
@@ -36,7 +37,10 @@ _ADDED_COSTS = {"arrival_travel": {"state": "unknown", **_ONCE}, "arrival_stay":
 
 
 def _content(estimate: CostEstimateDB) -> dict:
-    return {**estimate.content, "costs": {**_ADDED_COSTS, **estimate.content["costs"]}}
+    """As the page expects it now. Rates were typed by the student before the site got them."""
+    content = {"currency": "EUR", **estimate.content, "costs": {**_ADDED_COSTS, **estimate.content["costs"]}}
+    content.pop("rates", None)
+    return content
 
 
 def _answer(estimate: CostEstimateDB) -> dict:
@@ -78,6 +82,11 @@ def get_costs(db: Database, account_id: int = Depends(get_account_id)):
         "estimates": [_answer(estimate) for estimate in _of(db, account_id).order_by(CostEstimateDB.id)],
         "test_data": sample_costs() if can_edit else {"universities": [], "records": []},
     }
+
+
+@router.get("/api/costs/rates")
+def get_rates(db: Database, account_id: int = Depends(get_account_id)):
+    return {"rates": latest_rates(db)}
 
 
 @router.post(ESTIMATES, status_code=201)

@@ -1,7 +1,7 @@
 /** What the browser makes of a saved estimate. Contract: "The estimate in the browser" in docs/decisions/0036-cost-calculator.md */
 import { costsFrom, extrasFrom, type CostUniversity } from '@/lib/costRecords';
 import {
-  calculate, COST_IDS, emptyCosts, FREQUENCIES, unknownCost, type Cost, type CostId, type Costs, type Currency, type Extra, type Frequency, type Housing, type Rates,
+  calculate, COST_IDS, CURRENCIES, emptyCosts, FREQUENCIES, NOT_AT_HOME, rateBetween, unknownCost, type Cost, type CostId, type Costs, type Currency, type Extra, type Frequency, type Housing, type Rates,
   type Result, type Stay,
 } from '@/lib/costs';
 import type { EstimateContent, HomeCostId, HomeCosts, SavedCost, SavedExtra, TestData } from '@/services/costs';
@@ -29,7 +29,7 @@ function groups(make: (id: CostId, housing: Housing | null) => SavedCost): Pick<
 
 export const emptyContent = (): Content => ({
   university: '', program: '', test_university: null, country: null, housing: 'campus', study_months: 10, semesters: 2, trips: null,
-  ...groups(startCost), extras: [], rates: {},
+  currency: 'EUR', ...groups(startCost), extras: [],
 });
 
 /** The saved cost for this way to live, or undefined when it is not paid there. */
@@ -58,6 +58,8 @@ export interface CostInput {
   costs: Costs;
   rates: Rates;
   extras: Extra[];
+  /** Of the totals. */
+  currency: Currency;
 }
 export const extraId = (index: number) => `extra-${index}`;
 
@@ -66,7 +68,7 @@ export const extraCost = ({ from, cost }: SavedExtra, specials: Extra[]): Cost |
   (cost.state === 'record' ? specials.find(({ id }) => id === from)?.cost : typedCost(cost));
 
 /** What `calculate` needs. */
-export function inputOf(content: Content, testData: TestData, housing: Housing = content.housing): CostInput {
+export function inputOf(content: Content, testData: TestData, rates: Rates, housing: Housing = content.housing): CostInput {
   const university = testUniversityOf(content, testData);
   const fromRecords = university && costsFrom(university, testData.records, housing);
   const costs = emptyCosts();
@@ -79,7 +81,8 @@ export function inputOf(content: Content, testData: TestData, housing: Housing =
   return {
     stay: { housing, studyMonths: content.study_months, semesters: content.semesters, trips: content.trips },
     costs,
-    rates: Object.fromEntries(Object.entries(content.rates).map(([currency, { per_euro: perEuro, date }]) => [currency, { perEuro, date }])),
+    rates,
+    currency: content.currency,
     extras: content.extras.flatMap((extra, index) => {
       const cost = extraCost(extra, specials);
       return cost ? [{ id: extraId(index), cost }] : [];
@@ -87,9 +90,9 @@ export function inputOf(content: Content, testData: TestData, housing: Housing =
   };
 }
 
-export function resultOf(content: Content, testData: TestData, housing?: Housing): Result {
-  const { stay, costs, rates, extras } = inputOf(content, testData, housing);
-  return calculate(stay, costs, rates, extras);
+export function resultOf(content: Content, testData: TestData, allRates: Rates, housing?: Housing): Result {
+  const { stay, costs, rates, extras, currency } = inputOf(content, testData, allRates, housing);
+  return calculate(stay, costs, rates, extras, currency);
 }
 
 /** Takes every cost from this test university, or with null removes everything that came from one. */
@@ -111,10 +114,14 @@ export function withTestUniversity(content: Content, university: CostUniversity 
   };
 }
 
-/** The currencies other than the euro that the counted costs have. */
-export const currenciesIn = ({ costs, extras }: CostInput): Currency[] =>
-  [...new Set([...Object.values(costs), ...extras.map(({ cost }) => cost)].filter(({ state }) => state === 'amount').map(({ currency }) => currency))]
-    .filter((currency) => currency !== 'EUR').sort();
+/** The currencies whose rate was needed for the totals and is there. */
+export function usedRates({ stay, costs, rates, extras, currency }: CostInput): Currency[] {
+  const counted = [
+    ...COST_IDS.filter((id) => stay.housing !== 'home' || !NOT_AT_HOME.includes(id)).map((id) => costs[id]), ...extras.map(({ cost }) => cost),
+  ].filter(({ state, high, frequency }) => state === 'amount' && high > 0 && (frequency !== 'trip' || stay.trips > 0));
+  const converted = counted.filter((cost) => cost.currency !== currency && rateBetween(cost.currency, currency, rates) > 0).map((cost) => cost.currency);
+  return converted.length ? CURRENCIES.filter((each) => each !== 'EUR' && (each === currency || converted.includes(each))) : [];
+}
 
 /** Whether an amount of the test university counts. */
 export const isInvented = ({ costs, extras }: CostInput): boolean =>

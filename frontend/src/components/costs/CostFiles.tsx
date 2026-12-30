@@ -16,7 +16,7 @@ import type { FileFormat } from '@/services/costs';
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 async function makeFile(format: FileFormat, content: Content, position: number, costs: CostsState): Promise<Blob> {
-  const report = costReport(content, position, costs.testData);
+  const report = costReport(content, position, costs.testData, costs.rates);
   const blob = format === 'pdf' ? (await import('@/lib/costPdf')).createCostPdf(report) : await (await import('@/lib/costExcel')).createCostExcel(report);
   if (!blob?.size) throw new Error('No file was made'); // jsPDF only logs its errors
   return blob;

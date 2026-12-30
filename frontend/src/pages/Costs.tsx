@@ -17,7 +17,7 @@ import { splitOf } from '@/lib/costSplit';
 import { estimateName, totalText } from '@/lib/costText';
 import { emptyContent, inputOf, resultOf, type Content } from '@/lib/estimate';
 import {
-  chooseEstimate, createEstimate, deleteEstimates, isUnsaved, loadCosts, retryCosts, saveCostsNow, useCosts, type CostFailure, type EstimateState,
+  chooseEstimate, createEstimate, deleteEstimates, isUnsaved, loadCosts, loadRates, retryCosts, saveCostsNow, useCosts, type CostFailure, type EstimateState,
 } from '@/lib/estimates';
 import { setSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
@@ -40,6 +40,9 @@ function useOwnCosts(open: number | null) {
       window.removeEventListener('packageUpdated', load);
     };
   }, [account]);
+  useEffect(() => {
+    if (account !== undefined) void loadRates();
+  }, [account]);
   useEffect(() => saveCostsNow, [open]);
   return useCosts();
 }
@@ -53,7 +56,7 @@ function SaveState({ estimate }: { estimate: EstimateState }) {
   return <p className="cost-saving"><Icon aria-hidden="true" />{isSaving ? t.saving : t.saved}</p>;
 }
 
-function SavingProblems({ estimate, position, testData }: { estimate: EstimateState; position: number; testData: ReturnType<typeof useCosts>['testData'] }) {
+function SavingProblems({ estimate, position, testData, rates }: Pick<ReturnType<typeof useCosts>, 'testData' | 'rates'> & { estimate: EstimateState; position: number }) {
   const copy = useCopy();
   const language = useLanguage();
   const { costs: t } = copy;
@@ -62,7 +65,7 @@ function SavingProblems({ estimate, position, testData }: { estimate: EstimateSt
     return (
       <div role="alert" className="applications-alert">
         <p>{t.conflict}</p>
-        <p>{t.other(estimateName(conflict.content, position, testData, copy, language), totalText(resultOf(conflict.content, testData).month, copy))}</p>
+        <p>{t.other(estimateName(conflict.content, position, testData, copy, language), totalText(resultOf(conflict.content, testData, rates).month, copy, conflict.content.currency))}</p>
         <div className="cost-buttons">
           <button type="button" className="applications-button" onClick={() => chooseEstimate(id, 'own')}>{t.keepOwn}</button>
           <button type="button" className="applications-button" onClick={() => chooseEstimate(id, 'other')}>{t.useOther}</button>
@@ -96,7 +99,7 @@ export default function Costs() {
   /** What could not be started. */
   const [refused, setRefused] = useState<{ content: Content; failure: CostFailure } | null>(null);
 
-  const { canEdit, estimates, testData } = costs;
+  const { canEdit, estimates, testData, rates } = costs;
   const isKnown = Boolean(user) && canEdit !== null;
   const position = estimates.findIndex(({ id }) => id === openId);
   const estimate = isKnown && position >= 0 ? estimates[position] : null;
@@ -152,7 +155,7 @@ export default function Costs() {
       {t.failures.delete} {costs.deletionFailure === 'signIn' && <SignInLink from="costs">{copy.nav.logIn}</SignInLink>}
     </p>
   );
-  const month = estimate && totalText(resultOf(estimate.content, testData).month, copy);
+  const month = estimate && totalText(resultOf(estimate.content, testData, rates).month, copy, estimate.content.currency);
   /** A real link would put a # into the address. */
   const showTotals = () => {
     document.getElementById('cost-totals')?.scrollIntoView();
@@ -187,20 +190,20 @@ export default function Costs() {
 
         {estimate && (
           <>
-            <SavingProblems estimate={estimate} position={position} testData={testData} />
+            <SavingProblems estimate={estimate} position={position} testData={testData} rates={rates} />
             <div className={canEdit ? 'cost-columns' : undefined}>
               {canEdit && (
                 <div>
-                  <EstimateForm key={estimate.id} estimate={estimate} testData={testData} />
+                  <EstimateForm key={estimate.id} estimate={estimate} testData={testData} rates={rates} />
                 </div>
               )}
               <div className="cost-side">
-                <Totals content={estimate.content} testData={testData} isEditable={canEdit} />
+                <Totals content={estimate.content} testData={testData} rates={rates} areRatesKnown={costs.areRatesKnown} isEditable={canEdit} />
                 <SaveState estimate={estimate} />
               </div>
             </div>
-            <CostSplit content={estimate.content} testData={testData} />
-            <CompareHomes content={estimate.content} testData={testData} />
+            <CostSplit content={estimate.content} testData={testData} rates={rates} />
+            <CompareHomes content={estimate.content} testData={testData} rates={rates} />
             {canEdit && <CostFiles key={estimate.id} content={estimate.content} position={position} costs={costs} />}
             {deletionFailure}
             <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteOne}</button>
@@ -240,14 +243,14 @@ export default function Costs() {
                 <h2 id="cost-list" className="cost-list-title">{t.list}</h2>
                 <ul className="cost-list">
                   {estimates.map(({ id, content }, place) => {
-                    const { stay, costs: paid, rates, extras } = inputOf(content, testData);
+                    const { stay, costs: paid, extras, currency } = inputOf(content, testData, rates);
                     return (
                       <li key={id}>
                         <div>
                           <Link to={ROUTES.costs} state={{ estimate: id }}>{nameOf(content, place)}</Link>
-                          <p><span>{t.totals.month}</span> <strong>{totalText(resultOf(content, testData).month, copy)}</strong></p>
+                          <p><span>{t.totals.month}</span> <strong>{totalText(resultOf(content, testData, rates).month, copy, currency)}</strong></p>
                         </div>
-                        <Ring groups={splitOf(stay, paid, rates, extras)} isSmall />
+                        <Ring groups={splitOf(stay, paid, rates, extras, currency)} isSmall />
                       </li>
                     );
                   })}

@@ -1,7 +1,7 @@
 /** The student's estimates in the cost calculator. Contract: "API" in docs/decisions/0036-cost-calculator.md */
 import api, { handleApiError } from '@/services/api';
 import type { CostRecord, CostUniversity } from '@/lib/costRecords';
-import type { CostId, Currency, Frequency, Housing } from '@/lib/costs';
+import type { CostId, Currency, Frequency, Housing, Rates } from '@/lib/costs';
 
 export const COUNTRIES = ['DE', 'AT', 'RO', 'NL', 'FR', 'IT', 'DK', 'GB', 'other'] as const;
 export type Country = (typeof COUNTRIES)[number];
@@ -36,7 +36,8 @@ export interface EstimateContent {
   homes: Record<Housing, HomeCosts>;
   costs: Record<Exclude<CostId, HomeCostId>, SavedCost>;
   extras: SavedExtra[];
-  rates: Partial<Record<Currency, { per_euro: number; date: string }>>;
+  /** Of the totals. */
+  currency: Currency;
 }
 export interface Estimate {
   id: number;
@@ -74,6 +75,12 @@ export type FileFormat = 'pdf' | 'xlsx';
 /** Counts one file. The same key counts once. */
 export const postExport = (format: FileFormat, key: string, headers: Headers) =>
   request<{ used: number; limit: number | null }>('post', '/api/costs/exports', headers, { format, key });
+
+/** The daily rates of the European Central Bank. */
+export async function getExchangeRates(headers: Headers): Promise<Rates> {
+  const { rates } = await request<{ rates: Record<string, { per_euro: number; date: string }> }>('get', '/api/costs/rates', headers);
+  return Object.fromEntries(Object.entries(rates).map(([currency, { per_euro: perEuro, date }]) => [currency, { perEuro, date }]));
+}
 
 const ESTIMATES = '/api/costs/estimates';
 export const getCosts = (headers: Headers) => request<CostsAnswer>('get', '/api/costs', headers);

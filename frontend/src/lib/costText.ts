@@ -1,7 +1,7 @@
 /** The words and amounts of an estimate, for the page and the files. No totals are calculated here. */
 import type { Copy, Language } from '@/i18n';
-import { COST_IDS, CURRENCIES, type CostId, type Costs, type Extra, type Result, type Total } from '@/lib/costs';
-import { extraId, inputOf, isInvented, testUniversityOf, type Content } from '@/lib/estimate';
+import { COST_IDS, CURRENCIES, type CostId, type Costs, type Currency, type Extra, type Result, type Total } from '@/lib/costs';
+import { extraId, isInvented, inputOf, testUniversityOf, type Content } from '@/lib/estimate';
 import type { SavedExtra, TestData } from '@/services/costs';
 
 const inLanguage = (language: Language, en: string | null, ro: string | null) => (language === 'ro' ? ro : en) ?? '';
@@ -29,7 +29,7 @@ export function namesOf(content: Content, testData: TestData, copy: Copy, langua
 }
 
 type Range = Pick<Total, 'low' | 'high'>;
-export function rangeText({ low, high }: Range, copy: Copy, currency = 'EUR'): string {
+export function rangeText({ low, high }: Range, copy: Copy, currency: Currency): string {
   const [from, to] = [low, high].map((value) => copy.format.money(value, currency));
   return from === to ? from : copy.costs.totals.range(from, to);
 }
@@ -46,10 +46,10 @@ export function allUnconvertedText({ yearWithTuition, deposits }: Result, costs:
   }), copy);
 }
 
-export function totalText(total: Total, copy: Copy): string {
+export function totalText(total: Total, copy: Copy, currency: Currency): string {
   const t = copy.costs.totals;
   if (total.low === null) return unconvertedText(total, copy) || t.none;
-  return total.complete ? rangeText(total, copy) : t.atLeast(copy.format.money(total.low));
+  return total.complete ? rangeText(total, copy, currency) : t.atLeast(copy.format.money(total.low, currency));
 }
 
 /** Each ID once, in the order of the costs and then of the extras. */
@@ -58,4 +58,4 @@ export const inOrder = (ids: string[]): string[] => {
   return [...new Set(ids)].sort((a, b) => (place(a) + 1 || 1000) - (place(b) + 1 || 1000));
 };
 
-export const containsInvented = (content: Content, testData: TestData) => isInvented(inputOf(content, testData));
+export const containsInvented = (content: Content, testData: TestData) => isInvented(inputOf(content, testData, {}));

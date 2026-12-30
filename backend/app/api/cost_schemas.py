@@ -1,12 +1,10 @@
 """What a student may send for the cost calculator. Contract: "API" in docs/decisions/0036-cost-calculator.md"""
 import unicodedata
-from typing import Annotated, Dict, List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import (
     AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, StrictInt, StrictStr, create_model, model_validator,
 )
-
-from app.api.application_schemas import Day
 
 MAX_AMOUNT = 1_000_000
 
@@ -109,11 +107,6 @@ class Extra(_Strict):
     cost: SavedCost
 
 
-class Rate(_Strict):
-    per_euro: _number(gt=0, le=100_000)
-    date: Day
-
-
 class EstimateContent(_Strict):
     university: _text(200)
     program: _text(200)
@@ -126,7 +119,7 @@ class EstimateContent(_Strict):
     homes: Homes
     costs: SharedCosts
     extras: Annotated[List[Extra], Field(max_length=20)]
-    rates: Dict[Literal["RON", "GBP", "CHF", "SEK", "DKK", "NOK", "PLN", "CZK", "HUF", "ISK"], Rate]
+    currency: Currency
 
 
 class NewEstimate(_Strict):
