@@ -4,13 +4,13 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, waitFor } from "@testing-library/react";
-import { resetClock } from "@/test/applications";
-import { textOf } from "@/test/quizResults";
+import { hold, resetClock } from "@/test/applications";
+import { server, textOf, visit } from "@/test/quizResults";
 import { switchTo } from "@/test/quizV2";
 import { pdfText, readPdf, squash } from "@/test/readFiles";
-import { catchDownloads, main, page, resetDownloads, type Download } from "@/test/training";
+import { answering, catchDownloads, main, page, resetDownloads, type Download } from "@/test/training";
 import {
-  COST_TEXT, EXAMPLE, TEST_DATA, costAccount, costGroup, field, fromRecords, openSaved, paid, press, signedIn, startClock, totalRegion, withCosts,
+  COST_TEXT, ESTIMATES, EXAMPLE, TEST_DATA, costAccount, costGroup, field, fromRecords, openCalculator, openSaved, paid, press, signedIn, startClock, totalRegion, withCosts,
 } from "@/test/costs";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -56,4 +56,16 @@ it("makes a file in one language when the student changes it meanwhile", async (
   const found = (["en", "ro"] as const).filter((language) =>
     [COST_TEXT[language].files.heading, COST_TEXT[language].split.title].some((part) => whole.includes(squash(part))));
   expect(found, "languages in the file").toHaveLength(1);
+});
+
+it.each(["new", "deleteOne"] as const)("leaves the student on the page they went to before the answer to '%s' arrived", async (action) => {
+  let key = `POST ${ESTIMATES}`;
+  if (action === "new") await openCalculator();
+  else key = `DELETE ${ESTIMATES}/${(await openSaved({ ...EXAMPLE, program: "Robotics" })).id}`;
+  const release = hold(key);
+  await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text[action] })));
+  await visit("/packages");
+  await release();
+  expect(window.location.pathname).toBe("/packages");
+  expect(server.requests(key.split(" ")[1], key.split(" ")[0])).toHaveLength(1);
 });
