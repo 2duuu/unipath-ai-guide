@@ -222,3 +222,20 @@ test("a test university fills in invented costs, which are removed in one step",
   await expect(main.getByText(text.invented)).toHaveCount(0);
   await expect(total).not.toContainText(text.contains);
 });
+
+for (const language of ["en", "ro"] as const) {
+  test(`amounts in another currency without a rate fit on a screen of 320 px, in ${language}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "about a phone");
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { text, main, total, cost, amount, field, control } = calculator(page, language);
+    const { claim } = await signIn(page, language);
+    await claim();
+    await page.goto(CALCULATOR);
+    await control(text.new).click();
+    await expect(total).toBeVisible();
+    await amount("rent").fill("200000");
+    await field(text.currency, cost("rent")).selectOption("HUF");
+    await expect(main.getByRole("table").first()).toContainText(/2[.,]000[.,]000/); // in the year
+    await noOverflow(page);
+  });
+}
