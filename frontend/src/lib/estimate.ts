@@ -1,8 +1,8 @@
 /** What the browser makes of a saved estimate. Contract: "The estimate in the browser" in docs/decisions/0036-cost-calculator.md */
 import { costsFrom, extrasFrom, type CostUniversity } from '@/lib/costRecords';
 import {
-  COST_IDS, emptyCosts, FREQUENCIES, unknownCost, type Cost, type CostId, type Costs, type Currency, type Extra, type Frequency, type Housing, type Rates,
-  type Stay,
+  calculate, COST_IDS, emptyCosts, FREQUENCIES, unknownCost, type Cost, type CostId, type Costs, type Currency, type Extra, type Frequency, type Housing, type Rates,
+  type Result, type Stay,
 } from '@/lib/costs';
 import type { EstimateContent, HomeCostId, HomeCosts, SavedCost, SavedExtra, TestData } from '@/services/costs';
 
@@ -81,6 +81,11 @@ export function inputOf(content: Content, testData: TestData, housing: Housing =
       return cost ? [{ id: extraId(index), cost }] : [];
     }),
   };
+}
+
+export function resultOf(content: Content, testData: TestData, housing?: Housing): Result {
+  const { stay, costs, rates, extras } = inputOf(content, testData, housing);
+  return calculate(stay, costs, rates, extras);
 }
 
 /** Takes every cost from this test university, or with null removes everything that came from one. */

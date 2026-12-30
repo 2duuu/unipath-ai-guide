@@ -97,7 +97,7 @@ const Packages = () => {
                       </CardContent>
                       
                       <CardFooter className="flex flex-col gap-3 pt-6">
-                        {isLoggedIn || isPackageSoon(en, tier) ? (
+                        {isLoggedIn || isPackageSoon(tier) ? (
                           <ClaimPackageButton
                             packageTier={tier}
                             className="w-full"

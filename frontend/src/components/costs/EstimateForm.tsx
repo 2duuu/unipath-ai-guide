@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { Bus, GraduationCap, Home, Utensils, Wallet, type LucideIcon } from 'lucide-react';
 import { Field, isDate, NAME_LENGTH } from '@/components/applications/Forms';
 import { CostFields, type Typed } from '@/components/costs/CostFields';
-import { inField, rateFrom, wholeFrom } from '@/components/costs/numbers';
+import { inField, ownDay, rateFrom, wholeFrom } from '@/components/costs/numbers';
 import { OtherCosts } from '@/components/costs/OtherCosts';
 import { useCopy, useLanguage } from '@/i18n';
 import { costsFrom } from '@/lib/costRecords';
@@ -22,10 +22,6 @@ const MAX_EXTRAS = 20;
 /** A control character would be refused by the server. Spaces stay while the student types. */
 const typedText = (text: string) => text.replace(/\p{Cc}/gu, ' ');
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
-const today = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
 
 function Section({ icon: Icon, title, children }: { icon?: LucideIcon; title: string; children: ReactNode }) {
   const id = useId();
@@ -130,7 +126,7 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
     const known = content.rates[currency];
     const [rateKey, dateKey] = [`rate-${currency}`, `rate-date-${currency}`];
     const text = typed[rateKey] ?? inField(known?.per_euro ?? null);
-    const date = typed[dateKey] ?? known?.date ?? today();
+    const date = typed[dateKey] ?? known?.date ?? ownDay();
     const write = (nextText: string, nextDate: string) => {
       const perEuro = rateFrom(nextText);
       const { [currency]: _, ...others } = content.rates;

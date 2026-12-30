@@ -52,6 +52,10 @@ export interface TestData {
 export interface CostsAnswer {
   /** Whether the package has the calculator. */
   can_edit: boolean;
+  /** Of the package now. null: unlimited. */
+  limits: Record<'estimates' | 'exports', number | null>;
+  /** Files, over all packages. */
+  exports_used: number;
   estimates: Estimate[];
   /** Empty when the test data is off. */
   test_data: TestData;
@@ -65,6 +69,11 @@ const request = async <T>(method: 'get' | 'put' | 'post' | 'delete', url: string
     return handleApiError(error);
   }
 };
+
+export type FileFormat = 'pdf' | 'xlsx';
+/** Counts one file. The same key counts once. */
+export const postExport = (format: FileFormat, key: string, headers: Headers) =>
+  request<{ used: number; limit: number | null }>('post', '/api/costs/exports', headers, { format, key });
 
 const ESTIMATES = '/api/costs/estimates';
 export const getCosts = (headers: Headers) => request<CostsAnswer>('get', '/api/costs', headers);

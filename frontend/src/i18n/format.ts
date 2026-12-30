@@ -20,6 +20,8 @@ export function makeFormat(locale: string) {
     price: (value: number, currency = "EUR") => money(value, currency, Number.isInteger(value) ? 0 : 2),
     date: (value: string | Date) => formatDate(value),
     dateTime: (value: string | Date) => formatDate(value, true),
+    /** With every decimal that it has. */
+    exact: (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 10 }),
     number: (value: number) => value.toLocaleString(locale),
     /** Always one decimal, for example 20.0. */
     decimal: (value: number) =>

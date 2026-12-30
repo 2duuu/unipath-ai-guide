@@ -1,14 +1,9 @@
 /** What the estimate adds up to, what is missing, and the same for each way to live. */
 import { useCopy, useLanguage } from '@/i18n';
-import { calculate, type Housing, type Result, type Total } from '@/lib/costs';
+import type { Housing, Total } from '@/lib/costs';
 import { containsInvented, inOrder, namesOf, totalText, unconvertedText } from '@/lib/costText';
-import { inputOf, type Content } from '@/lib/estimate';
+import { inputOf, resultOf, type Content } from '@/lib/estimate';
 import type { TestData } from '@/services/costs';
-
-export const resultOf = (content: Content, testData: TestData, housing?: Housing): Result => {
-  const { stay, costs, rates, extras } = inputOf(content, testData, housing);
-  return calculate(stay, costs, rates, extras);
-};
 
 /** Moves to the field that a missing cost needs. */
 function goTo(id: string, content: Content) {
@@ -66,6 +61,10 @@ export function Totals({ content, testData, isEditable }: { content: Content; te
           </ul>
         </div>
       )}
+      <details className="cost-how">
+        <summary>{t.how}</summary>
+        <ul>{t.howLines.map((line) => <li key={line}>{line}</li>)}</ul>
+      </details>
       <ul className="cost-notes">
         {isLongRent && <li>{t.moreRent(rentMonths, content.study_months)}</li>}
         {t.notes.map((note) => <li key={note}>{note}</li>)}

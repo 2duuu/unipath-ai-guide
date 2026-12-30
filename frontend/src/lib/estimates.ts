@@ -5,10 +5,11 @@
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
 import {
-  getCosts, postEstimate, putEstimate, removeEstimate, removeEstimates, type Estimate, type EstimateContent, type TestData,
+  getCosts, postEstimate, postExport, putEstimate, removeEstimate, removeEstimates,
+  type CostsAnswer, type Estimate, type EstimateContent, type FileFormat, type TestData,
 } from '@/services/costs';
 
-/** Why a request failed. `gone`: the estimate was deleted elsewhere. `full`: there is no room for another one. */
+/** Why a request failed. `gone`: the estimate was deleted elsewhere. `full`: the package has no room for another one. */
 export type CostFailure = 'signIn' | 'notIncluded' | 'gone' | 'full' | 'generic';
 const FAILURES: Record<number, CostFailure> = { 401: 'signIn', 403: 'notIncluded', 404: 'gone' };
 const statusOf = (error: unknown) => (error instanceof ApiError ? error.status ?? 0 : 0);
@@ -33,6 +34,8 @@ export interface CostsState {
   /** Null until it is loaded. */
   canEdit: boolean | null;
   estimates: EstimateState[];
+  limits: CostsAnswer['limits'];
+  exportsUsed: number;
   testData: TestData;
   /** Loading failed. */
   failure: CostFailure | null;
@@ -61,7 +64,10 @@ const MAX_WAIT = 1800;
 const RETRIES = [3000, 10_000, 20_000, 28_000];
 
 const newSession = (): Session => ({
-  state: { canEdit: null, estimates: [], testData: { universities: [], records: [] }, failure: null, deletionFailure: null },
+  state: {
+    canEdit: null, estimates: [], limits: { estimates: null, exports: null }, exportsUsed: 0,
+    testData: { universities: [], records: [] }, failure: null, deletionFailure: null,
+  },
   headers: {}, hasEnded: false, isLoading: false, timers: new Map(), running: new Map(), waitingSince: new Map(), changes: 0, tries: 0,
 });
 let session = newSession();
@@ -183,7 +189,7 @@ export async function loadCosts(): Promise<void> {
       });
       for (const id of known) receive(own, id, answer.estimates.find((each) => each.id === id));
     }
-    update(own, { canEdit: answer.can_edit, testData: answer.test_data, failure: null });
+    update(own, { canEdit: answer.can_edit, limits: answer.limits, exportsUsed: answer.exports_used, testData: answer.test_data, failure: null });
     if (answer.can_edit) retryCosts();
   } catch (error) {
     if (!own.hasEnded) update(own, { failure: failureOf(error) });
@@ -263,6 +269,21 @@ export async function deleteEstimates(id?: number): Promise<boolean> {
   own.changes += 1;
   drop(own, ids);
   return true;
+}
+
+/** Asks for one more file. null when it is allowed; `full` when none is left. */
+export async function countExport(format: FileFormat, key: string): Promise<CostFailure | null> {
+  const own = session;
+  try {
+    const { used, limit } = await postExport(format, key, headersOf(own));
+    update(own, { exportsUsed: used, limits: { ...own.state.limits, exports: limit } });
+    return own.hasEnded ? 'signIn' : null;
+  } catch (error) {
+    if (statusOf(error) !== 409) return failureOf(error);
+    update(own, { exportsUsed: Math.max(own.state.exportsUsed, own.state.limits.exports ?? 0) }); // another tab used the last one
+    void loadCosts();
+    return 'full';
+  }
 }
 
 /** At sign-out: what is not saved is sent once more, and nothing stays on the device. */

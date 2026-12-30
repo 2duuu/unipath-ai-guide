@@ -27,7 +27,7 @@ const COLUMN_GAP = 8;
 const COLUMN = (WIDTH - COLUMN_GAP) / 2;
 
 /** The logo from the page header (Navbar.tsx): a graduation cap on a rounded square, and the name. */
-function drawLogo(pdf: jsPDF, x: number, y: number, size: number) {
+export function drawLogo(pdf: jsPDF, x: number, y: number, size: number) {
   pdf.setFillColor(BRAND);
   pdf.roundedRect(x, y, size, size, size * 0.3, size * 0.3, 'F');
 

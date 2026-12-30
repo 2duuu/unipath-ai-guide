@@ -6,12 +6,14 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { LockedBox, SignInLink } from '@/components/applications/Account';
 import { NAME_LENGTH } from '@/components/applications/Forms';
+import { CostFiles } from '@/components/costs/CostFiles';
+import { CostSplit } from '@/components/costs/CostSplit';
 import { EstimateForm } from '@/components/costs/EstimateForm';
-import { CompareHomes, resultOf, Totals } from '@/components/costs/Totals';
+import { CompareHomes, Totals } from '@/components/costs/Totals';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCopy, useLanguage } from '@/i18n';
 import { estimateName, totalText } from '@/lib/costText';
-import { emptyContent, type Content } from '@/lib/estimate';
+import { emptyContent, resultOf, type Content } from '@/lib/estimate';
 import {
   chooseEstimate, createEstimate, deleteEstimates, isUnsaved, loadCosts, retryCosts, saveCostsNow, useCosts, type CostFailure, type EstimateState,
 } from '@/lib/estimates';
@@ -19,8 +21,6 @@ import { setSignInReason } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import '@/components/applications/applications.css';
 import '@/components/costs/costs.css';
-
-const MAX_ESTIMATES = 20;
 
 /** Loads the estimates, again when the student comes back to the tab. What waits is saved when they leave the estimate. */
 function useOwnCosts(open: number | null) {
@@ -97,7 +97,8 @@ export default function Costs() {
   const isKnown = Boolean(user) && canEdit !== null;
   const position = estimates.findIndex(({ id }) => id === openId);
   const estimate = isKnown && position >= 0 ? estimates[position] : null;
-  const isFull = estimates.length >= MAX_ESTIMATES;
+  const limit = costs.limits.estimates;
+  const isFull = limit !== null && estimates.length >= limit;
 
   useEffect(() => setSignInReason(null), []); // an earlier sign-in was not completed
   const shownBefore = useRef(openId);
@@ -189,6 +190,8 @@ export default function Costs() {
               </div>
             </div>
             <CompareHomes content={estimate.content} testData={testData} />
+            <CostSplit content={estimate.content} testData={testData} />
+            {canEdit && <CostFiles key={estimate.id} content={estimate.content} position={position} costs={costs} />}
             {deletionFailure}
             <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteOne}</button>
             {canEdit && (
@@ -210,15 +213,18 @@ export default function Costs() {
             <p role="status" className="applications-status">{isDeleted && t.deleted}</p>
             {refused && (
               <div role="alert" className="applications-alert">
-                <p>{refused.failure === 'full' ? t.limit : t.failures.create}</p>
+                <p>{refused.failure === 'full' ? t.limit(limit ?? estimates.length) : t.failures.create}</p>
                 {refused.failure !== 'full' && (
                   <button type="button" className="applications-button" onClick={() => void start(refused.content)}>{copy.common.tryAgain}</button>
                 )}
               </div>
             )}
-            {canEdit && (isFull ? <p>{t.limit}</p> : (
+            {canEdit && (isFull ? (
+              <p>{t.limit(limit)} <Link to={ROUTES.packages}>{copy.applications.seePackages}</Link></p>
+            ) : (
               <button type="button" className="applications-button primary" onClick={() => void start(emptyContent())}>{t.new}</button>
             ))}
+            {canEdit && limit !== null && estimates.length <= limit && <p className="applications-small cost-used">{t.savedOf(estimates.length, limit)}</p>}
             {estimates.length > 0 ? (
               <section aria-labelledby="cost-list">
                 <h2 id="cost-list" className="cost-list-title">{t.list}</h2>

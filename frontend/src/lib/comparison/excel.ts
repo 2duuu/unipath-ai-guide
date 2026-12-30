@@ -49,7 +49,7 @@ function lineCount(value: CellObject['value'], width: number): number {
 }
 
 /** Excel has no space around text, so the row is higher than its text. */
-const spaced = (row: CellObject[], widths: number[], padding = ROW_PADDING): CellObject[] => {
+export const spaced = (row: CellObject[], widths: number[], padding = ROW_PADDING): CellObject[] => {
   const lines = Math.max(...row.map(({ value }, index) => lineCount(value, widths[index])));
   return row.map((cell) => ({ ...cell, height: lines * ROW_LINE + padding }));
 };
@@ -63,7 +63,7 @@ interface PrintSetup {
 }
 
 /** Landscape A4 with the title and header on every page, which the library has no option for. */
-function printing(setups: PrintSetup[], names: string[]): Feature<File | Blob | ArrayBuffer> {
+export function printing(setups: PrintSetup[], names: string[]): Feature<File | Blob | ArrayBuffer> {
   const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   return {
     files: {
@@ -101,13 +101,13 @@ function printing(setups: PrintSetup[], names: string[]): Feature<File | Blob | 
 const TITLE_HEIGHT = 48;
 /** So that the title starts after the logo, which is wider than the first column. */
 const TITLE_INDENT = 15;
-const titleRow = (title: string, columns: number, titleColumn: number): Row =>
+export const titleRow = (title: string, columns: number, titleColumn: number): Row =>
   Array.from({ length: columns }, (_, index): CellObject => ({
     ...(index === titleColumn ? { value: title, type: String, align: 'left', indent: TITLE_INDENT } : {}),
     height: TITLE_HEIGHT, fontSize: 18, fontWeight: 'bold', textColor: '#1A1A2E', alignVertical: 'center',
   }));
 
-function logoPicture() {
+export function logoPicture() {
   const bytes = Uint8Array.from(atob(logo.slice(logo.indexOf(',') + 1)), (char) => char.charCodeAt(0));
   return {
     content: bytes.buffer, contentType: 'image/png', width: 450, height: 120, dpi: 288, // 150 x 40 on screen

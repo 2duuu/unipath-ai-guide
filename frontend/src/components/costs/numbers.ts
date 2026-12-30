@@ -25,3 +25,9 @@ export function wholeFrom(text: string, min: number, max: number): Typed {
 /** As it stands in a field. */
 export const inField = (value: number | null): string =>
   (value === null ? '' : getLanguage() === 'ro' ? String(value).replace('.', ',') : String(value));
+
+/** The student's own date as YYYY-MM-DD. */
+export function ownDay(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}

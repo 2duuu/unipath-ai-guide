@@ -39,7 +39,7 @@ export const COST_GROUPS = {
 } as const satisfies Record<string, readonly CostId[]>;
 export type CostGroup = keyof typeof COST_GROUPS;
 
-const NOT_AT_HOME: readonly string[] = ['rent', 'utilities', 'deposit', 'travel_home'] satisfies CostId[];
+export const NOT_AT_HOME: readonly string[] = ['rent', 'utilities', 'deposit', 'travel_home'] satisfies CostId[];
 const DEPOSITS = ['deposit', 'university_deposit'] as const;
 export type DepositId = (typeof DEPOSITS)[number];
 
