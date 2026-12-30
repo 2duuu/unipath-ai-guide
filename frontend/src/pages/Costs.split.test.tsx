@@ -110,11 +110,10 @@ it("has no ring without a share, and a whole one for a single part", async () =>
   await waitFor(() => expect(rings().map(({ slices }) => slices)).toEqual([[FOOD]]));
 });
 
-it("stands below the totals and the ways to live, and has no home for a student at home", async () => {
+it("stands below the totals and above the ways to live, and has no home for a student at home", async () => {
   await openSaved(EXAMPLE);
-  for (const before of [totalRegion(), page().getByRole("table", { name: COST_TEXT.en.compare })]) {
-    expect(before.compareDocumentPosition(table()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  }
+  expect(totalRegion().compareDocumentPosition(table()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(table().compareDocumentPosition(page().getByRole("table", { name: COST_TEXT.en.compare })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   live("en", "home");
   enter("en", "food", "100");
   await waitFor(() => expect(rows()).toHaveLength(5));
