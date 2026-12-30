@@ -2,6 +2,7 @@
  * The student's saved estimates. They save by themselves, stay in memory only, and are forgotten at sign-out.
  * Contract: "Saving" in docs/decisions/0036-cost-calculator.md
  */
+import type { Period } from '@/lib/costPeriod';
 import type { Rates } from '@/lib/costs';
 import { createStore, useStore } from '@/lib/store';
 import { ApiError, authHeaders } from '@/services/api';
@@ -41,6 +42,8 @@ export interface CostsState {
   rates: Rates;
   /** Whether they were asked for and an answer came, good or bad. */
   areRatesKnown: boolean;
+  /** What the totals are shown for. Not saved. */
+  period: Period;
   /** Loading failed. */
   failure: CostFailure | null;
   /** The last deletion failed. */
@@ -71,7 +74,7 @@ const RETRIES = [3000, 10_000, 20_000, 28_000];
 const newSession = (): Session => ({
   state: {
     canEdit: null, estimates: [], limits: { estimates: null, exports: null }, exportsUsed: 0,
-    testData: { universities: [], records: [] }, rates: {}, areRatesKnown: false, failure: null, deletionFailure: null,
+    testData: { universities: [], records: [] }, rates: {}, areRatesKnown: false, period: 'month', failure: null, deletionFailure: null,
   },
   headers: {}, hasEnded: false, isLoading: false, isLoadingRates: false, timers: new Map(), running: new Map(), waitingSince: new Map(), changes: 0, tries: 0,
 });
@@ -202,6 +205,8 @@ export async function loadCosts(): Promise<void> {
     own.isLoading = false;
   }
 }
+
+export const choosePeriod = (period: Period) => update(session, { period });
 
 /** Asks for the exchange rates of today. Without an answer the last ones stay. */
 export async function loadRates(): Promise<void> {

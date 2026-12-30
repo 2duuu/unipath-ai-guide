@@ -107,6 +107,12 @@ class Extra(_Strict):
     cost: SavedCost
 
 
+class Scholarship(_Strict):
+    amount: Optional[_number(ge=0, le=MAX_AMOUNT)]
+    currency: Currency
+    frequency: Literal["month", "semester", "year", "once"]
+
+
 class EstimateContent(_Strict):
     university: _text(200)
     program: _text(200)
@@ -120,6 +126,8 @@ class EstimateContent(_Strict):
     costs: SharedCosts
     extras: Annotated[List[Extra], Field(max_length=20)]
     currency: Currency
+    years: Annotated[StrictInt, Field(ge=1, le=6)]
+    scholarship: Scholarship
 
 
 class NewEstimate(_Strict):

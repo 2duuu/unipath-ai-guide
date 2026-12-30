@@ -1,6 +1,7 @@
 /** The words and amounts of an estimate, for the page and the files. No totals are calculated here. */
 import type { Copy, Language } from '@/i18n';
 import { COST_IDS, CURRENCIES, type CostId, type Costs, type Currency, type Extra, type Result, type Total } from '@/lib/costs';
+import type { Period, PeriodCost } from '@/lib/costPeriod';
 import { extraId, isInvented, inputOf, testUniversityOf, type Content } from '@/lib/estimate';
 import type { SavedExtra, TestData } from '@/services/costs';
 
@@ -51,6 +52,17 @@ export function totalText(total: Total, copy: Copy, currency: Currency): string 
   if (total.low === null) return unconvertedText(total, copy) || t.none;
   return total.complete ? rangeText(total, copy, currency) : t.atLeast(copy.format.money(total.low, currency));
 }
+
+export function periodName(period: Period, years: number, copy: Copy): string {
+  const { names } = copy.costs.period;
+  return period === 'degree' ? names.degree(years) : names[period];
+}
+/** Whether the scholarship covers all that is known, while something is missing. Then there is no amount: it could be read as 0. */
+export const isCovered = ({ toPay, together }: PeriodCost) =>
+  toPay !== null && !toPay.complete && together.low !== null && (toPay.low === null || Math.round(toPay.low) === 0);
+/** What the student pays, or the cost before a scholarship that cannot be converted. */
+export const toPayText = (cost: PeriodCost, copy: Copy, currency: Currency): string =>
+  (isCovered(cost) ? copy.costs.period.coveredShort : totalText(cost.toPay ?? cost.together, copy, currency));
 
 /** Each ID once, in the order of the costs and then of the extras. */
 export const inOrder = (ids: string[]): string[] => {

@@ -179,8 +179,8 @@
   height: 2.25rem;
   padding: 0.5rem;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--group) 16%, white);
-  color: color-mix(in srgb, var(--group) 75%, black);
+  background: color-mix(in srgb, var(--group, var(--blue)) 16%, white);
+  color: color-mix(in srgb, var(--group, var(--blue)) 75%, black);
 }
 
 .cost-subtotal {
@@ -478,7 +478,7 @@
   color: white;
 }
 
-.cost-totals :is(h2, button):focus-visible {
+.cost-totals :is(h2, button, a):focus-visible {
   outline-color: white !important;
 }
 
@@ -504,6 +504,71 @@
   font-size: 1.35rem;
 }
 
+/* The period: buttons in a row on navy. */
+.cost-period {
+  margin: 0.25rem 0 1.25rem;
+}
+
+.cost-period > div {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 0.8fr 1.1fr;
+  padding: 3px;
+  border-radius: 12px;
+  background: #16304f;
+}
+
+.cost-period legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  color: #d3e0f0;
+}
+
+.cost-period label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.25rem;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: #d3e0f0;
+  cursor: pointer;
+}
+
+.cost-period label:has(:checked) {
+  background: white;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.cost-period label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid #ffd34d;
+  outline-offset: 2px;
+}
+
+.costs .cost-period input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cost-apart {
+  margin-top: 1rem;
+  padding-top: 0.25rem;
+  border-top: 2px solid #6f8bad;
+}
+
+.cost-totals .cost-apart > div:first-child {
+  border-top: 0;
+}
+
 /* The number that the student came for. */
 .cost-totals .cost-main > div:first-child {
   display: block;
@@ -521,7 +586,21 @@
   color: #ffd34d;
 }
 
-.cost-totals dd.cost-note {
+.cost-main > div:first-child dd.covered {
+  font-size: 1.35rem;
+  letter-spacing: 0;
+}
+
+.cost-totals .cost-main dd.cost-note {
+  margin-top: 0.35rem;
+  font-family: inherit;
+  line-height: 1.4;
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+
+.cost-totals dd.cost-note,
+.cost-totals .cost-main dd.cost-note {
   width: 100%;
   font-size: 0.875rem;
   font-weight: 400;
@@ -543,7 +622,7 @@
   gap: 0 0.75rem;
 }
 
-.cost-totals .applications-quiet {
+.cost-totals :is(.applications-quiet, a) {
   color: white;
   text-align: left;
 }
@@ -762,6 +841,10 @@
 }
 
 @media (max-width: 480px) {
+  .cost-period > div {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .applications.costs {
     padding-inline: 1rem;
   }
@@ -910,7 +993,8 @@
 @media (forced-colors: active) {
   .cost-dot,
   .cost-track,
-  .cost-housing label:has(:checked) {
+  .cost-housing label:has(:checked),
+  .cost-period label:has(:checked) {
     forced-color-adjust: none;
   }
 }
@@ -950,6 +1034,11 @@
 .cost-split tfoot :is(th, td) {
   border-bottom: 0;
   font-weight: 700;
+}
+
+.cost-split tfoot .cost-pay :is(th, td) {
+  font-size: 1.125rem;
+  color: var(--ink);
 }
 
 .cost-share {

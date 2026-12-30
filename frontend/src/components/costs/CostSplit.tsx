@@ -1,33 +1,37 @@
-/** What the student pays for: each part of the year, with its share as a number and a bar. */
+/** What the student pays for: each part of the period, with its share as a number and a bar. */
 import { Ring } from '@/components/costs/Ring';
 import type { Rates } from '@/lib/costs';
 import { useCopy } from '@/i18n';
 import { shareText } from '@/lib/costReport';
 import { COST_COLORS } from '@/lib/costRing';
+import { costFor, type Period } from '@/lib/costPeriod';
 import { splitOf } from '@/lib/costSplit';
-import { totalText } from '@/lib/costText';
-import { inputOf, resultOf, type Content } from '@/lib/estimate';
+import { periodName, totalText, toPayText } from '@/lib/costText';
+import { inputOf, type Content } from '@/lib/estimate';
 import type { TestData } from '@/services/costs';
 
-export function CostSplit({ content, testData, rates: allRates }: { content: Content; testData: TestData; rates: Rates }) {
+export function CostSplit({ content, testData, rates: allRates, period }: { content: Content; testData: TestData; rates: Rates; period: Period }) {
   const copy = useCopy();
-  const { split: t, groups } = copy.costs;
-  const { stay, costs, rates, extras, currency } = inputOf(content, testData, allRates);
-  const parts = splitOf(stay, costs, rates, extras, currency);
-  const { yearWithTuition: year } = resultOf(content, testData, allRates);
+  const { split: t, groups, scholarship: s } = copy.costs;
+  const input = inputOf(content, testData, allRates);
+  const { stay, costs, rates, extras, currency, years } = input;
+  const parts = splitOf(stay, costs, rates, extras, currency, period, years);
+  const cost = costFor(period, input);
+  const { together } = cost;
+  const name = periodName(period, years, copy);
   return (
     <section className="applications-box cost-result" aria-labelledby="cost-split">
       <h2 id="cost-split">{t.title}</h2>
       {parts.every(({ total }) => total.low === null) ? <p>{t.empty}</p> : (
         <div className="cost-picture">
           <Ring groups={parts}>
-            <p>{t.inYear}</p>
-            <p className="cost-ring-total">{totalText(year, copy, currency)}</p>
+            <p>{name}</p>
+            <p className="cost-ring-total">{totalText(together, copy, currency)}</p>
           </Ring>
           <div>
             <table className="cost-split" aria-labelledby="cost-split">
               <thead>
-                <tr>{[t.part, t.inYear, t.share].map((name) => <th key={name} scope="col">{name}</th>)}</tr>
+                <tr>{[t.part, name, t.share].map((name) => <th key={name} scope="col">{name}</th>)}</tr>
               </thead>
               <tbody>
                 {parts.map((part) => (
@@ -44,10 +48,16 @@ export function CostSplit({ content, testData, rates: allRates }: { content: Con
                 ))}
               </tbody>
               <tfoot>
-                <tr><th scope="row">{t.together}</th><td>{totalText(year, copy, currency)}</td><td /></tr>
+                <tr><th scope="row">{t.together}</th><td>{totalText(together, copy, currency)}</td><td /></tr>
+                {cost.scholarship > 0 && (
+                  <>
+                    <tr><th scope="row">{s.title}</th><td>−{copy.format.money(cost.scholarship, currency)}</td><td /></tr>
+                    <tr className="cost-pay"><th scope="row">{t.youPay}</th><td>{toPayText(cost, copy, currency)}</td><td /></tr>
+                  </>
+                )}
               </tfoot>
             </table>
-            <p className="applications-small">{t.withoutDeposit} {!year.complete && t.onlyKnown}</p>
+            <p className="applications-small">{t.withoutDeposit} {!together.complete && t.onlyKnown}</p>
           </div>
         </div>
       )}

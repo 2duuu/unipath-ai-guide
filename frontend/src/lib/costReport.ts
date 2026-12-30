@@ -1,9 +1,10 @@
 /** What the PDF and the Excel file of an estimate say, in the interface language. Contract: "The files" in docs/decisions/0036-cost-calculator.md */
 import { getCopy, getLanguage, type Copy } from '@/i18n';
-import { COST_GROUPS, NOT_AT_HOME, type Cost, type CostGroup, type Currency, type Rates, type Total } from '@/lib/costs';
-import { resultOfOnly, splitOf, type SplitGroup } from '@/lib/costSplit';
-import { allUnconvertedText, containsInvented, estimateName, inOrder, namesOf, rangeText } from '@/lib/costText';
-import { inputOf, resultOf, usedRates, type Content } from '@/lib/estimate';
+import { calculate, COST_GROUPS, COST_IDS, isDeposit, NOT_AT_HOME, type Cost, type CostGroup, type Costs, type Currency, type Rates, type Total } from '@/lib/costs';
+import { costFor, PERIODS, totalIn } from '@/lib/costPeriod';
+import { splitOf, type SplitGroup } from '@/lib/costSplit';
+import { allUnconvertedText, containsInvented, estimateName, inOrder, isCovered, namesOf, periodName, rangeText, toPayText, totalText } from '@/lib/costText';
+import { inputOf, usedRates, type Content } from '@/lib/estimate';
 import type { TestData } from '@/services/costs';
 
 export interface ReportCost {
@@ -16,36 +17,60 @@ export interface ReportCost {
   notes: string[];
 }
 
+export interface ReportTotal {
+  name: string;
+  text: string;
+  /** null when it is only text. */
+  total: Total | null;
+  /** A number that is no total. */
+  value?: number;
+}
+
 export function costReport(content: Content, position: number, testData: TestData, allRates: Rates) {
   const copy = getCopy();
   const { costs: t, format } = copy;
   const input = inputOf(content, testData, allRates);
   const { stay, costs, rates, extras, currency } = input;
-  const result = resultOf(content, testData, allRates);
+  const result = calculate(stay, costs, rates, extras, currency);
+  const year = costFor('year', input);
+  const { scholarship } = input;
   const nameOf = namesOf(content, testData, copy, getLanguage());
   const groups = Object.keys(COST_GROUPS) as CostGroup[];
 
+  const startOf = (id: string) => calculate(
+    stay, Object.fromEntries(COST_IDS.map((each) => [each, each === id ? costs[each] : { ...costs[each], state: 'not_paid' }])) as Costs, rates,
+    extras.filter((each) => each.id === id), currency,
+  ).start;
   const reportCost = (id: string, cost: Cost): ReportCost => {
-    const only = resultOfOnly([id], stay, costs, rates, extras, currency);
-    const isDeposit = id === 'deposit' || id === 'university_deposit';
+    const only = { month: totalIn('month', input, (each) => each === id), start: startOf(id), year: totalIn('year', input, (each) => each === id) };
+    const isPaidBack = isDeposit(id);
     const isKnown = cost.state === 'amount';
     return {
       name: nameOf(id), cost,
-      month: id === 'tuition' || cost.frequency === 'once' ? null : only.month,
+      month: cost.frequency === 'once' ? null : only.month,
       start: id === 'tuition' || cost.frequency === 'trip' ? null : only.start,
-      year: isDeposit && cost.refundable !== false ? null : only.yearWithTuition,
+      year: isPaidBack && cost.refundable !== false ? null : only.year,
       notes: [
         ...(isKnown && cost.records.length ? [t.invented] : []),
-        ...(isDeposit && isKnown ? [t.files.back[cost.refundable === null ? 'unknown' : cost.refundable ? 'yes' : 'no']] : []),
-        ...(isKnown && only.start.withoutRate.length + only.yearWithTuition.withoutRate.length ? [t.files.noRate] : []),
+        ...(isPaidBack && isKnown ? [t.files.back[cost.refundable === null ? 'unknown' : cost.refundable ? 'yes' : 'no']] : []),
+        ...(isKnown && only.start.withoutRate.length + only.year.withoutRate.length ? [t.files.noRate] : []),
       ],
     };
   };
 
-  const totals = [
-    [t.totals.month, result.month], [t.totals.start, result.start], [t.totals.year, result.year], [t.totals.tuition, result.tuition],
-    [t.totals.withTuition, result.yearWithTuition], ...(result.yearIfDepositsLost ? [[t.totals.lost, result.yearIfDepositsLost]] : []),
-  ] as [string, Total][];
+  const amount = (total: Total | null, given: string): ReportTotal => ({ name: given, total, text: totalText(total, copy, currency) });
+  const totals: ReportTotal[] = [
+    ...PERIODS.map((period) => {
+      const cost = costFor(period, input);
+      return { name: periodName(period, content.years, copy), total: isCovered(cost) ? null : cost.toPay ?? cost.together, text: toPayText(cost, copy, currency) };
+    }),
+    amount(result.start, t.totals.start),
+    amount(result.tuition, t.totals.tuition),
+  ];
+  const received = year.scholarship ? year.scholarship : null;
+  if (received) totals.push({ name: t.scholarship.title, total: null, text: `−${format.money(received, currency)}`, value: -received });
+  if (year.ifDepositsLost) totals.push(amount(year.ifDepositsLost, t.totals.lost));
+  const isPartOnly = [...totals.map(({ total }) => total), year.together].some((total) => total && !total.complete && total.low !== null);
 
   return {
     /** The files are made a moment later, when the language may be another one. */
@@ -58,7 +83,11 @@ export function costReport(content: Content, position: number, testData: TestDat
     warning: containsInvented(content, testData) ? t.totals.invented : null,
     totals,
     split: splitOf(stay, costs, rates, extras, currency).map((group) => ({ ...group, name: t.groups[group.id] })),
-    together: result.yearWithTuition,
+    together: year.together,
+    /** After the split, when there is a scholarship. */
+    afterSplit: received ? totals.filter(({ name }) => name === t.scholarship.title).concat({ ...totals[PERIODS.indexOf('year')], name: t.split.youPay }) : [],
+    scholarship: year.scholarship === null ? t.scholarship.apart
+      : scholarship.amount ? t.files.afterScholarship(format.price(scholarship.amount, scholarship.currency), t.fields.frequencies[scholarship.frequency]) : null,
     groups: groups.map((group) => ({
       name: t.groups[group],
       costs: [
@@ -70,7 +99,7 @@ export function costReport(content: Content, position: number, testData: TestDat
     notConverted: allUnconvertedText(result, costs, copy),
     rates: usedRates(input).map((each) => t.files.rate(format.exact(rates[each].perEuro), each, format.date(rates[each].date))),
     how: t.totals.howLines,
-    notes: [...(totals.some(([, { complete, low }]) => !complete && low !== null) ? [t.totals.means] : []), ...t.totals.notes],
+    notes: [...(isPartOnly ? [t.totals.means] : []), ...t.totals.notes],
   };
 }
 export type CostReport = ReturnType<typeof costReport>;

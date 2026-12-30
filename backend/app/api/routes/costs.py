@@ -35,10 +35,12 @@ _ONCE = {"amount": None, "currency": "EUR", "frequency": "once", "months": None,
 #: For estimates that were saved before these costs existed.
 _ADDED_COSTS = {"arrival_travel": {"state": "unknown", **_ONCE}, "arrival_stay": {"state": "not_paid", **_ONCE}}
 
+_ADDED = {"currency": "EUR", "years": 3, "scholarship": {"amount": None, "currency": "EUR", "frequency": "month"}}
+
 
 def _content(estimate: CostEstimateDB) -> dict:
     """As the page expects it now. Rates were typed by the student before the site got them."""
-    content = {"currency": "EUR", **estimate.content, "costs": {**_ADDED_COSTS, **estimate.content["costs"]}}
+    content = {**_ADDED, **estimate.content, "costs": {**_ADDED_COSTS, **estimate.content["costs"]}}
     content.pop("rates", None)
     return content
 

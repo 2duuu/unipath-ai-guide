@@ -80,29 +80,30 @@ export function createCostPdf(report: CostReport): Blob {
     out.text(report.warning, { bold: true, color: WARNING });
   }
 
-  // The three totals that matter most, side by side on navy.
+  // The four periods, side by side on navy.
   out.heading(t.totals);
-  const third = (WIDTH - 12) / 3;
-  const main = report.totals.slice(0, 3).map(([name, total], index) => ({ name, value: totalText(total, copy, currency), x: MARGIN + 6 + index * third }));
-  const linesOf = (value: string, size: number, bold: boolean) => out.lines(value, { size, bold, width: third - 4 });
+  const quarter = (WIDTH - 10) / 4;
+  const main = report.totals.slice(0, 4).map(({ name, text }, index) => ({ name, value: text, x: MARGIN + 5 + index * quarter }));
+  const linesOf = (value: string, size: number, bold: boolean) => out.lines(value, { size, bold, width: quarter - 3 });
   const nameHeight = Math.max(...main.map(({ name }) => linesOf(name, SIZE, false).length)) * lineHeight(SIZE);
-  const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, 15, true).length)) * lineHeight(15);
+  const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, 14, true).length)) * lineHeight(14);
   out.ensure(bandHeight);
   const bandTop = out.y;
   pdf.setFillColor(NAVY);
   pdf.roundedRect(MARGIN, bandTop, WIDTH, bandHeight, 3, 3, 'F');
   main.forEach(({ name, value, x }, index) => {
     out.y = bandTop + 5;
-    out.text(name, { size: SIZE, color: '#d3e0f0', x, width: third - 4 });
+    out.text(name, { size: SIZE, color: '#d3e0f0', x, width: quarter - 3 });
     out.y = bandTop + 6 + nameHeight;
-    out.text(value, { size: 15, bold: true, color: index ? '#ffffff' : '#ffd34d', x, width: third - 4 });
+    out.text(value, { size: 14, bold: true, color: index ? '#ffffff' : '#ffd34d', x, width: quarter - 3 });
   });
   out.y = bandTop + bandHeight + 3;
-  for (const [name, total] of report.totals.slice(3)) {
-    out.row(name, totalText(total, copy, currency), 105, { bold: true });
+  for (const { name, text } of report.totals.slice(4)) {
+    out.row(name, text, 105, { bold: true });
     line(out.y);
     out.space(1);
   }
+  if (report.scholarship) out.text(report.scholarship, { size: 8.5, color: MUTED });
 
   out.space(3);
   out.ensure(68);
@@ -156,6 +157,15 @@ export function createCostPdf(report: CostReport): Blob {
     out.text(split.together, { size: SIZE, bold: true, x: start, width: 28 });
     out.y = rowTop;
     out.text(totalText(report.together, copy, currency), { size: SIZE, bold: true, x: amountStart, width: RIGHT - amountStart });
+    for (const { name, text } of report.afterSplit) {
+      out.space(1.5);
+      const lineTop = out.y;
+      out.text(name, { size: SIZE, bold: true, x: start, width: 28 });
+      const end = out.y;
+      out.y = lineTop;
+      out.text(text, { size: SIZE, bold: true, x: amountStart, width: RIGHT - amountStart });
+      out.y = Math.max(out.y, end);
+    }
     out.y = Math.max(out.y + 2, slices.length ? top + RING * 2 + 3 : 0);
     out.text(`${split.withoutDeposit}${report.together.complete ? '' : ` ${split.onlyKnown}`}`, { size: 8.5, color: MUTED });
   }
@@ -165,7 +175,7 @@ export function createCostPdf(report: CostReport): Blob {
   out.text(t.costs, { size: 12, bold: true, color: ACCENT });
   out.space(1);
   const header = () => row(
-    [t.cost, copy.costs.fields.amount, totals.month, totals.start, split.inYear].map((text) => ({ text, isBold: true, color: '#ffffff' })), { background: NAVY },
+    [t.cost, copy.costs.fields.amount, copy.costs.period.names.month, totals.start, split.inYear].map((text) => ({ text, isBold: true, color: '#ffffff' })), { background: NAVY },
   );
   header();
   for (const group of report.groups) {

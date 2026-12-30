@@ -1,6 +1,7 @@
 /** The student's estimates in the cost calculator. Contract: "API" in docs/decisions/0036-cost-calculator.md */
 import api, { handleApiError } from '@/services/api';
 import type { CostRecord, CostUniversity } from '@/lib/costRecords';
+import type { Scholarship } from '@/lib/costPeriod';
 import type { CostId, Currency, Frequency, Housing, Rates } from '@/lib/costs';
 
 export const COUNTRIES = ['DE', 'AT', 'RO', 'NL', 'FR', 'IT', 'DK', 'GB', 'other'] as const;
@@ -38,6 +39,9 @@ export interface EstimateContent {
   extras: SavedExtra[];
   /** Of the totals. */
   currency: Currency;
+  /** Of the whole degree. */
+  years: number;
+  scholarship: Scholarship;
 }
 export interface Estimate {
   id: number;

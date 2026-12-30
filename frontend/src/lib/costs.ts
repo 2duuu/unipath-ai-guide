@@ -102,7 +102,7 @@ const startOf = (id: CostId): Cost => ({ ...unknownCost(FREQUENCIES[id][0]), ...
 export const emptyCosts = () => Object.fromEntries(COST_IDS.map((id) => [id, startOf(id)])) as Costs;
 
 /** How many payments count in a total. */
-type Payments = (cost: Cost, stay: Stay) => number;
+export type Payments = (cost: Pick<Cost, 'frequency' | 'months'>, stay: Stay) => number;
 
 const inMonth: Payments = ({ frequency }, { semesters, studyMonths, trips }) => ({
   once: 0, month: 1, semester: semesters / studyMonths, year: 1 / studyMonths, trip: (trips ?? 0) / studyMonths,
@@ -122,7 +122,8 @@ export function rateBetween(from: Currency, to: Currency, rates: Rates): number 
   return one > 0 && other > 0 ? other / one : 0;
 }
 
-function add(entries: Extra[], stay: Stay, rates: Rates, currency: Currency, payments: Payments): Total {
+/** Adds up these costs, each as often as `payments` says. */
+export function addUp(entries: Extra[], stay: Stay, rates: Rates, currency: Currency, payments: Payments): Total {
   const missing: string[] = [];
   const withoutRate: string[] = [];
   const other = new Map<Currency, { low: number; high: number }>();
@@ -159,18 +160,19 @@ function add(entries: Extra[], stay: Stay, rates: Rates, currency: Currency, pay
   };
 }
 
-export function calculate(stay: Stay, costs: Costs, rates: Rates, extras: Extra[] = [], currency: Currency = 'EUR'): Result {
-  const entries: Extra[] = [
-    ...COST_IDS.filter((id) => stay.housing !== 'home' || !NOT_AT_HOME.includes(id)).map((id) => ({ id, cost: costs[id] })),
-    ...extras,
-  ];
-  const isDeposit = ({ id }: Extra) => (DEPOSITS as readonly string[]).includes(id);
-  const isTuition = ({ id }: Extra) => id === 'tuition';
-  const total = (chosen: (entry: Extra) => boolean, payments: Payments) => add(entries.filter(chosen), stay, rates, currency, payments);
+export const isDeposit = (id: string) => (DEPOSITS as readonly string[]).includes(id);
+/** The costs of this way to live, and the extras. */
+export const countedCosts = (stay: Stay, costs: Costs, extras: Extra[]): Extra[] =>
+  [...COST_IDS.filter((id) => stay.housing !== 'home' || !NOT_AT_HOME.includes(id)).map((id) => ({ id, cost: costs[id] })), ...extras];
 
-  const inTheYear = (entry: Extra) => !isTuition(entry) && (!isDeposit(entry) || entry.cost.refundable === false);
+export function calculate(stay: Stay, costs: Costs, rates: Rates, extras: Extra[] = [], currency: Currency = 'EUR'): Result {
+  const entries = countedCosts(stay, costs, extras);
+  const isTuition = ({ id }: Extra) => id === 'tuition';
+  const total = (chosen: (entry: Extra) => boolean, payments: Payments) => addUp(entries.filter(chosen), stay, rates, currency, payments);
+
+  const inTheYear = (entry: Extra) => !isTuition(entry) && (!isDeposit(entry.id) || entry.cost.refundable === false);
   const deposits = entries.filter((entry) =>
-    isDeposit(entry) && (entry.cost.state === 'unknown' || (entry.cost.state === 'amount' && entry.cost.high > 0)));
+    isDeposit(entry.id) && (entry.cost.state === 'unknown' || (entry.cost.state === 'amount' && entry.cost.high > 0)));
   const mayComeBack = deposits.some(({ cost }) => cost.refundable !== false);
 
   return {
@@ -179,7 +181,7 @@ export function calculate(stay: Stay, costs: Costs, rates: Rates, extras: Extra[
     year: total(inTheYear, inYear),
     tuition: total(isTuition, inYear),
     yearWithTuition: total((entry) => isTuition(entry) || inTheYear(entry), inYear),
-    deposits: deposits.map((entry) => ({ id: entry.id as DepositId, total: add([entry], stay, rates, currency, first) })),
+    deposits: deposits.map((entry) => ({ id: entry.id as DepositId, total: addUp([entry], stay, rates, currency, first) })),
     yearIfDepositsLost: mayComeBack ? total((entry) => !isTuition(entry), inYear) : null,
   };
 }

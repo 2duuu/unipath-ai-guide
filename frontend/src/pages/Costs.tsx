@@ -13,9 +13,10 @@ import { Ring } from '@/components/costs/Ring';
 import { CompareHomes, Totals } from '@/components/costs/Totals';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCopy, useLanguage } from '@/i18n';
+import { costFor, type Period } from '@/lib/costPeriod';
 import { splitOf } from '@/lib/costSplit';
-import { estimateName, totalText } from '@/lib/costText';
-import { emptyContent, inputOf, resultOf, type Content } from '@/lib/estimate';
+import { estimateName, periodName, toPayText } from '@/lib/costText';
+import { emptyContent, inputOf, type Content } from '@/lib/estimate';
 import {
   chooseEstimate, createEstimate, deleteEstimates, isUnsaved, loadCosts, loadRates, retryCosts, saveCostsNow, useCosts, type CostFailure, type EstimateState,
 } from '@/lib/estimates';
@@ -65,7 +66,7 @@ function SavingProblems({ estimate, position, testData, rates }: Pick<ReturnType
     return (
       <div role="alert" className="applications-alert">
         <p>{t.conflict}</p>
-        <p>{t.other(estimateName(conflict.content, position, testData, copy, language), totalText(resultOf(conflict.content, testData, rates).month, copy, conflict.content.currency))}</p>
+        <p>{t.other(estimateName(conflict.content, position, testData, copy, language), toPayText(costFor('month', inputOf(conflict.content, testData, rates)), copy, conflict.content.currency))}</p>
         <div className="cost-buttons">
           <button type="button" className="applications-button" onClick={() => chooseEstimate(id, 'own')}>{t.keepOwn}</button>
           <button type="button" className="applications-button" onClick={() => chooseEstimate(id, 'other')}>{t.useOther}</button>
@@ -99,7 +100,9 @@ export default function Costs() {
   /** What could not be started. */
   const [refused, setRefused] = useState<{ content: Content; failure: CostFailure } | null>(null);
 
-  const { canEdit, estimates, testData, rates } = costs;
+  const { canEdit, estimates, testData, rates, period } = costs;
+  /** What the student pays in a month, everywhere but in the open estimate, or in another period. */
+  const toPay = (content: Content, each: Period = 'month') => toPayText(costFor(each, inputOf(content, testData, rates)), copy, content.currency);
   const isKnown = Boolean(user) && canEdit !== null;
   const position = estimates.findIndex(({ id }) => id === openId);
   const estimate = isKnown && position >= 0 ? estimates[position] : null;
@@ -155,7 +158,6 @@ export default function Costs() {
       {t.failures.delete} {costs.deletionFailure === 'signIn' && <SignInLink from="costs">{copy.nav.logIn}</SignInLink>}
     </p>
   );
-  const month = estimate && totalText(resultOf(estimate.content, testData, rates).month, copy, estimate.content.currency);
   /** A real link would put a # into the address. */
   const showTotals = () => {
     document.getElementById('cost-totals')?.scrollIntoView();
@@ -198,12 +200,12 @@ export default function Costs() {
                 </div>
               )}
               <div className="cost-side">
-                <Totals content={estimate.content} testData={testData} rates={rates} areRatesKnown={costs.areRatesKnown} isEditable={canEdit} />
+                <Totals content={estimate.content} testData={testData} rates={rates} areRatesKnown={costs.areRatesKnown} period={period} isEditable={canEdit} />
                 <SaveState estimate={estimate} />
               </div>
             </div>
-            <CostSplit content={estimate.content} testData={testData} rates={rates} />
-            <CompareHomes content={estimate.content} testData={testData} rates={rates} />
+            <CostSplit content={estimate.content} testData={testData} rates={rates} period={period} />
+            <CompareHomes content={estimate.content} testData={testData} rates={rates} period={period} />
             {canEdit && <CostFiles key={estimate.id} content={estimate.content} position={position} costs={costs} />}
             {deletionFailure}
             <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteOne}</button>
@@ -215,7 +217,7 @@ export default function Costs() {
                   showTotals();
                 }}
               >
-                <span>{t.totals.month}</span> <strong>{month}</strong> <span className="cost-bar-more">{t.totals.seeAll}</span>
+                <span>{periodName(period, estimate.content.years, copy)}</span> <strong>{toPay(estimate.content, period)}</strong> <span className="cost-bar-more">{t.totals.seeAll}</span>
               </a>
             )}
           </>
@@ -248,7 +250,7 @@ export default function Costs() {
                       <li key={id}>
                         <div>
                           <Link to={ROUTES.costs} state={{ estimate: id }}>{nameOf(content, place)}</Link>
-                          <p><span>{t.totals.month}</span> <strong>{totalText(resultOf(content, testData, rates).month, copy, currency)}</strong></p>
+                          <p><span>{t.period.names.month}</span> <strong>{toPay(content)}</strong></p>
                         </div>
                         <Ring groups={splitOf(stay, paid, rates, extras, currency)} isSmall />
                       </li>

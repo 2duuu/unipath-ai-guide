@@ -1,13 +1,14 @@
 /** The form of an estimate. It keeps nothing itself: every change goes to the estimates, which save it. */
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react';
-import { Bus, GraduationCap, Home, Utensils, Wallet, type LucideIcon } from 'lucide-react';
+import { Award, Bus, GraduationCap, Home, Utensils, Wallet, type LucideIcon } from 'lucide-react';
 import { Field, NAME_LENGTH } from '@/components/applications/Forms';
 import { CostFields, type Typed } from '@/components/costs/CostFields';
-import { inField, wholeFrom } from '@/components/costs/numbers';
+import { amountFrom, inField, wholeFrom } from '@/components/costs/numbers';
 import { OtherCosts } from '@/components/costs/OtherCosts';
 import { useCopy, useLanguage } from '@/i18n';
 import { costsFrom } from '@/lib/costRecords';
 import { COST_GROUPS, CURRENCIES, FREQUENCIES, NOT_AT_HOME, type CostId, type Currency, type Frequency, type Housing, type Rates } from '@/lib/costs';
+import type { Scholarship } from '@/lib/costPeriod';
 import { COST_COLORS } from '@/lib/costRing';
 import { splitOf } from '@/lib/costSplit';
 import { extraName, totalText } from '@/lib/costText';
@@ -20,6 +21,7 @@ import { COUNTRIES, type Country, type SavedExtra, type TestData } from '@/servi
 const ICONS: Record<keyof typeof COST_GROUPS, LucideIcon> = { home: Home, food: Utensils, transport: Bus, university: GraduationCap, other: Wallet };
 const HOUSINGS: Housing[] = ['campus', 'off_campus', 'home'];
 const EVERY_FREQUENCY: Frequency[] = ['month', 'semester', 'year', 'once', 'trip'];
+const SCHOLARSHIP_FREQUENCIES = ['month', 'semester', 'year', 'once'] as const;
 const MAX_EXTRAS = 20;
 /** A control character would be refused by the server. Spaces stay while the student types. */
 const typedText = (text: string) => text.replace(/\p{Cc}/gu, ' ');
@@ -75,7 +77,7 @@ export function EstimateForm({ estimate, testData, rates }: { estimate: Estimate
   }, [content.extras.length]);
 
   /** A whole number that is always there, so a wrong one leaves the last one. */
-  const whole = (key: 'study_months' | 'semesters' | 'trips', label: string, min: number, max: number) => {
+  const whole = (key: 'study_months' | 'semesters' | 'trips' | 'years', label: string, min: number, max: number) => {
     const text = typed[key] ?? inField(content[key]);
     const isOptional = key === 'trips';
     const value = wholeFrom(text, min, max);
@@ -140,6 +142,9 @@ export function EstimateForm({ estimate, testData, rates }: { estimate: Estimate
     ref.current?.querySelector<HTMLElement>('[data-add]')?.focus();
   };
 
+  const receivedText = typed.scholarship ?? inField(content.scholarship.amount);
+  const received = amountFrom(receivedText);
+  const setScholarship = (change: Partial<Scholarship>, retyped?: Typed) => set({ scholarship: { ...content.scholarship, ...change } }, retyped);
   const isFull = content.extras.length >= MAX_EXTRAS;
 
   return (
@@ -168,7 +173,7 @@ export function EstimateForm({ estimate, testData, rates }: { estimate: Estimate
                 onChange={(event) => writeEstimate(
                   id, withTestUniversity(content, testData.universities.find((each) => each.id === event.target.value) ?? null),
                   // What was typed over the old amounts is out of date. Without a test university the student's own fields stay.
-                  (before) => (event.target.value ? Object.fromEntries(Object.entries(before).filter(([key]) => /^extra-/.test(key))) : {}),
+                  (before) => (event.target.value ? Object.fromEntries(Object.entries(before).filter(([key]) => /^(extra-|scholarship|years)/.test(key))) : {}),
                 )}
               >
                 <option value="">{t.place.none}</option>
@@ -189,6 +194,7 @@ export function EstimateForm({ estimate, testData, rates }: { estimate: Estimate
         <div className="cost-fields">
           {whole('study_months', t.place.studyMonths, 1, 12)}
           {whole('semesters', t.place.semesters, 1, 4)}
+          {whole('years', t.place.years, 1, 6)}
           {(!isAtHome || content.extras.some(({ cost }) => cost.frequency === 'trip')) && whole('trips', t.place.trips, 0, 50)}
         </div>
         <Field label={t.place.currency} hint={t.place.currencyHint}>
@@ -258,6 +264,41 @@ export function EstimateForm({ estimate, testData, rates }: { estimate: Estimate
           </Section>
         ))}
       </div>
+      <Section icon={Award} title={t.scholarship.title}>
+        <div className="cost" role="group" aria-label={t.scholarship.title}>
+          <p className="applications-small cost-hint">{t.scholarship.hint}</p>
+          <div className="cost-fields">
+            <Field label={t.fields.amount} error={received === 'wrong' ? t.errors.amount : undefined}>
+              {(props) => (
+                <input
+                  {...props} data-amount type="text" inputMode="decimal" autoComplete="off" maxLength={20} value={receivedText}
+                  onChange={(event) => {
+                    const amount = amountFrom(event.target.value);
+                    setScholarship({ amount: amount === 'wrong' ? null : amount }, { scholarship: event.target.value });
+                  }}
+                />
+              )}
+            </Field>
+            <Field label={t.fields.currency}>
+              {(props) => (
+                <select {...props} data-currency value={content.scholarship.currency} onChange={(event) => setScholarship({ currency: event.target.value as Currency })}>
+                  {CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}
+                </select>
+              )}
+            </Field>
+            <Field label={t.fields.howOften}>
+              {(props) => (
+                <select
+                  {...props} data-often value={content.scholarship.frequency}
+                  onChange={(event) => setScholarship({ frequency: event.target.value as Scholarship['frequency'] })}
+                >
+                  {SCHOLARSHIP_FREQUENCIES.map((frequency) => <option key={frequency} value={frequency}>{t.fields.frequencies[frequency]}</option>)}
+                </select>
+              )}
+            </Field>
+          </div>
+        </div>
+      </Section>
     </form>
   );
 }

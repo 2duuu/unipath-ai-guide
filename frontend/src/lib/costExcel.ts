@@ -4,7 +4,7 @@ import type { Copy } from '@/i18n';
 import { logoPicture, printing, spaced, titleRow } from '@/lib/comparison/excel';
 import { COST_COLORS, ringOf } from '@/lib/costRing';
 import { ringPicture } from '@/lib/ringPicture';
-import { partText, shareText, typedAmount, type CostReport } from '@/lib/costReport';
+import { partText, shareText, typedAmount, type CostReport, type ReportTotal } from '@/lib/costReport';
 import { totalText } from '@/lib/costText';
 import type { Cost, Currency, Total } from '@/lib/costs';
 
@@ -24,6 +24,10 @@ const header = (value: string): CellObject => ({ ...bold(text(value)), textColor
 function totalCell(total: Total, copy: Copy, currency: Currency): CellObject {
   const isExact = total.complete && Math.round(total.low) === Math.round(total.high);
   return isExact ? number(total.low, formatOf(currency)) : { ...text(totalText(total, copy, currency)), align: 'right', indent: 0 };
+}
+function reportCell({ total, text: words, value }: ReportTotal, copy: Copy, currency: Currency): CellObject {
+  if (value !== undefined) return number(value, formatOf(currency));
+  return total ? totalCell(total, copy, currency) : { ...text(words), align: 'right', indent: 0 };
 }
 function partCell(cost: Cost, total: Total | null, copy: Copy, currency: Currency): CellObject {
   const isKnown = cost.state === 'amount' && total && total.low !== null;
@@ -58,10 +62,11 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
     ...(report.warning ? [paragraph(report.warning, { fontWeight: 'bold', textColor: '#6B3E00', backgroundColor: '#FFF5DD' })] : []),
     gap,
     section(t.totals),
-    ...report.totals.map(([name, total], index): Row => {
-      const cells = spaced([text(name), totalCell(total, copy, currency)], widths, 6);
-      return [...(index < 3 ? cells.map(bold) : cells), null];
+    ...report.totals.map((total, index): Row => {
+      const cells = spaced([text(total.name), reportCell(total, copy, currency)], widths, 6);
+      return [...(index < 4 ? cells.map(bold) : cells), null];
     }),
+    ...(report.scholarship ? [paragraph(report.scholarship)] : []),
     gap,
   ];
   const splitRow = beforeSplit.length + 1;
@@ -73,6 +78,7 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
       group.share === null || (group.share === 0 && group.total.high > 0) ? { ...quiet(shareText(group, copy)), align: 'right', indent: 0 } : number(group.share / 100, '0%'),
     ]),
     [bold(text(split.together)), bold(totalCell(report.together, copy, currency)), text('')],
+    ...report.afterSplit.map((total): Row => [bold(text(total.name)), bold(reportCell(total, copy, currency)), text('')]),
     paragraph(`${split.withoutDeposit}${report.together.complete ? '' : ` ${split.onlyKnown}`}`),
     ...list(totals.missing, report.missing),
     ...list(totals.notConverted, report.notConverted ? [report.notConverted] : []),
@@ -92,7 +98,7 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
   const costWidths = [18, 40, 24, 16, 20, 20, 22, 36];
   const costs: Row[] = [
     titleRow(report.title, costWidths.length, 1),
-    spaced([t.part, t.cost, fields.amount, fields.howOften, totals.month, totals.start, split.inYear, t.note].map(header), costWidths),
+    spaced([t.part, t.cost, fields.amount, fields.howOften, copy.costs.period.names.month, totals.start, split.inYear, t.note].map(header), costWidths),
     ...report.groups.flatMap((group) => group.costs.map(({ name, cost, month, start, year, notes }): Row => spaced([
       text(group.name), bold(text(name)), amountCell(cost, copy), cost.state === 'amount' ? text(fields.frequencies[cost.frequency]) : text(''),
       partCell(cost, month, copy, currency), partCell(cost, start, copy, currency), partCell(cost, year, copy, currency), text(notes.join('\n')),
@@ -101,7 +107,8 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
 
   const look = { showGridLines: false, orientation: 'landscape' as const };
   return writeXlsxFile([
-    { sheet: t.sheets.overview, data: overview, columns: [...widths, 3, 34].map((width) => ({ width })), ...look, images: [logoPicture(), ...ring] },
+    { sheet: t.sheets.overview, data: overview, columns: [...widths, 3, 34].map((width) => ({ width })), ...look, orientation: 'portrait' as const, // so that the ring and the split fit on the first page
+      images: [logoPicture(), ...ring] },
     { sheet: t.sheets.costs, data: costs, columns: costWidths.map((width) => ({ width })), stickyRowsCount: 2, ...look, images: [logoPicture()] },
   ], { fontFamily: 'Calibri', fontSize: 11, features: [printing([{}, {}], [t.sheets.overview, t.sheets.costs])] }).toBlob();
 }
