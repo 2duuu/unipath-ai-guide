@@ -95,6 +95,8 @@ class OpenAICompatibleProvider:
             return self._generate(client, request)
 
     def _generate(self, client: httpx.Client, request: LLMRequest) -> LLMResult:
+        if not self._settings.api_key.isascii():  # such as an invisible character that was copied with it
+            raise ProviderError("The key of the LLM provider cannot be sent")
         deadline = time.monotonic() + self._settings.timeout_seconds
         try:
             with client.stream(
@@ -124,7 +126,7 @@ class OpenAICompatibleProvider:
 
         try:
             body = json.loads(content)
-        except ValueError:
+        except (ValueError, RecursionError):  # RecursionError: nested too deep
             body = None
         if not isinstance(body, dict):
             raise ProviderError("LLM provider returned an unreadable response")
