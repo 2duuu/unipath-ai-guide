@@ -198,11 +198,12 @@ All need a signed-in account (401). An estimate of another account is a 404.
 
 | Request | Body | Answer |
 | --- | --- | --- |
-| `GET /api/costs` | | `{"can_edit", "estimates": [...], "test_data": {"universities", "records"}}`; estimates by ID; `test_data` is empty without the package or with the setting off |
-| `POST /api/costs/estimates` | `{"content"}` | 201 and the estimate; the 21st is a 409 |
+| `GET /api/costs` | | `{"can_edit", "limits": {"estimates", "exports"}, "exports_used", "estimates": [...], "test_data": {"universities", "records"}}`; estimates by ID; `test_data` is empty without the package or with the setting off |
+| `POST /api/costs/estimates` | `{"content"}` | 201 and the estimate; a 409 when the package has no room for another one |
 | `PUT /api/costs/estimates/{id}` | `{"content", "revision"}` | the estimate; 409 if the account has another revision, unless the content is the same |
 | `DELETE /api/costs/estimates/{id}` | | `{"deleted": true}` |
 | `DELETE /api/costs/estimates` | | `{"deleted": true}`, also when there was none |
+| `POST /api/costs/exports` | `{"format", "key"}` | `{"used", "limit"}`; 409 when none is left |
 
 An estimate is `{"id", "content", "revision", "saved_at"}`. Creating and changing need the feature (403, "Your package does not include this feature"); reading and deleting always work. Table `student_cost_estimates`; an ID is never used again.
 Existing databases get it at startup.
@@ -260,7 +261,7 @@ Heading (level 1) "Cost calculator". Which estimate is open is only in the route
 
 - **Signed out:** what it does and "Sign in to start"; afterwards the student comes back here.
 - **Without the package:** the locked box; with saved estimates also the sentence that they can be read and deleted, and the list. An open one shows its totals and "Delete this estimate", without fields.
-- **List:** "New estimate" (gone at 20, with a sentence why), each estimate as a link with its name and its monthly total, and "Delete all my estimates", which asks first. The name is "{program}, {university}", one of them alone, the test university's, or "Estimate {n}" by its place.
+- **List:** "New estimate" (gone at the limit, with a sentence why), "{used} of {limit} estimates saved" when there is a limit, each estimate as a link with its name and its monthly total, and "Delete all my estimates", which asks first. The name is "{program}, {university}", one of them alone, the test university's, or "Estimate {n}" by its place.
 
 **An estimate** has a form and, beside it from 1024 px and below it under that, the region "Your total". On narrow screens a bar at the bottom shows the monthly total and links to that region.
 
@@ -269,7 +270,7 @@ Heading (level 1) "Cost calculator". Which estimate is open is only in the route
   Each cost is a group named after it, with "Amount", "Currency", "How often" (only with a choice), "I don't pay this"; rent and food also "Months you pay" (empty means the months of study); a deposit "Do you get it back?" with "I don't know", "Yes", "No".
   - An empty amount is unknown, 0 is 0. A decimal comma or point is accepted. Anything else, a negative or a too high amount has an error next to the field and is not saved; the cost is unknown until it is right.
   - A cost from the test university shows its amount and "Invented, for testing". Changing its amount, currency, frequency or months makes it `amount`; it then says "Added by you". Changing only one end is not possible: a range is shown as text.
-  - "Add another cost" adds an extra with "Name", all frequencies and "Remove".
+  - "Add your own cost" adds an extra with "Name", all frequencies and "Remove".
 - **"Expect to pay more than rent and tuition."** With a country chosen: "In {country}, students often also pay:" and its list: the name, the amount with how often, its source link and date, or whom to ask, and a note. It never changes a total by itself.
   An entry with an amount has "Add to my costs", which adds an extra with its name, amount, currency and frequency, `from` its `<country>/<id>`; while that extra is there, it says "Added". The others have no button.
   With a test university, its special records are the list instead, marked "Invented, for testing"; adding one makes an extra with `record` and its ID in `from`.
@@ -281,12 +282,13 @@ Heading (level 1) "Cost calculator". Which estimate is open is only in the route
   - Always: the money before arrival is already part of the year, except a deposit that is paid back; the university may ask for part of the tuition before arrival; it is a plan and not an offer. With more months of rent than of study, a sentence says so.
 - **"Compare where you live":** a table with a row for each of the three ways and the columns per month, before you arrive and the year. Nothing is called cheapest.
 - **Saving** by itself, at most 2 seconds after the last change and at once when leaving, with "Saving..." and "Saved.". If it fails, an alert, "Try again", and another try at least every 30 seconds; nothing typed is lost while the site is open. 401, 403 and 404 say why. A 409 offers "Keep my version" and "Use the other version".
-  Unsaved text makes the browser ask before closing.
+  Unsaved text makes the browser ask before closing. At sign-out, unsaved text is sent once more; the site asks first when saving had failed (0028).
+  A new estimate is saved on the click. If the answer to it gets lost, a second try can make a second one, which the student can delete.
 - "Delete this estimate" asks first; afterwards the student is at the list, with "Deleted.".
 
 ## Links from other pages
 
-"Estimate the costs" on each program of version 2's full results, each program of `/compare` and each entry of the list of applications, only when the package includes the calculator. It opens a new estimate with the two names and nothing else, once for each click, also after a reload. At 20 estimates the
+"Estimate the costs" on each program of version 2's full results, each program of `/compare` and each entry of the list of applications, only when the package includes the calculator. It opens a new estimate with the two names and nothing else, once for each click, also after a reload. At the limit the
 student is at the list with the sentence why.
 No total goes back to those pages.
 
@@ -300,7 +302,7 @@ Under `costs` in `en.ts` and `ro.ts`. The others are up to the implementation.
 | Delete this estimate / Delete all my estimates | Șterge această estimare / Șterge toate estimările mele |
 | Sign in to start | Conectează-te ca să începi (the text of the applications) |
 | The cost calculator is part of the package Choose Confidently and higher. | Calculatorul de costuri face parte din pachetul Choose Confidently și din cele superioare. |
-| You can have at most 20 estimates. Delete one to add another. | Poți avea cel mult 20 de estimări. Șterge una ca să adaugi alta. |
+| Your package has room for {n} estimates. Delete one to add another, or choose a higher package. | Pachetul tău permite {n} estimări. Șterge una ca să adaugi alta sau alege un pachet superior. |
 | University, Program, Country | Universitate, Program, Țară |
 | Fill in invented costs for testing | Completează costuri inventate, pentru testare |
 | Where will you live? On campus, Off campus, At home | Unde vei locui? În campus, În afara campusului, Acasă |
@@ -315,7 +317,7 @@ Under `costs` in `en.ts` and `ro.ts`. The others are up to the implementation.
 | Do you get it back? I don't know, Yes, No | Primești banii înapoi? Nu știu, Da, Nu |
 | Invented, for testing / Added by you | Inventat, pentru testare / Adăugat de tine |
 | Contains invented amounts | Conține sume inventate |
-| Add another cost, Name, Remove | Adaugă alt cost, Nume, Elimină |
+| Add your own cost, Name, Remove | Adaugă un cost propriu, Nume, Elimină |
 | Expect to pay more than rent and tuition. | Așteaptă-te să plătești mai mult decât chiria și taxa de școlarizare. |
 | In {country}, students often also pay: | În {country}, studenții plătesc adesea și: |
 | Add to my costs / Added | Adaugă la costurile mele / Adăugat |
@@ -327,6 +329,69 @@ Under `costs` in `en.ts` and `ro.ts`. The others are up to the implementation.
 | Still missing: / Not converted: | Încă lipsesc: / Neconvertite: |
 | Compare where you live | Compară unde locuiești |
 | Estimate the costs | Estimează costurile |
+
+## Limits by package, split and export
+
+Added by the owner on 2026-12-30.
+
+### Limits
+
+| Package | Saved estimates | Exports, in total |
+| --- | --- | --- |
+| Free | locked | locked |
+| Choose Confidently | 3 | 3 |
+| Prepare to Apply | 10 | 10 |
+| Apply with Support | unlimited | unlimited |
+
+- The numbers are in `COST_LIMITS` in `backend/app/core/packages.py` and, for the texts, in `frontend/src/lib/costLimits.json`: `{tier: {"estimates", "exports"}}`, null for unlimited, 0 for free. A test keeps them equal.
+- The number of costs inside an estimate is not a way to sell: it is 20 extras for everyone.
+- `limits` in `GET /api/costs` are those of the package now. After a change to a lower package every estimate stays and can still be changed; only a new one needs room.
+- **One export is one file**, PDF or Excel. Exports are counted for the account, over all packages and also after an estimate was deleted. The table `student_cost_exports` holds the account, the format, the key and the time, nothing of the estimate.
+- `POST /api/costs/exports`: `format` is `pdf` or `xlsx`; `key` is a text of 8 to 64 letters, digits and hyphens, new for each click. The same key of the same account counts once, also when nothing is left by then. Needs the feature (403).
+- The files are made in the browser, before the request: a file that could not be made costs no export, and nothing is downloaded before the server has agreed. A student could make a file from their own data in another way; that is accepted.
+- **Before paying**, the packages say it. The last line that each paid package adds is "Cost calculator: {n} saved estimates and {n} exports to PDF or Excel", for Apply with Support "Cost calculator: unlimited estimates and exports". It does not make a package ready that has no service ready: Apply with Support stays "coming soon".
+
+### The split
+
+`frontend/src/lib/costSplit.ts`: `splitOf(stay, costs, rates, extras = []): SplitGroup[]`, without visible text.
+
+- `SplitGroup`: `{id, total: Total, share: number | null, costs: {id, total: Total}[]}`. The groups are `home` (not at home), `food`, `transport`, `university`, `other`, in this order, with the costs of the five groups of the page; extras are in `other`, after its costs.
+- `total` is the part of `yearWithTuition`, by the same rules; the parts add up to it. A deposit that is paid back, or may be, is not in it and is not listed.
+- `share`: whole percentages of what is known and in euros, which add up to 100 (largest remainder; the earlier group first when equal). For a range its middle counts. Null when the group has no known amount in euros, and for all groups when everything is 0.
+
+On the page, below the totals and the table of the three ways to live: the section "What you pay for", a table with the same name and the columns "Part", "In the academic year" and "Share", a row for each group, and a last row "Together" with the year with tuition. The share is a number and a bar. A share of 0 of an amount above 0 is "under 1%"; null is "not known". When the year is not complete: "The shares cover only the amounts that are known." Without any amount there is only "Type an amount to see the split.".
+
+### The files
+
+The section "Download for you and your parents" of an open estimate, only with the package: "Download PDF", "Download Excel" and "{left} of {limit} exports left. Each file is one export." or "Unlimited exports".
+
+- Without exports left both buttons are disabled, with "You have used all exports of your package." and a link to the packages, except in the highest package.
+- While it works: "Preparing your file..."; then "Your file is ready."; a failure is an alert, and "Try again" uses the same key.
+- The file has what is on the page now, in the interface language. Names: `cost-estimate-<YYYY-MM-DD>.pdf` and `.xlsx`, `estimare-costuri-<YYYY-MM-DD>` in Romanian. No name of a program or student is in the file's name.
+- **Both have**, in this order: the title "What studying would cost"; the estimate's name, the day, where the student will live, the months of study; "Contains invented amounts" if so; the totals of the page; the split; every cost with its group, its amount as typed with how often, and its part of the month, of the money before arrival and of the year with tuition; "Still missing"; "Not converted"; the rates that were typed with their day; how the totals are calculated; and that it is a plan and not an offer.
+- A cost that is unknown says "Not known yet", and one that is not paid says "Not paid": never 0 or blank. An invented cost says "Invented, for testing". A deposit says whether it is paid back.
+- **PDF:** A4, with the split as bars. **Excel:** the sheets "Overview" and "Costs". Single amounts in euros and shares are numbers, not text; a range or "at least" is text. No formulas, and a name that starts with "=" stays text.
+
+The page has the same explanation of the calculation under "How is this calculated?".
+
+| English | Romanian |
+| --- | --- |
+| {used} of {limit} estimates saved | {used} din {limit} estimări salvate |
+| Cost calculator: {n} saved estimates and {n} exports to PDF or Excel | Calculator de costuri: {n} estimări salvate și {n} exporturi în PDF sau Excel |
+| Cost calculator: unlimited estimates and exports | Calculator de costuri: estimări și exporturi nelimitate |
+| What you pay for / Part, In the academic year, Share, Together | Pentru ce plătești / Parte, În anul universitar, Pondere, Împreună |
+| under 1% / not known | sub 1% / necunoscut |
+| The shares cover only the amounts that are known. | Ponderile includ doar sumele cunoscute. |
+| Type an amount to see the split. | Scrie o sumă ca să vezi împărțirea. |
+| Download for you and your parents | Descarcă pentru tine și părinții tăi |
+| Download PDF / Download Excel | Descarcă PDF / Descarcă Excel |
+| {left} of {limit} exports left. Each file is one export. / Unlimited exports | {left} din {limit} exporturi rămase. Fiecare fișier este un export. / Exporturi nelimitate |
+| You have used all exports of your package. | Ai folosit toate exporturile pachetului tău. |
+| Preparing your file... / Your file is ready. | Se pregătește fișierul... / Fișierul tău este gata. |
+| What studying would cost | Cât ar costa studiile |
+| Not known yet / Not paid | Necunoscut încă / Nu se plătește |
+| Overview, Costs | Prezentare, Costuri |
+| How is this calculated? | Cum se calculează? |
 
 ## Left for later
 
