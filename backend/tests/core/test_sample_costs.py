@@ -25,7 +25,7 @@ FREQUENCIES = ["once", "month", "semester", "year", "trip"]
 PRIVATE_ITEMS = {"private_rent", "private_deposit"}
 # Every item but `special`, which can be there several times.
 ITEMS = {
-    "campus_rent", "campus_deposit", "room_setup", "university_deposit", "meal_plan", "food", "transport_ticket", "application_fee",
+    "campus_rent", "campus_deposit", "university_deposit", "meal_plan", "food", "transport_ticket", "application_fee",
     "enrolment_fee", "student_union_fee", "service_fee", "local_tax", "visa_fee", "residence_permit_fee", "tuition", "materials",
     "travel_home", "personal", "health_insurance", *PRIVATE_ITEMS,
 }
@@ -193,7 +193,6 @@ ALLOWED = {
     "nothing included": {"includes": []},
     "a fee with the ticket": {"id": "synthetic-1/student_union_fee", "item": "student_union_fee", "includes": ["transport_ticket"]},
     "everything included": {"includes": ["utilities", "internet", "transport_ticket"]},
-    "things for the room": {"id": "synthetic-1/room_setup", "item": "room_setup", "frequency": "once"},
     **{currency: {"currency": currency} for currency in CURRENCIES},
     **{frequency: {"frequency": frequency} for frequency in FREQUENCIES},
 }

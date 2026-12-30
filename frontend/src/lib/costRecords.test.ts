@@ -43,7 +43,7 @@ describe("one record for one cost", () => {
 
   it.each<[CostId, CostRecord["item"], Cost["frequency"]]>([
     ["transport", "transport_ticket", "semester"], ["tuition", "tuition", "semester"], ["materials", "materials", "year"],
-    ["room_setup", "room_setup", "once"], ["travel_home", "travel_home", "trip"], ["personal", "personal", "month"], ["insurance", "health_insurance", "year"],
+    ["travel_home", "travel_home", "trip"], ["personal", "personal", "month"], ["insurance", "health_insurance", "year"],
   ])("fills %s from %s, as it is written there", (id, item, frequency) => {
     const costs = fill([record(item, { amount_min: 80, amount_max: 95, currency: "SEK", frequency })]);
     expect(costs).toEqual({ ...emptyCosts(), [id]: filled(80, [`own/${item}`], { high: 95, currency: "SEK", frequency }) });
@@ -75,7 +75,6 @@ describe("a record whose frequency the cost does not allow", () => {
   const NOT_ALLOWED: [CostId, CostRecord["frequency"], CostRecord["item"][], Cost["frequency"]][] = [
     ["rent", "year", ["campus_rent"], "month"],
     ["deposit", "month", ["campus_deposit"], "once"],
-    ["room_setup", "month", ["room_setup"], "once"],
     ["food", "semester", ["food"], "month"],
     ["transport", "once", ["transport_ticket"], "month"],
     ["travel_home", "month", ["travel_home"], "trip"],
@@ -423,7 +422,6 @@ describe("at home", () => {
       record("campus_rent", { includes: ["utilities"] }), record("campus_deposit", { frequency: "once" }),
       record("private_rent", { includes: ["utilities"] }), record("private_deposit", { frequency: "once" }),
       record("meal_plan", { compulsory: true }), record("food"), record("travel_home", { frequency: "trip" }), record("transport_ticket"),
-      record("room_setup", { frequency: "once" }),
     ], "home");
     expect(costs).toEqual({ ...emptyCosts(), transport: filled(100, ["own/transport_ticket"]) });
   });
@@ -487,17 +485,17 @@ const TABLE: [string, number, Housing, Rates, Row][] = [
     {
       month: none(["rent", "utilities", "food", "transport", "travel_home", "service_fees", "materials", "insurance", "official_costs", "personal"]),
       start: none([
-        "rent", "utilities", "deposit", "room_setup", "food", "transport", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
+        "rent", "utilities", "deposit", "food", "transport", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
         "personal"]),
       year: none([
-        "rent", "utilities", "room_setup", "food", "transport", "travel_home", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
+        "rent", "utilities", "food", "transport", "travel_home", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
         "personal"]),
       withTuition: none([
-        "rent", "utilities", "room_setup", "food", "transport", "travel_home", "tuition", "entry_fees", "service_fees", "materials", "insurance",
+        "rent", "utilities", "food", "transport", "travel_home", "tuition", "entry_fees", "service_fees", "materials", "insurance",
         "official_costs", "personal"]),
       deposits: [["deposit", none(["deposit"])], ["university_deposit", none(["university_deposit"])]],
       lost: none([
-        "rent", "utilities", "deposit", "room_setup", "food", "transport", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials",
+        "rent", "utilities", "deposit", "food", "transport", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials",
         "insurance", "official_costs", "personal"]),
     }],
   ["8: 12 rents and a range", 8, "campus", {},

@@ -15,7 +15,8 @@ Decided by the owner on 2026-12-30:
 - The rest of step 4 waits until after the calculator.
 - Scores, ranking and filters do not change. No AI.
 - There can be **two deposits**, one for housing and one paid to the university, and **special costs of a country** that families do not expect, such as a radio tax. Each has its own name.
-- **Things to buy for the room** are a cost of their own, once. A semester fee can include the ticket for bus and train, which is then not counted twice. (From the owner's own move, 2026-12-30.)
+- A semester fee can include the ticket for bus and train, which is then not counted twice. Things to buy for the room are **not** a cost of the calculator: they depend on the student, who can add them as an extra.
+- Special costs of a country are shown as a list. They never change the total by themselves; the student adds them.
 
 ## Differences from the older documents
 
@@ -75,7 +76,7 @@ All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents incl
 | 8 | 12 rents, a range, `refundable` not stated | rent 300 to 360 for 12 months, food 200; deposit 300 | 500 to 560 | 800 to 860 | 5600 to 6320 | as the year |
 | 9 | two deposits and special costs of a country | rent 500, food 200 a month; housing deposit 500, refundable; university deposit 1000, not refundable; "Test household fee" / "Taxă de test pe locuință" 15 a month; "Test registration" / "Înregistrare de test" 40 once | 715 | 2255 | 8190 | 8190 |
 
-On campus unless said. For number 9, the year is 8690 if the housing deposit is not paid back. For number 8, the year is 5900 to 6620 if the deposit is not paid back.
+On campus unless said. Number 9 is with both special costs added; without them it is 700, 2200 and 8000. For number 9, the year is 8690 if the housing deposit is not paid back. For number 8, the year is 5900 to 6620 if the deposit is not paid back.
 
 ## The costs of an estimate
 
@@ -84,7 +85,6 @@ On campus unless said. For number 9, the year is 8690 if the housing deposit is 
 | `rent` | month | yes |
 | `utilities` | month | yes |
 | `deposit` (for housing) | once | yes |
-| `room_setup` (things to buy for the room) | once | yes |
 | `food` (or meal plan) | month | |
 | `transport` | month, semester, year | |
 | `travel_home` | trip | yes |
@@ -164,23 +164,23 @@ All these types are exported.
 | `rent`, `deposit` | on campus `campus_rent`, `campus_deposit`; off campus `private_rent`, `private_deposit` |
 | `utilities` | none of its own: `not_paid`, with the rent's record, when that rent is `found` and its `includes` has `utilities`; otherwise unknown |
 | `food` | on campus `meal_plan` if it is `found`, above 0 and compulsory; otherwise `food`. At home always unknown: only the student knows it |
-| `transport` | `not_paid`, with the fee's record, when `student_union_fee` or else `service_fee` is `found`, has no variants, and its `includes` has `transport_ticket`; otherwise `transport_ticket` |
+| `transport` | `not_paid`, with the fee's record, when `student_union_fee` or else `service_fee` is `found`, is the only record of its item, and its `includes` has `transport_ticket`; otherwise `transport_ticket` |
 | `university_deposit` | the record of that name |
 | `entry_fees` | `application_fee` and `enrolment_fee` |
 | `service_fees` | `student_union_fee` and `service_fee` |
 | `official_costs` | `local_tax`, `visa_fee` and `residence_permit_fee` |
-| `room_setup`, `tuition`, `materials`, `travel_home`, `personal` | the record of that name |
+| `tuition`, `materials`, `travel_home`, `personal` | the record of that name |
 | `insurance` | `health_insurance` |
 
 - **Extras:** one for each `special` record, `found` or not, in the order of the records. The extra's ID is the record's. One that is not `found` is unknown, `year`, EUR.
 - If several scopes have an item, a `found` record wins, and among those the university before the city before the country.
 - Several variants of an item other than `special` in the chosen scope, `found` or not, make the cost unknown. COST-2 adds the choice, for example of a room type.
-- A record whose frequency the cost does not allow makes it unknown, unless its amount is 0. The utilities and the food follow the same rules: a rent or a meal plan that cannot be used says nothing about them, so the utilities are unknown, and so is food with several meal plans.
+- A record whose frequency the cost does not allow makes it unknown, unless its amount is 0. The utilities and the food follow the same rules: a rent or a meal plan that cannot be used says nothing about them, so the utilities are unknown, and so is food with several meal plans of which one is `found`. A fee that includes the ticket pays for it also when the fee itself cannot be used.
 - A record that is not there or not `found` makes its cost unknown. A cost made of several needs all of them. Records of 0 are left out of the sum; the others must share currency and frequency, otherwise the cost is unknown.
   If all are 0, the cost is a known 0 with its default frequency in EUR.
 - `months` comes from `months_billed` for rent and food, `refundable` from each deposit's record.
 - `records` lists every record used, those of 0 too, in the order of the table. What cannot be filled is as in `emptyCosts()`.
-- At home, `rent`, `utilities`, `deposit`, `room_setup` and `travel_home` stay as in `emptyCosts()`; they are not counted.
+- At home, `rent`, `utilities`, `deposit` and `travel_home` stay as in `emptyCosts()`; they are not counted.
 - A copied amount is never labelled "Official". An invented amount shows nothing about real prices or about how reliable city estimates are.
 
 ## Left for later
