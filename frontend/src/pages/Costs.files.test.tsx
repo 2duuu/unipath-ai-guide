@@ -406,6 +406,19 @@ describe("the PDF", () => {
     expect(isPair, "a bar for the home and one for the food").toBe(true);
   });
 
+  it.each(LANGUAGES)("never breaks an amount in the middle, also in forints, in %s", async (language) => {
+    const rent = paid("month", 1111);
+    await openSaved({ ...EXAMPLE, currency: "HUF", homes: { ...EXAMPLE.homes, campus: { ...EXAMPLE.homes.campus, rent } } }, language); // 400 forints for a euro
+    const lines = (await pdf(language)).flatMap(({ items }) => items.map(({ text }) => squash(text)));
+    // The end of a number, or of "HUF". The sign and the currency may stand on a line of their own.
+    expect(lines.filter((line) => /^[.,]\d+|^\d{2,3}$|^\d{3}HUF$|^UF$|^F$/.test(line) && line !== "10"), "the rest of an amount").toEqual([]);
+    // The rent of the year, the academic year and the whole degree.
+    for (const amount of [4_444_000, 5_244_000, 15_732_000]) {
+      const digits = money(language, amount).replace(/[€\s]/g, "");
+      expect(lines.filter((line) => line.includes(digits)), digits).not.toEqual([]);
+    }
+  });
+
   it("has A4 pages and nothing outside them, also with 20 long names", async () => {
     const name = (index: number) => `${"Synthetic words ".repeat(7)}n${String(index).padStart(2, "0")}`;
     await openSaved({

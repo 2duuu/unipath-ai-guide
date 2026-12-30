@@ -289,6 +289,30 @@ for (const language of ["en", "ro"] as const) {
 }
 
 for (const language of ["en", "ro"] as const) {
+  test(`totals in forints fit on a screen of 320 px, in ${language}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "about a phone");
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { text, main, total, amount, field, control, period } = calculator(page, language);
+    await page.route("**/api/costs/rates", (route) => route.fulfill({ json: { rates: { HUF: { per_euro: 400, date: "2026-12-30" } } } }));
+    const { claim } = await signIn(page, language);
+    await claim();
+    await page.goto(CALCULATOR);
+    await control(text.new).click();
+    await expect(total).toBeVisible();
+    for (const [name, value] of [["rent", "650"], ["food", "200"], ["tuition", "9000"]] as const) await amount(name).fill(value);
+    await field(text.totalsIn).selectOption("HUF");
+    for (const [name, shown] of [["month", /700[.,]000/], ["semester", /3[.,]500[.,]000/], ["year", /7[.,]000[.,]000/], ["degree", /21[.,]000[.,]000/]] as const) {
+      await period(name).check();
+      await expect(main.getByRole("table").first()).toContainText(shown);
+      await noOverflow(page);
+      // Nothing sticks out of its white box either.
+      const box = main.getByRole("region", { name: text.split.title, exact: true });
+      expect(await box.evaluate((element) => element.scrollWidth - element.clientWidth), name).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
   test(`the monthly total at the bottom never covers what has the focus, in ${language}`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "the bar is only on narrow screens");
     await page.setViewportSize({ width: 320, height: 640 });

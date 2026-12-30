@@ -48,6 +48,7 @@ class Bank:
     def __init__(self):
         self.status, self.body, self.asked = 200, bank_file({"USD": 1.1, **FIRST}), []
         self.arrived, self.may_answer, self.is_slow = threading.Event(), threading.Event(), False
+        self.has_slow_headers = False
         self.may_answer.set()
         bank = self
 
@@ -58,6 +59,10 @@ class Bank:
                 bank.may_answer.wait(timeout=10)
                 try:
                     self.send_response(bank.status)
+                    for index in range(24 if bank.has_slow_headers else 0):
+                        self.send_header(f"X-Synthetic-{index}", "1")
+                        self.flush_headers()
+                        time.sleep(0.5)
                     self.end_headers()  # without a length, as a source can do
                     body = bank.body.encode()
                     if bank.is_slow:  # never silent for long, but never done in time
@@ -235,6 +240,14 @@ def test_a_source_that_is_too_slow_is_a_failure_after_5_seconds(site, bank, cloc
     assert time.monotonic() - start < 7
 
 
+def test_a_source_that_is_too_slow_before_its_answer_starts_is_a_failure_too(site, bank, clock):
+    """All other requests for the rates wait for it, and each of them holds a thread of the server."""
+    bank.has_slow_headers = True
+    start = time.monotonic()
+    assert latest() == {}
+    assert time.monotonic() - start < 7
+
+
 # --- What a good answer is ---
 
 
@@ -250,6 +263,7 @@ BAD = {
     "no XML": (200, SECRET),
     "nothing": (200, ""),
     "not complete": (200, bank_file(FIRST)[:-20]),
+    "an encoding that does not exist": (200, bank_file(FIRST).replace("UTF-8", "synthetic")),
     "a document type": (200, bank_file(FIRST, before="<!DOCTYPE synthetic>")),
     "an entity": (200, bank_file(FIRST, before=f"<!DOCTYPE synthetic [<!ENTITY name '{SECRET}'>]>", comment="&name;")),
     "no day": (200, bank_file(FIRST, day=None)),
