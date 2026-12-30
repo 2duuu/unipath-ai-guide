@@ -28,7 +28,7 @@ ENVIRONMENT = {
     "LLM_ENABLED": "true", "LLM_BASE_URL": "https://llm.example.test/v1", "LLM_MODEL": "synthetic-model", "LLM_API_KEY": "synthetic-key",
     "LLM_REPHRASE_ENABLED": "true", "LLM_SERVICE_NAME": "Cloudflare",
 }
-INCLUDED = {"service": "Cloudflare"}
+INCLUDED = {"services": ["Cloudflare"]}
 
 
 @pytest.fixture
@@ -102,7 +102,7 @@ def test_each_start_in_production_says_once_that_it_stays_off(tmp_path, app_env,
 
 def test_the_training_names_the_service(rephrasing):
     rephrasing.configure(service_name="Synthetic Service")
-    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": {"service": "Synthetic Service"}}
+    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": {"services": ["Synthetic Service"]}}
 
 
 @pytest.mark.parametrize("off", [

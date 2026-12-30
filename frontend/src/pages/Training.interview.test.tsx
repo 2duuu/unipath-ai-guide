@@ -37,7 +37,7 @@ const ownAbout = (about: Topic): Interviewed => ({ about, question: null });
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
   signedIn();
-  cvAccount.rephrase = { service: SERVICE };
+  cvAccount.rephrase = { services: [SERVICE] };
   screenOf(1280);
 });
 afterEach(resetClock);

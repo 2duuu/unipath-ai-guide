@@ -10,7 +10,7 @@ const text = CV_TEXT.en.rephrase;
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
   signedIn();
-  cvAccount.rephrase = { service: "Synthetic Cloud" };
+  cvAccount.rephrase = { services: ["Synthetic Cloud"] };
   screenOf(1280);
 });
 afterEach(() => {

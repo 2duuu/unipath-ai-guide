@@ -8,7 +8,7 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
-import { CV_TEXT, answering, button, canPress, cvAccount, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
+import { CV_TEXT, NAMED, answering, button, canPress, cvAccount, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
 import {
   LETTER_TEXT, SECTIONS, addProgram, answered, choose, goTo, interviewerOf, letterPuts, openLetter, press, questionOf, savedLetter, savedPartOf, textField, topicsOf, typeText,
   type LetterApplication,
@@ -28,7 +28,7 @@ beforeEach(() => {
   screenOf(1280);
   letter = addProgram("Synthetic robotics", "Example Academy");
   ai = interviewerOf(letter);
-  cvAccount.rephrase = { service: SERVICE };
+  cvAccount.rephrase = { services: [SERVICE] };
 });
 afterEach(resetClock);
 
@@ -74,6 +74,14 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
     expect(textField(language)).toHaveValue("");
     expect(pageText()).not.toContain(questionOf(language, "opening", "done"));
     expect(pageText()).not.toMatch(/\bAI\b/);
+    expect(ai.asked()).toEqual([]);
+  });
+
+  it.each(NAMED[language])("with AI name every service that may get the answers before the button: %j", async (services, named) => {
+    cvAccount.rephrase = { services };
+    await openLetter(letter, "opening", language);
+    const notice = page().getByText(say(text.notice, { service: named }));
+    expect(notice.compareDocumentPosition(button(own.interview.start)) & Node.DOCUMENT_POSITION_FOLLOWING, "before the button").toBeTruthy();
     expect(ai.asked()).toEqual([]);
   });
 

@@ -10,7 +10,7 @@ import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { openSite, server, textOf, visited } from "@/test/quizResults";
 import {
-  CV, CV_TEXT, REPHRASE, TRAINING, aiFails, aiSays, allText, askedAi, button, canPress, cvAccount, entry, everything, field, flush, goTo, heading, holdAi, main, openCv, page, puts,
+  CV, CV_TEXT, NAMED, REPHRASE, TRAINING, aiFails, aiSays, allText, askedAi, button, canPress, cvAccount, entry, everything, field, flush, goTo, heading, holdAi, main, openCv, page, puts,
   queryButton, savedContent, savedPart, screenOf, seconds, sheet, signedIn, type, typed, type Part, type Rephrased, type Values,
 } from "@/test/training";
 
@@ -33,7 +33,7 @@ const ENTRY = {
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
   signedIn();
-  cvAccount.rephrase = { service: SERVICE };
+  cvAccount.rephrase = { services: [SERVICE] };
   screenOf(1280);
 });
 afterEach(resetClock);
@@ -113,6 +113,14 @@ describe.each(LANGUAGES)("rephrasing with AI in %s", (language) => {
     const [request] = server.requests(REPHRASE);
     expect(request.headers.Authorization).toMatch(/^Bearer ./);
     expect(request.headers.Authorization).toBe(server.requests(TRAINING, "GET")[0].headers.Authorization);
+  });
+
+  it.each(NAMED[language])("names every service that may get the text before the button: %j", async (services, named) => {
+    cvAccount.rephrase = { services };
+    await openWith(language);
+    const notice = page().getByText(say(text.notice, { service: named }));
+    expect(notice.compareDocumentPosition(button(text.start)) & Node.DOCUMENT_POSITION_FOLLOWING, "before the button").toBeTruthy();
+    expect(askedAi()).toEqual([]);
   });
 
   it("asks a question, then shows suggestions, and the student uses one", async () => {
@@ -338,7 +346,7 @@ describe("where rephrasing with AI is", () => {
 
   it("is not there for a student whose package cannot write", async () => {
     signedIn({ canEdit: false });
-    cvAccount.rephrase = { service: SERVICE };
+    cvAccount.rephrase = { services: [SERVICE] };
     savedPart("activities", [entry("activities", pick("en"))]);
     await openSite(CV, "en");
     await waitFor(() => expect(pageText()).toContain(ENTRY.en.title));
