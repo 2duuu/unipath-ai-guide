@@ -2071,6 +2071,8 @@ export const en = {
       deposit: "Housing deposit",
       food: "Food or meal plan",
       transport: "Public transport",
+      arrival_travel: "Trip to the university",
+      arrival_stay: "Accommodation on the way",
       travel_home: "Travel home",
       tuition: "Tuition",
       university_deposit: "Deposit to the university",
@@ -2094,6 +2096,10 @@ export const en = {
       yes: "Yes",
       no: "No",
       replaceRange: (range: string) => `${range}. Type an amount to use your own.`,
+      hints: {
+        arrival_travel: "One way: a plane, train or bus ticket, or fuel and tolls for the car.",
+        arrival_stay: "For example a hotel, if you go by car.",
+      },
       includedInFee: "The semester fee can include the bus and train ticket. If yours does, choose \"I don't pay this\" under Public transport.",
     },
     errors: {

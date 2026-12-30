@@ -30,9 +30,18 @@ def get_editor_id(account_id: int = Depends(get_account_id)) -> int:
     return account_id
 
 
+_ONCE = {"amount": None, "currency": "EUR", "frequency": "once", "months": None, "refundable": None}
+#: For estimates that were saved before these costs existed.
+_ADDED_COSTS = {"arrival_travel": {"state": "unknown", **_ONCE}, "arrival_stay": {"state": "not_paid", **_ONCE}}
+
+
+def _content(estimate: CostEstimateDB) -> dict:
+    return {**estimate.content, "costs": {**_ADDED_COSTS, **estimate.content["costs"]}}
+
+
 def _answer(estimate: CostEstimateDB) -> dict:
     return {
-        "id": estimate.id, "content": estimate.content, "revision": estimate.revision, "saved_at": estimate.saved_at,
+        "id": estimate.id, "content": _content(estimate), "revision": estimate.revision, "saved_at": estimate.saved_at,
     }
 
 
@@ -97,7 +106,7 @@ def change_estimate(
     """Saves only over the revision that the page knows, so that a second tab never overwrites silently."""
     estimate = _own(db, account_id, estimate_id)
     content = _stored(request.content)
-    if estimate.content == content:
+    if _content(estimate) == content:
         return _answer(estimate)  # also when the answer to an earlier try got lost
     new = new_version(content)
     changed = update(CostEstimateDB).where(

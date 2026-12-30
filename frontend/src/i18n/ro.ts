@@ -2074,6 +2074,8 @@ export const ro: Copy = {
       deposit: "Garanție pentru locuință",
       food: "Mâncare sau abonament la cantină",
       transport: "Transport public",
+      arrival_travel: "Drumul până la universitate",
+      arrival_stay: "Cazare pe drum",
       travel_home: "Drumuri acasă",
       tuition: "Taxă de școlarizare",
       university_deposit: "Avans plătit universității",
@@ -2097,6 +2099,10 @@ export const ro: Copy = {
       yes: "Da",
       no: "Nu",
       replaceRange: (range: string) => `${range}. Scrie o sumă ca să o folosești pe a ta.`,
+      hints: {
+        arrival_travel: "Doar dus: bilet de avion, tren sau autobuz, ori combustibil și taxe de drum pentru mașină.",
+        arrival_stay: "De exemplu un hotel, dacă mergi cu mașina.",
+      },
       includedInFee: "Taxa pe semestru poate include biletul de autobuz și tren. Dacă a ta îl include, alege „Nu plătesc asta” la Transport public.",
     },
     errors: {

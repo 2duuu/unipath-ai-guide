@@ -88,6 +88,8 @@ class Homes(_Strict):
 
 class SharedCosts(_Strict):
     """The same wherever the student lives."""
+    arrival_travel: _cost("once")
+    arrival_stay: _cost("once")
     travel_home: _cost("trip")
     tuition: _cost("year", "semester")
     university_deposit: _cost("once", can_be_refunded=True)

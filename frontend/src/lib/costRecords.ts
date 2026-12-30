@@ -108,6 +108,9 @@ export function costsFrom(university: CostUniversity, records: CostRecord[], hou
   const rent = onCampus ? 'campus_rent' : 'private_rent';
   fill('rent', [rent]);
   fill('deposit', [onCampus ? 'campus_deposit' : 'private_deposit']);
+  fill('arrival_travel', ['arrival_travel']);
+  // Without any record it stays as it starts.
+  if (scopes.flat().some(({ item }) => item === 'arrival_stay')) fill('arrival_stay', ['arrival_stay']);
   fill('travel_home', ['travel_home']);
   const withUtilities = including(scopes, rent, 'utilities');
   if (withUtilities && costs.rent.state === 'amount') costs.utilities = paidWith(costs.utilities.frequency, withUtilities);

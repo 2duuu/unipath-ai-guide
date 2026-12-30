@@ -6,7 +6,7 @@ export type Frequency = 'once' | 'month' | 'semester' | 'year' | 'trip';
 export type Housing = 'campus' | 'off_campus' | 'home';
 
 export const COST_IDS = [
-  'rent', 'utilities', 'deposit', 'food', 'transport', 'travel_home', 'tuition', 'university_deposit', 'entry_fees',
+  'rent', 'utilities', 'deposit', 'food', 'transport', 'arrival_travel', 'arrival_stay', 'travel_home', 'tuition', 'university_deposit', 'entry_fees',
   'service_fees', 'materials', 'insurance', 'official_costs', 'personal',
 ] as const;
 export type CostId = (typeof COST_IDS)[number];
@@ -18,6 +18,8 @@ export const FREQUENCIES: Record<CostId, readonly Frequency[]> = {
   deposit: ['once'],
   food: ['month'],
   transport: ['month', 'semester', 'year'],
+  arrival_travel: ['once'],
+  arrival_stay: ['once'],
   travel_home: ['trip'],
   tuition: ['year', 'semester'],
   university_deposit: ['once'],
@@ -33,13 +35,13 @@ export const FREQUENCIES: Record<CostId, readonly Frequency[]> = {
 export const COST_GROUPS = {
   home: ['rent', 'utilities', 'deposit'],
   food: ['food'],
-  transport: ['transport', 'travel_home'],
+  transport: ['transport', 'arrival_travel', 'arrival_stay', 'travel_home'],
   university: ['tuition', 'university_deposit', 'entry_fees', 'service_fees', 'materials'],
   other: ['insurance', 'official_costs', 'personal'],
 } as const satisfies Record<string, readonly CostId[]>;
 export type CostGroup = keyof typeof COST_GROUPS;
 
-export const NOT_AT_HOME: readonly string[] = ['rent', 'utilities', 'deposit', 'travel_home'] satisfies CostId[];
+export const NOT_AT_HOME: readonly string[] = ['rent', 'utilities', 'deposit', 'arrival_travel', 'arrival_stay', 'travel_home'] satisfies CostId[];
 const DEPOSITS = ['deposit', 'university_deposit'] as const;
 export type DepositId = (typeof DEPOSITS)[number];
 
@@ -95,8 +97,9 @@ export const unknownCost = (frequency: Frequency): Cost => ({
   state: 'unknown', low: 0, high: 0, currency: 'EUR', frequency, months: null, refundable: null, records: [],
 });
 
-export const emptyCosts = () =>
-  Object.fromEntries(COST_IDS.map((id) => [id, unknownCost(FREQUENCIES[id][0])])) as Costs;
+/** Most students do not sleep on the way, so this one does not start as missing. */
+const startOf = (id: CostId): Cost => ({ ...unknownCost(FREQUENCIES[id][0]), ...(id === 'arrival_stay' && { state: 'not_paid' }) });
+export const emptyCosts = () => Object.fromEntries(COST_IDS.map((id) => [id, startOf(id)])) as Costs;
 
 /** How many payments count in a total. */
 type Payments = (cost: Cost, stay: Stay) => number;

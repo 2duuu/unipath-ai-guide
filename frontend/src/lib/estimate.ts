@@ -15,6 +15,9 @@ const atHome = (id: HomeCostId) => id === 'food' || id === 'transport';
 export const newCost = (frequency: Frequency, state: SavedCost['state'] = 'unknown'): SavedCost =>
   ({ state, amount: null, currency: 'EUR', frequency, months: null, refundable: null });
 
+/** As in a new estimate. */
+const startCost = (id: CostId) => newCost(FREQUENCIES[id][0], emptyCosts()[id].state as 'unknown' | 'not_paid');
+
 /** Every cost, made by `make`, in the groups of a saved estimate. */
 function groups(make: (id: CostId, housing: Housing | null) => SavedCost): Pick<Content, 'homes' | 'costs'> {
   const home = (housing: Housing, ids: readonly HomeCostId[]) => Object.fromEntries(ids.map((id) => [id, make(id, housing)])) as HomeCosts;
@@ -26,7 +29,7 @@ function groups(make: (id: CostId, housing: Housing | null) => SavedCost): Pick<
 
 export const emptyContent = (): Content => ({
   university: '', program: '', test_university: null, country: null, housing: 'campus', study_months: 10, semesters: 2, trips: null,
-  ...groups((id) => newCost(FREQUENCIES[id][0])), extras: [], rates: {},
+  ...groups(startCost), extras: [], rates: {},
 });
 
 /** The saved cost for this way to live, or undefined when it is not paid there. */
@@ -69,7 +72,8 @@ export function inputOf(content: Content, testData: TestData, housing: Housing =
   const costs = emptyCosts();
   for (const id of COST_IDS) {
     const saved = savedCost(content, id, housing);
-    if (saved) costs[id] = saved.state === 'record' && fromRecords ? fromRecords[id] : typedCost(saved);
+    if (saved?.state !== 'record') costs[id] = saved ? typedCost(saved) : costs[id];
+    else if (fromRecords) costs[id] = fromRecords[id];
   }
   const specials = specialsOf(content, testData);
   return {
@@ -100,7 +104,7 @@ export function withTestUniversity(content: Content, university: CostUniversity 
     ...content,
     ...groups((id, housing) => {
       const saved = savedCost(content, id, housing ?? content.housing);
-      return !saved || saved.state === 'record' ? newCost(FREQUENCIES[id][0]) : saved;
+      return !saved || saved.state === 'record' ? startCost(id) : saved;
     }),
     test_university: null,
     extras: content.extras.filter(({ cost }) => cost.state !== 'record'),

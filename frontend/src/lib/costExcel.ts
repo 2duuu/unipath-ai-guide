@@ -2,10 +2,14 @@
 import writeXlsxFile, { type CellObject, type Row } from 'write-excel-file/browser';
 import type { Copy } from '@/i18n';
 import { logoPicture, printing, spaced, titleRow } from '@/lib/comparison/excel';
+import { COST_COLORS, ringOf } from '@/lib/costRing';
+import { ringPicture } from '@/lib/ringPicture';
 import { partText, shareText, typedAmount, type CostReport } from '@/lib/costReport';
 import { totalText } from '@/lib/costText';
 import type { Cost, Total } from '@/lib/costs';
 
+/** The size of the picture. */
+const RING = 400;
 const EURO = '[$€-x-euro2]#,##0';
 const EXACT = '[$€-x-euro2]#,##0.00';
 const border = { bottomBorderColor: '#DFE6F0', bottomBorderStyle: 'thin' } as const;
@@ -45,7 +49,7 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
   const section = (...names: string[]): Row => [0, 1, 2].map((index) => header(names[index] ?? ''));
   const list = (title: string, lines: string[]): Row[] => (lines.length ? [gap, section(title), ...lines.map((line) => paragraph(line))] : []);
 
-  const overview: Row[] = [
+  const beforeSplit: Row[] = [
     // The title starts after the logo.
     [{ ...titleRow(report.title, 1, 0)[0] as CellObject, columnSpan: 3, align: 'left', indent: 19 }, null, null],
     section(t.sheets.overview),
@@ -59,9 +63,13 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
       return [...(index < 3 ? cells.map(bold) : cells), null];
     }),
     gap,
+  ];
+  const splitRow = beforeSplit.length + 1;
+  const overview: Row[] = [
+    ...beforeSplit,
     [header(split.title), ...[split.inYear, split.share].map((name): CellObject => ({ ...header(name), align: 'right', indent: 0 }))],
     ...report.split.map((group): Row => [
-      text(group.name), group.total.low === null ? { ...quiet('–'), align: 'right', indent: 0 } : totalCell(group.total, copy),
+      { ...text(group.name), leftBorderColor: COST_COLORS[group.id], leftBorderStyle: 'thick' }, group.total.low === null ? { ...quiet('–'), align: 'right', indent: 0 } : totalCell(group.total, copy),
       group.share === null || (group.share === 0 && group.total.high > 0) ? { ...quiet(shareText(group, copy)), align: 'right', indent: 0 } : number(group.share / 100, '0%'),
     ]),
     [bold(text(split.together)), bold(totalCell(report.together, copy)), text('')],
@@ -74,6 +82,13 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
     ...report.notes.map((note) => paragraph(note)),
   ];
 
+  const slices = ringOf(report.split);
+  const ring = slices.length ? [{
+    content: ringPicture(slices, RING).buffer as ArrayBuffer, contentType: 'image/png' as const, width: RING, height: RING, dpi: 192, // half as large on screen
+    anchor: { row: splitRow, column: 5 }, title: split.title,
+    description: report.split.filter(({ share }) => share > 0).map((group) => `${group.name} ${shareText(group, copy)}`).join(', '),
+  }] : [];
+
   const costWidths = [18, 40, 24, 16, 20, 20, 22, 36];
   const costs: Row[] = [
     titleRow(report.title, costWidths.length, 1),
@@ -84,9 +99,9 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
     ], costWidths, 6))),
   ];
 
-  const look = { showGridLines: false, orientation: 'landscape' as const, images: [logoPicture()] };
+  const look = { showGridLines: false, orientation: 'landscape' as const };
   return writeXlsxFile([
-    { sheet: t.sheets.overview, data: overview, columns: widths.map((width) => ({ width })), ...look },
-    { sheet: t.sheets.costs, data: costs, columns: costWidths.map((width) => ({ width })), stickyRowsCount: 2, ...look },
+    { sheet: t.sheets.overview, data: overview, columns: [...widths, 3, 34].map((width) => ({ width })), ...look, images: [logoPicture(), ...ring] },
+    { sheet: t.sheets.costs, data: costs, columns: costWidths.map((width) => ({ width })), stickyRowsCount: 2, ...look, images: [logoPicture()] },
   ], { fontFamily: 'Calibri', fontSize: 11, features: [printing([{}, {}], [t.sheets.overview, t.sheets.costs])] }).toBlob();
 }

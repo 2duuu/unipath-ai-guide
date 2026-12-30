@@ -7,7 +7,7 @@ import { inField, ownDay, rateFrom, wholeFrom } from '@/components/costs/numbers
 import { OtherCosts } from '@/components/costs/OtherCosts';
 import { useCopy, useLanguage } from '@/i18n';
 import { costsFrom } from '@/lib/costRecords';
-import { COST_GROUPS, FREQUENCIES, type CostId, type Currency, type Frequency, type Housing } from '@/lib/costs';
+import { COST_GROUPS, FREQUENCIES, NOT_AT_HOME, type CostId, type Currency, type Frequency, type Housing } from '@/lib/costs';
 import { extraName } from '@/lib/costText';
 import {
   currenciesIn, extraCost, extraId, inputOf, newCost, savedCost, specialsOf, testUniversityOf, withCost, withTestUniversity, type Content,
@@ -85,7 +85,7 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
 
   const cost = (costId: CostId) => {
     const saved = savedCost(content, costId, content.housing);
-    if (!saved || (isAtHome && costId === 'travel_home')) return null;
+    if (!saved || (isAtHome && NOT_AT_HOME.includes(costId))) return null;
     // The amounts of each way to live are other ones.
     const fieldId = content.homes[content.housing][costId as 'rent'] ? `${content.housing}-${costId}` : costId;
     return (
@@ -101,7 +101,7 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
         isDeposit={costId === 'deposit' || costId === 'university_deposit'}
         isTest={university !== undefined}
         typed={typed}
-        hint={costId === 'service_fees' && !university ? t.fields.includedInFee : undefined}
+        hint={costId === 'service_fees' ? (university ? undefined : t.fields.includedInFee) : t.fields.hints[costId as keyof typeof t.fields.hints]}
         onChange={(next, retyped = {}) => writeEstimate(id, withCost(content, costId, next), (before) => ({ ...before, ...retyped }))}
       />
     );
