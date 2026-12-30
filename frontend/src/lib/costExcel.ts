@@ -33,9 +33,9 @@ function partCell(cost: Cost, total: Total | null, copy: Copy, currency: Currenc
   const isKnown = cost.state === 'amount' && total && total.low !== null;
   return isKnown && total.low === total.high ? number(total.low, formatOf(currency)) : { ...quiet(partText(cost, total, copy, currency)), align: 'right', indent: 0 };
 }
-function amountCell(cost: Cost, copy: Copy): CellObject {
+function amountCell(cost: Cost, copy: Copy, currency: Currency): CellObject {
   if (cost.state !== 'amount') return quiet(typedAmount(cost, copy));
-  if (cost.currency === 'EUR' && cost.low === cost.high) return number(cost.low, formatOf('EUR', !Number.isInteger(cost.low)));
+  if ((cost.currency === 'EUR' || cost.currency === currency) && cost.low === cost.high) return number(cost.low, formatOf(cost.currency, !Number.isInteger(cost.low)));
   return { ...text(typedAmount(cost, copy)), align: 'right', indent: 0 };
 }
 
@@ -100,7 +100,7 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
     titleRow(report.title, costWidths.length, 1),
     spaced([t.part, t.cost, fields.amount, fields.howOften, copy.costs.period.names.month, totals.start, split.inYear, t.note].map(header), costWidths),
     ...report.groups.flatMap((group) => group.costs.map(({ name, cost, month, start, year, notes }): Row => spaced([
-      text(group.name), bold(text(name)), amountCell(cost, copy), cost.state === 'amount' ? text(fields.frequencies[cost.frequency]) : text(''),
+      text(group.name), bold(text(name)), amountCell(cost, copy, currency), cost.state === 'amount' ? text(fields.frequencies[cost.frequency]) : text(''),
       partCell(cost, month, copy, currency), partCell(cost, start, copy, currency), partCell(cost, year, copy, currency), text(notes.join('\n')),
     ], costWidths, 6))),
   ];

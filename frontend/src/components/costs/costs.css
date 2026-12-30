@@ -500,6 +500,13 @@
   color: #d3e0f0;
 }
 
+.cost-main dd,
+.cost-ring-total,
+.cost-split td,
+.cost-compare td {
+  overflow-wrap: normal;
+}
+
 .cost-main dd {
   font-size: 1.35rem;
 }
@@ -986,6 +993,47 @@
   .cost-picture {
     grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
     gap: 3rem;
+  }
+}
+
+/* Amounts such as 46.940.266 HUF. */
+.cost-main > div:first-child dd.long {
+  font-size: 1.75rem;
+}
+
+.cost-ring-total.long {
+  font-size: 1.125rem;
+}
+
+@media (max-width: 400px) {
+  .cost-main > div:first-child dd.long {
+    font-size: 1.5rem;
+  }
+
+  .cost-ring-total.long {
+    font-size: 0.9375rem;
+  }
+
+  .cost-split.long,
+  .cost-split.long .cost-pay :is(th, td) {
+    font-size: 0.75rem;
+  }
+
+  /* The bar has the same color. */
+  .cost-split.long .cost-dot {
+    display: none;
+  }
+
+  .cost-split.long :is(th, td):not(:last-child) {
+    padding-right: 0.25rem;
+  }
+
+  .cost-split.long tbody td:last-child {
+    width: 18%;
+  }
+
+  .cost-split.long .cost-share > span:last-child {
+    min-width: 0;
   }
 }
 

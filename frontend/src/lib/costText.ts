@@ -53,6 +53,8 @@ export function totalText(total: Total, copy: Copy, currency: Currency): string 
   return total.complete ? rangeText(total, copy, currency) : t.atLeast(copy.format.money(total.low, currency));
 }
 
+/** Whether an amount needs smaller letters. */
+export const isLong = (text: string) => text.length > 12;
 export function periodName(period: Period, years: number, copy: Copy): string {
   const { names } = copy.costs.period;
   return period === 'degree' ? names.degree(years) : names[period];

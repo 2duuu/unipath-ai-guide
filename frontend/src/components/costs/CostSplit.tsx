@@ -6,7 +6,7 @@ import { shareText } from '@/lib/costReport';
 import { COST_COLORS } from '@/lib/costRing';
 import { costFor, type Period } from '@/lib/costPeriod';
 import { splitOf } from '@/lib/costSplit';
-import { periodName, totalText, toPayText } from '@/lib/costText';
+import { isLong, periodName, totalText, toPayText } from '@/lib/costText';
 import { inputOf, type Content } from '@/lib/estimate';
 import type { TestData } from '@/services/costs';
 
@@ -18,6 +18,7 @@ export function CostSplit({ content, testData, rates: allRates, period }: { cont
   const parts = splitOf(stay, costs, rates, extras, currency, period, years);
   const cost = costFor(period, input);
   const { together } = cost;
+  const isWide = isLong(totalText(together, copy, currency));
   const name = periodName(period, years, copy);
   return (
     <section className="applications-box cost-result" aria-labelledby="cost-split">
@@ -26,10 +27,10 @@ export function CostSplit({ content, testData, rates: allRates, period }: { cont
         <div className="cost-picture">
           <Ring groups={parts}>
             <p>{name}</p>
-            <p className="cost-ring-total">{totalText(together, copy, currency)}</p>
+            <p className={isWide ? 'cost-ring-total long' : 'cost-ring-total'}>{totalText(together, copy, currency)}</p>
           </Ring>
           <div>
-            <table className="cost-split" aria-labelledby="cost-split">
+            <table className={isWide ? 'cost-split long' : 'cost-split'} aria-labelledby="cost-split">
               <thead>
                 <tr>{[t.part, name, t.share].map((name) => <th key={name} scope="col">{name}</th>)}</tr>
               </thead>

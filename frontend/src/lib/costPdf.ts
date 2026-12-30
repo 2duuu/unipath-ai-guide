@@ -46,21 +46,30 @@ export function createCostPdf(report: CostReport): Blob {
     pdf.setLineWidth(0.2);
     pdf.line(start, y, RIGHT, y);
   };
+  /** This size, or a smaller one with which no word, and so no amount, is broken. */
+  const fitting = (value: string, size: number, isBold: boolean, width: number) => {
+    pdf.setFont(FONT, isBold ? 'bold' : 'normal');
+    pdf.setFontSize(size);
+    const longest = Math.max(...value.split(/[ \n]/).map((word) => pdf.getTextWidth(word)));
+    return longest > width ? Math.floor((size * width * 10) / longest) / 10 : size;
+  };
   /** Cells side by side, on one page. The first two start at the left, the others end at the right. */
   const row = (cells: Cell[], { background }: { background?: string } = {}) => {
-    const styled = cells.map(({ text, isBold, color }, index) => ({
-      index, isBold, color, lines: out.lines(printable(text), { size: SIZE, bold: isBold, width: COLUMNS[index] - 3 }),
-    }));
+    const styled = cells.map(({ text, isBold, color }, index) => {
+      const width = COLUMNS[index] - 3;
+      const size = index ? fitting(printable(text), SIZE, isBold, width) : SIZE; // a long name can be broken
+      return { index, isBold, color, size, lines: out.lines(printable(text), { size, bold: isBold, width }) };
+    });
     const height = Math.max(...styled.map(({ lines }) => lines.length)) * lineHeight(SIZE) + 2.2;
     out.ensure(height);
     if (background) {
       pdf.setFillColor(background);
       pdf.rect(MARGIN, out.y, WIDTH, height, 'F');
     }
-    for (const { index, isBold, color, lines } of styled) {
+    for (const { index, isBold, color, size, lines } of styled) {
       const start = MARGIN + COLUMNS.slice(0, index).reduce((sum, width) => sum + width, 0);
       pdf.setFont(FONT, isBold ? 'bold' : 'normal');
-      pdf.setFontSize(SIZE);
+      pdf.setFontSize(size);
       pdf.setTextColor(color ?? INK);
       lines.forEach((text, place) => pdf.text(
         text, index < 2 ? start + 1.5 : start + COLUMNS[index] - 1.5, out.y + 1.1 + lineHeight(SIZE) * (place + 0.75), { align: index < 2 ? 'left' : 'right' },
@@ -84,9 +93,10 @@ export function createCostPdf(report: CostReport): Blob {
   out.heading(t.totals);
   const quarter = (WIDTH - 10) / 4;
   const main = report.totals.slice(0, 4).map(({ name, text }, index) => ({ name, value: text, x: MARGIN + 5 + index * quarter }));
+  const large = Math.min(...main.map(({ value }) => fitting(value, 14, true, quarter - 3)));
   const linesOf = (value: string, size: number, bold: boolean) => out.lines(value, { size, bold, width: quarter - 3 });
   const nameHeight = Math.max(...main.map(({ name }) => linesOf(name, SIZE, false).length)) * lineHeight(SIZE);
-  const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, 14, true).length)) * lineHeight(14);
+  const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, large, true).length)) * lineHeight(large);
   out.ensure(bandHeight);
   const bandTop = out.y;
   pdf.setFillColor(NAVY);
@@ -95,7 +105,7 @@ export function createCostPdf(report: CostReport): Blob {
     out.y = bandTop + 5;
     out.text(name, { size: SIZE, color: '#d3e0f0', x, width: quarter - 3 });
     out.y = bandTop + 6 + nameHeight;
-    out.text(value, { size: 14, bold: true, color: index ? '#ffffff' : '#ffd34d', x, width: quarter - 3 });
+    out.text(value, { size: large, bold: true, color: index ? '#ffffff' : '#ffd34d', x, width: quarter - 3 });
   });
   out.y = bandTop + bandHeight + 3;
   for (const { name, text } of report.totals.slice(4)) {
@@ -120,7 +130,8 @@ export function createCostPdf(report: CostReport): Blob {
       const middle = { x: MARGIN + RING, y: top + RING };
       drawRing(pdf, slices, middle.x, middle.y);
       const width = RING * 1.1;
-      const texts = [{ text: split.inYear, size: 7.5, color: MUTED }, { text: totalText(report.together, copy, currency), size: 11, bold: true }]
+      const together = totalText(report.together, copy, currency);
+      const texts = [{ text: split.inYear, size: 7.5, color: MUTED }, { text: together, size: fitting(together, 11, true, width), bold: true }]
         .map((each) => ({ ...each, lines: out.lines(each.text, { ...each, width }) }));
       let y = middle.y - texts.reduce((sum, { lines, size }) => sum + lines.length * lineHeight(size), 0) / 2;
       for (const { lines, size, bold, color } of texts) {
@@ -139,7 +150,10 @@ export function createCostPdf(report: CostReport): Blob {
       out.text(group.name, { size: SIZE, bold: true, x: start, width: 28 });
       let end = out.y;
       out.y = rowTop;
-      if (group.total.low !== null) out.text(totalText(group.total, copy, currency), { size: SIZE, x: amountStart, width: 34 });
+      if (group.total.low !== null) {
+        const amount = totalText(group.total, copy, currency);
+        out.text(amount, { size: fitting(amount, SIZE, false, 34), x: amountStart, width: 34 });
+      }
       end = Math.max(end, out.y);
       out.y = rowTop;
       pdf.setFillColor(TRACK);

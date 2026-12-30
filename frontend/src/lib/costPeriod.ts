@@ -63,7 +63,7 @@ export function costFor(period: Period, input: PeriodInput): PeriodCost {
   const together = totalIn(period, input);
   const payments = paymentsIn(period, input.years)({ frequency, months: null }, stay);
   const rate = rateBetween(paidIn, currency, rates);
-  const scholarship = !amount ? 0 : rate > 0 ? amount * payments * rate : null;
+  const scholarship = !amount || payments === 0 ? 0 : rate > 0 ? amount * payments * rate : null;
   const after = (total: Total) => (scholarship ? less(total, scholarship) : total);
   const mayComeBack = countedCosts(stay, costs, extras).some(({ id, cost }) =>
     isDeposit(id) && cost.refundable !== false && (cost.state === 'unknown' || cost.high > 0));

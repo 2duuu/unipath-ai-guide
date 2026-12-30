@@ -2192,7 +2192,7 @@ export const en = {
       tuition: "Tuition for the year",
       lost: "Academic year, if a deposit is not paid back",
       depositLost: "If a deposit is not paid back",
-      atLeast: (amount: string) => `≥ ${amount}`,
+      atLeast: (amount: string) => `≥\u00a0${amount}`,
       range: (low: string, high: string) => `${low} to ${high}`,
       none: "No amounts yet",
       deposit: { yes: "You should get it back, so it is not part of the year.", no: "You don't get it back.", unknown: "Ask whether you get it back. It is not part of the year." },

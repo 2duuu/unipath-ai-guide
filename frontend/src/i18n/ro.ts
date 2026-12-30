@@ -2195,7 +2195,7 @@ export const ro: Copy = {
       tuition: "Taxa de școlarizare pe an",
       lost: "An universitar, dacă o garanție nu este returnată",
       depositLost: "Dacă o garanție nu este returnată",
-      atLeast: (amount: string) => `≥ ${amount}`,
+      atLeast: (amount: string) => `≥\u00a0${amount}`,
       range: (low: string, high: string) => `între ${low} și ${high}`,
       none: "Încă nicio sumă",
       deposit: { yes: "Ar trebui să primești banii înapoi, deci nu intră în costul anului.", no: "Nu primești banii înapoi.", unknown: "Întreabă dacă primești banii înapoi. Nu intră în costul anului." },

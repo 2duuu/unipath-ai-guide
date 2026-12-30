@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { useCopy, useLanguage } from '@/i18n';
 import { costFor, PERIODS, type Period } from '@/lib/costPeriod';
 import type { CostId, Housing, Rates, Total } from '@/lib/costs';
-import { allUnconvertedText, containsInvented, inOrder, isCovered, namesOf, periodName, totalText, toPayText } from '@/lib/costText';
+import { allUnconvertedText, containsInvented, inOrder, isCovered, isLong, namesOf, periodName, totalText, toPayText } from '@/lib/costText';
 import { inputOf, resultOf, usedRates, type Content } from '@/lib/estimate';
 import { choosePeriod, loadRates } from '@/lib/estimates';
 import type { TestData } from '@/services/costs';
@@ -72,7 +72,7 @@ export function Totals({ content, testData, rates, areRatesKnown, period, isEdit
       <dl className="cost-main">
         <div>
           <dt>{periodName(period, content.years, copy)}</dt>{' '}
-          <dd className={isCovered(cost) ? 'covered' : undefined}>{isCovered(cost) ? p.covered : toPayText(cost, copy, content.currency)}</dd>
+          <dd className={isCovered(cost) ? 'covered' : isLong(toPayText(cost, copy, content.currency)) ? 'long' : undefined}>{isCovered(cost) ? p.covered : toPayText(cost, copy, content.currency)}</dd>
           {cost.toPay === null && <dd className="cost-note">{s.apart}</dd>}
           {(period === 'month' || period === 'semester') && <dd className="cost-note">{p.withoutOnce}</dd>}
         </div>
