@@ -17,7 +17,7 @@ from app.llm.service import get_llm_provider
 from app.main import app
 from tests.core.catalog_backend import OLD_CATALOG, BackendCopy, write_catalog
 from tests.llm.helpers import COMPLETE_ANSWERS, current_month
-from tests.llm.rephrasing import BODY, GOOD, URL, suggesting
+from tests.llm.rephrasing import BODY, GOOD, TRAINING, URL, suggesting
 from tests.llm.test_interview import DONE
 from tests.llm.test_interview import BODY as INTERVIEW_BODY
 from tests.llm.test_interview import URL as INTERVIEW
@@ -85,16 +85,25 @@ ROW = (current_month(), "rephrase_cv")
 # --- What the student is told ---
 
 
-def test_the_page_names_every_service_once_and_in_order(site):
-    assert site.rephrasing.training()["rephrase"] == {"services": ["Alpha", "Beta"]}
-    site.configure(ALONE)
-    assert site.rephrasing.training()["rephrase"] == {"services": ["Alpha"]}
+@pytest.mark.parametrize("failed, answer", [
+    ((), [GOOD]), (("m1",), [GOOD]), (("m1", "m2", "m3"), "provider_unavailable"),
+], ids=["first", "backup", "none"])
+def test_no_answer_names_a_service_or_a_model(site, failed, answer):
+    site.replies.update(dict.fromkeys(failed, failing(429)))
+    training = site.rephrasing.owner.send("GET", TRAINING)
+    assert training.json()["rephrase"] is True
     assert site.asked == []
+    rephrased = site.rephrasing.post()
+    assert (rephrased.json()["fallback_reason"] or rephrased.json()["suggestions"]) == answer
+    assert site.asked == ["m1", "m2", "m3"][:len(failed) + 1]
+    for response in (training, rephrased):
+        shown = f"{response.text} {response.headers}"
+        assert [name for name in ("Alpha", "Beta", "m1", "m2", "m3", "example.test") if name in shown] == []
 
 
 def test_in_production_backups_change_nothing(site):
     site.configure(APP_ENV="production")
-    assert site.rephrasing.training()["rephrase"] is None
+    assert site.rephrasing.training()["rephrase"] is False
     assert site.ask() == ([], "disabled")
 
 

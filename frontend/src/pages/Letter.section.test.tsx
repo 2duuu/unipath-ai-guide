@@ -8,14 +8,13 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
-import { CV_TEXT, NAMED, answering, button, canPress, cvAccount, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
+import { CV_TEXT, answering, button, canPress, cvAccount, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
 import {
   LETTER_TEXT, SECTIONS, addProgram, answered, choose, goTo, interviewerOf, letterPuts, openLetter, press, questionOf, savedLetter, savedPartOf, textField, topicsOf, typeText,
   type LetterApplication,
 } from "@/test/letters";
 
 vi.setConfig({ testTimeout: 30_000 });
-const SERVICE = "Synthetic Cloud";
 const QUESTION = "Which radio did you repair?", ANSWER = "The one of my neighbour", MORE = "I found the broken part";
 const DRAFT = "I repaired the radio of my neighbour. I found the broken part.";
 const OTHER_DRAFT = "One broken part can stop a whole radio.";
@@ -28,7 +27,7 @@ beforeEach(() => {
   screenOf(1280);
   letter = addProgram("Synthetic robotics", "Example Academy");
   ai = interviewerOf(letter);
-  cvAccount.rephrase = { services: [SERVICE] };
+  cvAccount.rephrase = true;
 });
 afterEach(resetClock);
 
@@ -55,7 +54,7 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
   const first = questionOf(language, "opening", "moment"), second = questionOf(language, "opening", "interest");
 
   it("without AI are the site's own, one at a time, and lead to the student's own words", async () => {
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openLetter(letter, "opening", language);
     const topics = topicsOf("opening");
     for (const [index, about] of topics.entries()) {
@@ -77,18 +76,10 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
     expect(ai.asked()).toEqual([]);
   });
 
-  it.each(NAMED[language])("with AI name every service that may get the answers before the button: %j", async (services, named) => {
-    cvAccount.rephrase = { services };
-    await openLetter(letter, "opening", language);
-    const notice = page().getByText(say(text.notice, { service: named }));
-    expect(notice.compareDocumentPosition(button(own.interview.start)) & Node.DOCUMENT_POSITION_FOLLOWING, "before the button").toBeTruthy();
-    expect(ai.asked()).toEqual([]);
-  });
-
   it("with AI start after what is sent and the note about rules, and end with a draft that is not put in by itself", async () => {
     await openLetter(letter, "opening", language);
     const start = button(own.interview.start);
-    for (const before of [say(text.notice, { service: SERVICE }), text.rules]) {
+    for (const before of [text.notice, text.rules]) {
       expect(page().getByText(before).compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING, before).toBeTruthy();
     }
     expect(pageText()).toContain(text.hint);
@@ -186,7 +177,7 @@ describe("the answers", () => {
   const text = LETTER_TEXT.en, own = cv("en");
 
   it.each(SECTIONS)("have the site's own questions in %s", async (which) => {
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openLetter(letter, which);
     expect(answerField(questionOf("en", which, topicsOf(which)[0]))).not.toBeNull();
   });
@@ -210,7 +201,7 @@ describe("the answers", () => {
     expect(pageText()).toContain(progress(2));
 
     cleanup();
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openLetter(letter, "opening");
     const next = questionOf("en", "opening", "interest");
     if (!answerField(next)) await press(text.goOn);
@@ -242,7 +233,7 @@ describe("the answers", () => {
   });
 
   it("have at most 500 characters", async () => {
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openLetter(letter, "opening");
     expect(answerField(questionOf("en", "opening", "moment"))).toHaveAttribute("maxlength", "500");
   });
@@ -270,14 +261,14 @@ describe("the answers", () => {
   });
 
   it("lead the keyboard to the question, and then to the next one", async () => {
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openLetter(letter);
     await reply(questionOf("en", "opening", "moment"), ANSWER);
     expect(answerField(questionOf("en", "opening", "interest"))).toHaveFocus();
   });
 
   it("lead there too after the student pressed the step that is already open", async () => {
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openLetter(letter);
     await goTo("opening");
     await reply(questionOf("en", "opening", "moment"), ANSWER);

@@ -55,13 +55,8 @@ export const cvAccount = {
   canEdit: true, cv: {} as Partial<Record<Saved, SavedPart>>,
   /** Every save fails like this; without a status the connection fails. */
   failure: null as { status?: number } | null,
-  /** The AI services that can rephrase, in order, or null when it is off (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md and 0035). */
-  rephrase: null as { services: string[] } | null,
-};
-/** How a page names the AI services that may get the text (docs/decisions/0035-switching-between-ai-services.md). */
-export const NAMED: Record<Language, [services: string[], named: string][]> = {
-  en: [[["Cloudflare"], "Cloudflare"], [["Cloudflare", "Groq"], "Cloudflare or Groq"], [["Cloudflare", "Groq", "Synthetic Cloud"], "Cloudflare, Groq or Synthetic Cloud"]],
-  ro: [[["Cloudflare"], "Cloudflare"], [["Cloudflare", "Groq"], "Cloudflare sau Groq"], [["Cloudflare", "Groq", "Synthetic Cloud"], "Cloudflare, Groq sau Synthetic Cloud"]],
+  /** Whether this student can use the AI (docs/decisions/0035-switching-between-ai-services.md, "What the student sees"). */
+  rephrase: false,
 };
 let revisions = 0;
 /** Saves a part in the account, as this student did before or another tab does now. */
@@ -81,7 +76,7 @@ export function signedIn({ canEdit = true, userId }: { canEdit?: boolean; userId
   emptyCv(canEdit);
 }
 export function emptyCv(canEdit = true) {
-  Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: null });
+  Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: false });
   server.replies[`GET ${TRAINING}`] = () => structuredClone({
     can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase, letters: account.letters, recommendations: account.recommendations,
   });

@@ -230,7 +230,7 @@ it("puts nothing that was written into addresses, the history, storage, the titl
   const logged = watchConsole();
   savedLetter(letter, "field", { answers: answered("field", "Private answer") });
   addHistory(letter, { section: "field", kind: "ai_draft", text: "Private draft" });
-  cvAccount.rephrase = { services: ["Synthetic Cloud"] };
+  cvAccount.rephrase = true;
   interviewerOf(letter).says({ question: "Private question?", about: "noticed" });
   await openLetter(letter, "field");
   await press(LETTER_TEXT.en.goOn);

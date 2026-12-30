@@ -486,7 +486,7 @@ def test_it_is_off_in_production_whatever_the_settings_say(letter, monkeypatch):
     provider = letter.configure()
     for body in (BODY, WRITE):
         assert letter.ask(body) == failed("disabled")
-    assert letter.rephrasing.training()["rephrase"] is None
+    assert letter.rephrasing.training()["rephrase"] is False
     assert provider.requests == [] and letter.history() == []
 
 

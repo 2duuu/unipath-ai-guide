@@ -38,7 +38,6 @@ def test_the_backups_are_read_in_order_with_the_key_of_their_variable(backups):
         ("Groq", GROQ["base_url"], "zz-model-3", "zz-second-key", {"reasoning_effort": "none"}),
         ("Synthetic Third", GROQ["base_url"], "zz-model-3", "zz-third-key", {"reasoning_effort": "none"}),
     ]
-    assert settings.service_names == ["Cloudflare", "Groq", "Synthetic Third"]
 
 
 def test_no_key_is_in_the_text_of_the_settings(backups):
@@ -51,16 +50,13 @@ def test_no_key_is_in_the_text_of_the_settings(backups):
 @pytest.mark.parametrize("value", [None, "", "  ", "[]"])
 def test_without_backups_there_is_one_service_and_the_plain_provider(backups, value):
     settings = backups([], LLM_BACKUPS=value)
-    assert (settings.usable, settings.backups, settings.service_names) == (True, [], ["Cloudflare"])
+    assert (settings.usable, settings.backups, settings.service_name) == (True, [], "Cloudflare")
     assert isinstance(get_llm_provider(settings), OpenAICompatibleProvider)
 
 
-def test_names_are_there_once_and_never_empty(backups):
-    assert backups([OTHER, {**GROQ, "service_name": "Cloudflare"}]).service_names == ["Cloudflare", "Groq"]
+def test_a_first_service_without_a_name_keeps_rephrasing_off(backups):
     unnamed = backups([GROQ], LLM_SERVICE_NAME=None)
-    assert unnamed.service_names == ["Groq"]
-    assert (unnamed.usable, unnamed.rephrase_usable) == (True, False), "the student could not know every service"
-    assert backups([], LLM_SERVICE_NAME=None).service_names == []
+    assert (unnamed.usable, unnamed.rephrase_usable) == (True, False), "the log and the pauses need its name"
 
 
 def test_with_backups_the_provider_switches(backups):
@@ -77,7 +73,7 @@ def test_backups_do_not_replace_the_first_service(backups, change):
 
 def test_backups_do_not_turn_rephrasing_on_in_production(backups):
     settings = backups([GROQ], APP_ENV="production")
-    assert (settings.service_names, settings.usable, settings.rephrase_usable) == (["Cloudflare", "Groq"], True, False)
+    assert ([each.service_name for each in settings.backups], settings.usable, settings.rephrase_usable) == (["Groq"], True, False)
 
 
 def _without(name):

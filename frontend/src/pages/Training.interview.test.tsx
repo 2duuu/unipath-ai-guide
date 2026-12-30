@@ -14,7 +14,6 @@ import {
 } from "@/test/training";
 
 vi.setConfig({ testTimeout: 30_000 });
-const SERVICE = "Synthetic Cloud";
 const LIVE = "[role=status], [role=alert], [role=log], [aria-live]:not([aria-live=off])";
 const TOPICS = ["part", "amount", "change", "learned"] as const;
 
@@ -37,7 +36,7 @@ const ownAbout = (about: Topic): Interviewed => ({ about, question: null });
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
   signedIn();
-  cvAccount.rephrase = { services: [SERVICE] };
+  cvAccount.rephrase = true;
   screenOf(1280);
 });
 afterEach(resetClock);
@@ -103,7 +102,7 @@ describe.each(LANGUAGES)("an interview in %s", (language) => {
     interviewer.says({ about: "part", question });
     await openWith(language);
     expect(page().getByRole("heading", { name: text.title })).toBeInTheDocument();
-    const inOrder = [page().getByText(say(text.notice, { service: SERVICE })), page().getByText(text.interview.hint), button(text.interview.start)];
+    const inOrder = [page().getByText(text.notice), page().getByText(text.interview.hint), button(text.interview.start)];
     inOrder.slice(1).forEach((each, index) =>
       expect(inOrder[index].compareDocumentPosition(each) & Node.DOCUMENT_POSITION_FOLLOWING, `${textOf(each)}`).toBeTruthy());
     expect(queryButton(text.start), "there is nothing to rephrase").toBeNull();

@@ -10,12 +10,11 @@ import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { openSite, server, textOf, visited } from "@/test/quizResults";
 import {
-  CV, CV_TEXT, NAMED, REPHRASE, TRAINING, aiFails, aiSays, allText, askedAi, button, canPress, cvAccount, entry, everything, field, flush, goTo, heading, holdAi, main, openCv, page, puts,
+  CV, CV_TEXT, REPHRASE, TRAINING, aiFails, aiSays, allText, askedAi, button, canPress, cvAccount, entry, everything, field, flush, goTo, heading, holdAi, main, openCv, page, puts,
   queryButton, savedContent, savedPart, screenOf, seconds, sheet, signedIn, type, typed, type Part, type Rephrased, type Values,
 } from "@/test/training";
 
 vi.setConfig({ testTimeout: 30_000 });
-const SERVICE = "Synthetic Cloud";
 const LIVE = "[role=status], [role=alert], [role=log], [aria-live]:not([aria-live=off])";
 
 /** An entry, and what the AI asks and suggests for it. */
@@ -33,7 +32,7 @@ const ENTRY = {
 beforeEach(() => {
   clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
   signedIn();
-  cvAccount.rephrase = { services: [SERVICE] };
+  cvAccount.rephrase = true;
   screenOf(1280);
 });
 afterEach(resetClock);
@@ -81,7 +80,7 @@ function langOf(text: string) {
 }
 const details = (language: Language) => field("activities", "details", language);
 const isMissing = (language: Language) => {
-  for (const text of [own(language).title, SERVICE]) expect(pageText()).not.toContain(text);
+  for (const text of [own(language).title, own(language).notice]) expect(pageText()).not.toContain(text);
   for (const name of [own(language).start, own(language).interview.start]) expect(queryButton(name)).toBeNull();
 };
 /** Everything up to the suggestions, without a question first. */
@@ -96,13 +95,13 @@ describe.each(LANGUAGES)("rephrasing with AI in %s", (language) => {
   const text = own(language);
   const { title, details: written, question, second, answer, suggestions } = ENTRY[language];
 
-  it("says first what is sent and to which service, and sends nothing until the student asks", async () => {
+  it("says first what is sent and that it goes to an AI service, and sends nothing until the student asks", async () => {
     aiSays({ suggestions });
     await openWith(language);
     type("activities", "details", `${written}.`, language);
     await seconds(5);
     expect(pageText()).toContain(text.title);
-    const notice = page().getByText(say(text.notice, { service: SERVICE }));
+    const notice = page().getByText(text.notice);
     expect(notice.compareDocumentPosition(button(text.start)) & Node.DOCUMENT_POSITION_FOLLOWING, "before the button").toBeTruthy();
     const ideas = page().getByText(CV_TEXT[language].phrasing.ideas.title, { exact: true });
     expect(ideas.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING, "under the ideas").toBeTruthy();
@@ -113,14 +112,6 @@ describe.each(LANGUAGES)("rephrasing with AI in %s", (language) => {
     const [request] = server.requests(REPHRASE);
     expect(request.headers.Authorization).toMatch(/^Bearer ./);
     expect(request.headers.Authorization).toBe(server.requests(TRAINING, "GET")[0].headers.Authorization);
-  });
-
-  it.each(NAMED[language])("names every service that may get the text before the button: %j", async (services, named) => {
-    cvAccount.rephrase = { services };
-    await openWith(language);
-    const notice = page().getByText(say(text.notice, { service: named }));
-    expect(notice.compareDocumentPosition(button(text.start)) & Node.DOCUMENT_POSITION_FOLLOWING, "before the button").toBeTruthy();
-    expect(askedAi()).toEqual([]);
   });
 
   it("asks a question, then shows suggestions, and the student uses one", async () => {
@@ -293,7 +284,7 @@ describe.each(LANGUAGES)("rephrasing with AI in %s", (language) => {
 
 describe("where rephrasing with AI is", () => {
   it.each(LANGUAGES)("is nowhere when it is off, in %s", async (language) => {
-    cvAccount.rephrase = null;
+    cvAccount.rephrase = false;
     await openWith(language);
     expect(pageText()).toContain(CV_TEXT[language].phrasing.ideas.title);
     isMissing(language);
@@ -346,7 +337,7 @@ describe("where rephrasing with AI is", () => {
 
   it("is not there for a student whose package cannot write", async () => {
     signedIn({ canEdit: false });
-    cvAccount.rephrase = { services: [SERVICE] };
+    cvAccount.rephrase = true;
     savedPart("activities", [entry("activities", pick("en"))]);
     await openSite(CV, "en");
     await waitFor(() => expect(pageText()).toContain(ENTRY.en.title));
