@@ -313,6 +313,29 @@ for (const language of ["en", "ro"] as const) {
 }
 
 for (const language of ["en", "ro"] as const) {
+  test(`a total in lei with a scholarship fits on a screen of 320 px, in ${language}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "about a phone");
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { text, main, total, amount, field, control, period } = calculator(page, language);
+    await page.route("**/api/costs/rates", (route) => route.fulfill({ json: { rates: { RON: { per_euro: 5, date: "2026-12-30" } } } }));
+    const { claim } = await signIn(page, language);
+    await claim();
+    await page.goto(CALCULATOR);
+    await control(text.new).click();
+    await expect(total).toBeVisible();
+    await amount("rent").fill("650");
+    await amount("food").fill("200");
+    await field(text.amount, main.getByRole("group", { name: text.scholarship, exact: true })).fill("100");
+    await field(text.totalsIn).selectOption("RON");
+    await period("year").check();
+    await expect(main.getByRole("table").first()).toContainText(/37[.,]500/);
+    await noOverflow(page);
+    const box = main.getByRole("region", { name: text.split.title, exact: true });
+    expect(await box.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
   test(`the monthly total at the bottom never covers what has the focus, in ${language}`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "the bar is only on narrow screens");
     await page.setViewportSize({ width: 320, height: 640 });
