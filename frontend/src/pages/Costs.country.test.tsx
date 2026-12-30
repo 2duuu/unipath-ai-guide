@@ -110,6 +110,6 @@ it("shows whom to ask, without a button, in a country without any amount", async
   choose(COST_TEXT.en.country, "Romania");
   await waitFor(() => expect(textOf(main())).toContain(say(COST_TEXT.en.alsoPay, { country: "Romania" })));
   expect(addButtons("en")).toEqual([]);
-  expect(missing("en"), "the list changes no total").toHaveLength(14);
+  expect(missing("en"), "the list changes no total").toHaveLength(15);
   await expectTotals("en", { month: COST_TEXT.en.none });
 });

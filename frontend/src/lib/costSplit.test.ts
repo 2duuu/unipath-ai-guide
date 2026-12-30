@@ -35,18 +35,25 @@ describe("the groups", () => {
   it("are the five of the page with their costs, for the year with tuition", () => {
     const groups = run(KNOWN);
     expect(groups.map(({ id, costs }) => [id, costs.map((each) => each.id)])).toEqual([
-      ["home", ["rent", "utilities"]], ["food", ["food"]], ["transport", ["transport", "travel_home"]],
+      ["home", ["rent", "utilities"]], ["food", ["food"]], ["transport", ["transport", "arrival_travel", "arrival_stay", "travel_home"]],
       ["university", ["tuition", "entry_fees", "service_fees", "materials"]], ["other", ["insurance", "official_costs", "personal"]],
     ]);
     expect(totals(groups)).toEqual({ home: 3000, food: 2000, transport: 200, university: 2260, other: 60 });
     expect(costsOf(groups, "university").map(({ total }) => total.low)).toEqual([2000, 100, 60, 100]);
   });
 
-  it("have no home and no travel home for a student who lives at home", () => {
+  it("have no home, no trip there and no travel home for a student who lives at home", () => {
     const groups = run(KNOWN, { housing: "home" });
     expect(groups.map(({ id }) => id)).toEqual(["food", "transport", "university", "other"]);
     expect(costsOf(groups, "transport").map(({ id }) => id)).toEqual(["transport"]);
     expect(shares(groups)).toEqual({ food: 44, transport: 5, university: 50, other: 1 }); // of 4,520: 44.25, 4.42, 50, 1.33
+  });
+
+  it("have the trip there with the transport", () => {
+    const groups = run({ rent: amount(300), food: amount(200), arrival_travel: once(220), arrival_stay: once(90) });
+    expect(costsOf(groups, "transport").map(({ total }) => total.low)).toEqual([0, 220, 90, 0]);
+    expect(totals(groups)).toEqual({ home: 3000, food: 2000, transport: 310, university: 0, other: 0 });
+    expect(shares(groups)).toEqual({ home: 56, food: 38, transport: 6, university: 0, other: 0 }); // of 5,310: 56.50, 37.66, 5.84
   });
 
   it("have the extras after the other costs", () => {

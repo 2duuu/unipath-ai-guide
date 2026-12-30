@@ -8,7 +8,7 @@ import type { Cost, CostId, Costs, Currency, Extra, Rates, Result, Stay, Total }
 
 const DEFAULTS: [CostId, Cost["frequency"]][] = [
   ["rent", "month"], ["utilities", "month"], ["deposit", "once"], ["food", "month"], ["transport", "month"],
-  ["travel_home", "trip"], ["tuition", "year"], ["university_deposit", "once"], ["entry_fees", "once"], ["service_fees", "semester"], ["materials", "year"],
+  ["arrival_travel", "once"], ["arrival_stay", "once"], ["travel_home", "trip"], ["tuition", "year"], ["university_deposit", "once"], ["entry_fees", "once"], ["service_fees", "semester"], ["materials", "year"],
   ["insurance", "month"], ["official_costs", "year"], ["personal", "month"],
 ];
 const IDS = DEFAULTS.map(([id]) => id);
@@ -50,8 +50,11 @@ describe("the costs of a new estimate", () => {
     expect(COST_IDS).toEqual(IDS);
   });
 
-  it("starts with every cost unknown, with its default frequency", () => {
-    expect(emptyCosts()).toEqual(Object.fromEntries(DEFAULTS.map(([id, frequency]) => [id, { ...NOTHING, frequency }])));
+  it("starts with every cost unknown but the accommodation on the way, with its default frequency", () => {
+    expect(emptyCosts()).toEqual({
+      ...Object.fromEntries(DEFAULTS.map(([id, frequency]) => [id, { ...NOTHING, frequency }])),
+      arrival_stay: { ...NOTHING, state: "not_paid", frequency: "once" },
+    });
   });
 
   it("gives new objects each time", () => {
@@ -62,7 +65,8 @@ describe("the costs of a new estimate", () => {
     expect(first.food).toEqual(NOTHING);
   });
 
-  it("has no total while everything is unknown, and names what is missing", () => {
+  it("has no total while nothing is known, and names what is missing", () => {
+    const IDS = DEFAULTS.map(([id]) => id).filter((id) => id !== "arrival_stay"); // it starts as not paid
     const result = calculate(STAY, emptyCosts(), {});
     expectTotal(result.month, null, null, { missing: [
       "rent", "utilities", "food", "transport", "travel_home", "service_fees", "materials", "insurance", "official_costs", "personal"] });
@@ -113,6 +117,8 @@ describe("how often a cost is paid", () => {
     ["transport", "semester", 24, 120, 240],
     ["transport", "year", 12, 120, 120],
     ["travel_home", "trip", 36, 0, 360],
+    ["arrival_travel", "once", 0, 120, 120],
+    ["arrival_stay", "once", 0, 120, 120],
     ["entry_fees", "once", 0, 120, 120],
     ["service_fees", "semester", 24, 120, 240],
     ["service_fees", "year", 12, 120, 120],
@@ -173,6 +179,8 @@ describe("unknown costs", () => {
     ["transport", "semester", true, true, true],
     ["materials", "year", true, true, true],
     ["travel_home", "trip", true, false, true],
+    ["arrival_travel", "once", false, true, true],
+    ["arrival_stay", "once", false, true, true],
     ["entry_fees", "once", false, true, true],
     ["official_costs", "once", false, true, true],
     ["tuition", "year", false, false, false],
@@ -244,19 +252,19 @@ describe("never at least 0", () => {
 describe("where the student lives", () => {
   const away = {
     rent: amount(300), utilities: amount(50), deposit: amount(400, { frequency: "once", refundable: false }),
-    travel_home: amount(40, { frequency: "trip" }), food: amount(100),
+    arrival_travel: amount(120, { frequency: "once" }), arrival_stay: amount(90, { frequency: "once" }), travel_home: amount(40, { frequency: "trip" }), food: amount(100),
   };
 
   it("counts everything on campus and off campus", () => {
     for (const housing of ["campus", "off_campus"] as const) {
       const result = run(away, { housing, trips: 5 });
       expectTotal(result.month, 470);
-      expectTotal(result.start, 850); // 300 + 50 + 400 + 100
-      expectTotal(result.year, 5100); // 3000 + 500 + 400 + 200 + 1000
+      expectTotal(result.start, 1060); // 300 + 50 + 400 + 120 + 90 + 100
+      expectTotal(result.year, 5310); // 3000 + 500 + 400 + 120 + 90 + 200 + 1000
     }
   });
 
-  it("does not count rent, utilities, the housing deposit or trips at home", () => {
+  it("does not count rent, utilities, the housing deposit, the trip there or trips at home", () => {
     const result = run(away, { housing: "home", trips: 5 });
     expectTotal(result.month, 100);
     expectTotal(result.start, 100);
@@ -267,7 +275,7 @@ describe("where the student lives", () => {
 
   it("does not miss them at home, or need a rate for them", () => {
     const hidden = { rent: amount(300, { currency: "SEK" }), utilities: unknown(), deposit: unknown({ frequency: "once", refundable: false }),
-      travel_home: unknown({ frequency: "trip" }) };
+      arrival_travel: unknown({ frequency: "once" }), arrival_stay: amount(90, { currency: "SEK", frequency: "once" }), travel_home: unknown({ frequency: "trip" }) };
     const result = run({ ...hidden, food: amount(100) }, { housing: "home" });
     expectTotal(result.month, 100);
     expectTotal(result.start, 100);

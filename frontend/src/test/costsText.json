@@ -27,9 +27,13 @@
     "groups": ["Home", "Food", "Transport", "University", "Other"],
     "costs": {
       "rent": "Rent", "utilities": "Utilities and internet", "deposit": "Housing deposit", "food": "Food or meal plan", "transport": "Public transport",
-      "travel_home": "Travel home", "tuition": "Tuition", "university_deposit": "Deposit to the university",
+      "arrival_travel": "Trip to the university", "arrival_stay": "Accommodation on the way", "travel_home": "Travel home", "tuition": "Tuition", "university_deposit": "Deposit to the university",
       "entry_fees": "Application and enrolment fees", "service_fees": "Student union and service fees", "materials": "Books and materials",
       "insurance": "Health insurance", "official_costs": "Local taxes, visa or permit", "personal": "Phone and personal expenses"
+    },
+    "hints": {
+      "arrival_travel": "One way: a plane, train or bus ticket, or fuel and tolls for the car.",
+      "arrival_stay": "For example a hotel, if you go by car."
     },
     "amount": "Amount",
     "currency": "Currency",
@@ -124,9 +128,13 @@
     "groups": ["Locuință", "Mâncare", "Transport", "Universitate", "Altele"],
     "costs": {
       "rent": "Chirie", "utilities": "Utilități și internet", "deposit": "Garanție pentru locuință", "food": "Mâncare sau abonament la cantină",
-      "transport": "Transport public", "travel_home": "Drumuri acasă", "tuition": "Taxă de școlarizare", "university_deposit": "Avans plătit universității",
+      "transport": "Transport public", "arrival_travel": "Drumul până la universitate", "arrival_stay": "Cazare pe drum", "travel_home": "Drumuri acasă", "tuition": "Taxă de școlarizare", "university_deposit": "Avans plătit universității",
       "entry_fees": "Taxe de înscriere și înmatriculare", "service_fees": "Taxe studențești și de servicii", "materials": "Cărți și materiale",
       "insurance": "Asigurare de sănătate", "official_costs": "Taxe locale, viză sau permis", "personal": "Telefon și cheltuieli personale"
+    },
+    "hints": {
+      "arrival_travel": "Doar dus: bilet de avion, tren sau autobuz, ori combustibil și taxe de drum pentru mașină.",
+      "arrival_stay": "De exemplu un hotel, dacă mergi cu mașina."
     },
     "amount": "Sumă",
     "currency": "Monedă",

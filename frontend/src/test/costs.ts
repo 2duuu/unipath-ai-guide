@@ -38,9 +38,10 @@ export const cost = (frequency: string, values: Partial<SavedCost> = {}): SavedC
   ({ state: "unknown", amount: null, currency: "EUR", frequency, months: null, refundable: null, ...values });
 export const paid = (frequency: string, amount: number, values: Partial<SavedCost> = {}) => cost(frequency, { state: "amount", amount, ...values });
 
+const notPaidCost = { state: "not_paid" as const };
 const IN_A_HOME = { rent: "month", utilities: "month", deposit: "once", food: "month", transport: "month" };
 const EVERYWHERE = {
-  travel_home: "trip", tuition: "year", university_deposit: "once", entry_fees: "once", service_fees: "semester", materials: "year", insurance: "month",
+  arrival_travel: "once", arrival_stay: "once", travel_home: "trip", tuition: "year", university_deposit: "once", entry_fees: "once", service_fees: "semester", materials: "year", insurance: "month",
   official_costs: "year", personal: "month",
 };
 const unknown = (frequencies: Record<string, string>) => Object.fromEntries(Object.entries(frequencies).map(([name, frequency]) => [name, cost(frequency)]));
@@ -48,7 +49,7 @@ const unknown = (frequencies: Record<string, string>) => Object.fromEntries(Obje
 export const content = (values: Partial<Content> = {}): Content => ({
   university: "", program: "", test_university: null, country: null, housing: "campus", study_months: 10, semesters: 2, trips: null,
   homes: { campus: unknown(IN_A_HOME), off_campus: unknown(IN_A_HOME), home: unknown({ food: "month", transport: "month" }) },
-  costs: unknown(EVERYWHERE), extras: [], rates: {}, ...values,
+  costs: { ...unknown(EVERYWHERE), arrival_stay: cost("once", notPaidCost) }, extras: [], rates: {}, ...values,
 });
 /** The same with these costs, on campus. */
 export function withCosts(costs: Record<string, SavedCost>, values: Partial<Content> = {}): Content {
@@ -56,11 +57,10 @@ export function withCosts(costs: Record<string, SavedCost>, values: Partial<Cont
   for (const [name, each] of Object.entries(costs)) (name in IN_A_HOME ? made.homes.campus : made.costs)[name] = each;
   return made;
 }
-const notPaidCost = { state: "not_paid" as const };
 /** The owner's example: 1,000 euros deposit, 650 rent, 200 food, the ticket and the tuition unknown, the rest not paid. */
 export const EXAMPLE = withCosts({
   rent: paid("month", 650), deposit: paid("once", 1000), food: paid("month", 200), transport: cost("semester"), utilities: cost("month", notPaidCost),
-  travel_home: cost("trip", notPaidCost), university_deposit: cost("once", notPaidCost), entry_fees: cost("once", notPaidCost), service_fees: cost("semester", notPaidCost),
+  arrival_travel: cost("once", notPaidCost), travel_home: cost("trip", notPaidCost), university_deposit: cost("once", notPaidCost), entry_fees: cost("once", notPaidCost), service_fees: cost("semester", notPaidCost),
   materials: cost("year", notPaidCost), insurance: cost("month", notPaidCost), official_costs: cost("year", notPaidCost), personal: cost("month", notPaidCost),
 });
 /** Every cost is `record`, as after choosing this test university. */

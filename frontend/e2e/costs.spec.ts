@@ -15,7 +15,7 @@ const API_WITH_TEST_DATA = "http://127.0.0.1:8085";
 const CALCULATOR = "/cost-calculator";
 const UNIVERSITY = "Synthetic Academy", PROGRAM = "Synthetic robotics";
 const NOT_PAID: CostName[] = [
-  "utilities", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal",
+  "utilities", "arrival_travel", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal",
 ];
 /** The totals of the owner's example, worked out by hand. */
 const TOTALS = {
@@ -125,6 +125,7 @@ for (const language of ["en", "ro"] as const) {
     const howOften = field(text.howOften, cost("transport"));
     if (!isMobile) await tabTo(howOften);
     await howOften.selectOption({ label: text.frequencies.semester });
+    await expect(cost("arrival_stay").getByRole("checkbox")).toBeChecked(); // from the start
     for (const name of NOT_PAID) await press(cost(name).getByRole("checkbox"), "Space");
     await expectTotal(text.month, totals.month);
     await expectTotal(text.start, totals.start);

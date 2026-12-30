@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(resetClock);
 
 const own = COST_TEXT.en;
-const OTHERS = ["utilities", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal"] as const;
+const OTHERS = ["utilities", "arrival_travel", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal"] as const;
 const not = { state: "not_paid" as const };
 
 describe.each(LANGUAGES)("an estimate in %s", (language) => {
@@ -70,6 +70,7 @@ describe.each(LANGUAGES)("an estimate in %s", (language) => {
     expect(page().getAllByRole("heading", { level: 2 }).map(textOf).filter((name) => text.groups.includes(name))).toEqual(text.groups);
     for (const name of Object.values(text.costs)) {
       const inside = costGroup(name);
+      if (name === text.costs.arrival_stay) continue; // it starts as not paid: see "the trip to the university"
       expect(field(text.amount, inside), name).toHaveValue("");
       expect(field(text.currency, inside).value, name).toBe("EUR");
       expect(field(text.notPaid, inside), name).not.toBeChecked();
@@ -87,6 +88,38 @@ describe.each(LANGUAGES)("an estimate in %s", (language) => {
   });
 });
 
+describe.each(LANGUAGES)("the trip to the university in %s", (language) => {
+  const text = COST_TEXT[language];
+  const { transport, arrival_travel, arrival_stay, travel_home } = text.costs;
+
+  it("is between the public transport and the trips home, with its hints", async () => {
+    await openNew(language);
+    const groups = [transport, arrival_travel, arrival_stay, travel_home].map(costGroup);
+    groups.slice(1).forEach((group, index) =>
+      expect(groups[index].compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING, textOf(group)).toBeTruthy());
+    expect(textOf(costGroup(arrival_travel))).toContain(text.hints.arrival_travel);
+    expect(textOf(costGroup(arrival_stay))).toContain(text.hints.arrival_stay);
+    expect(field(text.notPaid, costGroup(arrival_travel))).not.toBeChecked();
+    expect(field(text.notPaid, costGroup(arrival_stay)), "most students do not sleep on the way").toBeChecked();
+    expect(missing(language)).toContain(arrival_travel);
+    expect(missing(language)).not.toContain(arrival_stay);
+  });
+
+  it("counts before arrival and in the year, but not in the month", async () => {
+    await openSaved({ ...EXAMPLE, costs: { ...EXAMPLE.costs, arrival_travel: cost("once") } }, language);
+    enter(language, "transport", "50");
+    await expectTotals(language, { month: money(language, 860), start: atLeast(language, 1900), year: atLeast(language, 8600) });
+    enter(language, "arrival_travel", "220");
+    await expectTotals(language, { month: money(language, 860), start: money(language, 2120), year: money(language, 8820) });
+    notPaid(language, "arrival_stay"); // unticked
+    await waitFor(() => expect(missing(language)).toEqual([arrival_stay, text.costs.tuition]));
+    enter(language, "arrival_stay", "90");
+    await expectTotals(language, { month: money(language, 860), start: money(language, 2210), year: money(language, 8910) });
+    await seconds(2.5);
+    await waitFor(() => expect(savedContent().costs).toMatchObject({ arrival_travel: paid("once", 220), arrival_stay: paid("once", 90) }));
+  });
+});
+
 describe("where the student lives", () => {
   it("leaves out what is not paid at home, and keeps the costs of each way", async () => {
     await openNew();
@@ -97,7 +130,7 @@ describe("where the student lives", () => {
     enter("en", "travel_home", "100");
     await expectTotals("en", { month: atLeast("en", 570) }); // 300 + 200 + 40 + 3 x 100 / 10
     live("en", "home");
-    for (const name of ["rent", "utilities", "deposit", "travel_home"] as const) await waitFor(() => expect(queryCost(own.costs[name]), name).toBeNull());
+    for (const name of ["rent", "utilities", "deposit", "arrival_travel", "arrival_stay", "travel_home"] as const) await waitFor(() => expect(queryCost(own.costs[name]), name).toBeNull());
     expect(queryField(own.trips)).toBeNull();
     expect(field(own.amount, costGroup(own.costs.food)), "food at home is another cost").toHaveValue("");
     expect(field(own.amount, costGroup(own.costs.personal))).toHaveValue("40");

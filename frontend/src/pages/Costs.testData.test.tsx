@@ -10,8 +10,8 @@ import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { main, page, seconds } from "@/test/training";
 import {
-  COST_TEXT, TEST_DATA, atLeast, choose, compared, content, cost, costAccount, costGroup, enter, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
-  optionsOf, paid, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type,
+  COST_TEXT, TEST_DATA, atLeast, choose, compared, cost, costAccount, costGroup, enter, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
+  optionsOf, paid, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type, withCosts,
 } from "@/test/costs";
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ describe.each(LANGUAGES)("a test university in %s", (language) => {
   it("fills in every cost, marked as invented, and only its ID is saved", async () => {
     await openNew(language);
     expect(textOf(totalRegion(language))).not.toContain(text.contains);
-    expect(optionsOf(text.fillIn)).toEqual(expect.arrayContaining([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => testName(language, n))));
+    expect(optionsOf(text.fillIn)).toEqual(expect.arrayContaining([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => testName(language, n))));
     type(text.university, "Synthetic University");
     fillWith(language, 1);
     await expectTotals(language, { month: money(language, 542), start: money(language, 1110), year: money(language, 5520), tuitionYear: money(language, 2000), withTuition: money(language, 7520) });
@@ -81,6 +81,16 @@ describe.each(LANGUAGES)("a test university in %s", (language) => {
     ]));
   });
 
+  it("fills in the trip there by car", async () => {
+    await openSaved(fromRecords("test-10"), language);
+    await expectTotals(language, { month: money(language, 500), start: money(language, 810), year: money(language, 5310) });
+    for (const [name, amount] of [["arrival_travel", "220"], ["arrival_stay", "90"]] as const) {
+      const inside = costGroup(text.costs[name]);
+      expect(field(text.amount, inside)).toHaveValue(amount);
+      expect(textOf(inside)).toContain(text.invented);
+    }
+  });
+
   it("shows a range as text", async () => {
     await openSaved(fromRecords("test-8"), language);
     await expectTotals(language, { month: money(language, 500, 560), year: money(language, 5600, 6320) });
@@ -100,7 +110,10 @@ describe("a test university", () => {
     expect(textOf(main())).not.toContain(own.contains);
     expect(queryCost(own.special[1])).toBeNull();
     await seconds(2.5);
-    await waitFor(() => expect(savedContent()).toEqual(content({ extras: [{ name: "Gym", from: null, cost: paid("month", 20) }] })));
+    await waitFor(() => expect(savedContent()).toEqual({
+      // The accommodation on the way was from the test university too, so it is unknown like the others.
+      ...withCosts({ arrival_stay: cost("once") }), extras: [{ name: "Gym", from: null, cost: paid("month", 20) }],
+    }));
   });
 
   it("leaves nothing invented when the test data is off", async () => {
@@ -110,7 +123,7 @@ describe("a test university", () => {
     ] });
     await expectTotals("en", { month: own.none, start: own.none, year: own.none });
     expect(queryField(own.fillIn)).toBeNull();
-    expect(missing("en")).toHaveLength(14);
+    expect(missing("en")).toHaveLength(16);
     expect(textOf(main())).not.toContain(own.invented);
     expect(textOf(main())).not.toContain("Test registration");
   });

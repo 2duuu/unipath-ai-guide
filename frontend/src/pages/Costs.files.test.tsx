@@ -10,7 +10,7 @@ import { textOf } from "@/test/quizResults";
 import { pdfText, readPdf, readXlsx, squash, type Cell, type PdfPage, type Sheet } from "@/test/readFiles";
 import { catchDownloads, main, page, resetDownloads, type Download } from "@/test/training";
 import {
-  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, costAccount, enter, fromRecords, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
+  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, cost, costAccount, enter, fromRecords, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
 } from "@/test/costs";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -128,6 +128,34 @@ describe.each(LANGUAGES)("a test university in %s", (language) => {
     expectInOrder(textIn(overview), [testName(language, 8), text.contains, text.split.title]);
     expect(rowOf(overview, text.month).map((cell) => squash(String(cell)))).toContain(squash(range));
     expect(textIn({ ...costs, rows: [rowOf(costs, text.costs.rent)] })).toContain(squash(text.invented));
+  });
+});
+
+describe.each(LANGUAGES)("the trip to the university in %s", (language) => {
+  const text = COST_TEXT[language];
+  const { transport, arrival_travel, arrival_stay, travel_home } = text.costs;
+
+  it("is in both files, between the public transport and the trips home", async () => {
+    await openSaved(fromRecords("test-10"), language);
+    expectInOrder(pdfText(await pdf(language)), [
+      text.split.title, transport, arrival_travel, money(language, 220), text.frequencies.once, arrival_stay, money(language, 90), text.frequencies.once, travel_home,
+    ]);
+    const [overview, costs] = await excel(language);
+    expect(numbers(rowOf(overview, text.start))).toContain(810);
+    expect(numbers(rowOf(overview, text.groups[2]))).toContain(310);
+    for (const [name, amount] of [[arrival_travel, 220], [arrival_stay, 90]] as const) {
+      expect(numbers(rowOf(costs, name)).filter((each) => each === amount).length, "before arrival and in the year").toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("says in both files what is not known and what is not paid", async () => {
+    await openSaved({ ...NAMED, costs: { ...NAMED.costs, arrival_travel: cost("once") } }, language);
+    expectInOrder(pdfText(await pdf(language)), [
+      text.split.title, arrival_travel, text.files.notKnown, arrival_stay, text.files.notPaid, travel_home, text.missing, arrival_travel,
+    ]);
+    const [, costs] = await excel(language);
+    expect(rowOf(costs, arrival_travel)).toContain(text.files.notKnown);
+    expect(rowOf(costs, arrival_stay)).toContain(text.files.notPaid);
   });
 });
 

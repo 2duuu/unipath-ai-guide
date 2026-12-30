@@ -18,7 +18,7 @@ const university = (n: number) => TEST_DATA.universities.find(({ id }) => id ===
 const record = (from: string, frequency = "year") => ({ name: "", from, cost: cost(frequency, { state: "record" }) });
 
 describe("a new estimate", () => {
-  it("is empty: on campus, 10 months, 2 semesters, and every cost unknown", () => {
+  it("is empty: on campus, 10 months, 2 semesters, and every cost unknown but the accommodation on the way", () => {
     expect(emptyContent()).toEqual(content());
     emptyContent().homes.campus.rent.amount = 5;
     expect(emptyContent(), "each one is new").toEqual(content());
@@ -109,7 +109,7 @@ describe("choosing a test university", () => {
       test_university: "test-3", study_months: 9, semesters: 3, university: "", program: "", country: null, extras: [typed], rates, housing: "campus",
     });
     // No invented amount is in what is saved.
-    expect(costsIn(after).map(({ state, amount }) => [state, amount])).toEqual(Array(21).fill(["record", null]));
+    expect(costsIn(after).map(({ state, amount }) => [state, amount])).toEqual(Array(23).fill(["record", null]));
     expect(before.university, "the old content is not changed").toBe("Synthetic University");
     expect(resultOf(after, TEST_DATA).start.low).toBe(1120); // 1100 and the gym
   });

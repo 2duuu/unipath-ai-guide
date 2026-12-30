@@ -36,7 +36,7 @@ BY_HOME = {
     "rent": ["month"], "utilities": ["month"], "deposit": ["once"], "food": ["month"], "transport": ["month", "semester", "year"],
 }
 EVERYWHERE = {
-    "travel_home": ["trip"], "tuition": ["year", "semester"], "university_deposit": ["once"], "entry_fees": ["once"],
+    "arrival_travel": ["once"], "arrival_stay": ["once"], "travel_home": ["trip"], "tuition": ["year", "semester"], "university_deposit": ["once"], "entry_fees": ["once"],
     "service_fees": ["semester", "year"], "materials": ["year", "semester"], "insurance": ["month", "year"],
     "official_costs": ["year", "month", "once"], "personal": ["month"],
 }
@@ -59,7 +59,7 @@ def content(**values):
     return {
         "university": "", "program": "", "test_university": None, "country": None, "housing": "campus", "study_months": 10, "semesters": 2,
         "trips": None, "homes": {"campus": home, "off_campus": home, "home": {name: home[name] for name in ("food", "transport")}},
-        "costs": {name: cost(name) for name in EVERYWHERE}, "extras": [], "rates": {}, **values,
+        "costs": {**{name: cost(name) for name in EVERYWHERE}, "arrival_stay": cost("arrival_stay", state="not_paid")}, "extras": [], "rates": {}, **values,
     }
 
 
@@ -148,6 +148,40 @@ def test_estimates_are_listed_by_id_and_changed_one_by_one(site):
     assert (changed["id"], changed["content"]) == (saved[0]["id"], FULL)
     assert changed["revision"] != saved[0]["revision"]
     assert _estimates(site.owner) == [changed, *saved[1:]]
+
+
+def _saved_before_the_trip_there(site):
+    """An estimate in the database as it was saved when the trip there and the accommodation on the way did not exist."""
+    old = deepcopy(FULL)
+    del old["costs"]["arrival_travel"], old["costs"]["arrival_stay"]
+    with closing(sqlite3.connect(site.database.path)) as connection, connection:
+        connection.execute(
+            "INSERT INTO student_cost_estimates (student_profile_id, content, revision, saved_at) VALUES (?, ?, 'old-revision', '2026-12-30T10:00:00Z')",
+            (site.owner.id, json.dumps(old)))
+
+
+def test_an_estimate_from_before_the_trip_there_opens_with_its_defaults(site):
+    _saved_before_the_trip_there(site)
+    [found] = _estimates(site.owner)
+    assert found["content"]["costs"]["arrival_travel"] == cost(state="unknown", frequency="once")
+    assert found["content"]["costs"]["arrival_stay"] == cost(state="not_paid", frequency="once")
+    assert found["content"] == FULL, "nothing else is different"
+    assert (found["revision"], found["saved_at"]) == ("old-revision", "2026-12-30T10:00:00Z")
+    assert _estimates(site.owner) == [found]
+
+
+def test_an_estimate_from_before_the_trip_there_can_be_changed(site):
+    _saved_before_the_trip_there(site)
+    [found] = _estimates(site.owner)
+    changed = deepcopy(found["content"])
+    changed["costs"]["arrival_travel"] = paid("arrival_travel", 220)
+    assert _put(site.owner, found, changed, "unknown").status_code == 409
+    assert _put(site.owner, found, found["content"], "unknown").status_code == 200, "the same content is no conflict"
+    [found] = _estimates(site.owner)
+    saved = _change(site.owner, found, changed)
+    assert saved["content"] == changed
+    assert saved["revision"] != found["revision"]
+    assert _estimates(site.owner) == [saved]
 
 
 @pytest.mark.parametrize("package, limit", [("decision_clarity", 3), ("application_prep", 10)])
