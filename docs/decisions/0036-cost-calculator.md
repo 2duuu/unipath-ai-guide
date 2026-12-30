@@ -1,7 +1,7 @@
 # 0036: Cost calculator
 
 Status: accepted. Step COST-1 of the [roadmap](../roadmap.md), with the invented test costs it needs from step 4.
-Built in two parts: **part 1** is the test data and the calculation, on this page. **Part 2** is saving, the package lock and the page; its contract is added here before it is built.
+Built in two parts: **part 1** is the test data and the calculation. **Part 2** is saving, the package lock, the page and the list of other costs by country.
 It adds to the [design](../applications/cost-calculator-design.md) and the [cost data](../applications/cost-data-and-estimates.md); where they differ, this page wins.
 
 Decided by the owner on 2026-12-30:
@@ -182,6 +182,151 @@ All these types are exported.
 - `records` lists every record used, those of 0 too, in the order of the table. What cannot be filled is as in `emptyCosts()`.
 - At home, `rent`, `utilities`, `deposit` and `travel_home` stay as in `emptyCosts()`; they are not counted.
 - A copied amount is never labelled "Official". An invented amount shows nothing about real prices or about how reliable city estimates are.
+
+# Part 2
+
+It follows the rules of [0021](0021-applications-and-deadlines.md) and [0028](0028-cv-and-letter-training.md) on accounts, errors, `no-store`, text and privacy unless this page says otherwise.
+
+## The service
+
+- `cost_calculator` in `services.json` becomes `available`, path `/cost-calculator`. Its line on the packages: "What studying really costs: each month, before you arrive and for the year" / "Cât costă de fapt studiile: pe lună, înainte de sosire și pe an".
+- New feature code `cost_calculator`, in Choose Confidently and higher.
+
+## API
+
+All need a signed-in account (401). An estimate of another account is a 404.
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `GET /api/costs` | | `{"can_edit", "estimates": [...], "test_data": {"universities", "records"}}`; estimates by ID; `test_data` is empty without the package or with the setting off |
+| `POST /api/costs/estimates` | `{"content"}` | 201 and the estimate; the 21st is a 409 |
+| `PUT /api/costs/estimates/{id}` | `{"content", "revision"}` | the estimate; 409 if the account has another revision, unless the content is the same |
+| `DELETE /api/costs/estimates/{id}` | | `{"deleted": true}` |
+| `DELETE /api/costs/estimates` | | `{"deleted": true}`, also when there was none |
+
+An estimate is `{"id", "content", "revision", "saved_at"}`. Creating and changing need the feature (403, "Your package does not include this feature"); reading and deleting always work. Table `student_cost_estimates`; an ID is never used again.
+Existing databases get it at startup.
+
+**Content.** Every field must be there, unknown ones are refused (422):
+
+| Field | Value |
+| --- | --- |
+| `university`, `program` | text, 0 to 200 characters, kept as typed, no control characters |
+| `test_university` | ID of a test university, up to 40 characters, or null. Not checked against the file, which can be switched off |
+| `country` | `DE`, `AT`, `RO`, `NL`, `FR`, `IT`, `DK`, `GB`, `other` or null |
+| `housing` | `campus`, `off_campus`, `home` |
+| `study_months`, `semesters`, `trips` | 1 to 12; 1 to 4; 0 to 50 or null |
+| `homes` | `{"campus", "off_campus", "home"}`, each with exactly `rent`, `utilities`, `deposit`, `food`, `transport`; `home` only `food`, `transport` |
+| `costs` | exactly the other 9 of `COST_IDS` |
+| `extras` | at most 20 of `{"name", "from", "cost"}`; `name` 0 to 120 characters; `from` a text up to 80 characters or null |
+| `rates` | by currency other than EUR: `{"per_euro", "date"}`, above 0 to 100000, and a day |
+
+A saved **cost** is `{"state", "amount", "currency", "frequency", "months", "refundable"}`: `state` is `unknown`, `not_paid`, `amount` or `record`; `amount` is 0 to 1000000 with state `amount` and otherwise null; `frequency` one that the
+cost allows (any for an extra); `months` 1 to 12 or null, null except for rent and food; `refundable` null except for the two deposits.
+
+**`record`** means "from the test university". Its amount is never saved: the page takes the cost from `costsFrom` or `extrasFrom` of `test_university`, and if that is not there any more, the cost is unknown. So switching the test data off removes every
+invented amount. An extra with `record` and no such record is not shown or counted.
+
+## The estimate in the browser
+
+`frontend/src/lib/estimate.ts`, without React or visible text: `emptyContent(): Content`, `inputOf(content, testData, housing = content.housing): {stay, costs, rates, extras}` for `calculate`, `withTestUniversity(content, university): Content`.
+
+- An extra's ID in the calculation is `extra-<index>`, its place in `content.extras`.
+- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs unknown with their default frequency in EUR, the rest empty or null.
+- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost unknown and drops extras with `record`. Typed extras and rates stay.
+
+## Other costs of a country
+
+`frontend/src/lib/countryCosts.json`: a list for each country, of `{"id", "amount", "currency", "frequency", "source_url", "checked"}`. An amount is there only if it is national and was confirmed; otherwise those five are null and the page says whom to ask.
+The names and notes are in the dictionaries under `costs.country`. They are real facts: never mixed with invented data.
+
+| Country | Costs, with amount only where given |
+| --- | --- |
+| `DE` | `housing_deposit`; `broadcasting` 18.36 EUR a month, per flat, [source](https://www.rundfunkbeitrag.de/buergerinnen-und-buerger/informationen/informationen-fuer-studierende); `semester_fee`, often with the ticket |
+| `AT` | `housing_deposit`; `student_union` 26.20 EUR a semester, 2026/27, [source](https://www.uibk.ac.at/de/studium/studienstart/studienbeitrag-und-foerderungen/); `broadcasting`; `booking_fees` |
+| `RO` | `housing_deposit`; `room_price`: a dormitory can cost more without a state-funded place |
+| `NL` | `housing_deposit`; `booking_fees`; `local_waste_tax`; `job_insurance` |
+| `FR` | `housing_deposit`; `campus_contribution` (CVEC) 105 EUR a year, 2026/27, [source](https://www.etudiant.gouv.fr/fr/cvec-une-contribution-pour-de-multiples-actions-3077); `home_insurance` |
+| `IT` | `housing_deposit`; `regional_tax` |
+| `DK` | `housing_deposit`; `rent_ahead` |
+| `GB` | `visa`; `health_surcharge` 776 GBP a year, paid for the whole visa when applying, [source](https://www.gov.uk/healthcare-immigration-application/how-much-pay); `housing_deposit`; `tv_licence` |
+| `other` | `housing_deposit`; `university_deposit`; `booking_fees` |
+
+Confirmed on 2026-12-30 through search results of these pages; the pages could not be opened from the development environment. Check them again before launch (roadmap step 11).
+
+## Page `/cost-calculator`
+
+Heading (level 1) "Cost calculator". Which estimate is open is only in the router state, `{estimate: id}`. Signed out, loading, failure and the locked box as on `/documents`. No amount or name is in the address, the browser's storage or a log; all is forgotten on the device at sign-out.
+
+- **Signed out:** what it does and "Sign in to start"; afterwards the student comes back here.
+- **Without the package:** the locked box; with saved estimates also the sentence that they can be read and deleted, and the list. An open one shows its totals and "Delete this estimate", without fields.
+- **List:** "New estimate" (gone at 20, with a sentence why), each estimate as a link with its name and its monthly total, and "Delete all my estimates", which asks first. The name is "{program}, {university}", one of them alone, the test university's, or "Estimate {n}" by its place.
+
+**An estimate** has a form and, beside it from 1024 px and below it under that, the region "Your total". On narrow screens a bar at the bottom shows the monthly total and links to that region.
+
+- **The place:** University, Program; with test data "Fill in invented costs for testing", a choice of the test universities or none; Country; "Where will you live?", three radio buttons; "Months of study", "Semesters", "Trips home in the year" (not at home).
+- **The costs** in five groups (level 2): Home (rent, utilities, deposit; not at home), Food, Transport (transport, travel home), University (tuition, university deposit, entry fees, service fees, materials), Other (insurance, official costs, personal, and the extras).
+  Each cost is a group named after it, with "Amount", "Currency", "How often" (only with a choice), "I don't pay this"; rent and food also "Months you pay" (empty means the months of study); a deposit "Do you get it back?" with "I don't know", "Yes", "No".
+  - An empty amount is unknown, 0 is 0. A decimal comma or point is accepted. Anything else, a negative or a too high amount has an error next to the field and is not saved; the cost is unknown until it is right.
+  - A cost from the test university shows its amount and "Invented, for testing". Changing its amount, currency, frequency or months makes it `amount`; it then says "Added by you". Changing only one end is not possible: a range is shown as text.
+  - "Add another cost" adds an extra with "Name", all frequencies and "Remove".
+- **"Expect to pay more than rent and tuition."** With a country chosen: "In {country}, students often also pay:" and its list: the name, the amount with how often, its source link and date, or whom to ask, and a note. It never changes a total by itself.
+  An entry with an amount has "Add to my costs", which adds an extra with its name, amount, currency and frequency, `from` its `<country>/<id>`; while that extra is there, it says "Added". The others have no button.
+  With a test university, its special records are the list instead, marked "Invented, for testing"; adding one makes an extra with `record` and its ID in `from`.
+- **Rates:** for each currency in use, "1 EUR = ? {currency}" and "Date of the rate", today at first, with a link to the [European Central Bank](https://www.ecb.europa.eu/stats/eurofxref/index.en.html). No rate is suggested.
+- **"Your total":** "Per month", "Before you arrive", "Academic year, without tuition", each with its amount; then "Tuition for the year", "Academic year, with tuition", each deposit with whether it should be paid back, and "Academic year, if a deposit is not paid back" when there is one.
+  - Whole euros, rounded, in the page's number format: "€850", in Romanian "850 €". A range: "€500 to €560". Not complete: "at least" before it. Null: "No amounts yet", or only the amounts without a rate.
+  - "Still missing: {names}", each a button that moves the focus to its field. "Not converted: {amounts}" for amounts without a rate.
+  - "Contains invented amounts" when any counted cost is from the test university.
+  - Always: the money before arrival is already part of the year, except a deposit that is paid back; the university may ask for part of the tuition before arrival; it is a plan and not an offer. With more months of rent than of study, a sentence says so.
+- **"Compare where you live":** a table with a row for each of the three ways and the columns per month, before you arrive and the year. Nothing is called cheapest.
+- **Saving** by itself, at most 2 seconds after the last change and at once when leaving, with "Saving..." and "Saved.". If it fails, an alert, "Try again", and another try at least every 30 seconds; nothing typed is lost while the site is open. 401, 403 and 404 say why. A 409 offers "Keep my version" and "Use the other version".
+  Unsaved text makes the browser ask before closing.
+- "Delete this estimate" asks first; afterwards the student is at the list, with "Deleted.".
+
+## Links from other pages
+
+"Estimate the costs" on each program of version 2's full results, each program of `/compare` and each entry of the list of applications, only when the package includes the calculator. It opens a new estimate with the two names and nothing else, once for each click, also after a reload. At 20 estimates the
+student is at the list with the sentence why.
+No total goes back to those pages.
+
+## Texts
+
+Under `costs` in `en.ts` and `ro.ts`. The others are up to the implementation.
+
+| English | Romanian |
+| --- | --- |
+| New estimate / Estimate {n} | Estimare nouă / Estimarea {n} |
+| Delete this estimate / Delete all my estimates | Șterge această estimare / Șterge toate estimările mele |
+| Sign in to start | Conectează-te ca să începi (the text of the applications) |
+| The cost calculator is part of the package Choose Confidently and higher. | Calculatorul de costuri face parte din pachetul Choose Confidently și din cele superioare. |
+| You can have at most 20 estimates. Delete one to add another. | Poți avea cel mult 20 de estimări. Șterge una ca să adaugi alta. |
+| University, Program, Country | Universitate, Program, Țară |
+| Fill in invented costs for testing | Completează costuri inventate, pentru testare |
+| Where will you live? On campus, Off campus, At home | Unde vei locui? În campus, În afara campusului, Acasă |
+| Months of study, Semesters, Trips home in the year | Luni de studiu, Semestre, Drumuri acasă pe an |
+| Home, Food, Transport, University, Other | Locuință, Mâncare, Transport, Universitate, Altele |
+| Rent, Utilities and internet, Housing deposit, Food or meal plan, Public transport, Travel home | Chirie, Utilități și internet, Garanție pentru locuință, Mâncare sau abonament la cantină, Transport public, Drumuri acasă |
+| Tuition, Deposit to the university, Application and enrolment fees, Student union and service fees, Books and materials | Taxă de școlarizare, Avans plătit universității, Taxe de înscriere și înmatriculare, Taxe studențești și de servicii, Cărți și materiale |
+| Health insurance, Local taxes, visa or permit, Phone and personal expenses | Asigurare de sănătate, Taxe locale, viză sau permis, Telefon și cheltuieli personale |
+| Amount, Currency, How often, Months you pay | Sumă, Monedă, Cât de des, Luni plătite |
+| once, per month, per semester, per year, per trip | o dată, pe lună, pe semestru, pe an, pe drum |
+| I don't pay this | Nu plătesc asta |
+| Do you get it back? I don't know, Yes, No | Primești banii înapoi? Nu știu, Da, Nu |
+| Invented, for testing / Added by you | Inventat, pentru testare / Adăugat de tine |
+| Contains invented amounts | Conține sume inventate |
+| Add another cost, Name, Remove | Adaugă alt cost, Nume, Elimină |
+| Expect to pay more than rent and tuition. | Așteaptă-te să plătești mai mult decât chiria și taxa de școlarizare. |
+| In {country}, students often also pay: | În {country}, studenții plătesc adesea și: |
+| Add to my costs / Added | Adaugă la costurile mele / Adăugat |
+| Date of the rate | Data cursului |
+| Your total | Totalul tău |
+| Per month, Before you arrive, Academic year, without tuition | Pe lună, Înainte de sosire, An universitar, fără taxa de școlarizare |
+| Tuition for the year, Academic year, with tuition, Academic year, if a deposit is not paid back | Taxa de școlarizare pe an, An universitar, cu taxa de școlarizare, An universitar, dacă o garanție nu este returnată |
+| at least {amount} / {low} to {high} / No amounts yet | cel puțin {amount} / între {low} și {high} / Încă nicio sumă |
+| Still missing: / Not converted: | Încă lipsesc: / Neconvertite: |
+| Compare where you live | Compară unde locuiești |
+| Estimate the costs | Estimează costurile |
 
 ## Left for later
 
