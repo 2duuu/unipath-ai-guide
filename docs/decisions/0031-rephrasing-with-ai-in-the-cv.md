@@ -20,14 +20,14 @@ Cloudflare Workers AI, through its OpenAI-compatible endpoint. By its documentat
 
 ## Not for real students yet
 
-- Off by default. It needs the complete settings of 0005 (`LLM_ENABLED=true` and the others) and also `LLM_REPHRASE_ENABLED=true` and `LLM_SERVICE_NAME` (such as `Cloudflare`, shown to the student).
+- Off by default. It needs the complete settings of 0005 (`LLM_ENABLED=true` and the others) and also `LLM_REPHRASE_ENABLED=true` and `LLM_SERVICE_NAME` (such as `Cloudflare`).
 - With `APP_ENV=production` it stays off, whatever the settings say, and the server logs that once at each start. Turning it on there needs a new decision, after legal advice on consent for students under 18.
 - Until then it is tried with invented texts only.
 - `LLM_ENABLED=true` alone turns on only what 0005 has, not this.
 
 ## API
 
-`GET /api/training` also has `"rephrase": {"service": "Cloudflare"}`, or `null` when it is off or the package cannot write. Since [0035](0035-switching-between-ai-services.md) it is `{"services": ["Cloudflare", "Groq"]}`, and the notice names all of them.
+`GET /api/training` also has `"rephrase": {"service": "Cloudflare"}`, or `null` when it is off or the package cannot write. Since [0035](0035-switching-between-ai-services.md) it is `true` or `false`, and the page names no service.
 
 `POST /api/training/rephrase`, signed in, with the package that can write:
 
@@ -87,7 +87,7 @@ These checks are lists of words, so they cannot find every private question, pro
 Under "Ideas for your sentences" (0030), a part "Rephrase with AI", only when `rephrase` is not `null`, the student can write, and the entry has details. Not at Languages.
 
 - First: what is sent, then the button.
-  "This sends the title and details of this entry, and your answers, to the AI service {service}. Your contact details are not sent. Do not write private things about yourself or others."
+  "This sends the title and details of this entry, and your answers, to an AI service. Your contact details are not sent. Do not write private things about yourself or others."
 - While it works: "Thinking...", announced; the button cannot be pressed twice.
 - Question: the question as the label of a field, with "Continue" and "Skip this question". The focus goes to the field.
 - Suggestions: one below the other, each with "Use this version". Above: "Suggested by AI from your words. Use one only if every word is true." The focus goes to the title of that part. Neither moves the focus when the student is already writing somewhere else; then "The AI has answered." is announced instead. Below: "Try again", which starts over.
@@ -112,12 +112,12 @@ Under "Ideas for your sentences" (0030), a part "Rephrase with AI", only when `r
 | Continue / Skip this question | Continuă / Sari peste întrebare |
 | Suggested by AI from your words. Use one only if every word is true. | Sugerat de AI din cuvintele tale. Folosește o variantă doar dacă fiecare cuvânt este adevărat. |
 | Use this version / Put my text back / Try again | Folosește varianta / Pune textul meu înapoi / Încearcă din nou |
-| This sends the title and details of this entry, and your answers, to the AI service {service}. Your contact details are not sent. Do not write private things about yourself or others. | Se trimit titlul și detaliile acestei intrări și răspunsurile tale la serviciul AI {service}. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții. |
+| This sends the title and details of this entry, and your answers, to an AI service. Your contact details are not sent. Do not write private things about yourself or others. | Se trimit titlul și detaliile acestei intrări și răspunsurile tale la un serviciu AI. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții. |
 | The student writes. The site asks, guides and can suggest wording. | Elevul scrie. Site-ul întreabă, îndrumă și poate sugera formulări. |
 
 "Continue" waits until something is typed; "Skip this question" is there for the rest.
 
-Texts are under `training.cv.rephrase`: `title`, `notice(service)`, `start`, `working`, `ready`, `continue`, `skip`, `check`, `use`, `undo`, `again`, `failures.{reason}`.
+Texts are under `training.cv.rephrase`: `title`, `notice`, `start`, `working`, `ready`, `continue`, `skip`, `check`, `use`, `undo`, `again`, `failures.{reason}`.
 
 ## Without AI: one more rule in 0030
 

@@ -19,7 +19,7 @@ The existing `LLM_*` variables describe the first service. With only those, ever
 
 - Every field except `extra_body` is required and not empty. No other field is allowed. The key is not in the list: `api_key_variable` names the environment variable that holds it, so one key can serve several models.
 - As with the other settings, anything invalid (not a list, a wrong address, a missing field, an empty key variable) turns the AI off. The log names only the setting `backups`, never a value.
-- In code: `LLMSettings.backups` is a list of `LLMBackup(service_name, base_url, model, api_key, extra_body)`, where `api_key` holds the key itself and never shows in a `repr`. `LLMSettings.service_names` lists the names in order, each once, without empty ones.
+- In code: `LLMSettings.backups` is a list of `LLMBackup(service_name, base_url, model, api_key, extra_body)`, where `api_key` holds the key itself and never shows in a `repr`.
 - Timeout, output limit and monthly limits are shared by all services.
 
 ## Which service answers
@@ -53,10 +53,14 @@ The monthly limit for each student counts the tokens of all services together, a
 
 ## What the student sees
 
-Before the button, the notice names **every** service that may get the text. `GET /api/training` therefore returns `"rephrase": {"services": ["Cloudflare", "Groq"]}` in place of `{"service": "Cloudflare"}`, or `null` as before. The page joins the names in its own language ("Cloudflare or Groq", "Cloudflare sau Groq"; for three "A, B or C", "A, B sau C"). With one service the text is the same as before. The page does not say which service answered.
+The owner decided on 2026-12-30, after seeing the first version, that students do not need to know which AI company or model helps them. So the page names none, before or after the answer. The notice before the button still says that the text goes to an AI service, and what is sent.
+
+`GET /api/training` returns `"rephrase": true` when this student can use the AI, and `false` otherwise, in place of `{"service": "Cloudflare"}` and `null`. No name of a company or model is in any answer of the API. `LLM_SERVICE_NAME` is still required; it is only for the log and the pauses.
+
+Before real students use it, the privacy policy (roadmap, "Launch preparation") must say which companies receive texts.
 
 ## Tests
 
-Automatic tests never call a real service. They cover the settings, every row of the table above, the order, the total time, restarts, broken storage, logs, the shared budget, production, and the notice in both languages. The models were compared by hand with invented texts.
+Automatic tests never call a real service. They cover the settings, every row of the table above, the order, the total time, restarts, broken storage, logs, the shared budget, production, and the notice without names in both languages. The models were compared by hand with invented texts.
 
 Tried on 2026-12-30 with two invented CV entries, on the real services: each of the four answered through the switch, in English and Romanian, and all answers passed the checks. Gemma once took longer than 10 seconds; the site paused it and Qwen answered, so the student would have waited about 11 seconds. Cloudflare answers status 400, not 404, for a model that does not exist, so such a model is asked again with each request. gpt-oss 120B still writes some Romanian CV lines without "I" ("Creat un site"). A used-up day at Cloudflare was not tried.
