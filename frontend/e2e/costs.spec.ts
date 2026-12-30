@@ -66,7 +66,8 @@ function calculator(page: Page, language: Language) {
   return {
     text, main, total, cost,
     amount: (name: CostName) => cost(name).getByLabel(starting(text.amount)),
-    field: (label: string, inside: Locator = main) => inside.getByLabel(starting(label)),
+    /** Only what can be filled in: a part of the page can have the same name, such as "University". */
+    field: (label: string, inside: Locator = main) => inside.getByLabel(starting(label)).and(page.locator("input, select")),
     /** A link or a button. */
     control: (name: string | RegExp) => main.getByRole("button", { name }).or(main.getByRole("link", { name })).first(),
     /** The amount stands directly after its name. The space in "850 €" does not break. */
