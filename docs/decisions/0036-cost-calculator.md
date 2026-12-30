@@ -15,6 +15,7 @@ Decided by the owner on 2026-12-30:
 - The rest of step 4 waits until after the calculator.
 - Scores, ranking and filters do not change. No AI.
 - There can be **two deposits**, one for housing and one paid to the university, and **special costs of a country** that families do not expect, such as a radio tax. Each has its own name.
+- **Things to buy for the room** are a cost of their own, once. A semester fee can include the ticket for bus and train, which is then not counted twice. (From the owner's own move, 2026-12-30.)
 
 ## Differences from the older documents
 
@@ -48,7 +49,7 @@ A **record** has exactly these fields:
 | `months_billed` | 1 to 12, or null |
 | `applies_to` | text or null |
 | `compulsory`, `refundable` | true, false, or null for "not stated" |
-| `includes` | list of `utilities`, `internet`; null for "not stated" |
+| `includes` | list of `utilities`, `internet`, `transport_ticket`; null for "not stated" |
 | `basis` | `invented`, and nothing else in this file |
 | `source_url`, `excerpt`, `retrieved_at`, `academic_year` | null in this file |
 | `status` | `found`, `not_published`, `not_searched` |
@@ -83,6 +84,7 @@ On campus unless said. For number 9, the year is 8690 if the housing deposit is 
 | `rent` | month | yes |
 | `utilities` | month | yes |
 | `deposit` (for housing) | once | yes |
+| `room_setup` (things to buy for the room) | once | yes |
 | `food` (or meal plan) | month | |
 | `transport` | month, semester, year | |
 | `travel_home` | trip | yes |
@@ -142,7 +144,7 @@ All these types are exported.
 - Low and high ends are added separately. EUR needs no rate; others are `a ÷ perEuro`. A rate that is missing or not above 0 is no rate.
 - `not_paid` counts nothing and is not missing. A typed 0 is a known amount.
 - An `unknown` cost is missing in each total that its frequency would count in. An unknown deposit is missing in `start` and in its own total, and in `year` only if `refundable` is false.
-- `travel_home` with an amount above 0 and `trips` null is missing. A price of 0 needs no number of trips. With `trips` 0 it counts 0 and is never missing.
+- A cost per trip, `travel_home` or an extra, with an amount above 0 and `trips` null is missing. A price of 0 needs no number of trips. With `trips` 0 it counts 0, is never missing and needs no rate.
 - A known 0 needs no rate: it is never in `withoutRate`.
 - **Never "at least 0":** `low` and `high` are null when the euro sum of the high ends is 0 and the total is not complete.
 - `deposits` has an entry for each deposit that is unknown or above 0, housing first, whatever its `refundable`. The housing deposit is never there at home.
@@ -162,21 +164,27 @@ All these types are exported.
 | `rent`, `deposit` | on campus `campus_rent`, `campus_deposit`; off campus `private_rent`, `private_deposit` |
 | `utilities` | none of its own: `not_paid`, with the rent's record, when that rent is `found` and its `includes` has `utilities`; otherwise unknown |
 | `food` | on campus `meal_plan` if it is `found`, above 0 and compulsory; otherwise `food`. At home always unknown: only the student knows it |
-| `transport` | `transport_ticket` |
+| `transport` | `not_paid`, with the fee's record, when `student_union_fee` or else `service_fee` is `found`, has no variants, and its `includes` has `transport_ticket`; otherwise `transport_ticket` |
 | `university_deposit` | the record of that name |
 | `entry_fees` | `application_fee` and `enrolment_fee` |
 | `service_fees` | `student_union_fee` and `service_fee` |
 | `official_costs` | `local_tax`, `visa_fee` and `residence_permit_fee` |
-| `tuition`, `materials`, `travel_home`, `personal` | the record of that name |
+| `room_setup`, `tuition`, `materials`, `travel_home`, `personal` | the record of that name |
 | `insurance` | `health_insurance` |
 
 - **Extras:** one for each `special` record, `found` or not, in the order of the records. The extra's ID is the record's. One that is not `found` is unknown, `year`, EUR.
 - If several scopes have an item, a `found` record wins, and among those the university before the city before the country.
-- Several variants of an item other than `special` in the chosen scope make the cost unknown. COST-2 adds the choice, for example of a room type.
-- A record whose frequency the cost does not allow makes it unknown.
+- Several variants of an item other than `special` in the chosen scope, `found` or not, make the cost unknown. COST-2 adds the choice, for example of a room type.
+- A record whose frequency the cost does not allow makes it unknown, unless its amount is 0. The utilities and the food follow the same rules: a rent or a meal plan that cannot be used says nothing about them, so the utilities are unknown, and so is food with several meal plans.
 - A record that is not there or not `found` makes its cost unknown. A cost made of several needs all of them. Records of 0 are left out of the sum; the others must share currency and frequency, otherwise the cost is unknown.
   If all are 0, the cost is a known 0 with its default frequency in EUR.
 - `months` comes from `months_billed` for rent and food, `refundable` from each deposit's record.
 - `records` lists every record used, those of 0 too, in the order of the table. What cannot be filled is as in `emptyCosts()`.
-- At home, `rent`, `utilities`, `deposit` and `travel_home` stay as in `emptyCosts()`; they are not counted.
+- At home, `rent`, `utilities`, `deposit`, `room_setup` and `travel_home` stay as in `emptyCosts()`; they are not counted.
 - A copied amount is never labelled "Official". An invented amount shows nothing about real prices or about how reliable city estimates are.
+
+## Left for later
+
+- **COST-2:** a choice between variants; the months of a special cost that is billed for the whole year; the ID of a city and a country with the same name.
+- **Not decided by the owner:** rent paid ahead that is part of the year's rent, such as the last month, and a cost that a flat shares. Until then the student types their own share.
+  A one-time housing fee, home insurance or a further cost fits in an extra.
