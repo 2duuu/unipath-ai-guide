@@ -4,14 +4,15 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculate, COST_IDS, emptyCosts } from "@/lib/costs";
-import type { Cost, CostId, Costs, Currency, Rates, Stay, Total } from "@/lib/costs";
+import type { Cost, CostId, Costs, Currency, Extra, Rates, Result, Stay, Total } from "@/lib/costs";
 
 const DEFAULTS: [CostId, Cost["frequency"]][] = [
   ["rent", "month"], ["utilities", "month"], ["deposit", "once"], ["food", "month"], ["transport", "month"], ["travel_home", "trip"],
-  ["tuition", "year"], ["entry_fees", "once"], ["service_fees", "semester"], ["materials", "year"], ["insurance", "month"],
-  ["official_costs", "year"], ["personal", "month"],
+  ["tuition", "year"], ["university_deposit", "once"], ["entry_fees", "once"], ["service_fees", "semester"], ["materials", "year"],
+  ["insurance", "month"], ["official_costs", "year"], ["personal", "month"],
 ];
 const IDS = DEFAULTS.map(([id]) => id);
+const DEPOSITS: CostId[] = ["deposit", "university_deposit"];
 const STAY: Stay = { housing: "campus", studyMonths: 10, semesters: 2, trips: null };
 const NOTHING: Cost = { state: "unknown", low: 0, high: 0, currency: "EUR", frequency: "month", months: null, refundable: null, records: [] };
 
@@ -23,9 +24,11 @@ const only = (some: Partial<Costs>): Costs => ({
   ...(Object.fromEntries(DEFAULTS.map(([id, frequency]) => [id, { ...NOTHING, state: "not_paid", frequency }])) as Costs), ...some,
 });
 const rate = (perEuro: number) => ({ perEuro, date: "2026-12-30" });
-const run = (some: Partial<Costs>, stay: Partial<Stay> = {}, rates: Rates = {}) => calculate({ ...STAY, ...stay }, only(some), rates);
+const extra = (id: string, cost: Cost): Extra => ({ id, cost });
+const run = (some: Partial<Costs>, stay: Partial<Stay> = {}, rates: Rates = {}, extras: Extra[] = []) =>
+  calculate({ ...STAY, ...stay }, only(some), rates, extras);
 
-interface Expected { missing?: CostId[]; withoutRate?: CostId[]; unconverted?: [Currency, number, number][] }
+interface Expected { missing?: string[]; withoutRate?: string[]; unconverted?: [Currency, number, number][] }
 function expectTotal(total: Total | null, low: number | null, high = low, { missing = [], withoutRate = [], unconverted = [] }: Expected = {}) {
   expect(total).not.toBeNull();
   const near = (value: number | null) => (value === null ? null : expect.closeTo(value, 6));
@@ -34,6 +37,12 @@ function expectTotal(total: Total | null, low: number | null, high = low, { miss
     unconverted: unconverted.map(([currency, from, to]) => ({ currency, low: near(from), high: near(to) })),
     complete: missing.length === 0 && withoutRate.length === 0,
   });
+}
+
+/** The deposits with a line of their own, in this order. */
+function expectDeposits(result: Result, ...expected: [Result["deposits"][number]["id"], number | null, number?, Expected?][]) {
+  expect(result.deposits.map(({ id }) => id)).toEqual(expected.map(([id]) => id));
+  expected.forEach(([, low, high, details], index) => expectTotal(result.deposits[index].total, low, high ?? low, details));
 }
 
 describe("the costs of a new estimate", () => {
@@ -58,11 +67,11 @@ describe("the costs of a new estimate", () => {
     expectTotal(result.month, null, null, { missing: [
       "rent", "utilities", "food", "transport", "travel_home", "service_fees", "materials", "insurance", "official_costs", "personal"] });
     expectTotal(result.start, null, null, { missing: IDS.filter((id) => id !== "tuition" && id !== "travel_home") });
-    expectTotal(result.year, null, null, { missing: IDS.filter((id) => id !== "tuition" && id !== "deposit") });
+    expectTotal(result.year, null, null, { missing: IDS.filter((id) => id !== "tuition" && !DEPOSITS.includes(id)) });
     expectTotal(result.tuition, null, null, { missing: ["tuition"] });
-    expectTotal(result.yearWithTuition, null, null, { missing: IDS.filter((id) => id !== "deposit") });
-    expectTotal(result.deposit, null, null, { missing: ["deposit"] });
-    expectTotal(result.yearIfDepositLost, null, null, { missing: IDS.filter((id) => id !== "tuition") });
+    expectTotal(result.yearWithTuition, null, null, { missing: IDS.filter((id) => !DEPOSITS.includes(id)) });
+    expectDeposits(result, ["deposit", null, null, { missing: ["deposit"] }], ["university_deposit", null, null, { missing: ["university_deposit"] }]);
+    expectTotal(result.yearIfDepositsLost, null, null, { missing: IDS.filter((id) => id !== "tuition") });
   });
 });
 
@@ -78,8 +87,8 @@ describe("the owner's example", () => {
     expectTotal(result.month, 850, 850, { missing });
     expectTotal(result.start, 1850, 1850, { missing });
     expectTotal(result.year, 8500, 8500, { missing });
-    expectTotal(result.deposit, 1000);
-    expectTotal(result.yearIfDepositLost, 9500, 9500, { missing });
+    expectDeposits(result, ["deposit", 1000]);
+    expectTotal(result.yearIfDepositsLost, 9500, 9500, { missing });
     expectTotal(result.tuition, null, null, { missing: ["tuition"] });
     expectTotal(result.yearWithTuition, 8500, 8500, { missing: ["transport", "tuition"] });
   });
@@ -89,7 +98,7 @@ describe("the owner's example", () => {
     expectTotal(result.month, 860);
     expectTotal(result.start, 1900);
     expectTotal(result.year, 8600);
-    expectTotal(result.yearIfDepositLost, 9600);
+    expectTotal(result.yearIfDepositsLost, 9600);
     expectTotal(result.yearWithTuition, 8600, 8600, { missing: ["tuition"] });
   });
 });
@@ -196,8 +205,11 @@ describe("unknown costs", () => {
     expectTotal(result.year, 3000, 3000, { missing: ["travel_home"] });
   });
 
-  it.each<[string, number, number | null]>([["a free trip", 0, null], ["no trips", 50, 0]])("%s is known", (_, price, trips) => {
-    const result = run({ travel_home: amount(price, { frequency: "trip" }), rent: amount(300) }, { trips });
+  it.each<[string, Cost, number | null]>([
+    ["a free trip", amount(0, { frequency: "trip" }), null], ["no trips", amount(50, { frequency: "trip" }), 0],
+    ["no trips, with an unknown price", unknown({ frequency: "trip" }), 0],
+  ])("%s: nothing is missing", (_, travel_home, trips) => {
+    const result = run({ travel_home, rent: amount(300) }, { trips });
     expectTotal(result.month, 300);
     expectTotal(result.year, 3000);
   });
@@ -240,13 +252,13 @@ describe("where the student lives", () => {
     }
   });
 
-  it("does not count rent, utilities, the deposit or trips at home", () => {
+  it("does not count rent, utilities, the housing deposit or trips at home", () => {
     const result = run(away, { housing: "home", trips: 5 });
     expectTotal(result.month, 100);
     expectTotal(result.start, 100);
     expectTotal(result.year, 1000);
-    expect(result.deposit).toBeNull();
-    expect(result.yearIfDepositLost).toBeNull();
+    expectDeposits(result);
+    expect(result.yearIfDepositsLost).toBeNull();
   });
 
   it("does not miss them at home, or need a rate for them", () => {
@@ -256,12 +268,12 @@ describe("where the student lives", () => {
     expectTotal(result.month, 100);
     expectTotal(result.start, 100);
     expectTotal(result.year, 1000);
-    expect(result.deposit).toBeNull();
-    expect(result.yearIfDepositLost).toBeNull();
+    expectDeposits(result);
+    expect(result.yearIfDepositsLost).toBeNull();
   });
 });
 
-describe("the deposit", () => {
+describe("the deposit for housing", () => {
   const withDeposit = (deposit: Cost) => run({ rent: amount(300), deposit });
   const once = (details: Partial<Cost> = {}) => amount(500, { frequency: "once", ...details });
 
@@ -271,8 +283,8 @@ describe("the deposit", () => {
     expectTotal(result.start, 800);
     expectTotal(result.year, 3000);
     expectTotal(result.yearWithTuition, 3000);
-    expectTotal(result.deposit, 500);
-    expectTotal(result.yearIfDepositLost, 3500);
+    expectDeposits(result, ["deposit", 500]);
+    expectTotal(result.yearIfDepositsLost, 3500);
   });
 
   it("is in the year when it is not refundable", () => {
@@ -280,8 +292,8 @@ describe("the deposit", () => {
     expectTotal(result.start, 800);
     expectTotal(result.year, 3500);
     expectTotal(result.yearWithTuition, 3500);
-    expectTotal(result.deposit, 500);
-    expect(result.yearIfDepositLost).toBeNull();
+    expectDeposits(result, ["deposit", 500]);
+    expect(result.yearIfDepositsLost).toBeNull();
   });
 
   it.each([true, null])("is missing before arrival when it is unknown and refundable is %s", (refundable) => {
@@ -289,15 +301,16 @@ describe("the deposit", () => {
     expectTotal(result.month, 300);
     expectTotal(result.start, 300, 300, { missing: ["deposit"] });
     expectTotal(result.year, 3000);
-    expectTotal(result.deposit, null, null, { missing: ["deposit"] });
-    expectTotal(result.yearIfDepositLost, 3000, 3000, { missing: ["deposit"] });
+    expectDeposits(result, ["deposit", null, null, { missing: ["deposit"] }]);
+    expectTotal(result.yearIfDepositsLost, 3000, 3000, { missing: ["deposit"] });
   });
 
   it("is also missing in the year when it is unknown and not refundable", () => {
     const result = withDeposit(unknown({ frequency: "once", refundable: false }));
     expectTotal(result.start, 300, 300, { missing: ["deposit"] });
     expectTotal(result.year, 3000, 3000, { missing: ["deposit"] });
-    expect(result.yearIfDepositLost).toBeNull();
+    expectDeposits(result, ["deposit", null, null, { missing: ["deposit"] }]);
+    expect(result.yearIfDepositsLost).toBeNull();
   });
 
   it.each<[string, Cost]>([
@@ -305,8 +318,151 @@ describe("the deposit", () => {
   ])("has no line of its own when it is %s", (_, deposit) => {
     const result = withDeposit(deposit);
     expectTotal(result.start, 300);
-    expect(result.deposit).toBeNull();
-    expect(result.yearIfDepositLost).toBeNull();
+    expectDeposits(result);
+    expect(result.yearIfDepositsLost).toBeNull();
+  });
+});
+
+describe("two deposits", () => {
+  const housing = (refundable: boolean | null) => amount(500, { frequency: "once", refundable });
+  const university = (refundable: boolean | null) => amount(1000, { frequency: "once", refundable });
+
+  // Rent is 300 a month. The year, and the year if the deposits are lost.
+  it.each<[boolean | null, boolean | null, number, number | null]>([
+    [true, true, 3000, 4500], [null, null, 3000, 4500], [true, false, 4000, 4500], [null, false, 4000, 4500],
+    [false, true, 3500, 4500], [false, null, 3500, 4500], [false, false, 4500, null],
+  ])("housing refundable %s and university refundable %s", (first, second, year, lost) => {
+    const result = run({ rent: amount(300), deposit: housing(first), university_deposit: university(second) });
+    expectTotal(result.month, 300);
+    expectTotal(result.start, 1800);
+    expectTotal(result.year, year);
+    expectTotal(result.yearWithTuition, year);
+    expectDeposits(result, ["deposit", 500], ["university_deposit", 1000]);
+    if (lost === null) expect(result.yearIfDepositsLost).toBeNull();
+    else expectTotal(result.yearIfDepositsLost, lost);
+  });
+
+  it("can have only the one of the university", () => {
+    const result = run({ rent: amount(300), university_deposit: university(true) });
+    expectTotal(result.start, 1300);
+    expectTotal(result.year, 3000);
+    expectDeposits(result, ["university_deposit", 1000]);
+    expectTotal(result.yearIfDepositsLost, 4000);
+  });
+
+  it("counts the one of the university at home, but not the one for housing", () => {
+    const refundable = run({ food: amount(100), deposit: housing(true), university_deposit: university(true) }, { housing: "home" });
+    expectTotal(refundable.start, 1100);
+    expectTotal(refundable.year, 1000);
+    expectDeposits(refundable, ["university_deposit", 1000]);
+    expectTotal(refundable.yearIfDepositsLost, 2000);
+    const kept = run({ food: amount(100), deposit: housing(true), university_deposit: university(false) }, { housing: "home" });
+    expectTotal(kept.year, 2000);
+    expectDeposits(kept, ["university_deposit", 1000]);
+    expect(kept.yearIfDepositsLost).toBeNull();
+  });
+
+  it("misses an unknown one only where it belongs", () => {
+    const missing = ["university_deposit"];
+    const result = run({ rent: amount(300), deposit: housing(true), university_deposit: unknown({ frequency: "once" }) });
+    expectTotal(result.month, 300);
+    expectTotal(result.start, 800, 800, { missing });
+    expectTotal(result.year, 3000);
+    expectDeposits(result, ["deposit", 500], ["university_deposit", null, null, { missing }]);
+    expectTotal(result.yearIfDepositsLost, 3500, 3500, { missing });
+    const kept = run({ rent: amount(300), deposit: housing(true), university_deposit: unknown({ frequency: "once", refundable: false }) });
+    expectTotal(kept.year, 3000, 3000, { missing });
+    expectTotal(kept.yearIfDepositsLost, 3500, 3500, { missing });
+  });
+
+  it("keeps the order of the costs when a lost deposit is missing among others", () => {
+    const result = run({ rent: unknown(), deposit: unknown({ frequency: "once" }), food: unknown(), university_deposit: university(true) });
+    expectTotal(result.yearIfDepositsLost, 1000, 1000, { missing: ["rent", "deposit", "food"] });
+  });
+
+  it("can be in different currencies", () => {
+    const result = run({ rent: amount(300), deposit: housing(true), university_deposit: amount(900, { currency: "SEK", frequency: "once" }) });
+    const apart: Expected = { withoutRate: ["university_deposit"], unconverted: [["SEK", 900, 900]] };
+    expectTotal(result.start, 800, 800, apart);
+    expectTotal(result.year, 3000);
+    expectDeposits(result, ["deposit", 500], ["university_deposit", null, null, apart]);
+    expectTotal(result.yearIfDepositsLost, 3500, 3500, apart);
+  });
+});
+
+describe("extras", () => {
+  const rent = { rent: amount(300) };
+
+  // One payment of 120, with 10 months, 2 semesters and 3 trips: month, before arrival, year.
+  const PAID: [Cost["frequency"], number, number, number][] = [
+    ["once", 0, 120, 120], ["month", 120, 120, 1200], ["semester", 24, 120, 240], ["year", 12, 120, 120], ["trip", 36, 0, 360],
+  ];
+  it.each(PAID)("counts one per %s, also at home", (frequency, month, start, year) => {
+    for (const housing of ["campus", "off_campus", "home"] as const) {
+      const result = run({}, { housing, trips: 3 }, {}, [extra("fee", amount(120, { frequency }))]);
+      expectTotal(result.month, month);
+      expectTotal(result.start, start);
+      expectTotal(result.year, year);
+      expectTotal(result.tuition, 0);
+      expectTotal(result.yearWithTuition, year);
+      expectDeposits(result);
+      expect(result.yearIfDepositsLost).toBeNull();
+    }
+  });
+
+  it("adds several, with their ranges, to the costs and to the year if a deposit is lost", () => {
+    const result = run({ ...rent, deposit: amount(500, { frequency: "once" }), tuition: amount(1000, { frequency: "year" }) }, {}, {},
+      [extra("a", amount(15, { high: 20 })), extra("b", amount(40, { frequency: "once" }))]);
+    expectTotal(result.month, 315, 320);
+    expectTotal(result.start, 855, 860);
+    expectTotal(result.year, 3190, 3240);
+    expectTotal(result.yearWithTuition, 4190, 4240);
+    expectTotal(result.yearIfDepositsLost, 3690, 3740);
+  });
+
+  // The totals that miss it: month, before arrival, year.
+  it.each<[Cost["frequency"], boolean, boolean, boolean]>([
+    ["once", false, true, true], ["month", true, true, true], ["semester", true, true, true], ["year", true, true, true], ["trip", true, false, true],
+  ])("names an unknown one per %s where it would count, also at home", (frequency, month, start, year) => {
+    for (const housing of ["campus", "home"] as const) {
+      const result = run({ personal: amount(100) }, { housing, trips: 3 }, {}, [extra("fee", unknown({ frequency }))]);
+      expectTotal(result.month, 100, 100, { missing: month ? ["fee"] : [] });
+      expectTotal(result.start, 100, 100, { missing: start ? ["fee"] : [] });
+      expectTotal(result.year, 1000, 1000, { missing: year ? ["fee"] : [] });
+      expectTotal(result.yearWithTuition, 1000, 1000, { missing: year ? ["fee"] : [] });
+      expectTotal(result.tuition, 0);
+    }
+  });
+
+  it("has no number when only an unknown one is there", () => {
+    expectTotal(run({}, {}, {}, [extra("fee", unknown())]).month, null, null, { missing: ["fee"] });
+  });
+
+  it("does not miss one that is not paid, or a known 0 without a rate", () => {
+    const result = run(rent, {}, {}, [extra("a", unknown({ state: "not_paid" })), extra("b", amount(0, { currency: "SEK" }))]);
+    expectTotal(result.month, 300);
+    expectTotal(result.start, 300);
+    expectTotal(result.year, 3000);
+  });
+
+  it("keeps one without a rate apart, and converts it with a rate", () => {
+    const extras = [extra("fee", amount(50, { currency: "SEK" }))];
+    const costs = { rent: amount(300), food: amount(100, { currency: "SEK" }) };
+    const without = run(costs, {}, {}, extras);
+    const withoutRate = ["food", "fee"];
+    expectTotal(without.month, 300, 300, { withoutRate, unconverted: [["SEK", 150, 150]] });
+    expectTotal(without.year, 3000, 3000, { withoutRate, unconverted: [["SEK", 1500, 1500]] });
+    const converted = run(costs, {}, { SEK: rate(10) }, extras);
+    expectTotal(converted.month, 315);
+    expectTotal(converted.year, 3150);
+  });
+
+  it("lists them after the costs, in their own order", () => {
+    const kronor = (value: number) => amount(value, { currency: "SEK" });
+    const result = run({ personal: unknown(), rent: unknown(), insurance: kronor(1) }, {}, {}, [
+      extra("z", unknown()), extra("y", kronor(2)), extra("a", unknown()), extra("b", kronor(4)),
+    ]);
+    expectTotal(result.month, null, null, { missing: ["rent", "personal", "z", "a"], withoutRate: ["insurance", "y", "b"], unconverted: [["SEK", 7, 7]] });
   });
 });
 
@@ -321,8 +477,8 @@ describe("ranges", () => {
     expectTotal(result.year, 5600, 6820);
     expectTotal(result.tuition, 2000, 3000);
     expectTotal(result.yearWithTuition, 7600, 9820);
-    expectTotal(result.deposit, 300, 400);
-    expectTotal(result.yearIfDepositLost, 5900, 7220);
+    expectDeposits(result, ["deposit", 300, 400]);
+    expectTotal(result.yearIfDepositsLost, 5900, 7220);
   });
 });
 
@@ -378,8 +534,19 @@ describe("other currencies", () => {
     });
   });
 
-  it("leaves out sums of 0", () => {
-    expect(run({ food: amount(0, { currency: "SEK" }), rent: amount(300) }).month.unconverted).toEqual([]);
+  it("needs no rate for a known 0", () => {
+    const zero = (frequency: Cost["frequency"]) => amount(0, { currency: "SEK", frequency });
+    const result = run({ food: zero("month"), tuition: zero("year"), university_deposit: zero("once"), rent: amount(300) });
+    expectTotal(result.month, 300);
+    expectTotal(result.start, 300);
+    expectTotal(result.year, 3000);
+    expectTotal(result.tuition, 0);
+    expectTotal(result.yearWithTuition, 3000);
+    expectDeposits(result);
+  });
+
+  it("leaves a known 0 out of the costs without a rate", () => {
+    expectTotal(run({ rent, food: amount(0, { currency: "SEK" }) }).month, null, null, { withoutRate: ["rent"], unconverted: [["SEK", 4000, 5000]] });
   });
 
   it("keeps missing costs and missing rates apart", () => {
@@ -393,13 +560,13 @@ describe("other currencies", () => {
     };
     const without = run(costs);
     expectTotal(without.year, 3000);
-    expectTotal(without.deposit, null, null, { withoutRate: ["deposit"], unconverted: [["SEK", 900, 900]] });
-    expectTotal(without.yearIfDepositLost, 3000, 3000, { withoutRate: ["deposit"], unconverted: [["SEK", 900, 900]] });
+    expectDeposits(without, ["deposit", null, null, { withoutRate: ["deposit"], unconverted: [["SEK", 900, 900]] }]);
+    expectTotal(without.yearIfDepositsLost, 3000, 3000, { withoutRate: ["deposit"], unconverted: [["SEK", 900, 900]] });
     expectTotal(without.tuition, null, null, { withoutRate: ["tuition"], unconverted: [["SEK", 2000, 2000]] });
     expectTotal(without.yearWithTuition, 3000, 3000, { withoutRate: ["tuition"], unconverted: [["SEK", 2000, 2000]] });
     const converted = run(costs, {}, { SEK: rate(10) });
     expectTotal(converted.start, 390);
-    expectTotal(converted.yearIfDepositLost, 3090);
+    expectTotal(converted.yearIfDepositsLost, 3090);
     expectTotal(converted.yearWithTuition, 3200);
   });
 });
@@ -407,7 +574,8 @@ describe("other currencies", () => {
 it("does not change what it is given", () => {
   const costs = only({ rent: amount(4000, { currency: "SEK" }), food: unknown() });
   const rates: Rates = { SEK: rate(10) };
-  const before = structuredClone({ costs, rates });
-  calculate(STAY, costs, rates);
-  expect({ costs, rates }).toEqual(before);
+  const extras = [extra("b", amount(15, { currency: "SEK" })), extra("a", unknown())];
+  const before = structuredClone({ costs, rates, extras });
+  calculate(STAY, costs, rates, extras);
+  expect({ costs, rates, extras }).toEqual(before);
 });

@@ -14,41 +14,49 @@ SETTING = "COST_SAMPLE_DATA"
 SAMPLE_FILE = BACKEND / "data" / "sample_costs.json"
 OFF = {"universities": [], "records": []}
 
-UNIVERSITY_FIELDS = {"id", "name_en", "name_ro", "city", "study_months", "semesters"}
+UNIVERSITY_FIELDS = {"id", "name_en", "name_ro", "city", "country", "study_months", "semesters"}
 RECORD_FIELDS = {
-    "id", "scope", "scope_id", "item", "variant", "amount_min", "amount_max", "currency", "frequency", "months_billed",
-    "applies_to", "compulsory", "refundable", "includes", "basis", "source_url", "excerpt", "retrieved_at",
+    "id", "scope", "scope_id", "item", "variant", "label_en", "label_ro", "amount_min", "amount_max", "currency", "frequency",
+    "months_billed", "applies_to", "compulsory", "refundable", "includes", "basis", "source_url", "excerpt", "retrieved_at",
     "academic_year", "status",
 }
 CURRENCIES = ["EUR", "RON", "GBP", "CHF", "SEK", "DKK", "NOK", "PLN", "CZK", "HUF", "ISK"]
 FREQUENCIES = ["once", "month", "semester", "year", "trip"]
 PRIVATE_ITEMS = {"private_rent", "private_deposit"}
+# Every item but `special`, which can be there several times.
 ITEMS = {
-    "campus_rent", "campus_deposit", "meal_plan", "food", "transport_ticket", "application_fee", "enrolment_fee",
-    "student_union_fee", "service_fee", "local_tax", "visa_fee", "residence_permit_fee", "tuition", "materials",
-    "travel_home", "personal", "health_insurance", *PRIVATE_ITEMS,
+    "campus_rent", "campus_deposit", "university_deposit", "meal_plan", "food", "transport_ticket", "application_fee", "enrolment_fee",
+    "student_union_fee", "service_fee", "local_tax", "visa_fee", "residence_permit_fee", "tuition", "materials", "travel_home", "personal",
+    "health_insurance", *PRIVATE_ITEMS,
 }
 
 
 # --- Synthetic file ---
 
 
-def cost_record(scope_id="synthetic-1", item="campus_rent", **values):
+def cost_record(scope_id="synthetic-1", item="campus_rent", variant=None, **values):
     return {
-        "id": f"{scope_id}/{item}", "scope": "university", "scope_id": scope_id, "item": item, "variant": None,
+        "id": "/".join(filter(None, (scope_id, item, variant))), "scope": "university", "scope_id": scope_id, "item": item,
+        "variant": variant, "label_en": None, "label_ro": None,
         "amount_min": 111, "amount_max": 222, "currency": "EUR", "frequency": "month", "months_billed": None,
         "applies_to": None, "compulsory": None, "refundable": None, "includes": None, "basis": "invented",
         "source_url": None, "excerpt": None, "retrieved_at": None, "academic_year": None, "status": "found", **values,
     }
 
 
+LABELS = {"label_en": "Synthetic fee", "label_ro": "Taxă sintetică"}
+SPECIAL = {"id": "synthetic-1/special/fee", "item": "special", "variant": "fee", **LABELS}
 NO_AMOUNT = {"amount_min": None, "amount_max": None, "currency": None, "frequency": None}
 SYNTHETIC = {
     "universities": [{
         "id": "synthetic-1", "name_en": "Synthetic One", "name_ro": "Sintetica Unu", "city": "Testville",
-        "study_months": 9, "semesters": 3,
+        "country": "Testland", "study_months": 9, "semesters": 3,
     }],
-    "records": [cost_record(), cost_record("Testville", "food", scope="city", amount_min=50, amount_max=50)],
+    "records": [
+        cost_record(),
+        cost_record("Testville", "food", scope="city", amount_min=50, amount_max=50),
+        cost_record("Testland", "special", "fee", scope="country", frequency="once", **LABELS),
+    ],
 }
 
 
@@ -57,6 +65,16 @@ def changed(**values):
     data = deepcopy(SYNTHETIC)
     data["records"][0].update(values)
     return data
+
+
+def changed_university(**values):
+    data = deepcopy(SYNTHETIC)
+    data["universities"][0].update(values)
+    return data
+
+
+def with_records(*records):
+    return {**SYNTHETIC, "records": list(records)}
 
 
 def without(part, field):
@@ -165,7 +183,10 @@ ALLOWED = {
     "no amount: not searched": {**NO_AMOUNT, "status": "not_searched"},
     "zero": {"amount_min": 0, "amount_max": 0},
     "fractions": {"amount_min": 0.5, "amount_max": 12.75},
-    "texts": {"variant": "single room", "applies_to": "bachelor"},
+    "who it applies to": {"applies_to": "bachelor"},
+    "a variant": {"id": "synthetic-1/campus_rent/single room", "variant": "single room"},
+    "a special cost": SPECIAL,
+    "a special cost without an amount": {**SPECIAL, **NO_AMOUNT, "status": "not_published"},
     "one month billed": {"months_billed": 1},
     "twelve months billed": {"months_billed": 12},
     "answers": {"compulsory": True, "refundable": False, "includes": ["utilities", "internet"]},
@@ -180,6 +201,22 @@ def test_allowed_values_are_accepted(read, values):
     assert read(changed(**values)) == changed(**values)
 
 
+@pytest.mark.parametrize("values", [
+    {"study_months": 1}, {"study_months": 12}, {"semesters": 1}, {"semesters": 4}], ids=str)
+def test_the_limits_of_a_university_are_accepted(read, values):
+    assert read(changed_university(**values)) == changed_university(**values)
+
+
+@pytest.mark.parametrize("records", [
+    [cost_record(variant="single"), cost_record(variant="double"), cost_record()],
+    [cost_record(item="special", variant=name, **LABELS) for name in ("one", "two")],
+    [cost_record("synthetic-1", "visa_fee"), cost_record("Testville", "visa_fee", scope="city"),
+     cost_record("Testland", "visa_fee", scope="country")],
+], ids=["variants of an item", "special costs", "one item in every scope"])
+def test_several_records_of_one_item_are_accepted(read, records):
+    assert read(with_records(*records)) == with_records(*records)
+
+
 INVALID = {
     "not JSON": "{",
     "empty": "",
@@ -187,12 +224,19 @@ INVALID = {
     "no universities": {"records": []},
     "no records": {"universities": []},
     "records not a list": {**SYNTHETIC, "records": {}},
-    "unknown university field": {**SYNTHETIC, "universities": [{**SYNTHETIC["universities"][0], "country": "Romania"}]},
-    "record twice": {**SYNTHETIC, "records": [cost_record(), cost_record()]},
+    "unknown university field": changed_university(website="https://example.test"),
+    "university twice": {**SYNTHETIC, "universities": SYNTHETIC["universities"] * 2},
+    **{f"university {name}={value!r}": changed_university(**{name: value}) for name, value in [
+        ("study_months", 0), ("study_months", 13), ("study_months", 9.5), ("study_months", "9"), ("study_months", None),
+        ("semesters", 0), ("semesters", 5), ("semesters", 1.5), ("semesters", "2"), ("semesters", None)]},
+    "record twice": with_records(cost_record(), cost_record()),
+    "variant twice": with_records(cost_record(variant="single"), cost_record(variant="single")),
     **{f"university without {field}": without("universities", field) for field in sorted(UNIVERSITY_FIELDS)},
     **{f"record without {field}": without("records", field) for field in sorted(RECORD_FIELDS)},
     **{f"{name}={value!r}": changed(**{name: value}) for name, value in [
         ("note", "unknown field"), ("id", "synthetic-1/food"), ("id", "other/campus_rent"),
+        ("id", "synthetic-1/campus_rent/single"), ("variant", "single"),  # the ID and the variant differ
+        ("label_en", "Rent"), ("label_ro", "Chirie"),  # only a special cost has a name
         ("scope", "country"), ("scope", None), ("variant", 3), ("applies_to", 3),
         ("amount_min", -1), ("amount_min", 223), ("amount_min", "111"), ("amount_min", True), ("amount_min", None),
         ("amount_max", None), ("amount_max", float("nan")), ("amount_max", float("inf")),
@@ -207,10 +251,18 @@ INVALID = {
     ]},
     **{f"{name} without an amount": changed(**{**NO_AMOUNT, "status": "not_published", name: value}) for name, value in [
         ("amount_min", 0), ("amount_max", 0), ("currency", "EUR"), ("frequency", "month")]},
+    "special cost without a variant": changed(**{**SPECIAL, "id": "synthetic-1/special", "variant": None}),
+    **{f"special cost with {name}={value!r}": changed(**{**SPECIAL, name: value})
+       for name in LABELS for value in (None, "", "  ", 3)},
+    "special cost without an amount or a name": changed(
+        **{**SPECIAL, **NO_AMOUNT, "status": "not_published", "label_en": None, "label_ro": None}),
     "unknown item": changed(id="synthetic-1/castle", item="castle"),
     "unknown university": changed(id="synthetic-2/campus_rent", scope_id="synthetic-2"),
     "unknown city": changed(id="Elsewhere/campus_rent", scope="city", scope_id="Elsewhere"),
+    "unknown country": changed(id="Elsewhere/campus_rent", scope="country", scope_id="Elsewhere"),
     "a university as a city": changed(scope="city"),
+    "a city as a country": changed(id="Testville/campus_rent", scope="country", scope_id="Testville"),
+    "a country as a city": changed(id="Testland/campus_rent", scope="city", scope_id="Testland"),
     "a city as a university": changed(id="Testville/campus_rent", scope_id="Testville"),
 }
 
@@ -276,10 +328,10 @@ def shipped():
 
 
 def items_of(shipped, number):
-    """The records that apply to a test university, by item: its own and those of its city."""
+    """The records that apply to a test university, by item: its own and those of its city and country, without special costs."""
     university = next(each for each in shipped["universities"] if each["id"] == f"test-{number}")
-    scopes = {("university", university["id"]), ("city", university["city"])}
-    found = [each for each in shipped["records"] if (each["scope"], each["scope_id"]) in scopes]
+    scopes = {("university", university["id"]), ("city", university["city"]), ("country", university["country"])}
+    found = [each for each in shipped["records"] if (each["scope"], each["scope_id"]) in scopes and each["item"] != "special"]
     items = {each["item"]: each for each in found}
     assert len(items) == len(found), "an item has two records"
     return items
@@ -295,7 +347,8 @@ def test_the_shipped_universities(shipped):
     assert set(shipped) == {"universities", "records"}
     assert all(set(each) == UNIVERSITY_FIELDS for each in shipped["universities"])
     assert [(each["id"], each["name_en"], each["name_ro"]) for each in shipped["universities"]] == [
-        (f"test-{number}", f"Test University {number}", f"Universitatea de test {number}") for number in range(1, 9)]
+        (f"test-{number}", f"Test University {number}", f"Universitatea de test {number}") for number in range(1, 10)]
+    assert [each["country"] for each in shipped["universities"]] == ["Test Country 1"] * 8 + ["Test Country 2"]
     assert {(each["study_months"], each["semesters"]) for each in shipped["universities"]} == {(10, 2)}
 
 
@@ -312,8 +365,10 @@ def test_every_shipped_record_is_only_invented_and_has_no_source(shipped):
         assert set(each) == RECORD_FIELDS, each["id"]
         assert each["basis"] == "invented", each["id"]
         assert not any(each[name] is not None for name in ("source_url", "excerpt", "retrieved_at", "academic_year")), each["id"]
-        assert each["id"] == f"{each['scope_id']}/{each['item']}"
-        assert each["item"] in ITEMS
+        assert each["id"] == "/".join(filter(None, (each["scope_id"], each["item"], each["variant"])))
+        assert each["item"] in ITEMS | {"special"}
+        if each["item"] != "special":
+            assert (each["label_en"], each["label_ro"]) == (None, None), each["id"]
     assert len({each["id"] for each in shipped["records"]}) == len(shipped["records"])
 
 
@@ -350,6 +405,10 @@ AMOUNTS = {
         "campus_rent": (300, 360, "EUR", "month"), "food": (200, 200, "EUR", "month"),
         "campus_deposit": (300, 300, "EUR", "once"),
     },
+    9: {
+        "campus_rent": (500, 500, "EUR", "month"), "food": (200, 200, "EUR", "month"),
+        "campus_deposit": (500, 500, "EUR", "once"), "university_deposit": (1000, 1000, "EUR", "once"),
+    },
 }
 
 
@@ -364,18 +423,34 @@ def test_the_shipped_amounts_are_those_of_the_contract(shipped, number):
     assert {item: each["status"] for item, each in items.items() if each["status"] != "found"} == rent_missing
 
 
+def test_the_only_special_costs_are_those_of_the_country_of_university_9(shipped):
+    special = [each for each in shipped["records"] if each["item"] == "special"]
+    assert {(each["scope"], each["scope_id"], each["status"]) for each in special} == {("country", "Test Country 2", "found")}
+    assert sorted((each["label_en"], each["label_ro"], each["amount_min"], each["amount_max"], each["currency"], each["frequency"])
+                  for each in special) == [
+        ("Test household fee", "Taxă de test pe locuință", 15, 15, "EUR", "month"),
+        ("Test registration", "Înregistrare de test", 40, 40, "EUR", "once"),
+    ]
+    assert len({each["variant"] for each in special}) == 2 and all(each["variant"] for each in special)
+
+
+def test_the_country_of_the_other_universities_has_no_records(shipped):
+    assert not [each["id"] for each in shipped["records"] if each["scope_id"] == "Test Country 1"]
+
+
 def test_university_7_has_no_records(shipped):
     assert items_of(shipped, 7) == {}
 
 
 def test_the_shipped_details_that_the_calculation_needs(shipped):
     items = {number: items_of(shipped, number) for number in AMOUNTS}
-    assert {number: items[number]["campus_deposit"]["refundable"] for number in (1, 2, 3, 8)} == {
-        1: True, 2: True, 3: False, 8: None}
+    assert {number: items[number]["campus_deposit"]["refundable"] for number in (1, 2, 3, 8, 9)} == {
+        1: True, 2: True, 3: False, 8: None, 9: True}
+    assert items[9]["university_deposit"]["refundable"] is False
     assert items[6]["meal_plan"]["compulsory"] is True
     assert items[8]["campus_rent"]["months_billed"] == 12
     rents = [each for each in shipped["records"] if each["item"] in ("campus_rent", "private_rent") and each["status"] == "found"]
-    assert len(rents) == 7
+    assert len(rents) == 8
     assert all(sorted(each["includes"] or []) == ["internet", "utilities"] for each in rents)
 
 
