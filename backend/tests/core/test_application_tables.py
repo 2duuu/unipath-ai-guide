@@ -291,7 +291,7 @@ def test_an_older_database_gets_an_empty_cv_and_keeps_it_after_a_restart(backend
     before = _earlier_data(backend.database, tables)
     assert len(before["student_profiles"]) == 1
 
-    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}, "recommendations": {}}
+    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": False, "letters": {}, "recommendations": {}}
     assert _earlier_data(backend.database, tables) == before
     written = backend.start_ok(WRITE_CV + READ_CV)
     assert written["cv"]["education"]["content"][0]["title"] == "Știință"
@@ -316,7 +316,7 @@ def test_a_database_with_a_cv_takes_awards_and_a_layout_without_a_change_of_its_
 def test_workers_starting_together_all_get_the_cv(backend):
     runs = backend.start_together(4)
     assert all(run.started for run in runs), next(run.output for run in runs if not run.started)
-    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}, "recommendations": {}}
+    assert backend.start_ok(READ_CV) == {"can_edit": True, "cv": {}, "rephrase": False, "letters": {}, "recommendations": {}}
 
 
 def test_an_older_database_gets_letters_and_their_history_and_keeps_everything_else(backend):

@@ -1341,8 +1341,8 @@ export const en = {
       answers: "Your answers",
       text: "Your text",
       hint: "Answer up to 4 short questions. The AI then writes a first paragraph from your answers.",
-      notice: (service: string) =>
-        `This sends your answers in this section and the names of the program and university to the AI service ${service}. Your name and contact details are left out. Do not write private things about yourself or others.`,
+      notice:
+        "This sends your answers in this section and the names of the program and university to an AI service. Your name and contact details are left out. Do not write private things about yourself or others.",
       rules: "Some universities have rules about using AI in letters. Check the official website of yours. The letter must be true and your own.",
       nowWrite: "Now write it in your own words. Your answers stay here.",
       goOn: "Go on with the questions",
@@ -1652,8 +1652,8 @@ export const en = {
       },
       rephrase: {
         title: "Write it with AI",
-        notice: (service: string) =>
-          `This sends the title and details of this entry, and your answers, to the AI service ${service}. Your contact details are not sent. Do not write private things about yourself or others.`,
+        notice:
+          "This sends the title and details of this entry, and your answers, to an AI service. Your contact details are not sent. Do not write private things about yourself or others.",
         start: "Help me rephrase",
         working: "Thinking...",
         ready: "The AI has answered.",

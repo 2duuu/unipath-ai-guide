@@ -136,7 +136,7 @@ def _pass_time(site, minutes):
 
 def test_an_account_without_a_letter(site):
     application = site.owner.apply()
-    assert _training(site.owner) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}, "recommendations": {}}
+    assert _training(site.owner) == {"can_edit": True, "cv": {}, "rephrase": False, "letters": {}, "recommendations": {}}
     assert _started(site.owner) == []
     assert _history(site.owner, application) == []
 
@@ -333,7 +333,7 @@ def test_the_package_decides_who_can_write_but_reading_and_deleting_always_work(
     letter.write("Synthetic")
     before, rows = _training(site.owner)["letters"], letter.rows()
     site.owner.set_package(package)
-    assert _training(site.owner) == {"can_edit": included, "cv": {}, "rephrase": None, "letters": before, "recommendations": {}}
+    assert _training(site.owner) == {"can_edit": included, "cv": {}, "rephrase": False, "letters": before, "recommendations": {}}
     assert letter.rows() == rows
     assert _started(site.owner) == [letter.application["id"]]
     answers = [_put(site.owner, letter.application, "field", _content("field", "New"), letter.revisions["field"]), _copy(site.owner, target, letter.application)]

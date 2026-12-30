@@ -9,7 +9,7 @@ Decided by the owner on 2026-12-29:
 - If an AI draft was not changed, the page reminds the student but never stops the PDF. The student decides at their own risk.
 - Greeting, closing and personal details (name, e-mail, phone, program, university) are optional and are filled in by the student.
 - A new letter can start from another one, with its texts and answers. "Why this program" always starts empty.
-- Off for real students, as in 0031: never in production.
+- Off for real students, as in 0031: never in production. It switches between AI services as in [0035](0035-switching-between-ai-services.md).
 
 ## Pages
 
@@ -216,7 +216,7 @@ Under `training.letter` in `en.ts` and `ro.ts`. "Continue", "Skip this question"
 | Your texts and answers are copied. "Why this program" stays empty, because it is different for every program. | Se copiază textele și răspunsurile tale. „De ce acest program” rămâne gol, pentru că diferă de la un program la altul. |
 | Your answers / Your text | Răspunsurile tale / Textul tău |
 | Answer up to 4 short questions. The AI then writes a first paragraph from your answers. | Răspunde la cel mult 4 întrebări scurte. AI-ul scrie apoi un prim paragraf din răspunsurile tale. |
-| This sends your answers in this section and the names of the program and university to the AI service {service}. Your name and contact details are left out. Do not write private things about yourself or others. | Se trimit răspunsurile tale din această secțiune și numele programului și al universității la serviciul AI {service}. Numele și datele tale de contact sunt lăsate deoparte. Nu scrie lucruri private despre tine sau despre alții. |
+| This sends your answers in this section and the names of the program and university to an AI service. Your name and contact details are left out. Do not write private things about yourself or others. | Se trimit răspunsurile tale din această secțiune și numele programului și al universității la un serviciu AI. Numele și datele tale de contact sunt lăsate deoparte. Nu scrie lucruri private despre tine sau despre alții. |
 | Some universities have rules about using AI in letters. Check the official website of yours. The letter must be true and your own. | Unele universități au reguli despre folosirea AI în scrisori. Verifică pe site-ul oficial al universității tale. Scrisoarea trebuie să fie adevărată și a ta. |
 | Now write it in your own words. Your answers stay here. | Acum scrie cu cuvintele tale. Răspunsurile rămân aici. |
 | Go on with the questions | Continuă cu întrebările |

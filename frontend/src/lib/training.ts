@@ -88,7 +88,7 @@ const newPart = (part: CvPart): PartState => ({ text: emptyContent(part), saved:
 const newLetter = () => Object.fromEntries(APPLICATION_PARTS.map((part): [ApplicationPart, PartState] =>
   [part, { text: emptyPart(part), saved: null, isTouched: false, failure: null, conflict: null }])) as Record<ApplicationPart, PartState>;
 const newSession = (): Session => ({
-  state: { canEdit: null, rephrase: null, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart), letters: {} },
+  state: { canEdit: null, rephrase: false, failure: null, isDeleting: false, deletionFailure: null, cv: forParts(newPart), letters: {} },
   headers: {}, hasEnded: false, isLoading: false, timers: {}, waitingSince: {}, running: {}, saves: {}, deletion: null, tries: 0,
 });
 
@@ -256,7 +256,7 @@ export async function loadTraining(): Promise<void> {
   try {
     const training = await getTraining(headersOf(own));
     if (own.hasEnded) return;
-    update(own, { canEdit: training.can_edit, rephrase: training.rephrase ?? null, failure: null });
+    update(own, { canEdit: training.can_edit, rephrase: training.rephrase, failure: null });
     const letters = [...Object.keys(training.letters ?? {}), ...Object.keys(training.recommendations ?? {})].flatMap((application) => placesOf(application));
     for (const part of new Set([...allPlaces(own.state), ...letters])) {
       if ((saves[part] ?? 0) === savesOf(own, part) && !own.running[part] && !own.deletion) receive(own, part, inAccount(training, part));

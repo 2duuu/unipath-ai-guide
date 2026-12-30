@@ -81,7 +81,7 @@ def _write_letter(student, application):
 
 def test_an_account_without_a_request(site):
     site.owner.apply()
-    assert _training(site.owner) == {"can_edit": True, "cv": {}, "rephrase": None, "letters": {}, "recommendations": {}}
+    assert _training(site.owner) == {"can_edit": True, "cv": {}, "rephrase": False, "letters": {}, "recommendations": {}}
     assert _started(site.owner) == []
 
 
@@ -260,7 +260,7 @@ def test_the_package_decides_who_can_write_but_reading_and_deleting_always_work(
     revision = _save(site.owner, application, "request")["revision"]
     before = _saved(site.owner)
     site.owner.set_package(package)
-    assert _training(site.owner) == {"can_edit": included, "cv": {}, "rephrase": None, "letters": {}, "recommendations": before}
+    assert _training(site.owner) == {"can_edit": included, "cv": {}, "rephrase": False, "letters": {}, "recommendations": before}
     assert _started(site.owner) == [application["id"]]
     answer = _put(site.owner, application, "request", {"text": "New"}, revision)
     if included:

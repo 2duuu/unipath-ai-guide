@@ -503,6 +503,14 @@ class LLMUsageDB(Base):
     created_at = Column(String, nullable=False)
 
 
+class LLMPauseDB(Base):
+    """Until when an AI service is not asked. Contract: docs/decisions/0035-switching-between-ai-services.md"""
+    __tablename__ = "llm_pauses"
+    
+    service = Column(String, primary_key=True)  # "<service_name>/<model>"
+    until = Column(Float, nullable=False)  # Unix time
+
+
 class CatalogStateDB(Base):
     """One row: which version of data/catalog.db this database holds."""
     __tablename__ = "catalog_state"

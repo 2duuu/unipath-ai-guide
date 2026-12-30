@@ -135,7 +135,7 @@ beforeEach(() => {
     "/api/auth/register": SIGNED_IN,
     [PACKAGE_INFO]: packageInfo("free"),
     "GET /api/applications": { can_edit: false, applications: [], dates: [], documents: [], reminder_days: 7, letters: [], recommendations: [] },
-    "GET /api/training": { can_edit: false, cv: {}, rephrase: null, letters: {}, recommendations: {} },
+    "GET /api/training": { can_edit: false, cv: {}, rephrase: false, letters: {}, recommendations: {} },
     "/api/user/invoices": { invoices: [] },
     "/api/quiz/results": { quiz_results: [] },
     "/api/quiz/attempts": { quiz_attempts: [] },

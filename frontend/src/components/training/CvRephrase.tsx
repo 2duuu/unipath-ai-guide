@@ -55,10 +55,10 @@ interface Props {
 export function Rephrase(props: Props) {
   const { canEdit, rephrase } = useTraining();
   if (!canEdit || !rephrase || !(props.title + props.text).trim()) return null;
-  return <Helper {...props} service={rephrase.service} />;
+  return <Helper {...props} />;
 }
 
-function Helper({ section, title, text, language, lang, onUse, onReturn, service }: Props & { service: string }) {
+function Helper({ section, title, text, language, lang, onUse, onReturn }: Props) {
   const { rephrase: t } = useCopy().training.cv;
   const page = useLanguage();
   const [talk, setTalk] = useState(START);
@@ -152,7 +152,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
     <section className="training-rephrase" ref={boxRef} aria-labelledby="cv-rephrase">
       <h4 id="cv-rephrase" ref={titleRef} tabIndex={-1}><Sparkles aria-hidden="true" />{t.title}</h4>
       {used && <button type="button" className="applications-quiet" ref={undoRef} onClick={undo}>{t.undo}</button>}
-      {!suggestions.length && <p className="applications-small">{t.notice(service)}</p>}
+      {!suggestions.length && <p className="applications-small">{t.notice}</p>}
       {suggestions.length > 0 ? (
         <>
           <p className="training-check">{t.check}</p>
