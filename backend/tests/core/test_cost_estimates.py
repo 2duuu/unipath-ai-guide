@@ -163,6 +163,29 @@ def test_an_account_has_as_many_estimates_as_its_package_allows(site, package, l
     assert _post(site.owner, content()).status_code == 409
 
 
+@pytest.mark.parametrize("kept, answers", [(2, [201, 409]), (1, [201, 201])])
+def test_two_new_estimates_at_once_never_pass_the_limit(site, kept, answers):
+    """The second request arrives just before the first one writes, after it may have counted the estimates."""
+    site.owner.set_package("decision_clarity")
+    for _ in range(kept):
+        _create(site.owner)
+    with ThreadPoolExecutor(1) as pool:
+        others = []
+
+        def interrupt(statement):
+            if not others and statement.lstrip().split()[0].upper() in ("INSERT", "UPDATE", "REPLACE"):
+                others.append(pool.submit(_post, site.owner, content(program="second")))
+                wait(others, timeout=1)  # a server that locks first lets it wait
+
+        site.database.fail_on = interrupt
+        first = _post(site.owner, content(program="first"))
+        assert others, "the first request wrote nothing"
+        found = [first, others[0].result(timeout=30)]
+    site.database.fail_on = None
+    assert sorted(answer.status_code for answer in found) == answers
+    assert len(_estimates(site.owner)) == 3
+
+
 def test_the_highest_package_has_no_limit(site):
     site.owner.set_package("guided_support")
     saved = [_create(site.owner) for _ in range(21)]
