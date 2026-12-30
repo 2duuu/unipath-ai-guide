@@ -217,8 +217,10 @@ export const listed = () => page().queryAllByRole("link").flatMap((link) => {
   return entry && !link.closest("nav, footer") && !/^https?:/.test(link.getAttribute("href") ?? "") ? [{ link, text: textOf(entry) }] : [];
 });
 export async function openFromList(name: string) {
+  /** The name may be a part of the link, but "Estimate 1" is not a part of "Estimate 10". */
+  const isNamed = (text: string) => text.split(name).slice(1).some((after) => !/^\d/.test(after));
   const link = await waitFor(() => {
-    const found = listed().filter((each) => textOf(each.link).includes(name));
+    const found = listed().filter((each) => isNamed(textOf(each.link)));
     expect(found, `the estimate "${name}" in the list`).toHaveLength(1);
     return found[0].link;
   });
