@@ -7,6 +7,7 @@
  * second one offers the default, version 2, with invented program data and the test universities of the cost calculator;
  * e2e/quiz-v2.spec.ts, e2e/costs.spec.ts and the account page in e2e/saved.spec.ts use it. Start everything with:
  *   npm run test:e2e
+ * No API asks the European Central Bank for exchange rates; e2e/costs.spec.ts has invented ones in the browser.
  * (needs the backend's Python dependencies: pip install -r backend/requirements.txt)
  */
 import { mkdtempSync } from "node:fs";
@@ -28,7 +29,7 @@ delete process.env.QUIZ_VERSION;
 const api = (port: number, env: Record<string, string>) => ({
   command: `${python} -m uvicorn app.main:app --host 127.0.0.1 --port ${port}`,
   cwd: backendDir,
-  env: { DATABASE_URL: `sqlite:///${path.join(databases, `${port}.db`)}`, ...env },
+  env: { DATABASE_URL: `sqlite:///${path.join(databases, `${port}.db`)}`, EXCHANGE_RATES_URL: "", ...env },
   url: `http://127.0.0.1:${port}/api/universities`,
   reuseExistingServer: false,
   timeout: 60_000,

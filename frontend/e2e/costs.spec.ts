@@ -1,7 +1,7 @@
 /**
  * The cost calculator against the real API, in both languages (docs/decisions/0036-cost-calculator.md): the package, the owner's example with
- * its totals, a file for the parents in both formats, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
- * has the invented costs. All names and amounts are invented.
+ * its totals, the same in lei, a file in both formats, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
+ * has the invented costs. All names, amounts and exchange rates are invented.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
@@ -19,9 +19,11 @@ const NOT_PAID: CostName[] = [
 ];
 /** The totals of the owner's example, worked out by hand. */
 const TOTALS = {
-  en: { month: "at least €850", start: "at least €1,850", year: "at least €8,500", complete: "€860" },
-  ro: { month: "cel puțin 850 €", start: "cel puțin 1.850 €", year: "cel puțin 8.500 €", complete: "860 €" },
+  en: { month: "≥ €850", start: "≥ €1,850", year: "≥ €8,500", complete: "€860", lei: "RON 4,300" },
+  ro: { month: "≥ 850 €", start: "≥ 1.850 €", year: "≥ 8.500 €", complete: "860 €", lei: "4.300 RON" },
 };
+/** 5 lei for a euro. */
+const RATES = { RON: { per_euro: 5, date: "2026-12-30" } };
 
 const say = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 const noOverflow = (page: Page) =>
@@ -102,6 +104,7 @@ for (const language of ["en", "ro"] as const) {
     });
     page.on("dialog", (dialog) => dialog.accept());
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    await page.route("**/api/costs/rates", (route) => route.fulfill({ json: { rates: RATES } }));
     const { claim, estimates } = await signIn(page, language);
 
     // Locked without the package.
@@ -131,6 +134,7 @@ for (const language of ["en", "ro"] as const) {
     await expectTotal(text.start, totals.start);
     await expectTotal(text.year, totals.year);
     await expect(total).toContainText(text.missing);
+    await expect(total).toContainText(text.means);
     await noOverflow(page);
     if (!isMobile) await expect(total).toBeInViewport(); // beside the form
     await expect(main.getByText(text.saved, { exact: true })).toBeVisible();
@@ -150,6 +154,16 @@ for (const language of ["en", "ro"] as const) {
       await expect(page.getByRole("region", { name: text.total, exact: true })).toBeInViewport();
     }
 
+    // The same in lei, with the rate of the day.
+    const totalsIn = field(text.totalsIn);
+    if (!isMobile) await tabTo(totalsIn);
+    await totalsIn.selectOption("RON");
+    await expectTotal(text.month, totals.lei);
+    await expect(total).toContainText(text.converted.split("{day}")[0].trim());
+    await expect(total).not.toContainText(text.notConverted);
+    await expect.poll(async () => (await estimates())[0]?.content.currency).toBe("RON");
+    await noOverflow(page);
+
     // Each file is one of the three exports of the package.
     const download = async (format: "pdf" | "xlsx", left: number) => {
       const downloading = page.waitForEvent("download");
@@ -162,20 +176,20 @@ for (const language of ["en", "ro"] as const) {
     };
     await expect(main).toContainText(say(text.files.left, { left: 3, limit: 3 }));
     const pdf = pdfText(await readPdf(await download("pdf", 2)));
-    for (const part of [text.files.heading, `${PROGRAM}, ${UNIVERSITY}`, totals.complete]) expect(pdf).toContain(squash(part));
+    for (const part of [text.files.heading, `${PROGRAM}, ${UNIVERSITY}`, totals.lei, "1 EUR = 5 RON"]) expect(pdf).toContain(squash(part));
     const [overview] = readXlsx(await download("xlsx", 1));
     expect(overview.name).toBe(text.files.sheets[0]);
-    expect(overview.rows.flat()).toContain(860);
+    expect(overview.rows.flat()).toContain(4300);
     await noOverflow(page);
 
     // A reload keeps it, and it can be deleted.
     await page.reload();
-    await expectTotal(text.month, totals.complete);
+    await expectTotal(text.month, totals.lei);
     await page.goto("/contact"); // the same address again would be a reload, which opens the estimate
     await page.goto(CALCULATOR);
     await press(main.getByRole("link", { name: new RegExp(`^${PROGRAM}, ${UNIVERSITY}`) }));
     await expect(amount("rent")).toHaveValue("650");
-    await expectTotal(text.month, totals.complete);
+    await expectTotal(text.month, totals.lei);
     await press(main.getByRole("button", { name: text.deleteOne, exact: true }));
     await expect(main.getByText(text.deleted, { exact: true })).toBeVisible();
     await expect(main.getByText(PROGRAM)).toHaveCount(0);
@@ -219,7 +233,7 @@ test("a test university fills in invented costs, which are removed in one step",
   await noOverflow(page);
 
   await field(text.fillIn).selectOption({ index: 0 });
-  await expectTotal(text.month, "at least €600");
+  await expectTotal(text.month, "≥ €600");
   await expect(main.getByText(text.invented)).toHaveCount(0);
   await expect(total).not.toContainText(text.contains);
 });

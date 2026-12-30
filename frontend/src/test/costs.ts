@@ -20,6 +20,7 @@ export const COST_TEXT = texts;
 export const COSTS = "/api/costs";
 export const ESTIMATES = "/api/costs/estimates";
 export const EXPORTS = "/api/costs/exports";
+export const RATES = "/api/costs/rates";
 export const CALCULATOR = "/cost-calculator";
 export type CostName = keyof typeof texts.en.costs;
 
@@ -32,7 +33,7 @@ export interface Content {
   university: string; program: string; test_university: string | null; country: string | null; housing: "campus" | "off_campus" | "home";
   study_months: number; semesters: number; trips: number | null;
   homes: Record<"campus" | "off_campus" | "home", Record<string, SavedCost>>; costs: Record<string, SavedCost>;
-  extras: { name: string; from: string | null; cost: SavedCost }[]; rates: Record<string, { per_euro: number; date: string }>;
+  extras: { name: string; from: string | null; cost: SavedCost }[]; currency: string;
 }
 export const cost = (frequency: string, values: Partial<SavedCost> = {}): SavedCost =>
   ({ state: "unknown", amount: null, currency: "EUR", frequency, months: null, refundable: null, ...values });
@@ -49,7 +50,7 @@ const unknown = (frequencies: Record<string, string>) => Object.fromEntries(Obje
 export const content = (values: Partial<Content> = {}): Content => ({
   university: "", program: "", test_university: null, country: null, housing: "campus", study_months: 10, semesters: 2, trips: null,
   homes: { campus: unknown(IN_A_HOME), off_campus: unknown(IN_A_HOME), home: unknown({ food: "month", transport: "month" }) },
-  costs: { ...unknown(EVERYWHERE), arrival_stay: cost("once", notPaidCost) }, extras: [], rates: {}, ...values,
+  costs: { ...unknown(EVERYWHERE), arrival_stay: cost("once", notPaidCost) }, extras: [], currency: "EUR", ...values,
 });
 /** The same with these costs, on campus. */
 export function withCosts(costs: Record<string, SavedCost>, values: Partial<Content> = {}): Content {
@@ -76,6 +77,10 @@ export const TEST_DATA: TestData = JSON.parse(readFileSync(path.resolve(__dirnam
 
 // --- The server ---
 
+/** Invented rates, all of one day. */
+export const DAILY_RATES: Record<string, { per_euro: number; date: string }> =
+  Object.fromEntries(Object.entries({ RON: 5, CHF: 0.95, SEK: 10, HUF: 400 }).map(([currency, per_euro]) => [currency, { per_euro, date: "2027-01-08" }]));
+
 interface Estimate { id: number; content: Content; revision: string; saved_at: string }
 export type Tier = "free" | "decision_clarity" | "application_prep" | "guided_support";
 /** How many estimates and exports each package has room for. null is no limit. */
@@ -92,6 +97,8 @@ export const costAccount = {
   limits: LIMITS.decision_clarity,
   /** The keys of the exports that count, and how the next ones fail. */
   exports: [] as string[], exportFailure: null as { status?: number } | null,
+  /** The exchange rates that the server has, and how the request for them fails. */
+  rates: DAILY_RATES, ratesFailure: null as { status?: number } | null,
 };
 let lastId = 40;
 let revisions = 0;
@@ -135,7 +142,10 @@ export const changeElsewhere = (id: number, value: Content) => {
 export function emptyCosts(tier: Tier = "decision_clarity") {
   Object.assign(costAccount, {
     canEdit: tier !== "free", estimates: [], testData: NOTHING, failure: null, limits: LIMITS[tier], exports: [], exportFailure: null,
+    rates: DAILY_RATES, ratesFailure: null,
   });
+  server.replies[`GET ${RATES}`] = () => structuredClone({ rates: costAccount.rates });
+  server.failures[`GET ${RATES}`] = asStudent(() => costAccount.ratesFailure ?? undefined);
   server.replies[`GET ${COSTS}`] = () => structuredClone({
     can_edit: costAccount.canEdit, limits: costAccount.limits, exports_used: costAccount.exports.length, estimates: costAccount.estimates, test_data: costAccount.canEdit ? costAccount.testData : NOTHING,
   });
@@ -275,15 +285,18 @@ export const notPaid = (language: Language, ...names: CostName[]) => names.forEa
 export const totalRegion = (language: Language = "en") => page().getByRole("region", { name: COST_TEXT[language].total });
 export const findTotal = (language: Language = "en") => waitFor(() => totalRegion(language));
 type TotalName = "month" | "start" | "year" | "tuitionYear" | "withTuition" | "lost";
-/** Money as the page writes it in this language, with the words for "at least" and a range. */
-export function money(language: Language, low: string | number, high?: string | number) {
+/** Money as the page writes it in this language, or a range. Another currency than the euro has its code. */
+export function money(language: Language, low: string | number, high?: string | number, currency = "EUR") {
   const write = (each: string | number) => {
     const digits = String(each).replace(/\B(?=(\d{3})+$)/g, language === "en" ? "," : ".");
+    if (currency !== "EUR") return language === "en" ? `${currency} ${digits}` : `${digits} ${currency}`;
     return language === "en" ? `€${digits}` : `${digits} €`;
   };
   return high === undefined ? write(low) : say(COST_TEXT[language].range, { low: write(low), high: write(high) });
 }
-export const atLeast = (language: Language, amount: number) => say(COST_TEXT[language].atLeast, { amount: money(language, amount) });
+export const inLei = (language: Language, amount: number) => money(language, amount, undefined, "RON");
+/** With the sign for "at least". */
+export const atLeast = (language: Language, amount: number, currency?: string) => say(COST_TEXT[language].atLeast, { amount: money(language, amount, undefined, currency) });
 /** Waits until these totals stand directly after their names. */
 export const expectTotals = (language: Language, totals: Partial<Record<TotalName, string>>) => waitFor(() => {
   const text = textOf(totalRegion(language));

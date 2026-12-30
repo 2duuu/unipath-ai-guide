@@ -43,6 +43,7 @@ describe.each(LANGUAGES)("downloading in %s", (language) => {
   it("gives a file after the server has agreed, and each one is an export", async () => {
     await open("decision_clarity", 0, language);
     expect(page().getByRole("heading", { level: 2, name: text.title })).toBeInTheDocument();
+    expect(textOf(main()), "it is about the student").not.toMatch(/\bparent|părin/i);
     await pageSays(left(language, 3));
     for (const [index, format] of FORMATS.entries()) {
       const release = hold(`POST ${EXPORTS}`);

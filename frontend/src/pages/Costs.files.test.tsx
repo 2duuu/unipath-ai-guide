@@ -11,7 +11,7 @@ import { pdfText, readPdf, readXlsx, squash, type Cell, type PdfPage, type Sheet
 import { readPng } from "@/test/readPng";
 import { catchDownloads, main, page, resetDownloads, type Download } from "@/test/training";
 import {
-  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, content, cost, costAccount, enter, fromRecords, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
+  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, content, cost, costAccount, enter, fromRecords, inLei, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
 } from "@/test/costs";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -78,7 +78,8 @@ describe.each(LANGUAGES)("the owner's example in %s", (language) => {
       text.costs.transport, text.files.notKnown, text.costs.tuition, text.files.notKnown,
       text.missing, text.costs.transport, text.costs.tuition, plan,
     ]);
-    for (const absent of [text.contains, text.invented, text.notConverted]) expect(whole).not.toContain(squash(absent));
+    expect(whole).toContain(squash(text.means));
+    for (const absent of [text.contains, text.invented, text.notConverted, "1 EUR ="]) expect(whole).not.toContain(squash(absent));
   });
 
   it("is in the Excel file, with numbers for what is known exactly", async () => {
@@ -99,7 +100,7 @@ describe.each(LANGUAGES)("the owner's example in %s", (language) => {
       expect(numbers(rowOf(costs, name)), `${name} is never 0`).toEqual([]);
     }
     const everything = textIn(overview) + textIn(costs);
-    for (const part of [text.missing, plan]) expect(everything).toContain(squash(part));
+    for (const part of [text.missing, text.means, plan]) expect(everything).toContain(squash(part));
   });
 
   it("is explained in the PDF as on the page", async () => {
@@ -157,6 +158,43 @@ describe.each(LANGUAGES)("the trip to the university in %s", (language) => {
     const [, costs] = await excel(language);
     expect(rowOf(costs, arrival_travel)).toContain(text.files.notKnown);
     expect(rowOf(costs, arrival_stay)).toContain(text.files.notPaid);
+  });
+});
+
+describe.each(LANGUAGES)("an estimate in lei in %s", (language) => {
+  const text = COST_TEXT[language];
+  const lei = (amount: number) => inLei(language, amount);
+  /** Everything is known. The kronor are 100 lei a month. */
+  const value: Content = {
+    ...NAMED, currency: "RON", homes: { ...NAMED.homes, campus: { ...NAMED.homes.campus, transport: paid("month", 200, { currency: "SEK" }) } },
+    costs: { ...NAMED.costs, tuition: paid("year", 6000, { currency: "RON" }) },
+  };
+  const used = ["1 EUR = 5 RON", "1 EUR = 10 SEK"];
+
+  it("has its totals and the rates that were used in the PDF", async () => {
+    await openSaved(value, language);
+    const whole = pdfText(await pdf(language));
+    expectInOrder(whole, [
+      text.month, lei(4350), text.start, lei(9350), text.year, lei(43_500), text.withTuition, lei(49_500), text.lost, lei(48_500),
+      text.split.title, text.groups[0], lei(32_500), text.split.together, lei(49_500), text.costs.rent, money(language, 650), lei(32_500),
+    ]);
+    for (const line of used) expect(whole).toContain(squash(line));
+    for (const absent of ["CHF", "HUF", "≥", text.notConverted]) expect(whole).not.toContain(squash(absent));
+  });
+
+  it("has its totals as numbers in lei, and the rates that were used, in the Excel file", async () => {
+    await openSaved(value, language);
+    const [overview, costs] = await excel(language);
+    for (const [name, amount] of [[text.month, 4350], [text.start, 9350], [text.year, 43_500], [text.withTuition, 49_500], [text.groups[0], 32_500]] as const) {
+      const row = rowOf(overview, name);
+      expect(numbers(row), name).toContain(amount);
+      expect(overview.styles[overview.rows.indexOf(row)][row.indexOf(amount)].numberFormat, name).toMatch(/^(?!.*€).*RON/);
+    }
+    expect(numbers(rowOf(costs, text.costs.rent))).toEqual(expect.arrayContaining([3250, 32_500]));
+    expect(numbers(rowOf(costs, text.costs.tuition)), "typed in lei").toContain(6000);
+    const everything = textIn(overview) + textIn(costs);
+    for (const line of used) expect(everything).toContain(squash(line));
+    for (const absent of ["CHF", "HUF", "≥"]) expect(everything).not.toContain(absent);
   });
 });
 
@@ -291,16 +329,16 @@ describe("both files", () => {
     expect(costAccount.estimates[0].content.homes.campus.rent.amount, "not saved yet").toBe(650);
   });
 
-  it("have amounts as they were typed, those without a rate, and the rates with their day", async () => {
-    await openSaved(withCosts({ ...EXAMPLE.homes.campus, ...EXAMPLE.costs, personal: paid("month", 12.5), insurance: paid("month", 475, { currency: "SEK" }), materials: paid("year", 95, { currency: "CHF" }) }, {
-      rates: { CHF: { per_euro: 0.95, date: "2024-02-29" } },
-    }));
+  it("have amounts as they were typed, those without a rate, and the rates that were used with their day", async () => {
+    costAccount.rates = { CHF: { per_euro: 0.95, date: "2024-02-29" }, HUF: { per_euro: 400, date: "2024-02-29" } };
+    await openSaved(withCosts({ ...EXAMPLE.homes.campus, ...EXAMPLE.costs, personal: paid("month", 12.5), insurance: paid("month", 475, { currency: "SEK" }), materials: paid("year", 95, { currency: "CHF" }) }));
     const text = COST_TEXT.en;
     const words = pdfText(await pdf());
-    expectInOrder(words, [text.split.title, text.costs.insurance, "475", text.costs.personal, "12.5", text.missing, text.notConverted, "SEK", "0.95", "2024"]);
+    expectInOrder(words, [text.split.title, text.costs.insurance, "475", text.costs.personal, "12.5", text.missing, text.notConverted, "SEK", "1 EUR = 0.95 CHF, European Central Bank, ", "2024"]);
+    expect(words).not.toContain("HUF");
     const sheets = await excel();
     const cells = sheets.map(textIn).join("");
-    for (const part of [text.notConverted, "SEK", "CHF", "0.95", "2024", "12.5"]) expect(cells).toContain(squash(part));
+    for (const part of [text.notConverted, "SEK", "1 EUR = 0.95 CHF, European Central Bank, ", "2024", "12.5"]) expect(cells).toContain(squash(part));
     expect(numbers(rowOf(sheets[1], text.costs.materials)), "95 CHF are 100 euros").toContain(100);
   });
 });

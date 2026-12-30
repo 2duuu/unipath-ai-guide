@@ -34,6 +34,7 @@ it("moves the focus to the price of the trip home when a test university has non
 });
 
 it("names every amount without a rate, also a deposit that is paid back", async () => {
+  costAccount.rates = {};
   await openSaved(withCosts({
     rent: paid("month", 1000, { currency: "SEK" }), deposit: paid("once", 800, { currency: "CHF", refundable: true }),
   }));

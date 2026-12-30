@@ -3,17 +3,15 @@
  * The expected amounts are worked out by hand; those of the test universities are in the contract.
  */
 import { describe, expect, it } from "vitest";
-import { calculate, emptyCosts } from "@/lib/costs";
-import { emptyContent, inputOf, withTestUniversity } from "@/lib/estimate";
+import { emptyCosts, type Rates } from "@/lib/costs";
+import { emptyContent, inputOf, resultOf as resultFor, withTestUniversity } from "@/lib/estimate";
 import { TEST_DATA, content, cost, fromRecords, paid, withCosts, type Content } from "@/test/costs";
 
 type Given = Parameters<typeof inputOf>[0];
 const NOTHING = { universities: [], records: [] };
-const input = (value: Content, data = NOTHING as typeof TEST_DATA, housing?: Content["housing"]) => inputOf(value as Given, data, housing);
-function resultOf(...given: Parameters<typeof input>) {
-  const { stay, costs, rates, extras } = input(...given);
-  return calculate(stay, costs, rates, extras);
-}
+const RATES: Rates = { SEK: { perEuro: 11.5, date: "2026-12-30" }, RON: { perEuro: 5, date: "2026-12-30" } };
+const input = (value: Content, data = NOTHING as typeof TEST_DATA, housing?: Content["housing"]) => inputOf(value as Given, data, RATES, housing);
+const resultOf = (value: Content, data = NOTHING as typeof TEST_DATA, housing?: Content["housing"]) => resultFor(value as Given, data, RATES, housing);
 const university = (n: number) => TEST_DATA.universities.find(({ id }) => id === `test-${n}`)!;
 const record = (from: string, frequency = "year") => ({ name: "", from, cost: cost(frequency, { state: "record" }) });
 
@@ -26,13 +24,14 @@ describe("a new estimate", () => {
 });
 
 describe("what is given to the calculation", () => {
-  it("has the stay, the rates and each typed cost", () => {
-    const { stay, costs, rates } = input(withCosts({
+  it("has the stay, the rates, the currency of the totals and each typed cost", () => {
+    const { stay, costs, rates, currency } = input(withCosts({
       rent: paid("month", 650, { months: 12 }), deposit: paid("once", 1000, { refundable: false }), food: cost("month", { state: "not_paid" }),
       transport: cost("semester"), tuition: paid("semester", 4000, { currency: "SEK" }), personal: paid("month", 0),
-    }, { study_months: 9, semesters: 3, trips: 4, rates: { SEK: { per_euro: 11.5, date: "2026-12-30" } } }));
+    }, { study_months: 9, semesters: 3, trips: 4, currency: "RON" }));
     expect(stay).toEqual({ housing: "campus", studyMonths: 9, semesters: 3, trips: 4 });
-    expect(rates).toEqual({ SEK: { perEuro: 11.5, date: "2026-12-30" } });
+    expect(rates).toEqual(RATES);
+    expect(currency).toBe("RON");
     const none = { low: 0, high: 0, currency: "EUR", months: null, refundable: null, records: [] };
     expect(costs).toMatchObject({
       rent: { ...none, state: "amount", low: 650, high: 650, frequency: "month", months: 12 },
@@ -51,6 +50,14 @@ describe("what is given to the calculation", () => {
     expect(resultOf(value, NOTHING, "off_campus").month.low).toBe(450);
     expect(resultOf(value, NOTHING, "home").month.low).toBe(140);
     expect(input(value, NOTHING, "home").stay.housing).toBe("home");
+  });
+
+  it("is calculated in the currency of the totals, for each way to live", () => {
+    const value = withCosts({ rent: paid("month", 300), personal: paid("month", 50, { currency: "RON" }) }, { currency: "RON" });
+    value.homes.off_campus.rent = paid("month", 400);
+    expect(resultOf(value).month.low).toBe(1550);
+    expect(resultOf(value, NOTHING, "off_campus").month.low).toBe(2050);
+    expect(resultFor(value as Given, NOTHING, {}).month).toMatchObject({ low: 50, withoutRate: ["rent"], unconverted: [{ currency: "EUR", low: 300, high: 300 }] });
   });
 
   it("names an extra after its place in the list, also when one before it is left out", () => {
@@ -97,22 +104,22 @@ describe("a cost from a test university", () => {
 
 describe("choosing a test university", () => {
   const typed = { name: "Gym", from: null, cost: paid("month", 20) };
-  const rates = { SEK: { per_euro: 11, date: "2026-12-30" } };
+  const currency = "RON";
   const before = withCosts({ rent: paid("month", 650), tuition: cost("semester", { state: "not_paid" }) }, {
-    university: "Synthetic University", program: "Robotics", country: "DE", study_months: 12, semesters: 4, extras: [typed], rates,
+    university: "Synthetic University", program: "Robotics", country: "DE", study_months: 12, semesters: 4, extras: [typed], currency,
   });
   const choose = (value: Content, chosen: ReturnType<typeof university> | null) => withTestUniversity(value as Given, chosen) as Content;
   const costsIn = ({ homes, costs }: Content) => [...Object.values(homes), costs].flatMap((group) => Object.values(group));
 
-  it("takes every cost from it and empties the place, but keeps typed extras and rates", () => {
+  it("takes every cost from it and empties the place, but keeps typed extras and the currency of the totals", () => {
     const after = choose(before, { ...university(3), study_months: 9, semesters: 3 });
     expect(after).toMatchObject({
-      test_university: "test-3", study_months: 9, semesters: 3, university: "", program: "", country: null, extras: [typed], rates, housing: "campus",
+      test_university: "test-3", study_months: 9, semesters: 3, university: "", program: "", country: null, extras: [typed], currency, housing: "campus",
     });
     // No invented amount is in what is saved.
     expect(costsIn(after).map(({ state, amount }) => [state, amount])).toEqual(Array(23).fill(["record", null]));
     expect(before.university, "the old content is not changed").toBe("Synthetic University");
-    expect(resultOf(after, TEST_DATA).start.low).toBe(1120); // 1100 and the gym
+    expect(resultOf(after, TEST_DATA).start.low).toBe(5600); // 1100 and the gym, in lei
   });
 
   it("is undone in one step, which leaves only what the student typed", () => {
@@ -126,6 +133,6 @@ describe("choosing a test university", () => {
     expect(after.homes).toEqual(homes);
     expect(after.costs).toEqual(costs);
     expect(after.extras).toEqual([typed]);
-    expect(after.rates).toEqual(rates);
+    expect(after.currency).toBe(currency);
   });
 });

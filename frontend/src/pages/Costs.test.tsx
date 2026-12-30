@@ -1,14 +1,13 @@
 /**
  * An estimate on the page "Cost calculator": the form and the totals (docs/decisions/0036-cost-calculator.md, "Page").
  * Everything is real except HTTP and the clock. The list and the locked page: Costs.list.test.tsx. Saving: Costs.saving.test.tsx.
- * Other costs of a country and own extras: Costs.country.test.tsx. The test universities: Costs.testData.test.tsx.
+ * The currency of the totals: Costs.currency.test.tsx. Other costs of a country and own extras: Costs.country.test.tsx. The test universities: Costs.testData.test.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
 import { errorOf, resetClock } from "@/test/applications";
 import { address, reload, server, stored, textOf, visited } from "@/test/quizResults";
-import { say } from "@/test/documents";
 import { alerts, main, page, seconds } from "@/test/training";
 import {
   CALCULATOR, COST_TEXT, EXAMPLE, atLeast, compared, costGroup, choose, cost, enter, expectTotals, field, findTotal, live, missing, money, notPaid,
@@ -149,7 +148,7 @@ describe("where the student lives", () => {
     expect(within(table).getAllByRole("columnheader").map(textOf).join(" ")).toMatch(/month.*arrive.*year/i);
     expect(compared("en", "campus")).toEqual(["€860", "€1,900", "€8,600"]);
     expect(compared("en", "off_campus")).toEqual(["€1,030", "€2,430", "€11,700"]); // 700 + 80 + 250; + 1400; 10300 + 1400
-    expect(compared("en", "home")).toEqual(["at least €30", "at least €30", "at least €300"]);
+    expect(compared("en", "home")).toEqual(["≥ €30", "≥ €30", "≥ €300"]);
     expect(textOf(main())).not.toMatch(/cheap/i);
   });
 });
@@ -188,6 +187,28 @@ describe("an amount", () => {
     expect(missing("en")).toContain(own.costs.personal);
     await seconds(2.5);
     await waitFor(() => expect(savedContent().costs.personal).toEqual(cost("month")));
+  });
+});
+
+describe.each(LANGUAGES)("the sign ≥ in %s", (language) => {
+  const text = COST_TEXT[language];
+
+  it("is explained below the totals while a total has it", async () => {
+    await openNew(language);
+    await expectTotals(language, { month: text.none });
+    expect(textOf(totalRegion(language))).not.toContain("≥");
+    enter(language, "rent", "650");
+    await expectTotals(language, { month: `≥ ${money(language, 650)}` });
+    expect(textOf(totalRegion(language)).split(text.withTuition)[1]).toContain(text.means);
+  });
+
+  it("is gone when nothing is missing", async () => {
+    await openSaved(EXAMPLE, language);
+    expect(textOf(totalRegion(language))).toContain(text.means);
+    enter(language, "transport", "50");
+    enter(language, "tuition", "2000");
+    await expectTotals(language, { withTuition: money(language, 10_600) });
+    expect(textOf(main())).not.toContain("≥");
   });
 });
 
@@ -230,37 +251,6 @@ describe("the total", () => {
       ...EXAMPLE.homes.campus, ...EXAMPLE.costs, rent: paid("month", 100.4), food: paid("month", 100.4), transport: cost("month", not),
     }));
     await expectTotals("en", { month: "€201", year: "€2,008" });
-  });
-});
-
-describe("another currency", () => {
-  it("counts only with the rate that the student types; the site suggests none", async () => {
-    await openSaved(EXAMPLE);
-    expect(queryField(say(own.rate, { currency: "SEK" }))).toBeNull();
-    const personal = () => costGroup(own.costs.personal);
-    notPaid("en", "personal");
-    enter("en", "personal", "500");
-    choose(own.currency, "SEK", personal());
-    const rate = await waitFor(() => field(say(own.rate, { currency: "SEK" })));
-    expect(rate).toHaveValue("");
-    expect(field(own.rateDate)).toHaveValue("2027-01-10");
-    expect(page().getAllByRole<HTMLAnchorElement>("link").some(({ href }) => href.startsWith("https://www.ecb.europa.eu/"))).toBe(true);
-    await expectTotals("en", { month: atLeast("en", 850) });
-    expect(textOf(totalRegion())).toContain(own.notConverted);
-    expect(textOf(totalRegion())).toMatch(/SEK\s*(500|5,000)|(500|5,000)\s*(SEK|kr)/); // of the month or the year
-
-    type(say(own.rate, { currency: "SEK" }), "10");
-    type(own.rateDate, "2027-01-05");
-    await expectTotals("en", { month: atLeast("en", 900) });
-    expect(textOf(totalRegion())).not.toContain(own.notConverted);
-    await seconds(2.5);
-    await waitFor(() => expect(savedContent().rates).toEqual({ SEK: { per_euro: 10, date: "2027-01-05" } }));
-  });
-
-  it("is shown alone when nothing is in euros", async () => {
-    await openSaved(withCosts({ rent: paid("month", 4000, { currency: "SEK" }) }));
-    await waitFor(() => expect(textOf(totalRegion())).toMatch(/SEK\s*4,000|4,000\s*(SEK|kr)/));
-    expect(textOf(totalRegion())).not.toMatch(/€0(?!\d)/);
   });
 });
 

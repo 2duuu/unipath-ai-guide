@@ -11,6 +11,8 @@ export interface CellStyle {
   bold: boolean;
   /** The line at the left edge, or null without one. */
   leftBorder: string | null;
+  /** How a number is shown, such as "0%", or null for a standard format. */
+  numberFormat: string | null;
 }
 /** Positions are in points from the top left of the sheet. */
 export interface Picture {
@@ -74,11 +76,12 @@ function readStyles(xml: string): ((index: string) => CellStyle) {
     const left = elements(body, "left")[0];
     return left && attribute(left.tag, "style") ? colorOf(left.body, "color", "#000000") : null;
   });
+  const numberFormats = new Map(elements(inside(xml, "numFmts"), "numFmt").map(({ tag }) => [attribute(tag, "numFmtId"), attribute(tag, "formatCode")]));
   const formats = elements(inside(xml, "cellXfs"), "xf").map(({ tag }) => ({
     ...(fonts[Number(attribute(tag, "fontId"))] ?? { color: "#000000", italic: false, bold: false }), fill: fills[Number(attribute(tag, "fillId"))] ?? null,
-    leftBorder: borders[Number(attribute(tag, "borderId"))] ?? null,
+    leftBorder: borders[Number(attribute(tag, "borderId"))] ?? null, numberFormat: numberFormats.get(attribute(tag, "numFmtId")) ?? null,
   }));
-  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false, bold: false, leftBorder: null };
+  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false, bold: false, leftBorder: null, numberFormat: null };
 }
 
 function pictureType(bytes: Uint8Array | undefined): Picture["type"] {

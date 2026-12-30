@@ -6,12 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { resetClock } from "@/test/applications";
-import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { main, page, seconds } from "@/test/training";
 import {
   COST_TEXT, TEST_DATA, atLeast, choose, compared, content, cost, costAccount, costGroup, enter, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
-  optionsOf, paid, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type,
+  optionsOf, paid, press, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type,
 } from "@/test/costs";
 
 beforeEach(() => {
@@ -136,17 +135,19 @@ describe("a test university", () => {
     expect(textOf(costGroup(own.costs.rent))).toContain(own.invented);
   });
 
-  it("in another currency counts with the rate that the student types", async () => {
+  it("in another currency counts with the rate of the day, and not without one", async () => {
+    costAccount.ratesFailure = { status: 500 };
     await openSaved(fromRecords("test-5"));
     await expectTotals("en", { start: atLeast("en", 50) });
     expect(textOf(totalRegion())).toContain(own.notConverted);
-    type(say(own.rate, { currency: "SEK" }), "10");
+    costAccount.ratesFailure = null;
+    await press(own.tryAgain);
     await expectTotals("en", { month: "€600", start: "€650", year: "€6,050" });
   });
 
-  it("with a missing rent says at least", async () => {
+  it("with a missing rent has the sign for at least", async () => {
     await openSaved(fromRecords("test-2"));
-    await expectTotals("en", { month: "at least €220", start: "at least €420", year: "at least €2,200" });
+    await expectTotals("en", { month: "≥ €220", start: "≥ €420", year: "≥ €2,200" });
     expect(missing("en")).toContain(own.costs.rent);
     expect(within(costGroup(own.costs.rent)).queryByText(own.invented)).toBeNull();
   });

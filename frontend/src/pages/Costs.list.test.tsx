@@ -11,7 +11,7 @@ import { accessToken } from "@/test/tokens";
 import { authenticate, expectPath, server, signOut, textOf, visit } from "@/test/quizResults";
 import { alerts, answering, everything, main, page, seconds } from "@/test/training";
 import {
-  CALCULATOR, COSTS, COST_TEXT, ESTIMATES, atLeast, content, costAccount, emptyCosts, expectTotals, findTitle, fromRecords, listed, openCalculator,
+  CALCULATOR, COSTS, COST_TEXT, ESTIMATES, RATES, atLeast, content, costAccount, emptyCosts, expectTotals, findTitle, fromRecords, listed, openCalculator,
   openFromList, openNew, openSaved, paid, press, saved, signedIn, startClock, testName, type, withCosts, TEST_DATA,
 } from "@/test/costs";
 
@@ -30,7 +30,7 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     const copy = await openCalculator(language);
     expect(links("/packages")).toEqual([]);
     expect([fields().length, queryPress(text.new).length]).toEqual([0, 0]);
-    expect(server.requests(COSTS)).toEqual([]);
+    expect([...server.requests(COSTS), ...server.requests(RATES)]).toEqual([]);
     emptyCosts();
     fireEvent.click(page().getByRole("link", { name: text.signIn }));
     await expectPath("/login");
@@ -85,6 +85,18 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
       expect(entry).toContain(expected[index][1]);
     });
     expect(fields()).toHaveLength(0);
+  });
+
+  it("shows each monthly total in the currency of its estimate", async () => {
+    signedIn();
+    const rent = { rent: paid("month", 300) };
+    saved(withCosts(rent, { program: "In euros" }));
+    saved(withCosts(rent, { program: "In lei", currency: "RON" }));
+    saved(withCosts(rent, { program: "In kronor", currency: "SEK" }));
+    await openCalculator(language);
+    await waitFor(() => expect(listed().map(({ text: entry }) => entry)).toEqual([
+      expect.stringContaining(atLeast(language, 300)), expect.stringContaining(atLeast(language, 1500, "RON")), expect.stringContaining(atLeast(language, 3000, "SEK")),
+    ]));
   });
 
   it.each([["decision_clarity", 3], ["application_prep", 10]] as const)("starts as many estimates as %s has room for and says why", async (tier, limit) => {

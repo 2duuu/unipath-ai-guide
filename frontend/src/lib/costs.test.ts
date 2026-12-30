@@ -25,8 +25,8 @@ const only = (some: Partial<Costs>): Costs => ({
 });
 const rate = (perEuro: number) => ({ perEuro, date: "2026-12-30" });
 const extra = (id: string, cost: Cost): Extra => ({ id, cost });
-const run = (some: Partial<Costs>, stay: Partial<Stay> = {}, rates: Rates = {}, extras: Extra[] = []) =>
-  calculate({ ...STAY, ...stay }, only(some), rates, extras);
+const run = (some: Partial<Costs>, stay: Partial<Stay> = {}, rates: Rates = {}, extras: Extra[] = [], currency?: Currency) =>
+  calculate({ ...STAY, ...stay }, only(some), rates, extras, currency);
 
 interface Expected { missing?: string[]; withoutRate?: string[]; unconverted?: [Currency, number, number][] }
 function expectTotal(total: Total | null, low: number | null, high = low, { missing = [], withoutRate = [], unconverted = [] }: Expected = {}) {
@@ -508,7 +508,7 @@ describe("ranges", () => {
 describe("other currencies", () => {
   const rent = amount(4000, { high: 5000, currency: "SEK" });
 
-  it("divides by the student's rate", () => {
+  it("divides by the rate", () => {
     const result = run({ rent, food: amount(200) }, {}, { SEK: rate(10) });
     expectTotal(result.month, 600, 700);
     expectTotal(result.start, 600, 700);
@@ -591,6 +591,51 @@ describe("other currencies", () => {
     expectTotal(converted.start, 390);
     expectTotal(converted.yearIfDepositsLost, 3090);
     expectTotal(converted.yearWithTuition, 3200);
+  });
+});
+
+describe("the currency of the totals", () => {
+  const RATES: Rates = { RON: rate(5), SEK: rate(10), HUF: rate(400) };
+  const mixed = { rent: amount(300, { high: 360 }), food: amount(1000, { currency: "SEK" }), personal: amount(50, { currency: "RON" }) };
+
+  it("converts from euros, and from one other currency to another", () => {
+    const result = run({
+      ...mixed, deposit: amount(200, { frequency: "once" }), tuition: amount(4000, { currency: "SEK", frequency: "year" }),
+    }, {}, RATES, [extra("fee", amount(4000, { currency: "HUF", frequency: "once" }))], "RON");
+    expectTotal(result.month, 2050, 2350); // 1500 to 1800, 500 and 50
+    expectTotal(result.start, 3100, 3400); // and 1000 and 50
+    expectTotal(result.year, 20550, 23550);
+    expectTotal(result.tuition, 2000);
+    expectTotal(result.yearWithTuition, 22550, 25550);
+    expectDeposits(result, ["deposit", 1000]);
+    expectTotal(result.yearIfDepositsLost, 21550, 24550);
+  });
+
+  it("is the euro when none is given", () => {
+    expect(run(mixed, {}, RATES)).toEqual(run(mixed, {}, RATES, [], "EUR"));
+    expectTotal(run(mixed, {}, RATES).month, 410, 470);
+  });
+
+  it("needs no rate for an amount that is already in it, and does not change it", () => {
+    const some = { rent: amount(0.1, { currency: "SEK" }) };
+    for (const rates of [{}, { SEK: rate(3) }, { SEK: rate(0) }]) {
+      const { month } = run(some, {}, rates, [], "SEK");
+      expect([month.low, month.high, month.complete]).toEqual([0.1, 0.1, true]);
+    }
+  });
+
+  it.each<[string, Rates, string[], [Currency, number, number][]]>([
+    ["its own rate", { SEK: rate(10) }, ["rent", "food"], [["EUR", 300, 360], ["SEK", 1000, 1000]]],
+    ["a rate above 0", { SEK: rate(10), RON: rate(0) }, ["rent", "food"], [["EUR", 300, 360], ["SEK", 1000, 1000]]],
+    ["the rate of an amount", { RON: rate(5) }, ["food"], [["SEK", 1000, 1000]]],
+  ])("keeps an amount apart, in its own currency, without %s", (_, rates, withoutRate, unconverted) => {
+    const low = 50 + (withoutRate.includes("rent") ? 0 : 1500);
+    const high = 50 + (withoutRate.includes("rent") ? 0 : 1800);
+    expectTotal(run(mixed, {}, rates, [], "RON").month, low, high, { withoutRate, unconverted });
+  });
+
+  it("needs no rate for a known 0", () => {
+    expectTotal(run({ rent: amount(0), food: amount(0, { currency: "SEK" }), personal: amount(50, { currency: "RON" }) }, {}, {}, [], "RON").month, 50);
   });
 });
 

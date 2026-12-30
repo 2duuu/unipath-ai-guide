@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculate, emptyCosts } from "@/lib/costs";
-import type { Cost, CostId, Costs, Extra, Rates, Stay } from "@/lib/costs";
+import type { Cost, CostId, Costs, Currency, Extra, Rates, Stay } from "@/lib/costs";
 import { splitOf } from "@/lib/costSplit";
 
 const STAY: Stay = { housing: "campus", studyMonths: 10, semesters: 2, trips: null };
@@ -18,8 +18,8 @@ const only = (some: Partial<Costs>): Costs => {
   for (const id of Object.keys(costs) as CostId[]) costs[id] = some[id] ?? { ...costs[id], state: "not_paid" };
   return costs;
 };
-const run = (some: Partial<Costs>, stay: Partial<Stay> = {}, rates: Rates = {}, extras: Extra[] = []) =>
-  splitOf({ ...STAY, ...stay }, only(some), rates, extras);
+const run = (some: Partial<Costs>, stay: Partial<Stay> = {}, rates: Rates = {}, extras: Extra[] = [], currency?: Currency) =>
+  splitOf({ ...STAY, ...stay }, only(some), rates, extras, currency);
 type Groups = ReturnType<typeof splitOf>;
 const shares = (groups: Groups) => Object.fromEntries(groups.map(({ id, share }) => [id, share]));
 const totals = (groups: Groups) => Object.fromEntries(groups.map(({ id, total }) => [id, total.low]));
@@ -112,6 +112,18 @@ describe("the shares", () => {
     expect(shares(without)).toEqual({ home: 100, food: null, transport: 0, university: 0, other: 0 });
     expect(without[1].total).toMatchObject({ low: null, withoutRate: ["food"], unconverted: [{ currency: "SEK", low: 10_000, high: 10_000 }] });
     expect(shares(run(some, {}, { SEK: { perEuro: 10, date: "2026-12-30" } }))).toMatchObject({ home: 75, food: 25 });
+  });
+
+  it("are the same in another currency, with the amounts in it", () => {
+    const some = { rent: amount(300), food: amount(500, { currency: "RON" }), personal: amount(1000, { currency: "SEK" }) };
+    const RON = { perEuro: 5, date: "2026-12-30" };
+    const groups = run(some, {}, { RON, SEK: { perEuro: 10, date: "2026-12-30" } }, [], "RON");
+    expect(totals(groups)).toEqual({ home: 15_000, food: 5000, transport: 0, university: 0, other: 5000 });
+    expect(shares(groups)).toEqual({ home: 60, food: 20, transport: 0, university: 0, other: 20 });
+    // Without a rate, only what is already in it is known.
+    const without = run(some, {}, {}, [], "RON");
+    expect(shares(without)).toEqual({ home: null, food: 100, transport: 0, university: 0, other: null });
+    expect(without[0].total).toMatchObject({ low: null, withoutRate: ["rent"], unconverted: [{ currency: "EUR", low: 3000, high: 3000 }] });
   });
 
   it("are not known for any group when nothing is known or everything is 0", () => {
