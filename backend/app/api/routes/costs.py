@@ -1,20 +1,21 @@
 """The student's estimates in the cost calculator. Contract: "API" in docs/decisions/0036-cost-calculator.md"""
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from sqlalchemy import update
+from sqlalchemy import func, insert, literal, select, update
+from sqlalchemy.exc import IntegrityError
 
 from app.api.application_schemas import MAX_ID
-from app.api.cost_schemas import ChangedEstimate, EstimateContent, NewEstimate
+from app.api.cost_schemas import ChangedEstimate, EstimateContent, NewEstimate, NewExport
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.api.routes.training import Database, new_version
-from app.core.packages import PackageFeature, has_feature_access
+from app.core.packages import COST_LIMITS, PackageFeature, has_feature_access
 from app.costs.records import sample_costs
-from app.db.database import CostEstimateDB
+from app.db.database import CostEstimateDB, CostExportDB
 
 router = APIRouter()
 ESTIMATES = "/api/costs/estimates"
-MAX_ESTIMATES = 20
 EstimateId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 
@@ -50,11 +51,21 @@ def _stored(content: EstimateContent) -> dict:
     return content.model_dump(by_alias=True)
 
 
+def _limits(account_id: int) -> dict[str, Optional[int]]:
+    return COST_LIMITS[package_of(account_id)]
+
+
+def _exports_used(db: Database, account_id: int) -> int:
+    return db.query(CostExportDB).filter(CostExportDB.student_profile_id == account_id).count()
+
+
 @router.get("/api/costs")
 def get_costs(db: Database, account_id: int = Depends(get_account_id)):
     can_edit = _can_edit(account_id)
     return {
         "can_edit": can_edit,
+        "limits": _limits(account_id),
+        "exports_used": _exports_used(db, account_id),
         "estimates": [_answer(estimate) for estimate in _of(db, account_id).order_by(CostEstimateDB.id)],
         "test_data": sample_costs() if can_edit else {"universities": [], "records": []},
     }
@@ -62,7 +73,8 @@ def get_costs(db: Database, account_id: int = Depends(get_account_id)):
 
 @router.post(ESTIMATES, status_code=201)
 def create_estimate(request: NewEstimate, db: Database, account_id: int = Depends(get_editor_id)):
-    if _of(db, account_id).count() >= MAX_ESTIMATES:
+    limit = _limits(account_id)["estimates"]
+    if limit is not None and _of(db, account_id).count() >= limit:
         raise HTTPException(409, "There is no room for another estimate", headers=NO_STORE)
     estimate = CostEstimateDB(student_profile_id=account_id, **new_version(_stored(request.content)))
     db.add(estimate)
@@ -103,3 +115,25 @@ def delete_estimates(db: Database, account_id: int = Depends(get_account_id)):
     _of(db, account_id).delete()
     db.commit()
     return {"deleted": True}
+
+
+@router.post("/api/costs/exports")
+def count_export(request: NewExport, db: Database, account_id: int = Depends(get_editor_id)):
+    """Allows one more file, which the page has already made. A key that was counted before is allowed again."""
+    limit = _limits(account_id)["exports"]
+    mine = CostExportDB.student_profile_id == account_id
+    row = select(*map(literal, (account_id, request.format, request.key, f"{datetime.utcnow().isoformat()}Z")))
+    if limit is not None:
+        # Counted in the statement that adds it, so that two requests at once cannot pass the limit.
+        row = row.where(select(func.count()).select_from(CostExportDB).where(mine).scalar_subquery() < limit)
+    try:
+        is_counted = db.execute(
+            insert(CostExportDB).from_select(["student_profile_id", "format", "key", "created_at"], row)
+        ).rowcount == 1
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        is_counted = True  # by an earlier request with this key
+    if not is_counted and not db.query(CostExportDB.id).filter(mine, CostExportDB.key == request.key).first():
+        raise HTTPException(409, "There is no export left", headers=NO_STORE)
+    return {"used": _exports_used(db, account_id), "limit": limit}

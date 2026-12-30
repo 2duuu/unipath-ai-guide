@@ -502,6 +502,18 @@ class CostEstimateDB(Base):
     saved_at = Column(String, nullable=False)  # ISO 8601, UTC
 
 
+class CostExportDB(Base):
+    """A file that was exported from the cost calculator, for the limit of the package. Nothing of the estimate."""
+    __tablename__ = "student_cost_exports"
+    __table_args__ = (UniqueConstraint("student_profile_id", "key"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    format = Column(String, nullable=False)  # pdf, xlsx
+    key = Column(String, nullable=False)  # from the page, so that a repeated request counts once
+    created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"

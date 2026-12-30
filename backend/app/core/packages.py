@@ -4,7 +4,7 @@ Defines package tiers and their associated features.
 """
 
 from enum import Enum
-from typing import List, Set
+from typing import List, Optional, Set
 
 
 class PackageTier(str, Enum):
@@ -123,6 +123,16 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.DEADLINE_TRACKING,
         PackageFeature.PEER_INSIGHTS,
     },
+}
+
+
+# How many estimates of the cost calculator can be saved, and how many files can be exported in total. None: unlimited.
+# The texts take them from frontend/src/lib/costLimits.json (docs/decisions/0036-cost-calculator.md).
+COST_LIMITS: dict[PackageTier, dict[str, Optional[int]]] = {
+    PackageTier.FREE: {"estimates": 0, "exports": 0},
+    PackageTier.DECISION_CLARITY: {"estimates": 3, "exports": 3},
+    PackageTier.APPLICATION_PREP: {"estimates": 10, "exports": 10},
+    PackageTier.GUIDED_SUPPORT: {"estimates": None, "exports": None},
 }
 
 

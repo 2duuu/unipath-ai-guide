@@ -133,3 +133,8 @@ class NewEstimate(_Strict):
 
 class ChangedEstimate(NewEstimate):
     revision: Annotated[StrictStr, Field(min_length=1, max_length=64)]
+
+
+class NewExport(_Strict):
+    format: Literal["pdf", "xlsx"]
+    key: Annotated[StrictStr, Field(pattern=r"^[A-Za-z0-9-]{8,64}$")]
