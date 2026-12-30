@@ -292,3 +292,17 @@ def test_without_the_table_each_service_is_asked_as_if_nothing_was_paused(servic
         assert services.ask() == (["m1", "m2"], ANSWER)
     services.replies = dict.fromkeys(services.replies, lambda: failing(500))
     assert services.ask() == (["m1", "m2", "m3"], None)
+
+
+# --- Failures that are not an ordinary refusal ---
+
+
+def test_a_response_that_is_nested_too_deep_is_unreadable(services):
+    services.replies["m1"] = httpx.Response(200, content=b"[" * 200_000)
+    assert services.ask() == (["m1", "m2"], ANSWER)
+    assert pauses() == {FIRST: START + MINUTE}
+
+
+def test_a_key_that_cannot_be_sent_does_not_stop_the_other_services(services):
+    # For example copied with an invisible character
+    assert services.ask(api_key="zz-key-1\u200b") == (["m2"], ANSWER)
