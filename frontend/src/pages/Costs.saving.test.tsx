@@ -9,8 +9,8 @@ import { hold, links, resetClock } from "@/test/applications";
 import { server, textOf, visit } from "@/test/quizResults";
 import { alerts, everything, flush, main, page, seconds } from "@/test/training";
 import {
-  CALCULATOR, COST_TEXT, ESTIMATES, asksBeforeClosing, changeElsewhere, content, costAccount, field, openFromList, openSaved, press, savedContent, signedIn, startClock,
-  type,
+  CALCULATOR, COST_TEXT, ESTIMATES, asksBeforeClosing, atLeast, changeElsewhere, content, costAccount, field, openFromList, openSaved, paid, press, savedContent, scholarship, signedIn, startClock,
+  type, withCosts,
 } from "@/test/costs";
 
 beforeEach(() => {
@@ -131,12 +131,15 @@ describe("saving", () => {
 });
 
 describe("a change in another tab", () => {
+  const OTHER_VERSION = withCosts({ rent: paid("month", 300) }, { program: THEIRS, study_months: 9, scholarship: scholarship(50) });
+
   async function conflict() {
     const { id } = await open();
-    changeElsewhere(id, content({ program: THEIRS, study_months: 9 }));
+    changeElsewhere(id, OTHER_VERSION);
     write();
     await seconds(2.5);
     await waitFor(() => expect(alerts()).not.toBe(""));
+    expect(alerts(), "its month after the scholarship").toContain(atLeast("en", 250));
     expect(savedContent().program, "nothing is overwritten").toBe(THEIRS);
     expect(field(own.program)).toHaveValue(MINE);
   }
@@ -156,7 +159,7 @@ describe("a change in another tab", () => {
     await waitFor(() => expect(field(own.program)).toHaveValue(THEIRS));
     expect(field(own.studyMonths).value).toBe("9");
     await seconds(2.5);
-    expect(savedContent()).toEqual(content({ program: THEIRS, study_months: 9 }));
+    expect(savedContent()).toEqual(OTHER_VERSION);
     expect(everything()).not.toContain(MINE);
     expect(alerts()).toBe("");
     type(own.program, "Newer");

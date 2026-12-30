@@ -1,5 +1,5 @@
 /**
- * "What you pay for" on an open estimate: each part of the year and its share (docs/decisions/0036-cost-calculator.md, "The split" and "The chart").
+ * "What you pay for" on an open estimate: each part of the period and its share (docs/decisions/0036-cost-calculator.md, "The split" and "The chart").
  * Everything is real except HTTP and the clock. The shares themselves: src/lib/costSplit.test.ts, and of the ring: src/lib/costRing.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -8,7 +8,9 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { resetClock } from "@/test/applications";
 import { textOf } from "@/test/quizResults";
 import { main, page } from "@/test/training";
-import { COST_TEXT, EXAMPLE, atLeast, content, enter, live, money, openSaved, paid, signedIn, startClock, totalRegion, withCosts } from "@/test/costs";
+import {
+  COST_TEXT, EXAMPLE, PERIODS_EXAMPLE, atLeast, content, costGroup, enter, live, money, openSaved, paid, periodName, scholarship, showCost, signedIn, startClock, totalRegion, type, withCosts,
+} from "@/test/costs";
 
 beforeEach(() => {
   startClock();
@@ -33,10 +35,11 @@ describe.each(LANGUAGES)("what the student pays for in %s", (language) => {
   const text = COST_TEXT[language];
   const [home, food, transport, university, other] = text.groups;
 
-  it("is a table with each part, its amount in the year and its share", async () => {
+  it("is a table with each part, its amount in the period and its share", async () => {
     await openSaved(EXAMPLE, language);
+    showCost(language, "year");
     expect(page().getByRole("heading", { level: 2, name: text.split.title })).toBeInTheDocument();
-    expect(within(table(language)).getAllByRole("columnheader").map(textOf)).toEqual(text.split.columns);
+    expect(within(table(language)).getAllByRole("columnheader").map(textOf)).toEqual([text.split.part, text.year, text.split.share]);
     const [first, second, third, fourth, fifth, last, ...more] = rows(language);
     expect(more).toEqual([]);
     // 6,500 and 2,000 of 8,500: 76.47 and 23.53. The ticket and the tuition are missing, and the rest is not paid.
@@ -58,21 +61,29 @@ describe.each(LANGUAGES)("what the student pays for in %s", (language) => {
     // It follows what is typed, and without a gap the sentence is gone.
     enter(language, "transport", "50");
     enter(language, "tuition", "1400");
-    await waitFor(() => expect(rows(language)[5]).toContain(money(language, 10_000)));
-    expect(rows(language)[3]).toMatch(percent(14));
+    for (const [period, tuition, together] of [["year", 1400, 10_000], ["month", 140, 1000], ["semester", 700, 5000], ["degree", 4200, 30_000]] as const) {
+      showCost(language, period);
+      await waitFor(() => expect(rows(language)[5]).toContain(money(language, together)));
+      expect(within(table(language)).getAllByRole("columnheader").map(textOf)[1]).toBe(periodName(language, period));
+      expect(rows(language)[3]).toContain(money(language, tuition));
+      expect(rows(language)[3]).toMatch(percent(14));
+    }
     expect(textOf(main())).not.toContain(text.split.onlyKnown);
   });
 
-  it("is also a ring before the table, with the year in the middle", async () => {
+  it("is also a ring before the table, with the period in the middle", async () => {
     await openSaved(EXAMPLE, language);
     expect(rings(language).map(({ slices }) => slices)).toEqual([[HOME, FOOD]]);
     const [{ svg }] = rings(language);
     expect(svg.closest('[aria-hidden="true"]'), "the table says the same").not.toBeNull();
     expect(svg.compareDocumentPosition(table(language)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const besideTable = section(language).cloneNode(true) as HTMLElement;
-    besideTable.querySelector("table")!.remove();
-    expect(textOf(besideTable)).toContain(text.split.columns[1]);
-    expect(textOf(besideTable)).toContain(atLeast(language, 8500));
+    for (const [period, amount] of [["month", 850], ["year", 8500]] as const) {
+      showCost(language, period);
+      const besideTable = section(language).cloneNode(true) as HTMLElement;
+      besideTable.querySelector("table")!.remove();
+      expect(textOf(besideTable)).toContain(text[period]);
+      expect(textOf(besideTable)).toContain(atLeast(language, amount));
+    }
 
     // A part keeps its color when the one before it is missing, and its row has the same one.
     enter(language, "tuition", "1400");
@@ -82,6 +93,21 @@ describe.each(LANGUAGES)("what the student pays for in %s", (language) => {
       const rgb = `rgb(${[1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
       expect([color, rgb].some((each) => row.outerHTML.toLowerCase().includes(each)), `${color} in ${textOf(row)}`).toBe(true);
     }
+  });
+
+  it("has the scholarship and what is left to pay after the sum of the parts", async () => {
+    await openSaved({ ...PERIODS_EXAMPLE, scholarship: scholarship(150) }, language);
+    for (const [period, together, received, toPay] of [["month", 700, 150, 550], ["year", 7100, 1500, 5600]] as const) {
+      showCost(language, period);
+      const last = rows(language).slice(5);
+      expect(last).toHaveLength(3);
+      for (const [index, [name, amount]] of [[text.split.together, together], [text.scholarship, received], [text.split.youPay, toPay]].entries()) {
+        expect(last[index].startsWith(String(name)), last[index]).toBe(true);
+        expect(last[index]).toContain(money(language, amount));
+      }
+    }
+    type(text.amount, "", costGroup(text.scholarship));
+    await waitFor(() => expect(rows(language)).toHaveLength(6));
   });
 
   it("says that a very small part is under 1%", async () => {

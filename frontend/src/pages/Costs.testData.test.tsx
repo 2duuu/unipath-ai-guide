@@ -9,7 +9,7 @@ import { resetClock } from "@/test/applications";
 import { textOf } from "@/test/quizResults";
 import { main, page, seconds } from "@/test/training";
 import {
-  COST_TEXT, TEST_DATA, atLeast, choose, compared, content, cost, costAccount, costGroup, enter, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
+  COST_TEXT, TEST_DATA, atLeast, choose, compared, content, cost, costAccount, costGroup, enter, expectPeriod, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
   optionsOf, paid, press, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type,
 } from "@/test/costs";
 
@@ -37,7 +37,8 @@ describe.each(LANGUAGES)("a test university in %s", (language) => {
     expect(optionsOf(text.fillIn)).toEqual(expect.arrayContaining([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => testName(language, n))));
     type(text.university, "Synthetic University");
     fillWith(language, 1);
-    await expectTotals(language, { month: money(language, 542), start: money(language, 1110), year: money(language, 5520), tuitionYear: money(language, 2000), withTuition: money(language, 7520) });
+    await expectTotals(language, { month: money(language, 742), semester: money(language, 3710), year: money(language, 7520), degree: money(language, 22_360), start: money(language, 1110) });
+    await expectPeriod(language, "year", { living: money(language, 5520), tuition: money(language, 2000) });
     expect(missing(language)).toEqual([]);
     expect(textOf(totalRegion(language))).toContain(text.contains);
     const rent = costGroup(text.costs.rent);
@@ -53,7 +54,7 @@ describe.each(LANGUAGES)("a test university in %s", (language) => {
   it("lets the student change an amount, which is then the student's own", async () => {
     await openSaved(fromRecords("test-1"), language);
     enter(language, "rent", "400");
-    await expectTotals(language, { month: money(language, 642) });
+    await expectTotals(language, { month: money(language, 842) });
     expect(textOf(costGroup(text.costs.rent))).toContain(text.addedByYou);
     expect(textOf(costGroup(text.costs.rent))).not.toContain(text.invented);
     expect(textOf(costGroup(text.costs.food))).toContain(text.invented);
@@ -128,8 +129,8 @@ describe("a test university", () => {
 
   it("has other costs for each way to live", async () => {
     await openSaved(fromRecords("test-6"));
-    expect(compared("en", "campus")).toEqual(["€530", "€530", "€5,300"]);
-    expect(compared("en", "off_campus")).toEqual(["€620", "€620", "€6,200"]);
+    expect(compared("en", "campus")).toEqual(["€530", "€530"]);
+    expect(compared("en", "off_campus")).toEqual(["€620", "€620"]);
     live("en", "off_campus");
     await expectTotals("en", { month: "€620" });
     expect(textOf(costGroup(own.costs.rent))).toContain(own.invented);

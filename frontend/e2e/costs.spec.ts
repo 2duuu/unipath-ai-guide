@@ -1,6 +1,6 @@
 /**
  * The cost calculator against the real API, in both languages (docs/decisions/0036-cost-calculator.md): the package, the owner's example with
- * its totals, the same in lei, a file in both formats, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
+ * its totals, the whole degree, a scholarship, the same in lei, a file in both formats, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
  * has the invented costs. All names, amounts and exchange rates are invented.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -10,17 +10,19 @@ import all from "../src/test/costsText.json" with { type: "json" };
 
 type Language = keyof typeof all;
 type CostName = keyof typeof all.en.costs;
+type Period = keyof typeof all.en.periods;
+const PERIODS: Period[] = ["month", "semester", "year", "degree"];
 /** The API with the test universities (playwright.config.ts). */
 const API_WITH_TEST_DATA = "http://127.0.0.1:8085";
 const CALCULATOR = "/cost-calculator";
 const UNIVERSITY = "Synthetic Academy", PROGRAM = "Synthetic robotics";
 const NOT_PAID: CostName[] = [
-  "utilities", "arrival_travel", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal",
+  "utilities", "arrival_travel", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal", "tuition",
 ];
 /** The totals of the owner's example, worked out by hand. */
 const TOTALS = {
-  en: { month: "≥ €850", start: "≥ €1,850", year: "≥ €8,500", complete: "€860", lei: "RON 4,300" },
-  ro: { month: "≥ 850 €", start: "≥ 1.850 €", year: "≥ 8.500 €", complete: "860 €", lei: "4.300 RON" },
+  en: { month: "≥ €850", start: "≥ €1,850", year: "≥ €8,500", complete: "€860", degree: "€25,800", afterScholarship: "€22,800", left: "€760", lei: "RON 3,800" },
+  ro: { month: "≥ 850 €", start: "≥ 1.850 €", year: "≥ 8.500 €", complete: "860 €", degree: "25.800 €", afterScholarship: "22.800 €", left: "760 €", lei: "3.800 RON" },
 };
 /** 5 lei for a euro. */
 const RATES = { RON: { per_euro: 5, date: "2026-12-30" } };
@@ -62,7 +64,8 @@ async function signIn(page: Page, language: Language, api = "") {
 function calculator(page: Page, language: Language) {
   const text = all[language];
   const main = page.getByRole("main");
-  const starting = (label: string) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u");
+  const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const starting = (label: string) => new RegExp(`^${escaped(label)}(?!\\p{L})`, "u");
   const total = main.getByRole("region", { name: text.total, exact: true });
   const cost = (name: CostName) => main.getByRole("group", { name: text.costs[name], exact: true });
   return {
@@ -74,19 +77,31 @@ function calculator(page: Page, language: Language) {
     control: (name: string | RegExp) => main.getByRole("button", { name }).or(main.getByRole("link", { name })).first(),
     /** The amount stands directly after its name. The space in "850 €" does not break. */
     expectTotal: (label: string, amount: string) =>
-      expect.poll(async () => (await total.innerText()).replace(/\s+/g, " ")).toMatch(new RegExp(`${label}:? ?${amount.replace(/\./g, "\\.")}(?!\\d)`)),
+      expect.poll(async () => (await total.innerText()).replace(/\s+/g, " ")).toMatch(new RegExp(`${escaped(label)}:? ?${escaped(amount)}(?!\\d)`)),
+    /** The choice of the period, which is one month at first. */
+    period: (name: keyof typeof text.periods) => total.getByRole("radio", { name: text.periods[name], exact: true }),
   };
 }
 
 for (const language of ["en", "ro"] as const) {
   test(`a student works out what studying costs, in ${language}`, async ({ page, isMobile }) => {
     test.setTimeout(90_000);
-    const { text, main, total, cost, amount, field, control, expectTotal } = calculator(page, language);
+    const { text, main, total, cost, amount, field, control, expectTotal, period } = calculator(page, language);
     const totals = TOTALS[language];
     const press = async (target: Locator, key = "Enter") => {
       if (isMobile) return target.click();
       await tabTo(target);
       await page.keyboard.press(key);
+    };
+    /** With the arrow keys, from the choice that has the focus after Tab. */
+    const choosePeriod = async (from: Period, to: Period) => {
+      if (isMobile) await period(to).check();
+      else {
+        await tabTo(period(from));
+        const steps = PERIODS.indexOf(to) - PERIODS.indexOf(from);
+        for (let step = 0; step < Math.abs(steps); step++) await page.keyboard.press(steps > 0 ? "ArrowDown" : "ArrowUp");
+      }
+      await expect(period(to)).toBeChecked();
     };
     const typeInto = async (target: Locator, value: string) => {
       if (isMobile) return target.fill(value);
@@ -132,7 +147,9 @@ for (const language of ["en", "ro"] as const) {
     for (const name of NOT_PAID) await press(cost(name).getByRole("checkbox"), "Space");
     await expectTotal(text.month, totals.month);
     await expectTotal(text.start, totals.start);
+    await choosePeriod("month", "year");
     await expectTotal(text.year, totals.year);
+    await choosePeriod("year", "month");
     await expect(total).toContainText(text.missing);
     await expect(total).toContainText(text.means);
     await noOverflow(page);
@@ -153,6 +170,17 @@ for (const language of ["en", "ro"] as const) {
       await bar.click();
       await expect(page.getByRole("region", { name: text.total, exact: true })).toBeInViewport();
     }
+
+    // The whole degree, and what is left of it after a scholarship. The page fits with the longest amounts.
+    const degree = say(text.degree, { n: 3 });
+    await choosePeriod("month", "degree");
+    await expectTotal(degree, totals.degree);
+    await typeInto(field(text.amount, main.getByRole("group", { name: text.scholarship, exact: true })), "100");
+    await expectTotal(degree, totals.afterScholarship);
+    await noOverflow(page);
+    await choosePeriod("degree", "month");
+    await expectTotal(text.month, totals.left);
+    await expect.poll(async () => (await estimates())[0]?.content.scholarship).toEqual({ amount: 100, currency: "EUR", frequency: "month" });
 
     // The same in lei, with the rate of the day.
     const totalsIn = field(text.totalsIn);
@@ -179,7 +207,7 @@ for (const language of ["en", "ro"] as const) {
     for (const part of [text.files.heading, `${PROGRAM}, ${UNIVERSITY}`, totals.lei, "1 EUR = 5 RON"]) expect(pdf).toContain(squash(part));
     const [overview] = readXlsx(await download("xlsx", 1));
     expect(overview.name).toBe(text.files.sheets[0]);
-    expect(overview.rows.flat()).toContain(4300);
+    expect(overview.rows.flat()).toContain(3800);
     await noOverflow(page);
 
     // A reload keeps it, and it can be deleted.
@@ -202,7 +230,7 @@ for (const language of ["en", "ro"] as const) {
 }
 
 test("a test university fills in invented costs, which are removed in one step", async ({ page, isMobile }) => {
-  const { text, main, total, cost, amount, field, control, expectTotal } = calculator(page, "en");
+  const { text, main, total, cost, amount, field, control, expectTotal, period } = calculator(page, "en");
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await page.route("**/api/**", async (route) => {
     const { pathname, search } = new URL(route.request().url());
@@ -224,7 +252,9 @@ test("a test university fills in invented costs, which are removed in one step",
   }
   await expectTotal(text.month, "€715");
   await expectTotal(text.start, "€2,255");
+  await period("year").check();
   await expectTotal(text.year, "€8,190");
+  await period("month").check();
   await amount("rent").fill("600");
   await expectTotal(text.month, "€815");
   await expect(cost("rent")).toContainText(text.addedByYou);
@@ -242,7 +272,7 @@ for (const language of ["en", "ro"] as const) {
   test(`amounts in another currency without a rate fit on a screen of 320 px, in ${language}`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "about a phone");
     await page.setViewportSize({ width: 320, height: 640 });
-    const { text, main, total, cost, amount, field, control } = calculator(page, language);
+    const { text, main, total, cost, amount, field, control, period } = calculator(page, language);
     const { claim } = await signIn(page, language);
     await claim();
     await page.goto(CALCULATOR);
@@ -250,8 +280,11 @@ for (const language of ["en", "ro"] as const) {
     await expect(total).toBeVisible();
     await amount("rent").fill("200000");
     await field(text.currency, cost("rent")).selectOption("HUF");
-    await expect(main.getByRole("table").first()).toContainText(/2[.,]000[.,]000/); // in the year
-    await noOverflow(page);
+    for (const [name, shown] of [["year", /2[.,]000[.,]000/], ["degree", /6[.,]000[.,]000/]] as const) {
+      await period(name).check();
+      await expect(main.getByRole("table").first()).toContainText(shown);
+      await noOverflow(page);
+    }
   });
 }
 

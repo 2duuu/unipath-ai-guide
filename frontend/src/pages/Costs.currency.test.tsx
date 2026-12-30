@@ -10,7 +10,7 @@ import { server, textOf } from "@/test/quizResults";
 import { main, page, seconds } from "@/test/training";
 import {
   COST_TEXT, EXAMPLE, RATES, atLeast, choose, compared, content, cost, costAccount, costGroup, enter, expectTotals, field, inLei, money, notPaid, openNew, openSaved,
-  optionsOf, paid, press, queryField, savedContent, signedIn, startClock, totalRegion, withCosts,
+  optionsOf, paid, press, queryField, savedContent, showCost, signedIn, startClock, totalRegion, withCosts,
 } from "@/test/costs";
 
 beforeEach(() => {
@@ -50,11 +50,11 @@ describe.each(LANGUAGES)("the currency of the totals in %s", (language) => {
     await openSaved(EXAMPLE, language);
     choose(text.totalsIn, "RON");
     const lei = (amount: number) => atLeast(language, amount, "RON");
-    await expectTotals(language, { month: lei(4250), start: lei(9250), year: lei(42_500), withTuition: lei(42_500), lost: lei(47_500) });
+    await expectTotals(language, { month: lei(4250), start: lei(9250), year: lei(42_500), degree: lei(127_500), lost: lei(47_500) });
     expect(total(language).split(text.costs.deposit)[1]).toContain(inLei(language, 5000));
-    expect(compared(language, "campus")).toEqual([lei(4250), lei(9250), lei(42_500)]);
+    expect(compared(language, "campus")).toEqual([lei(4250), lei(9250)]);
     const [, home] = within(page().getByRole("table", { name: text.split.title })).getAllByRole("row").map(textOf);
-    expect(home).toContain(inLei(language, 32_500));
+    expect(home).toContain(inLei(language, 3250));
     expect(home).toMatch(/76\s?%/);
     for (const region of [totalRegion(language), page().getByRole("table", { name: text.split.title })]) expect(textOf(region)).not.toContain("€");
     expect(field(text.amount, costGroup(text.costs.rent)), "a cost stays as it was typed").toHaveValue("650");
@@ -83,7 +83,8 @@ describe.each(LANGUAGES)("the currency of the totals in %s", (language) => {
     await openSaved(IN_KRONOR, language);
     await waitFor(() => expect(total(language)).toContain(text.ratesFailed));
     await expectTotals(language, { month: atLeast(language, 300) });
-    expect(total(language).split(text.notConverted)[1]).toMatch(/5[.,]000/); // in the year
+    showCost(language, "year");
+    expect(total(language).split(text.notConverted)[1]).toMatch(/5[.,]000/);
     expect(total(language)).not.toContain("Synthetic detail");
     expect(total(language)).not.toContain(converted(language));
     const before = asked();
@@ -126,6 +127,7 @@ describe("the exchange rates", () => {
       choose(own.totalsIn, "RON");
       await waitFor(() => expect(total()).toContain(own.ratesFailed));
       expect(tryAgain()).toHaveLength(1);
+      showCost("en", "year");
       expect(total().split(own.notConverted)[1]).toContain(money("en", 3000));
       expect(total()).not.toMatch(/RON 0(?!\d)/);
     });

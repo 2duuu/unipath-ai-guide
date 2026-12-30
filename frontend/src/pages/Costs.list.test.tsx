@@ -11,8 +11,8 @@ import { accessToken } from "@/test/tokens";
 import { authenticate, expectPath, server, signOut, textOf, visit } from "@/test/quizResults";
 import { alerts, answering, everything, main, page, seconds } from "@/test/training";
 import {
-  CALCULATOR, COSTS, COST_TEXT, ESTIMATES, RATES, atLeast, content, costAccount, emptyCosts, expectTotals, findTitle, fromRecords, listed, openCalculator,
-  openFromList, openNew, openSaved, paid, press, saved, signedIn, startClock, testName, type, withCosts, TEST_DATA,
+  CALCULATOR, COSTS, COST_TEXT, ESTIMATES, PERIODS_EXAMPLE, RATES, atLeast, content, costAccount, emptyCosts, expectTotals, findTitle, fromRecords, listed, money, openCalculator,
+  openFromList, openNew, openSaved, paid, press, saved, scholarship, signedIn, startClock, testName, totalRegion, type, withCosts, TEST_DATA,
 } from "@/test/costs";
 
 beforeEach(startClock);
@@ -60,7 +60,8 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     expect(queryPress(text.new)).toEqual([]);
     await openFromList("Robotics, Synthetic University");
     await expectTotals(language, { month: atLeast(language, 300) });
-    expect(fields()).toHaveLength(0);
+    expect([...fields()].filter((each) => !totalRegion(language).contains(each)), "only the period can be chosen").toEqual([]);
+    expect(totalRegion(language).querySelectorAll("input:not([type=radio]), select, textarea")).toHaveLength(0);
     expect(await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text.deleteOne })))).not.toBe("");
     await waitFor(() => expect(costAccount.estimates.map((each) => each.id)).not.toContain(id));
     expect(server.requests(ESTIMATES, "POST")).toEqual([]);
@@ -77,7 +78,7 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     await openCalculator(language);
     const expected = [
       ["Robotics, Synthetic University", atLeast(language, 300)], ["Only a program", text.none], ["Only a university", text.none],
-      [testName(language, 1), "542"], [say(text.numbered, { n: 5 }), text.none],
+      [testName(language, 1), money(language, 742)], [say(text.numbered, { n: 5 }), text.none],
     ];
     await waitFor(() => expect(listed()).toHaveLength(5));
     listed().forEach(({ link, text: entry }, index) => {
@@ -85,6 +86,15 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
       expect(entry).toContain(expected[index][1]);
     });
     expect(fields()).toHaveLength(0);
+  });
+
+  it("shows each monthly total after the scholarship", async () => {
+    signedIn();
+    saved({ ...PERIODS_EXAMPLE, program: "Robotics", scholarship: scholarship(300, "semester") }); // 60 of 700
+    await openCalculator(language);
+    await waitFor(() => expect(listed()).toHaveLength(1));
+    expect(listed()[0].text).toContain(text.month);
+    expect(listed()[0].text).toContain(money(language, 640));
   });
 
   it("shows each monthly total in the currency of its estimate", async () => {

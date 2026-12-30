@@ -1,7 +1,7 @@
 /**
  * An estimate on the page "Cost calculator": the form and the totals (docs/decisions/0036-cost-calculator.md, "Page").
  * Everything is real except HTTP and the clock. The list and the locked page: Costs.list.test.tsx. Saving: Costs.saving.test.tsx.
- * The currency of the totals: Costs.currency.test.tsx. Other costs of a country and own extras: Costs.country.test.tsx. The test universities: Costs.testData.test.tsx.
+ * The period and the scholarship: Costs.period.test.tsx. The currency of the totals: Costs.currency.test.tsx. Other costs of a country and own extras: Costs.country.test.tsx. The test universities: Costs.testData.test.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
@@ -10,8 +10,8 @@ import { errorOf, resetClock } from "@/test/applications";
 import { address, reload, server, stored, textOf, visited } from "@/test/quizResults";
 import { alerts, main, page, seconds } from "@/test/training";
 import {
-  CALCULATOR, COST_TEXT, EXAMPLE, atLeast, compared, costGroup, choose, cost, enter, expectTotals, field, findTotal, live, missing, money, notPaid,
-  openNew, openSaved, optionsOf, paid, press, queryCost, queryField, savedContent, signedIn, startClock, totalRegion, type, withCosts,
+  CALCULATOR, COST_TEXT, EXAMPLE, atLeast, compared, costGroup, choose, cost, enter, expectPeriod, expectTotals, field, findTotal, live, missing, money, notPaid,
+  openNew, openSaved, optionsOf, paid, press, queryCost, queryField, savedContent, showCost, signedIn, startClock, totalRegion, type, withCosts,
 } from "@/test/costs";
 
 beforeEach(() => {
@@ -38,9 +38,10 @@ describe.each(LANGUAGES)("an estimate in %s", (language) => {
     choose(text.howOften, text.frequencies.semester, costGroup(text.costs.transport));
     notPaid(language, ...OTHERS);
     await expectTotals(language, {
-      month: atLeast(language, 850), start: atLeast(language, 1850), year: atLeast(language, 8500), tuitionYear: text.none,
-      withTuition: atLeast(language, 8500), lost: atLeast(language, 9500),
+      month: atLeast(language, 850), semester: atLeast(language, 4250), year: atLeast(language, 8500), degree: atLeast(language, 25_500),
+      start: atLeast(language, 1850), lost: atLeast(language, 9500),
     });
+    await expectPeriod(language, "year", { living: atLeast(language, 8500), tuition: text.none });
     expect(textOf(totalRegion(language))).toContain(text.missing);
     expect(missing(language)).toEqual([text.costs.transport, text.costs.tuition]);
     expect(textOf(totalRegion(language)).split(text.costs.deposit)[1]).toContain(money(language, 1000));
@@ -49,7 +50,8 @@ describe.each(LANGUAGES)("an estimate in %s", (language) => {
 
     // With the price of the ticket, nothing but the tuition is missing.
     enter(language, "transport", "50");
-    await expectTotals(language, { month: money(language, 860), start: money(language, 1900), year: money(language, 8600) });
+    await expectTotals(language, { month: atLeast(language, 860), start: money(language, 1900), year: atLeast(language, 8600) });
+    await expectPeriod(language, "month", { living: money(language, 860) });
     expect(missing(language)).toEqual([text.costs.tuition]);
     await seconds(2.5);
 
@@ -57,13 +59,13 @@ describe.each(LANGUAGES)("an estimate in %s", (language) => {
     await press(new RegExp("^Robotics, Synthetic University"));
     await findTotal(language);
     expect(field(text.amount, costGroup(text.costs.rent))).toHaveValue("650");
-    await expectTotals(language, { month: money(language, 860) });
+    await expectTotals(language, { month: atLeast(language, 860) });
   });
 
   it("has the place, the five groups and each cost with its choices", async () => {
     await openNew(language);
     expect([field(text.university).value, field(text.program).value]).toEqual(["", ""]);
-    expect([field(text.studyMonths).value, field(text.semesters).value, field(text.trips).value]).toEqual(["10", "2", ""]);
+    expect([field(text.studyMonths).value, field(text.semesters).value, field(text.trips).value, field(text.years).value]).toEqual(["10", "2", "", "3"]);
     expect(page().getByText(text.where)).toBeInTheDocument();
     expect(page().getByRole("radio", { name: text.housing.campus })).toBeChecked();
     expect(page().getAllByRole("heading", { level: 2 }).map(textOf).filter((name) => text.groups.includes(name))).toEqual(text.groups);
@@ -105,13 +107,13 @@ describe.each(LANGUAGES)("the trip to the university in %s", (language) => {
   });
 
   it("counts before arrival and in the year, but not in the month", async () => {
-    await openSaved({ ...EXAMPLE, costs: { ...EXAMPLE.costs, arrival_travel: cost("once") } }, language);
+    await openSaved({ ...EXAMPLE, costs: { ...EXAMPLE.costs, tuition: cost("year", not), arrival_travel: cost("once") } }, language);
     enter(language, "transport", "50");
-    await expectTotals(language, { month: money(language, 860), start: atLeast(language, 1900), year: atLeast(language, 8600) });
+    await expectTotals(language, { month: money(language, 860), semester: money(language, 4300), start: atLeast(language, 1900), year: atLeast(language, 8600) });
     enter(language, "arrival_travel", "220");
     await expectTotals(language, { month: money(language, 860), start: money(language, 2120), year: money(language, 8820) });
     notPaid(language, "arrival_stay"); // unticked
-    await waitFor(() => expect(missing(language)).toEqual([arrival_stay, text.costs.tuition]));
+    await waitFor(() => expect(missing(language)).toEqual([arrival_stay]));
     enter(language, "arrival_stay", "90");
     await expectTotals(language, { month: money(language, 860), start: money(language, 2210), year: money(language, 8910) });
     await seconds(2.5);
@@ -140,15 +142,21 @@ describe("where the student lives", () => {
   });
 
   it("is compared in a table without calling anything cheapest", async () => {
-    const value = withCosts({ ...EXAMPLE.homes.campus, ...EXAMPLE.costs, transport: paid("semester", 50) });
+    const value = withCosts({ ...EXAMPLE.homes.campus, ...EXAMPLE.costs, transport: paid("semester", 50), tuition: paid("year", 1000) });
     value.homes.off_campus = { rent: paid("month", 700), utilities: paid("month", 80), deposit: paid("once", 1400, { refundable: false }), food: paid("month", 250), transport: cost("month", not) };
     value.homes.home = { food: cost("month"), transport: paid("month", 30) };
     await openSaved(value);
     const table = page().getByRole("table", { name: own.compare });
-    expect(within(table).getAllByRole("columnheader").map(textOf).join(" ")).toMatch(/month.*arrive.*year/i);
-    expect(compared("en", "campus")).toEqual(["€860", "€1,900", "€8,600"]);
-    expect(compared("en", "off_campus")).toEqual(["€1,030", "€2,430", "€11,700"]); // 700 + 80 + 250; + 1400; 10300 + 1400
-    expect(compared("en", "home")).toEqual(["≥ €30", "≥ €30", "≥ €300"]);
+    const columns = () => within(table).getAllByRole("columnheader").map(textOf).slice(-2);
+    expect(columns()).toEqual([own.month, own.start]);
+    expect(compared("en", "campus")).toEqual(["€960", "€1,900"]);
+    expect(compared("en", "off_campus")).toEqual(["€1,130", "€2,430"]); // 700 + 80 + 250, and 100 of the tuition or a deposit of 1400
+    expect(compared("en", "home")).toEqual(["≥ €130", "≥ €30"]);
+    showCost("en", "year");
+    expect(columns()).toEqual([own.year, own.start]);
+    expect(compared("en", "campus")).toEqual(["€9,600", "€1,900"]);
+    expect(compared("en", "off_campus")).toEqual(["€12,700", "€2,430"]); // 10300 + 1400 + 1000
+    expect(compared("en", "home")).toEqual(["≥ €1,300", "≥ €30"]);
     expect(textOf(main())).not.toMatch(/cheap/i);
   });
 });
@@ -199,7 +207,7 @@ describe.each(LANGUAGES)("the sign ≥ in %s", (language) => {
     expect(textOf(totalRegion(language))).not.toContain("≥");
     enter(language, "rent", "650");
     await expectTotals(language, { month: `≥ ${money(language, 650)}` });
-    expect(textOf(totalRegion(language)).split(text.withTuition)[1]).toContain(text.means);
+    expect(textOf(totalRegion(language)).split(text.start)[1]).toContain(text.means);
   });
 
   it("is gone when nothing is missing", async () => {
@@ -207,7 +215,7 @@ describe.each(LANGUAGES)("the sign ≥ in %s", (language) => {
     expect(textOf(totalRegion(language))).toContain(text.means);
     enter(language, "transport", "50");
     enter(language, "tuition", "2000");
-    await expectTotals(language, { withTuition: money(language, 10_600) });
+    await expectTotals(language, { month: money(language, 1060), semester: money(language, 5300), year: money(language, 10_600), degree: money(language, 31_800) });
     expect(textOf(main())).not.toContain("≥");
   });
 });
@@ -223,23 +231,24 @@ describe("the total", () => {
   it("says whether each deposit is paid back, and counts one that is not in the year", async () => {
     await openSaved({ ...EXAMPLE, costs: { ...EXAMPLE.costs, tuition: paid("year", 2000), university_deposit: paid("once", 500) } });
     enter("en", "transport", "50");
-    await expectTotals("en", { year: "€8,600", tuitionYear: "€2,000", withTuition: "€10,600", lost: "€10,100" });
+    await expectTotals("en", { year: "€10,600", degree: "€31,800", lost: "€12,100" });
     const before = textOf(totalRegion());
     choose(own.back, own.backChoices[2], costGroup(own.costs.university_deposit)); // no
-    await expectTotals("en", { start: "€2,400", year: "€9,100", withTuition: "€11,100", lost: "€10,100" });
+    await expectTotals("en", { start: "€2,400", month: "€1,060", year: "€11,100", degree: "€32,300", lost: "€12,100" });
     expect(textOf(totalRegion()).replace(/[\d,]/g, ""), "it says so in words").not.toBe(before.replace(/[\d,]/g, ""));
     choose(own.back, own.backChoices[2], costGroup(own.costs.deposit));
-    await expectTotals("en", { year: "€10,100" });
+    await expectTotals("en", { year: "€12,100", degree: "€33,300" }); // each deposit once
+    showCost("en", "year");
     expect(textOf(totalRegion())).not.toContain(own.lost);
   });
 
   it("says so when more months of rent are paid than of study", async () => {
-    await openSaved({ ...EXAMPLE, homes: { ...EXAMPLE.homes, campus: { ...EXAMPLE.homes.campus, transport: cost("month", not) } } });
+    await openSaved(withCosts({ ...EXAMPLE.homes.campus, ...EXAMPLE.costs, transport: cost("month", not), tuition: cost("year", not) }));
     await expectTotals("en", { year: "€8,500" });
     const words = () => textOf(totalRegion()).replace(/[\d,]/g, "");
     const before = words();
     type(own.monthsPaid, "12", costGroup(own.costs.rent));
-    await expectTotals("en", { month: "€850", year: "€9,800" }); // 12 x 650 + 10 x 200
+    await expectTotals("en", { month: "€850", semester: "€4,900", year: "€9,800" }); // 12 x 650 + 10 x 200
     expect(words()).not.toBe(before);
     expect(words()).toMatch(/rent/i);
     await seconds(2.5);
@@ -248,9 +257,9 @@ describe("the total", () => {
 
   it("rounds to whole euros only at the end", async () => {
     await openSaved(withCosts({
-      ...EXAMPLE.homes.campus, ...EXAMPLE.costs, rent: paid("month", 100.4), food: paid("month", 100.4), transport: cost("month", not),
+      ...EXAMPLE.homes.campus, ...EXAMPLE.costs, rent: paid("month", 100.4), food: paid("month", 100.4), transport: cost("month", not), tuition: cost("year", not),
     }));
-    await expectTotals("en", { month: "€201", year: "€2,008" });
+    await expectTotals("en", { month: "€201", semester: "€1,004", year: "€2,008" });
   });
 });
 

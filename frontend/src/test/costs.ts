@@ -34,7 +34,10 @@ export interface Content {
   study_months: number; semesters: number; trips: number | null;
   homes: Record<"campus" | "off_campus" | "home", Record<string, SavedCost>>; costs: Record<string, SavedCost>;
   extras: { name: string; from: string | null; cost: SavedCost }[]; currency: string;
+  years: number; scholarship: SavedScholarship;
 }
+export interface SavedScholarship { amount: number | null; currency: string; frequency: string }
+export const scholarship = (amount: number | null, frequency = "month", currency = "EUR"): SavedScholarship => ({ amount, currency, frequency });
 export const cost = (frequency: string, values: Partial<SavedCost> = {}): SavedCost =>
   ({ state: "unknown", amount: null, currency: "EUR", frequency, months: null, refundable: null, ...values });
 export const paid = (frequency: string, amount: number, values: Partial<SavedCost> = {}) => cost(frequency, { state: "amount", amount, ...values });
@@ -50,7 +53,7 @@ const unknown = (frequencies: Record<string, string>) => Object.fromEntries(Obje
 export const content = (values: Partial<Content> = {}): Content => ({
   university: "", program: "", test_university: null, country: null, housing: "campus", study_months: 10, semesters: 2, trips: null,
   homes: { campus: unknown(IN_A_HOME), off_campus: unknown(IN_A_HOME), home: unknown({ food: "month", transport: "month" }) },
-  costs: { ...unknown(EVERYWHERE), arrival_stay: cost("once", notPaidCost) }, extras: [], currency: "EUR", ...values,
+  costs: { ...unknown(EVERYWHERE), arrival_stay: cost("once", notPaidCost) }, extras: [], currency: "EUR", years: 3, scholarship: scholarship(null), ...values,
 });
 /** The same with these costs, on campus. */
 export function withCosts(costs: Record<string, SavedCost>, values: Partial<Content> = {}): Content {
@@ -63,6 +66,11 @@ export const EXAMPLE = withCosts({
   rent: paid("month", 650), deposit: paid("once", 1000), food: paid("month", 200), transport: cost("semester"), utilities: cost("month", notPaidCost),
   arrival_travel: cost("once", notPaidCost), travel_home: cost("trip", notPaidCost), university_deposit: cost("once", notPaidCost), entry_fees: cost("once", notPaidCost), service_fees: cost("semester", notPaidCost),
   materials: cost("year", notPaidCost), insurance: cost("month", notPaidCost), official_costs: cost("year", notPaidCost), personal: cost("month", notPaidCost),
+});
+/** The contract's example of the periods: 400 rent, 200 food, a trip there of 100 and a tuition of 1,000, without its scholarship. The rest is not paid. */
+export const PERIODS_EXAMPLE = withCosts({
+  ...EXAMPLE.homes.campus, ...EXAMPLE.costs, rent: paid("month", 400), deposit: cost("once", notPaidCost), transport: cost("month", notPaidCost),
+  arrival_travel: paid("once", 100), tuition: paid("year", 1000),
 });
 /** Every cost is `record`, as after choosing this test university. */
 export function fromRecords(id: string): Content {
@@ -284,7 +292,17 @@ export const notPaid = (language: Language, ...names: CostName[]) => names.forEa
 
 export const totalRegion = (language: Language = "en") => page().getByRole("region", { name: COST_TEXT[language].total });
 export const findTotal = (language: Language = "en") => waitFor(() => totalRegion(language));
-type TotalName = "month" | "start" | "year" | "tuitionYear" | "withTuition" | "lost";
+export const PERIODS = ["month", "semester", "year", "degree"] as const;
+export type Period = (typeof PERIODS)[number];
+/** The name of the total for a period. */
+export const periodName = (language: Language, period: Period, years = 3) =>
+  (period !== "degree" ? COST_TEXT[language][period] : years === 1 ? COST_TEXT[language].degreeOfOne : say(COST_TEXT[language].degree, { n: years }));
+export const periodChoice = (language: Language, period: Period) => page().getByRole("radio", { name: COST_TEXT[language].periods[period] });
+/** Shows the cost for this period. */
+export function showCost(language: Language, period: Period) {
+  if (!(periodChoice(language, period) as HTMLInputElement).checked) fireEvent.click(periodChoice(language, period));
+  expect(periodChoice(language, period)).toBeChecked();
+}
 /** Money as the page writes it in this language, or a range. Another currency than the euro has its code. */
 export function money(language: Language, low: string | number, high?: string | number, currency = "EUR") {
   const write = (each: string | number) => {
@@ -297,23 +315,37 @@ export function money(language: Language, low: string | number, high?: string | 
 export const inLei = (language: Language, amount: number) => money(language, amount, undefined, "RON");
 /** With the sign for "at least". */
 export const atLeast = (language: Language, amount: number, currency?: string) => say(COST_TEXT[language].atLeast, { amount: money(language, amount, undefined, currency) });
-/** Waits until these totals stand directly after their names. */
-export const expectTotals = (language: Language, totals: Partial<Record<TotalName, string>>) => waitFor(() => {
-  const text = textOf(totalRegion(language));
-  for (const [name, amount] of Object.entries(totals)) {
-    const label = COST_TEXT[language][name as TotalName];
-    const after = text.split(label).slice(1).map((each) => each.replace(/^[\s:]+/, ""));
-    expect(after.some((each) => each.startsWith(amount) && !/^\d/.test(each.slice(amount.length))), `"${label}" is ${amount} in: ${text}`).toBe(true);
+interface Rows { toPay: string; living: string; tuition: string; scholarship: string; start: string; lost: string }
+/** Chooses a period, and waits until these amounts stand directly after their names. The scholarship also has a minus. */
+export async function expectPeriod(language: Language, period: Period, rows: Partial<Rows>, years = 3) {
+  showCost(language, period);
+  const { living, costs: { tuition }, scholarship: received, start, lost } = COST_TEXT[language];
+  const names: Record<keyof Rows, string> = { toPay: periodName(language, period, years), living, tuition, scholarship: received, start, lost };
+  await waitFor(() => {
+    const text = textOf(totalRegion(language));
+    for (const [row, amount] of Object.entries(rows) as [keyof Rows, string][]) {
+      const after = text.split(names[row]).slice(1).map((each) => each.replace(/^[\s:]+/, ""));
+      const found = row === "scholarship" ? after.filter((each) => /^[-−–]/.test(each)).map((each) => each.slice(1).trim()) : after;
+      expect(found.some((each) => each.startsWith(amount) && !/^\d/.test(each.slice(amount.length))), `"${names[row]}" is ${amount} in: ${text}`).toBe(true);
+    }
+  });
+}
+/** What the student pays in each period, before arrival, and in the year if the deposits are lost. Afterwards the page shows one month, as at first. */
+export async function expectTotals(language: Language, { start, lost, ...totals }: Partial<Record<Period | "start" | "lost", string>>, years = 3) {
+  for (const period of PERIODS) {
+    const rows = { ...(totals[period] !== undefined && { toPay: totals[period] }), ...(period === "year" && lost !== undefined && { lost }) };
+    if (Object.keys(rows).length) await expectPeriod(language, period, rows, years);
   }
-});
+  await expectPeriod(language, "month", start === undefined ? {} : { start });
+}
 /** The costs that the page names as missing, each once. */
 export const missing = (language: Language) =>
   Object.values(COST_TEXT[language].costs).filter((name) => within(totalRegion(language)).queryAllByRole("button", { name }).length > 0);
-/** Per month, before arrival and in the year, for one way to live. */
+/** What one way to live costs in the period that is shown, and before arrival. */
 export function compared(language: Language, housing: keyof typeof texts.en.housing) {
   const row = page().getAllByRole("row").filter((each) => textOf(each).startsWith(COST_TEXT[language].housing[housing]));
   expect(row, `the row "${housing}"`).toHaveLength(1);
-  return within(row[0]).getAllByRole("cell").slice(-3).map(textOf);
+  return within(row[0]).getAllByRole("cell").slice(-2).map(textOf);
 }
 
 /** Whether the browser would ask before closing or reloading the tab. */

@@ -133,6 +133,26 @@ describe("the shares", () => {
   });
 });
 
+describe("another period", () => {
+  /** The contract's example: 400 and 200 a month, a trip there of 100, and a tuition of 1,000 a year. */
+  const some = { rent: amount(400), food: amount(200), arrival_travel: once(100), tuition: yearly(1000) };
+  const split = (...period: [Parameters<typeof splitOf>[5]?, number?]) => splitOf(STAY, only(some), {}, [], "EUR", ...period);
+
+  it.each([
+    ["month", [400, 200, 0, 100, 0], [57, 29, 0, 14, 0]], ["semester", [2000, 1000, 0, 500, 0], [57, 29, 0, 14, 0]],
+    ["year", [4000, 2000, 100, 1000, 0], [56, 28, 2, 14, 0]], ["degree", [12_000, 6000, 100, 3000, 0], [57, 28, 1, 14, 0]],
+  ] as const)("is split in the same way: %s", (period, amounts, percentages) => {
+    const groups = split(period, 3);
+    groups.forEach(({ total }, index) => expect(total.low).toBeCloseTo(amounts[index], 6));
+    expect(groups.map(({ share }) => share)).toEqual(percentages);
+  });
+
+  it("is the year when none is given, and one year when their number is not", () => {
+    expect(split()).toEqual(split("year"));
+    expect(totals(split("degree"))).toEqual(totals(split("year")));
+  });
+});
+
 it("adds up to the year with tuition, whatever is in it", () => {
   const stay = { ...STAY, trips: 3 };
   const costs: Costs = {

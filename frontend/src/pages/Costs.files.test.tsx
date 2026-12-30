@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { resetClock } from "@/test/applications";
+import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { pdfText, readPdf, readXlsx, squash, type Cell, type PdfPage, type Sheet } from "@/test/readFiles";
 import { readPng } from "@/test/readPng";
 import { catchDownloads, main, page, resetDownloads, type Download } from "@/test/training";
 import {
-  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, content, cost, costAccount, enter, fromRecords, inLei, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
+  COST_TEXT, EXAMPLE, PERIODS_EXAMPLE, TEST_DATA, atLeast, content, cost, costAccount, enter, fromRecords, inLei, money, openSaved, paid, periodName, scholarship, signedIn, startClock, testName, withCosts, type Content,
 } from "@/test/costs";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -64,8 +65,8 @@ describe.each(LANGUAGES)("the owner's example in %s", (language) => {
   const text = COST_TEXT[language];
   const [home, food] = text.groups;
   const first = [
-    text.files.heading, "Robotics, Synthetic University", "2027", text.housing.campus, "10", text.month, atLeast(language, 850), text.start, atLeast(language, 1850),
-    text.year, atLeast(language, 8500), text.withTuition, atLeast(language, 8500), text.lost, atLeast(language, 9500),
+    text.files.heading, "Robotics, Synthetic University", "2027", text.housing.campus, "10", text.month, atLeast(language, 850), text.semester, atLeast(language, 4250),
+    text.year, atLeast(language, 8500), periodName(language, "degree"), atLeast(language, 25_500), text.start, atLeast(language, 1850), text.files.tuitionYear, text.files.lost, atLeast(language, 9500),
     text.split.title, home, money(language, 6500), "76%", food, money(language, 2000), "24%", text.split.notKnown, text.split.together, atLeast(language, 8500),
   ];
   const plan = { en: "offer", ro: "ofert" }[language];
@@ -112,6 +113,8 @@ describe.each(LANGUAGES)("the owner's example in %s", (language) => {
     let part = title!;
     while (![...part.querySelectorAll("p, li, dd")].some((each) => textOf(each) !== text.files.how)) part = part.parentElement!;
     const sentences = [...part.querySelectorAll("p, li, dd")].map(textOf).filter((each) => each !== text.files.how);
+    // How the periods and the scholarship count is part of it.
+    for (const part of [text.scholarship.slice(0, 4), text.periods.degree]) expect(sentences.join(" ").toLowerCase()).toContain(part.toLowerCase());
     const whole = pdfText(await pdf(language));
     for (const sentence of sentences) expect(whole).toContain(squash(sentence));
   });
@@ -161,6 +164,47 @@ describe.each(LANGUAGES)("the trip to the university in %s", (language) => {
   });
 });
 
+describe.each(LANGUAGES)("a scholarship in %s", (language) => {
+  const text = COST_TEXT[language];
+  const amount = (each: number) => money(language, each);
+  const degree = periodName(language, "degree");
+  const after = say(text.files.afterScholarship, { amount: amount(150), howOften: text.frequencies.month });
+
+  it("is taken off the totals in both files, and has its place after the split", async () => {
+    await openSaved({ ...PERIODS_EXAMPLE, program: "Robotics", scholarship: scholarship(150) }, language);
+    const whole = pdfText(await pdf(language));
+    expectInOrder(whole, [
+      text.month, amount(550), text.semester, amount(2750), text.year, amount(5600), degree, amount(16_600), text.start, amount(700),
+      text.files.tuitionYear, amount(1000), text.scholarship, amount(1500),
+      text.split.title, text.split.together, amount(7100), text.scholarship, amount(1500), text.split.youPay, amount(5600), text.costs.rent,
+    ]);
+    expect(whole).toContain(squash(after));
+    const [overview] = await excel(language);
+    for (const [name, each] of [
+      [text.month, 550], [text.semester, 2750], [text.year, 5600], [degree, 16_600], [text.start, 700], [text.split.together, 7100], [text.split.youPay, 5600],
+    ] as const) expect(numbers(rowOf(overview, name)), name).toContain(each);
+    // One in the totals and one below the split. The minus is open.
+    expect(overview.rows.filter((row) => row.includes(text.scholarship)).map((row) => numbers(row).map(Math.abs))).toEqual([[1500], [1500]]);
+    expect(textIn(overview)).toContain(squash(after));
+  });
+
+  it("is not in a file without one", async () => {
+    await openSaved(PERIODS_EXAMPLE, language);
+    const whole = pdfText(await pdf(language));
+    expect(whole).not.toContain(squash(say(text.files.afterScholarship, { amount: "", howOften: "" }).split(":")[0]));
+    const [overview] = await excel(language);
+    for (const name of [text.scholarship, text.split.youPay]) expect(overview.rows.flat()).not.toContain(name);
+  });
+
+  it("without a rate is not taken off, and the files say so", async () => {
+    costAccount.rates = {};
+    await openSaved({ ...PERIODS_EXAMPLE, scholarship: scholarship(500, "month", "RON") }, language);
+    const whole = pdfText(await pdf(language));
+    expectInOrder(whole, [text.month, amount(700), text.year, amount(7100), text.split.title]);
+    expect(whole).toContain(squash(text.scholarshipApart));
+  });
+});
+
 describe.each(LANGUAGES)("an estimate in lei in %s", (language) => {
   const text = COST_TEXT[language];
   const lei = (amount: number) => inLei(language, amount);
@@ -175,7 +219,8 @@ describe.each(LANGUAGES)("an estimate in lei in %s", (language) => {
     await openSaved(value, language);
     const whole = pdfText(await pdf(language));
     expectInOrder(whole, [
-      text.month, lei(4350), text.start, lei(9350), text.year, lei(43_500), text.withTuition, lei(49_500), text.lost, lei(48_500),
+      text.month, lei(4950), text.semester, lei(24_750), text.year, lei(49_500), periodName(language, "degree"), lei(148_500), text.start, lei(9350),
+      text.files.tuitionYear, lei(6000), text.files.lost, lei(54_500),
       text.split.title, text.groups[0], lei(32_500), text.split.together, lei(49_500), text.costs.rent, money(language, 650), lei(32_500),
     ]);
     for (const line of used) expect(whole).toContain(squash(line));
@@ -185,7 +230,10 @@ describe.each(LANGUAGES)("an estimate in lei in %s", (language) => {
   it("has its totals as numbers in lei, and the rates that were used, in the Excel file", async () => {
     await openSaved(value, language);
     const [overview, costs] = await excel(language);
-    for (const [name, amount] of [[text.month, 4350], [text.start, 9350], [text.year, 43_500], [text.withTuition, 49_500], [text.groups[0], 32_500]] as const) {
+    for (const [name, amount] of [
+      [text.month, 4950], [text.semester, 24_750], [text.year, 49_500], [periodName(language, "degree"), 148_500], [text.start, 9350], [text.files.tuitionYear, 6000],
+      [text.files.lost, 54_500], [text.groups[0], 32_500],
+    ] as const) {
       const row = rowOf(overview, name);
       expect(numbers(row), name).toContain(amount);
       expect(overview.styles[overview.rows.indexOf(row)][row.indexOf(amount)].numberFormat, name).toMatch(/^(?!.*€).*RON/);
@@ -203,7 +251,9 @@ describe("the Excel file", () => {
     await openSaved(fromRecords("test-1"));
     const text = COST_TEXT.en;
     const [overview, costs] = await excel();
-    for (const [name, amount] of [[text.month, 542], [text.start, 1110], [text.year, 5520], [text.tuitionYear, 2000], [text.withTuition, 7520]] as const) {
+    for (const [name, amount] of [
+      [text.month, 742], [text.semester, 3710], [text.year, 7520], [periodName("en", "degree"), 22_360], [text.start, 1110], [text.files.tuitionYear, 2000],
+    ] as const) {
       expect(numbers(rowOf(overview, name)), name).toContain(amount);
     }
     for (const [index, [amount, share]] of [[3000, 40], [2000, 26], [200, 3], [2260, 30], [60, 1]].entries()) {
@@ -212,6 +262,7 @@ describe("the Excel file", () => {
       expectShare(row, share);
     }
     expect(numbers(rowOf(costs, text.costs.service_fees))).toEqual(expect.arrayContaining([6, 30, 60])); // a month, before arrival, a year
+    expect(numbers(rowOf(costs, text.costs.tuition)), "also in the month").toEqual(expect.arrayContaining([200, 2000]));
   });
 
   it("says whether a deposit is paid back", async () => {

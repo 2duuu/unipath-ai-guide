@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyCosts, type Rates } from "@/lib/costs";
 import { emptyContent, inputOf, resultOf as resultFor, withTestUniversity } from "@/lib/estimate";
-import { TEST_DATA, content, cost, fromRecords, paid, withCosts, type Content } from "@/test/costs";
+import { TEST_DATA, content, cost, fromRecords, paid, scholarship, withCosts, type Content } from "@/test/costs";
 
 type Given = Parameters<typeof inputOf>[0];
 const NOTHING = { universities: [], records: [] };
@@ -24,6 +24,13 @@ describe("a new estimate", () => {
 });
 
 describe("what is given to the calculation", () => {
+  it("has the years and the scholarship, also when there is none", () => {
+    expect(input(content())).toMatchObject({ years: 3, scholarship: { amount: null, currency: "EUR", frequency: "month" } });
+    expect(input(content({ years: 5, scholarship: scholarship(800, "semester", "RON") }))).toMatchObject({
+      years: 5, scholarship: { amount: 800, currency: "RON", frequency: "semester" },
+    });
+  });
+
   it("has the stay, the rates, the currency of the totals and each typed cost", () => {
     const { stay, costs, rates, currency } = input(withCosts({
       rent: paid("month", 650, { months: 12 }), deposit: paid("once", 1000, { refundable: false }), food: cost("month", { state: "not_paid" }),
@@ -105,16 +112,17 @@ describe("a cost from a test university", () => {
 describe("choosing a test university", () => {
   const typed = { name: "Gym", from: null, cost: paid("month", 20) };
   const currency = "RON";
+  const kept = { years: 5, scholarship: scholarship(800, "semester", "SEK") };
   const before = withCosts({ rent: paid("month", 650), tuition: cost("semester", { state: "not_paid" }) }, {
-    university: "Synthetic University", program: "Robotics", country: "DE", study_months: 12, semesters: 4, extras: [typed], currency,
+    university: "Synthetic University", program: "Robotics", country: "DE", study_months: 12, semesters: 4, extras: [typed], currency, ...kept,
   });
   const choose = (value: Content, chosen: ReturnType<typeof university> | null) => withTestUniversity(value as Given, chosen) as Content;
   const costsIn = ({ homes, costs }: Content) => [...Object.values(homes), costs].flatMap((group) => Object.values(group));
 
-  it("takes every cost from it and empties the place, but keeps typed extras and the currency of the totals", () => {
+  it("takes every cost from it and empties the place, but keeps typed extras, the years, the scholarship and the currency of the totals", () => {
     const after = choose(before, { ...university(3), study_months: 9, semesters: 3 });
     expect(after).toMatchObject({
-      test_university: "test-3", study_months: 9, semesters: 3, university: "", program: "", country: null, extras: [typed], currency, housing: "campus",
+      test_university: "test-3", study_months: 9, semesters: 3, university: "", program: "", country: null, extras: [typed], currency, housing: "campus", ...kept,
     });
     // No invented amount is in what is saved.
     expect(costsIn(after).map(({ state, amount }) => [state, amount])).toEqual(Array(23).fill(["record", null]));
@@ -133,6 +141,6 @@ describe("choosing a test university", () => {
     expect(after.homes).toEqual(homes);
     expect(after.costs).toEqual(costs);
     expect(after.extras).toEqual([typed]);
-    expect(after.currency).toBe(currency);
+    expect(after).toMatchObject({ currency, ...kept });
   });
 });
