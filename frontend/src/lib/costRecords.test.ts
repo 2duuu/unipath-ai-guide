@@ -43,7 +43,7 @@ describe("one record for one cost", () => {
 
   it.each<[CostId, CostRecord["item"], Cost["frequency"]]>([
     ["transport", "transport_ticket", "semester"], ["tuition", "tuition", "semester"], ["materials", "materials", "year"],
-    ["travel_home", "travel_home", "trip"], ["personal", "personal", "month"], ["insurance", "health_insurance", "year"],
+    ["room_setup", "room_setup", "once"], ["travel_home", "travel_home", "trip"], ["personal", "personal", "month"], ["insurance", "health_insurance", "year"],
   ])("fills %s from %s, as it is written there", (id, item, frequency) => {
     const costs = fill([record(item, { amount_min: 80, amount_max: 95, currency: "SEK", frequency })]);
     expect(costs).toEqual({ ...emptyCosts(), [id]: filled(80, [`own/${item}`], { high: 95, currency: "SEK", frequency }) });
@@ -72,14 +72,46 @@ describe("one record for one cost", () => {
 });
 
 describe("a record whose frequency the cost does not allow", () => {
-  it.each<[CostId, CostRecord["frequency"], CostRecord["item"][]]>([
-    ["rent", "year", ["campus_rent"]], ["deposit", "month", ["campus_deposit"]], ["food", "semester", ["food"]],
-    ["transport", "once", ["transport_ticket"]], ["travel_home", "month", ["travel_home"]], ["tuition", "month", ["tuition"]],
-    ["university_deposit", "year", ["university_deposit"]], ["entry_fees", "year", ["application_fee", "enrolment_fee"]],
-    ["service_fees", "month", ["student_union_fee", "service_fee"]], ["materials", "month", ["materials"]], ["insurance", "semester", ["health_insurance"]],
-    ["official_costs", "semester", ["local_tax", "visa_fee", "residence_permit_fee"]], ["personal", "year", ["personal"]],
-  ])("makes %s unknown when it is per %s", (_, frequency, items) => {
+  const NOT_ALLOWED: [CostId, CostRecord["frequency"], CostRecord["item"][], Cost["frequency"]][] = [
+    ["rent", "year", ["campus_rent"], "month"],
+    ["deposit", "month", ["campus_deposit"], "once"],
+    ["room_setup", "month", ["room_setup"], "once"],
+    ["food", "semester", ["food"], "month"],
+    ["transport", "once", ["transport_ticket"], "month"],
+    ["travel_home", "month", ["travel_home"], "trip"],
+    ["tuition", "month", ["tuition"], "year"],
+    ["university_deposit", "year", ["university_deposit"], "once"],
+    ["entry_fees", "year", ["application_fee", "enrolment_fee"], "once"],
+    ["service_fees", "month", ["student_union_fee", "service_fee"], "semester"],
+    ["materials", "month", ["materials"], "year"],
+    ["insurance", "semester", ["health_insurance"], "month"],
+    ["official_costs", "semester", ["local_tax", "visa_fee", "residence_permit_fee"], "year"],
+    ["personal", "year", ["personal"], "month"],
+  ];
+
+  it.each(NOT_ALLOWED)("makes %s unknown when it is per %s", (_, frequency, items) => {
     expect(fill(items.map((item) => record(item, { frequency })))).toEqual(emptyCosts());
+  });
+
+  it.each(NOT_ALLOWED)("still knows that %s is 0 when it is 0 per %s", (id, frequency, items, usual) => {
+    expect(fill(items.map((item) => record(item, { ...ZERO, frequency })))).toEqual({
+      ...emptyCosts(), [id]: filled(0, items.map((item) => `own/${item}`), { frequency: usual }),
+    });
+  });
+
+  it("leaves such a 0 out of a sum", () => {
+    const costs = fill([
+      record("student_union_fee", { amount_min: 30, amount_max: 30, frequency: "semester" }), record("service_fee", { ...ZERO, frequency: "once" }),
+    ]);
+    expect(costs.service_fees).toEqual(filled(30, ["own/student_union_fee", "own/service_fee"], { frequency: "semester" }));
+  });
+
+  it("does not know the utilities from such a rent, but does from a rent of 0", () => {
+    const rent = (details: Partial<CostRecord>) => record("campus_rent", { frequency: "year", includes: ["utilities"], ...details });
+    expect(fill([rent({})])).toEqual(emptyCosts());
+    expect(fill([rent(ZERO)])).toEqual({
+      ...emptyCosts(), rent: filled(0, ["own/campus_rent"]), utilities: { ...emptyCosts().utilities, state: "not_paid", records: ["own/campus_rent"] },
+    });
   });
 
   it("does not fall back to food for a compulsory meal plan", () => {
@@ -137,12 +169,24 @@ describe("variants of an item", () => {
     ["two are found", [single, double]],
     ["one has no variant", [record("campus_rent"), double]],
     ["one of them is not published", [single, notPublished("campus_rent", { variant: "double" })]],
+    ["all include the utilities", ["single", "double"].map((variant) => record("campus_rent", { variant, includes: ["utilities"] }))],
+    ["the one that is found includes the utilities", [
+      record("campus_rent", { variant: "single", includes: ["utilities"] }), notPublished("campus_rent", { variant: "double" })]],
+    ["one record of several is not published", [
+      record("application_fee", { frequency: "once" }), record("enrolment_fee", { variant: "a", frequency: "once" }),
+      notPublished("enrolment_fee", { variant: "b" })]],
     ["the city has one price", [single, double, record("campus_rent", CITY)]],
     ["a cost of several records has them", [
       record("application_fee", { frequency: "once" }), record("enrolment_fee", { variant: "a", frequency: "once" }),
       record("enrolment_fee", { variant: "b", frequency: "once" })]],
     ["two meal plans are compulsory", [
       record("meal_plan", { variant: "a", compulsory: true }), record("meal_plan", { variant: "b", compulsory: true }), record("food")]],
+    ["one of two meal plans is compulsory", [
+      record("meal_plan", { variant: "a", compulsory: true }), record("meal_plan", { variant: "b", compulsory: false }), record("food")]],
+    ["no meal plan is compulsory", [
+      record("meal_plan", { variant: "a", compulsory: false }), record("meal_plan", { variant: "b", compulsory: null }), record("food")]],
+    ["one of two meal plans is not published", [
+      record("meal_plan", { variant: "a", compulsory: false }), notPublished("meal_plan", { variant: "b" }), record("food")]],
   ])("does not choose for the student: %s", (_, records) => {
     expect(fill(records)).toEqual(emptyCosts());
   });
@@ -152,6 +196,60 @@ describe("variants of an item", () => {
     expect(fill([a, b, record("campus_rent")]).rent).toEqual(filled(100, ["own/campus_rent"]));
     const none = ["a", "b"].map((variant) => notPublished("campus_rent", { variant }));
     expect(fill([...none, record("campus_rent", CITY)]).rent).toEqual(filled(100, ["Testville/campus_rent"]));
+  });
+
+  it("of a meal plan do not matter off campus", () => {
+    const plans = ["a", "b"].map((variant) => record("meal_plan", { variant, compulsory: true }));
+    expect(fill([...plans, record("food")], "off_campus").food).toEqual(filled(100, ["own/food"]));
+  });
+});
+
+describe("a fee that includes the ticket", () => {
+  const WITH = { includes: ["transport_ticket"] } satisfies Partial<CostRecord>;
+  const union = (details: Partial<CostRecord> = {}) => record("student_union_fee", { amount_min: 200, amount_max: 200, frequency: "semester", ...details });
+  const service = (details: Partial<CostRecord> = {}) => record("service_fee", { amount_min: 40, amount_max: 40, frequency: "semester", ...details });
+  const ticket = record("transport_ticket", { amount_min: 30, amount_max: 30 });
+  const cityTicket = record("transport_ticket", { ...CITY, amount_min: 20, amount_max: 20 });
+  const paidWith = (id: string): Cost => ({ ...emptyCosts().transport, state: "not_paid", records: [id] });
+
+  it.each<[string, CostRecord[], string]>([
+    ["the student union fee", [union(WITH)], "own/student_union_fee"],
+    ["the service fee", [service(WITH)], "own/service_fee"],
+    ["the service fee, when the student union fee does not include it", [union({ includes: ["internet"] }), service(WITH)], "own/service_fee"],
+    ["the service fee, when the student union fee is not published", [notPublished("student_union_fee", WITH), service(WITH)], "own/service_fee"],
+    ["the student union fee, when both include it", [service(WITH), union(WITH)], "own/student_union_fee"],
+    ["a fee of 0", [union({ ...ZERO, ...WITH })], "own/student_union_fee"],
+    ["a fee that includes more", [union({ includes: ["internet", "transport_ticket"] })], "own/student_union_fee"],
+    ["the fee of the city, when the university publishes none", [notPublished("student_union_fee"), union({ ...CITY, ...WITH })], "Testville/student_union_fee"],
+  ])("pays for the transport: %s", (_, fees, id) => {
+    for (const housing of ["campus", "off_campus", "home"] as const) {
+      expect(fill(fees, housing).transport).toEqual(paidWith(id));
+      expect(fill([ticket, cityTicket, ...fees], housing).transport).toEqual(paidWith(id));
+    }
+  });
+
+  it.each<[string, CostRecord[]]>([
+    ["not stated", [union(), service()]], ["not included", [union({ includes: [] }), service({ includes: ["internet"] })]],
+    ["included in a fee that is not published", [notPublished("student_union_fee", WITH)]],
+    ["included in a fee that was not searched", [record("service_fee", { ...NO_AMOUNT, ...WITH, status: "not_searched" })]],
+    ["included in each variant of a fee", [union({ ...WITH, variant: "a" }), union({ ...WITH, variant: "b" })]],
+    ["included in one variant of a fee", [service({ ...WITH, variant: "a" }), service({ variant: "b" })]],
+    ["included in a variant next to one that is not published", [union({ ...WITH, variant: "a" }), notPublished("student_union_fee", { variant: "b" })]],
+    ["included only in the fee of a country that is not used", [union(), union({ ...COUNTRY, ...WITH })]],
+    ["included in the fee of another university", [union({ ...WITH, scope_id: "other" })]],
+  ])("does not pay for it: %s", (_, fees) => {
+    expect(fill(fees).transport).toEqual(emptyCosts().transport);
+    expect(fill([...fees, ticket]).transport).toEqual(filled(30, ["own/transport_ticket"]));
+  });
+
+  it("is counted once, as a fee", () => {
+    const costs = fill([union(WITH), service(), ticket]);
+    expect(costs).toEqual({
+      ...emptyCosts(), transport: paidWith("own/student_union_fee"),
+      service_fees: filled(240, ["own/student_union_fee", "own/service_fee"], { frequency: "semester" }),
+    });
+    const { month } = calculate({ housing: "campus", studyMonths: 10, semesters: 2, trips: 0 }, costs, {});
+    expectShown(month, { low: 48, missing: ["rent", "utilities", "food", "materials", "insurance", "official_costs", "personal"] });
   });
 });
 
@@ -325,6 +423,7 @@ describe("at home", () => {
       record("campus_rent", { includes: ["utilities"] }), record("campus_deposit", { frequency: "once" }),
       record("private_rent", { includes: ["utilities"] }), record("private_deposit", { frequency: "once" }),
       record("meal_plan", { compulsory: true }), record("food"), record("travel_home", { frequency: "trip" }), record("transport_ticket"),
+      record("room_setup", { frequency: "once" }),
     ], "home");
     expect(costs).toEqual({ ...emptyCosts(), transport: filled(100, ["own/transport_ticket"]) });
   });
@@ -388,15 +487,18 @@ const TABLE: [string, number, Housing, Rates, Row][] = [
     {
       month: none(["rent", "utilities", "food", "transport", "travel_home", "service_fees", "materials", "insurance", "official_costs", "personal"]),
       start: none([
-        "rent", "utilities", "deposit", "food", "transport", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
+        "rent", "utilities", "deposit", "room_setup", "food", "transport", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
         "personal"]),
-      year: none(["rent", "utilities", "food", "transport", "travel_home", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal"]),
+      year: none([
+        "rent", "utilities", "room_setup", "food", "transport", "travel_home", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
+        "personal"]),
       withTuition: none([
-        "rent", "utilities", "food", "transport", "travel_home", "tuition", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal"]),
+        "rent", "utilities", "room_setup", "food", "transport", "travel_home", "tuition", "entry_fees", "service_fees", "materials", "insurance",
+        "official_costs", "personal"]),
       deposits: [["deposit", none(["deposit"])], ["university_deposit", none(["university_deposit"])]],
       lost: none([
-        "rent", "utilities", "deposit", "food", "transport", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance",
-        "official_costs", "personal"]),
+        "rent", "utilities", "deposit", "room_setup", "food", "transport", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials",
+        "insurance", "official_costs", "personal"]),
     }],
   ["8: 12 rents and a range", 8, "campus", {},
     { month: known(500, 560), start: known(800, 860), year: known(5600, 6320), withTuition: known(5600, 6320), deposits: [["deposit", known(300)]], lost: known(5900, 6620) }],

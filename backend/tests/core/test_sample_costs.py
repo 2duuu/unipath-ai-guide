@@ -25,9 +25,9 @@ FREQUENCIES = ["once", "month", "semester", "year", "trip"]
 PRIVATE_ITEMS = {"private_rent", "private_deposit"}
 # Every item but `special`, which can be there several times.
 ITEMS = {
-    "campus_rent", "campus_deposit", "university_deposit", "meal_plan", "food", "transport_ticket", "application_fee", "enrolment_fee",
-    "student_union_fee", "service_fee", "local_tax", "visa_fee", "residence_permit_fee", "tuition", "materials", "travel_home", "personal",
-    "health_insurance", *PRIVATE_ITEMS,
+    "campus_rent", "campus_deposit", "room_setup", "university_deposit", "meal_plan", "food", "transport_ticket", "application_fee",
+    "enrolment_fee", "student_union_fee", "service_fee", "local_tax", "visa_fee", "residence_permit_fee", "tuition", "materials",
+    "travel_home", "personal", "health_insurance", *PRIVATE_ITEMS,
 }
 
 
@@ -191,6 +191,9 @@ ALLOWED = {
     "twelve months billed": {"months_billed": 12},
     "answers": {"compulsory": True, "refundable": False, "includes": ["utilities", "internet"]},
     "nothing included": {"includes": []},
+    "a fee with the ticket": {"id": "synthetic-1/student_union_fee", "item": "student_union_fee", "includes": ["transport_ticket"]},
+    "everything included": {"includes": ["utilities", "internet", "transport_ticket"]},
+    "things for the room": {"id": "synthetic-1/room_setup", "item": "room_setup", "frequency": "once"},
     **{currency: {"currency": currency} for currency in CURRENCIES},
     **{frequency: {"frequency": frequency} for frequency in FREQUENCIES},
 }
@@ -243,7 +246,7 @@ INVALID = {
         ("currency", "USD"), ("currency", "eur"), ("currency", None), ("frequency", "week"), ("frequency", None),
         ("months_billed", 0), ("months_billed", 13), ("months_billed", 1.5), ("months_billed", "10"),
         ("compulsory", "yes"), ("compulsory", 1), ("refundable", "no"), ("refundable", 0),
-        ("includes", "utilities"), ("includes", ["water"]),
+        ("includes", "utilities"), ("includes", ["water"]), ("includes", ["transport"]), ("includes", ["transport_ticket", "water"]),
         ("basis", "official"), ("basis", "published_estimate"), ("basis", "statistics"), ("basis", None),
         ("source_url", "https://example.test/fees"), ("excerpt", "Synthetic"), ("retrieved_at", "2026-12-01"),
         ("academic_year", "2026-2027"), ("status", "guess"), ("status", None),
