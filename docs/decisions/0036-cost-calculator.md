@@ -14,6 +14,7 @@ Decided by the owner on 2026-12-30:
 - Invented costs belong to separate "Test Universities", never to a university of the catalog.
 - The rest of step 4 waits until after the calculator.
 - Scores, ranking and filters do not change. No AI.
+- There can be **two deposits**, one for housing and one paid to the university, and **special costs of a country** that families do not expect, such as a radio tax. Each has its own name.
 
 ## Differences from the older documents
 
@@ -30,16 +31,17 @@ Decided by the owner on 2026-12-30:
   value, a missing or invalid file, and `APP_ENV=production` with it on stop the start with a `RuntimeError` that names the setting. The two settings do not affect each other.
 - Removing it: the setting off, or the file deleted. Nothing else holds an invented amount.
 
-A **university**: `{"id": "test-1", "name_en", "name_ro", "city", "study_months", "semesters"}`. The names are "Test University 1" / "Universitatea de test 1" to 8. No name is in the catalog.
+A **university**: `{"id": "test-1", "name_en", "name_ro", "city", "country", "study_months", "semesters"}`. IDs are unique, `study_months` is 1 to 12 and `semesters` 1 to 4. The names are "Test University 1" / "Universitatea de test 1" to 9. No name is in the catalog.
 
 A **record** has exactly these fields:
 
 | Field | Value |
 | --- | --- |
-| `id` | unique, `<scope_id>/<item>` |
-| `scope`, `scope_id` | `university` and its ID, or `city` and the name of a university's city |
+| `id` | unique: `<scope_id>/<item>`, and `/<variant>` after it when there is a variant |
+| `scope`, `scope_id` | `university` and its ID, or `city` or `country` and the name of a university's city or country |
 | `item` | see "From records to costs" |
-| `variant` | text or null |
+| `variant` | text or null; always given for `special`, where it says which cost it is |
+| `label_en`, `label_ro` | the name to show, not blank, for `special`; null for every other item |
 | `amount_min`, `amount_max` | numbers from 0, min at most max; both null unless `found` |
 | `currency` | `EUR`, `RON`, `GBP`, `CHF`, `SEK`, `DKK`, `NOK`, `PLN`, `CZK`, `HUF`, `ISK`; null unless `found` |
 | `frequency` | `once`, `month`, `semester`, `year`, `trip`; null unless `found` |
@@ -53,10 +55,10 @@ A **record** has exactly these fields:
 
 One record per scope, item and variant. An unknown field, item or scope ID makes the file invalid.
 
-### The 8 test universities
+### The 9 test universities
 
-All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents include utilities and internet. Except for number 7, every item of the table below that is not listed is recorded as `found` with 0, but
-`private_rent` and `private_deposit` have records only for number 6. Numbers 1 and 2 are in the same city, which holds their food and transport.
+All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents include utilities and internet. Number 9 is in "Test Country 2", the others are in "Test Country 1", which has no records. Except for number 7, every item of the table below that is not listed is recorded as `found` with 0, but
+`private_rent` and `private_deposit` have records only for number 6, and `special` only for number 9's country. Numbers 1 and 2 are in the same city, which holds their food and transport.
 
 | # | Tests | Costs | Month | Before arrival | Year | With tuition |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -70,8 +72,9 @@ All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents incl
 | 6 | off campus | rent 400, food 220 | 620 | 620 | 6200 | 6200 |
 | 7 | no costs | no records | none | none | none | none |
 | 8 | 12 rents, a range, `refundable` not stated | rent 300 to 360 for 12 months, food 200; deposit 300 | 500 to 560 | 800 to 860 | 5600 to 6320 | as the year |
+| 9 | two deposits and special costs of a country | rent 500, food 200 a month; housing deposit 500, refundable; university deposit 1000, not refundable; "Test household fee" / "Taxă de test pe locuință" 15 a month; "Test registration" / "Înregistrare de test" 40 once | 715 | 2255 | 8190 | 8190 |
 
-On campus unless said. For number 8, the year is 5900 to 6620 if the deposit is not paid back.
+On campus unless said. For number 9, the year is 8690 if the housing deposit is not paid back. For number 8, the year is 5900 to 6620 if the deposit is not paid back.
 
 ## The costs of an estimate
 
@@ -79,17 +82,20 @@ On campus unless said. For number 8, the year is 5900 to 6620 if the deposit is 
 | --- | --- | --- |
 | `rent` | month | yes |
 | `utilities` | month | yes |
-| `deposit` | once | yes |
+| `deposit` (for housing) | once | yes |
 | `food` (or meal plan) | month | |
 | `transport` | month, semester, year | |
 | `travel_home` | trip | yes |
 | `tuition` | year, semester | |
+| `university_deposit` | once | |
 | `entry_fees` (application, enrolment) | once | |
 | `service_fees` (student union, services) | semester, year | |
 | `materials` | year, semester | |
 | `insurance` | month, year | |
 | `official_costs` (local tax, visa, permit) | year, month, once | |
 | `personal` (phone, own expenses) | month | |
+
+**Extras** are further costs with a name of their own: the special costs of a country, or one that the student adds. Any frequency is allowed. They count at home too.
 
 ## The calculation
 
@@ -103,48 +109,53 @@ interface Cost {
   low: number; high: number;       // 0 unless state is 'amount'
   currency: Currency; frequency: Frequency;
   months: number | null;           // rent and food: months billed; null means the months of study
-  refundable: boolean | null;      // deposit only
+  refundable: boolean | null;      // the two deposits only
   records: string[];               // IDs of the records it was filled from; [] when typed by the student
 }
 type Costs = Record<CostId, Cost>;
+interface Extra { id: string; cost: Cost }   // the ID is never one of COST_IDS; names stay outside the calculation
 type Rates = Partial<Record<Currency, { perEuro: number; date: string }>>;
 interface Total {
   low: number | null; high: number | null;   // euros, not rounded
-  missing: CostId[];                          // unknown costs that belong in this total
-  withoutRate: CostId[];                      // known, but not converted
+  missing: string[];                          // unknown costs that belong in this total
+  withoutRate: string[];                      // known, but not converted
   unconverted: { currency: Currency; low: number; high: number }[];
   complete: boolean;                          // nothing missing and nothing without a rate
 }
 interface Result {
   month: Total; start: Total; year: Total; tuition: Total; yearWithTuition: Total;
-  deposit: Total | null; yearIfDepositLost: Total | null;
+  deposits: { id: 'deposit' | 'university_deposit'; total: Total }[]; yearIfDepositsLost: Total | null;
 }
-COST_IDS: CostId[]; emptyCosts(): Costs; calculate(stay, costs, rates): Result
+COST_IDS: CostId[]; emptyCosts(): Costs; calculate(stay, costs, rates, extras: Extra[] = []): Result
 ```
+
+All these types are exported.
 
 | Total | One payment `a` counts as |
 | --- | --- |
 | `month` | month `a`; semester `a × semesters ÷ studyMonths`; year `a ÷ studyMonths`; trip `a × trips ÷ studyMonths`; once: not in it. Without tuition |
 | `start` | `a` once, whatever its frequency. Without tuition and trips |
-| `year` | month `a × months`, or `× studyMonths` where `months` is null; semester `a × semesters`; year and once `a`; trip `a × trips`. Without tuition. The deposit only if `refundable` is false |
+| `year` | month `a × months`, or `× studyMonths` where `months` is null; semester `a × semesters`; year and once `a`; trip `a × trips`. Without tuition. A deposit only if its `refundable` is false |
 | `tuition` | as for the year |
 | `yearWithTuition` | `year` plus `tuition` |
 
 - Low and high ends are added separately. EUR needs no rate; others are `a ÷ perEuro`. A rate that is missing or not above 0 is no rate.
 - `not_paid` counts nothing and is not missing. A typed 0 is a known amount.
-- An `unknown` cost is missing in each total that its frequency would count in. An unknown deposit is missing in `start` and `deposit`, and in `year` only if `refundable` is false.
-- `travel_home` with an amount above 0 and `trips` null is missing. A price of 0 needs no number of trips.
+- An `unknown` cost is missing in each total that its frequency would count in. An unknown deposit is missing in `start` and in its own total, and in `year` only if `refundable` is false.
+- `travel_home` with an amount above 0 and `trips` null is missing. A price of 0 needs no number of trips. With `trips` 0 it counts 0 and is never missing.
+- A known 0 needs no rate: it is never in `withoutRate`.
 - **Never "at least 0":** `low` and `high` are null when the euro sum of the high ends is 0 and the total is not complete.
-- `deposit` is null at home, with `not_paid` and with a known 0. `yearIfDepositLost` is `year` plus the deposit when `refundable` is not false and `deposit` is not null; otherwise null.
-- `missing` and `withoutRate` are in the order of `COST_IDS`, each cost once; `unconverted` in the order of the currencies above, without zero sums.
+- `deposits` has an entry for each deposit that is unknown or above 0, housing first, whatever its `refundable`. The housing deposit is never there at home.
+- `yearIfDepositsLost` is `year` plus every deposit in `deposits` whose `refundable` is not false; null when there is none.
+- `missing` and `withoutRate` are in the order of `COST_IDS`, then of the extras, each once; `unconverted` in the order of the currencies above, without zero sums.
 - `emptyCosts()`: every cost `unknown` with its default frequency, EUR, months and refundable null, no records.
 
 **The owner's example:** on campus, 10 months, 2 semesters. Deposit 1000 (not stated), rent 650, food 200, transport unknown per semester, tuition unknown, the rest not paid. Month at least 850, start at least 1850, year at least
-8500, deposit 1000, year if the deposit is lost at least 9500; missing: transport, and tuition in `tuition` and `yearWithTuition`. With a ticket of 50 per semester: 860, 1900 and 8600, all complete.
+8500, housing deposit 1000, year if the deposit is lost at least 9500; missing: transport, and tuition in `tuition` and `yearWithTuition`. With a ticket of 50 per semester: 860, 1900 and 8600, all complete.
 
 ## From records to costs
 
-`frontend/src/lib/costRecords.ts`: `costsFrom(university, records, housing): Costs`. It uses the university's own records and those of its city.
+`frontend/src/lib/costRecords.ts`: `costsFrom(university, records, housing): Costs`, and `extrasFrom(university, records): Extra[]`. They use the university's own records and those of its city and country, with the fields as in the file.
 
 | Cost | Records |
 | --- | --- |
@@ -152,15 +163,20 @@ COST_IDS: CostId[]; emptyCosts(): Costs; calculate(stay, costs, rates): Result
 | `utilities` | none of its own: `not_paid`, with the rent's record, when that rent is `found` and its `includes` has `utilities`; otherwise unknown |
 | `food` | on campus `meal_plan` if it is `found`, above 0 and compulsory; otherwise `food`. At home always unknown: only the student knows it |
 | `transport` | `transport_ticket` |
+| `university_deposit` | the record of that name |
 | `entry_fees` | `application_fee` and `enrolment_fee` |
 | `service_fees` | `student_union_fee` and `service_fee` |
 | `official_costs` | `local_tax`, `visa_fee` and `residence_permit_fee` |
 | `tuition`, `materials`, `travel_home`, `personal` | the record of that name |
 | `insurance` | `health_insurance` |
 
+- **Extras:** one for each `special` record, `found` or not, in the order of the records. The extra's ID is the record's. One that is not `found` is unknown, `year`, EUR.
+- If several scopes have an item, a `found` record wins, and among those the university before the city before the country.
+- Several variants of an item other than `special` in the chosen scope make the cost unknown. COST-2 adds the choice, for example of a room type.
+- A record whose frequency the cost does not allow makes it unknown.
 - A record that is not there or not `found` makes its cost unknown. A cost made of several needs all of them. Records of 0 are left out of the sum; the others must share currency and frequency, otherwise the cost is unknown.
   If all are 0, the cost is a known 0 with its default frequency in EUR.
-- `months` comes from `months_billed` for rent and food, `refundable` from the deposit's record.
-- `records` lists every record used, in the order of the table. What cannot be filled is as in `emptyCosts()`.
+- `months` comes from `months_billed` for rent and food, `refundable` from each deposit's record.
+- `records` lists every record used, those of 0 too, in the order of the table. What cannot be filled is as in `emptyCosts()`.
 - At home, `rent`, `utilities`, `deposit` and `travel_home` stay as in `emptyCosts()`; they are not counted.
 - A copied amount is never labelled "Official". An invented amount shows nothing about real prices or about how reliable city estimates are.
