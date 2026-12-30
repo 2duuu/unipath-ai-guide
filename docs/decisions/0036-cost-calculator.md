@@ -372,7 +372,7 @@ Added by the owner on 2026-12-30.
 - `total` is the part of `yearWithTuition`, by the same rules; the parts add up to it. A deposit that is paid back, or may be, is not in it and is not listed.
 - `share`: whole percentages of what is known and in euros, which add up to 100 (largest remainder; the earlier group first when equal). For a range its middle counts. Null when the group has no known amount in euros, and for all groups when everything is 0.
 
-On the page, below the totals and the table of the three ways to live: the section "What you pay for", a table with the same name and the columns "Part", "In the academic year" and "Share", a row for each group, and a last row "Together" with the year with tuition. The share is a number and a bar. A share of 0 of an amount above 0 is "under 1%"; null is "not known". When the year is not complete: "The shares cover only the amounts that are known." Without any amount there is only "Type an amount to see the split.".
+On the page, below the totals and above the table of the three ways to live: the section "What you pay for", a table with the same name and the columns "Part", "In the academic year" and "Share", a row for each group, and a last row "Together" with the year with tuition. The share is a number and a bar. A share of 0 of an amount above 0 is "under 1%"; null is "not known". When the year is not complete: "The shares cover only the amounts that are known." Without any amount there is only "Type an amount to see the split.".
 
 ### The chart
 
@@ -382,6 +382,7 @@ Added by the owner on 2026-12-30: a chart of how the costs are split, on the pag
 - Each group always has the same color, also when others are missing: home `#1d5fa8`, food `#eda100`, transport `#1baf7a`, university `#4a3aa7`, other `#e34948`. They stay apart for color-blind readers. `COST_COLORS` in `frontend/src/lib/costRing.ts`, the only place with the colors and the geometry.
 - Color is never the only sign: the table next to the ring names each group with its color, amount and share, and its bar has the same color.
 - **Page:** in "What you pay for", the ring is before the table, with the year with tuition in the middle ("In the academic year" and its total). It is an `svg` that is hidden from screen readers (`aria-hidden`), because the table says the same.
+- **Elsewhere in the same colors:** the icon of each group in the form, beside what the group costs in the year, and a small ring for each estimate in the list.
 - **PDF:** the ring beside the bars of the split, with the same total in the middle.
 - **Excel:** the ring is a picture next to the split on "Overview", with a description that names each group and its share. The total is in the table beside it. The name of each group has its color at the left edge of its cell. The picture is made without the browser's canvas.
 

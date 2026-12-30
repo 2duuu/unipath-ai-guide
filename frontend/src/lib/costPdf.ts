@@ -1,6 +1,8 @@
 /** An estimate as a PDF, made in the browser. Contract: "The files" in docs/decisions/0036-cost-calculator.md */
+import type jsPDF from 'jspdf';
 import { drawLogo } from '@/lib/comparison/pdfOverview';
 import { ACCENT, BOTTOM, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, NAVY, PAGE, TRACK, WARNING, WIDTH, Writer } from '@/lib/comparison/pdfWriter';
+import { COST_COLORS, drawnSlice, ringOf, type Slice } from '@/lib/costRing';
 import { partText, shareText, typedAmount, type CostReport } from '@/lib/costReport';
 import { totalText } from '@/lib/costText';
 import { printable } from '@/lib/cv';
@@ -9,6 +11,24 @@ const SIZE = 9;
 const RIGHT = PAGE.width - MARGIN;
 /** Cost, amount, and the three parts at the right. */
 const COLUMNS = [54, 42, 26, 26, 26];
+/** The radius of the ring in mm. */
+const RING = 25;
+
+/** Each slice is one filled shape: along the outside, and back along the inside. */
+function drawRing(pdf: jsPDF, slices: Slice[], x: number, y: number) {
+  for (const slice of slices) {
+    const { start, end } = drawnSlice(slice, 0.007);
+    const steps = Math.max(2, Math.ceil((end - start) * 180));
+    const arc = (radius: number) => Array.from({ length: steps + 1 }, (_, step) => {
+      const angle = 2 * Math.PI * (start + ((end - start) * step) / steps);
+      return [x + radius * Math.sin(angle), y - radius * Math.cos(angle)];
+    });
+    const points = [...arc(RING), ...arc(RING * 0.66).reverse()];
+    pdf.setFillColor(COST_COLORS[slice.id]);
+    pdf.lines(points.slice(1).map(([a, b], index) => [a - points[index][0], b - points[index][1]]), points[0][0], points[0][1], [1, 1], 'F', true);
+  }
+}
+
 interface Cell {
   text: string;
   isBold?: boolean;
@@ -21,10 +41,10 @@ export function createCostPdf(report: CostReport): Blob {
   const pdf = createDocument(report.title);
   pdf.setLanguage(report.language === 'ro' ? 'ro' : 'en-GB');
   const out = new Writer(pdf);
-  const line = (y: number, color = TRACK) => {
-    pdf.setDrawColor(color);
+  const line = (y: number, start = MARGIN) => {
+    pdf.setDrawColor(TRACK);
     pdf.setLineWidth(0.2);
-    pdf.line(MARGIN, y, RIGHT, y);
+    pdf.line(start, y, RIGHT, y);
   };
   /** Cells side by side, on one page. The first two start at the left, the others end at the right. */
   const row = (cells: Cell[], { background }: { background?: string } = {}) => {
@@ -50,8 +70,8 @@ export function createCostPdf(report: CostReport): Blob {
   };
 
   drawLogo(pdf, MARGIN, out.y, 9);
-  out.space(14);
-  out.text(report.title, { size: 20, bold: true });
+  out.space(15);
+  out.text(report.title, { size: 22, bold: true });
   out.space(1);
   out.text(printable(report.name), { size: 13, bold: true, color: ACCENT });
   out.text(report.facts.join('  |  '), { color: MUTED });
@@ -60,39 +80,83 @@ export function createCostPdf(report: CostReport): Blob {
     out.text(report.warning, { bold: true, color: WARNING });
   }
 
+  // The three totals that matter most, side by side on navy.
   out.heading(t.totals);
-  for (const [index, [name, total]] of report.totals.entries()) {
-    out.row(name, totalText(total, copy), 105, { bold: true, size: index < 3 ? 11.5 : 9.5 });
+  const third = (WIDTH - 12) / 3;
+  const main = report.totals.slice(0, 3).map(([name, total], index) => ({ name, value: totalText(total, copy), x: MARGIN + 6 + index * third }));
+  const linesOf = (value: string, size: number, bold: boolean) => out.lines(value, { size, bold, width: third - 4 });
+  const nameHeight = Math.max(...main.map(({ name }) => linesOf(name, SIZE, false).length)) * lineHeight(SIZE);
+  const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, 15, true).length)) * lineHeight(15);
+  out.ensure(bandHeight);
+  const bandTop = out.y;
+  pdf.setFillColor(NAVY);
+  pdf.roundedRect(MARGIN, bandTop, WIDTH, bandHeight, 3, 3, 'F');
+  main.forEach(({ name, value, x }, index) => {
+    out.y = bandTop + 5;
+    out.text(name, { size: SIZE, color: '#d3e0f0', x, width: third - 4 });
+    out.y = bandTop + 6 + nameHeight;
+    out.text(value, { size: 15, bold: true, color: index ? '#ffffff' : '#ffd34d', x, width: third - 4 });
+  });
+  out.y = bandTop + bandHeight + 3;
+  for (const [name, total] of report.totals.slice(3)) {
+    out.row(name, totalText(total, copy), 105, { bold: true });
     line(out.y);
     out.space(1);
   }
 
-  const barStart = MARGIN + 108;
-  const barWidth = 42;
   out.space(3);
-  out.ensure(20 + report.split.length * 8);
+  out.ensure(68);
   out.text(split.title, { size: 12, bold: true, color: ACCENT });
-  out.space(1);
-  const hasSplit = report.split.some(({ total }) => total.low !== null);
-  if (!hasSplit) out.text(split.empty);
+  out.space(2);
+  const slices = ringOf(report.split);
+  if (report.split.every(({ total }) => total.low === null)) out.text(split.empty);
   else {
-    const height = lineHeight(SIZE);
-    for (const group of report.split) {
-      const top = out.y;
-      out.text(group.name, { size: SIZE, bold: true, width: 38 });
-      out.y = top;
-      if (group.total.low !== null) out.text(totalText(group.total, copy), { size: SIZE, x: MARGIN + 42, width: 62 });
-      out.y = top;
-      pdf.setFillColor(TRACK);
-      pdf.rect(barStart, top + 0.4, barWidth, 3.6, 'F');
-      if (group.share) {
-        pdf.setFillColor(ACCENT);
-        pdf.rect(barStart, top + 0.4, (barWidth * group.share) / 100, 3.6, 'F');
+    const start = slices.length ? MARGIN + RING * 2 + 10 : MARGIN;
+    const [amountStart, barStart] = [start + 30, start + 66];
+    const barWidth = RIGHT - 21 - barStart;
+    const top = out.y;
+    if (slices.length) {
+      const middle = { x: MARGIN + RING, y: top + RING };
+      drawRing(pdf, slices, middle.x, middle.y);
+      const width = RING * 1.1;
+      const texts = [{ text: split.inYear, size: 7.5, color: MUTED }, { text: totalText(report.together, copy), size: 11, bold: true }]
+        .map((each) => ({ ...each, lines: out.lines(each.text, { ...each, width }) }));
+      let y = middle.y - texts.reduce((sum, { lines, size }) => sum + lines.length * lineHeight(size), 0) / 2;
+      for (const { lines, size, bold, color } of texts) {
+        pdf.setFont(FONT, bold ? 'bold' : 'normal');
+        pdf.setFontSize(size);
+        pdf.setTextColor(color ?? INK);
+        for (const each of lines) {
+          pdf.text(each, middle.x, y + lineHeight(size) * 0.75, { align: 'center' });
+          y += lineHeight(size);
+        }
       }
-      out.text(shareText(group, copy), { size: SIZE, x: barStart + barWidth + 2, width: WIDTH - 108 - barWidth - 2 });
-      out.y = Math.max(out.y, top + height) + 2.2;
     }
-    out.row(split.together, totalText(report.together, copy), 42, { bold: true });
+    out.y = top + 3;
+    for (const group of report.split) {
+      const rowTop = out.y;
+      out.text(group.name, { size: SIZE, bold: true, x: start, width: 28 });
+      let end = out.y;
+      out.y = rowTop;
+      if (group.total.low !== null) out.text(totalText(group.total, copy), { size: SIZE, x: amountStart, width: 34 });
+      end = Math.max(end, out.y);
+      out.y = rowTop;
+      pdf.setFillColor(TRACK);
+      pdf.rect(barStart, rowTop + 0.4, barWidth, 3.6, 'F');
+      if (group.share) {
+        pdf.setFillColor(COST_COLORS[group.id]);
+        pdf.rect(barStart, rowTop + 0.4, (barWidth * group.share) / 100, 3.6, 'F');
+      }
+      out.text(shareText(group, copy), { size: SIZE, x: barStart + barWidth + 2, width: 19 });
+      out.y = Math.max(end, out.y) + 3;
+    }
+    line(out.y - 1, start);
+    const rowTop = out.y + 1;
+    out.y = rowTop;
+    out.text(split.together, { size: SIZE, bold: true, x: start, width: 28 });
+    out.y = rowTop;
+    out.text(totalText(report.together, copy), { size: SIZE, bold: true, x: amountStart, width: RIGHT - amountStart });
+    out.y = Math.max(out.y + 2, slices.length ? top + RING * 2 + 3 : 0);
     out.text(`${split.withoutDeposit}${report.together.complete ? '' : ` ${split.onlyKnown}`}`, { size: 8.5, color: MUTED });
   }
 

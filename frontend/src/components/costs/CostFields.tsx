@@ -83,7 +83,7 @@ export function CostFields({ id, name, cost, record, frequencies, studyMonths, h
               </Field>
               <Field label={t.currency}>
                 {(props) => (
-                  <select {...props} disabled={isRange} value={shown.currency} onChange={(event) => change({ currency: event.target.value as Currency })}>
+                  <select {...props} data-currency disabled={isRange} value={shown.currency} onChange={(event) => change({ currency: event.target.value as Currency })}>
                     {CURRENCIES.map((currency) => <option key={currency}>{currency}</option>)}
                   </select>
                 )}
@@ -91,7 +91,7 @@ export function CostFields({ id, name, cost, record, frequencies, studyMonths, h
               {frequencies.length > 1 ? (
                 <Field label={t.howOften}>
                   {(props) => (
-                    <select {...props} disabled={isRange} value={shown.frequency} onChange={(event) => change({ frequency: event.target.value as Frequency })}>
+                    <select {...props} data-often disabled={isRange} value={shown.frequency} onChange={(event) => change({ frequency: event.target.value as Frequency })}>
                       {frequencies.map((frequency) => <option key={frequency} value={frequency}>{t.frequencies[frequency]}</option>)}
                     </select>
                   )}
@@ -101,7 +101,7 @@ export function CostFields({ id, name, cost, record, frequencies, studyMonths, h
                 <Field label={t.months} error={wholeFrom(monthsText, 1, 12) === 'wrong' ? errors.whole(1, 12) : undefined}>
                   {(props) => (
                     <input
-                      {...props} type="text" inputMode="numeric" autoComplete="off" maxLength={5} disabled={isRange} value={monthsText}
+                      {...props} data-beside type="text" inputMode="numeric" autoComplete="off" maxLength={5} disabled={isRange} value={monthsText}
                       placeholder={String(studyMonths)} title={t.monthsHint(studyMonths)}
                       onChange={(event) => {
                         const value = wholeFrom(event.target.value, 1, 12);
@@ -115,7 +115,7 @@ export function CostFields({ id, name, cost, record, frequencies, studyMonths, h
                 <Field label={t.back}>
                   {(props) => (
                     <select
-                      {...props} disabled={isRange} value={String(shown.refundable)}
+                      {...props} data-beside disabled={isRange} value={String(shown.refundable)}
                       onChange={(event) => change({ refundable: event.target.value === 'null' ? null : event.target.value === 'true' })}
                     >
                       <option value="null">{t.unknown}</option>
@@ -129,7 +129,7 @@ export function CostFields({ id, name, cost, record, frequencies, studyMonths, h
           )}
         </div>
       )}
-      {hint && <p className="applications-small">{hint}</p>}
+      {hint && <p className="applications-small cost-hint">{hint}</p>}
     </div>
   );
 }

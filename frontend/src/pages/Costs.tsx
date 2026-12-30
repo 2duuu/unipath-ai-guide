@@ -9,11 +9,13 @@ import { NAME_LENGTH } from '@/components/applications/Forms';
 import { CostFiles } from '@/components/costs/CostFiles';
 import { CostSplit } from '@/components/costs/CostSplit';
 import { EstimateForm } from '@/components/costs/EstimateForm';
+import { Ring } from '@/components/costs/Ring';
 import { CompareHomes, Totals } from '@/components/costs/Totals';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCopy, useLanguage } from '@/i18n';
+import { splitOf } from '@/lib/costSplit';
 import { estimateName, totalText } from '@/lib/costText';
-import { emptyContent, resultOf, type Content } from '@/lib/estimate';
+import { emptyContent, inputOf, resultOf, type Content } from '@/lib/estimate';
 import {
   chooseEstimate, createEstimate, deleteEstimates, isUnsaved, loadCosts, retryCosts, saveCostsNow, useCosts, type CostFailure, type EstimateState,
 } from '@/lib/estimates';
@@ -161,9 +163,11 @@ export default function Costs() {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="applications costs flex-1 w-full">
-        {estimate && <p><Link to={ROUTES.costs} state={{ focusHeading: true }}><span aria-hidden="true">← </span>{t.all}</Link></p>}
-        <h1 ref={headingRef} tabIndex={-1}>{services.names.cost_calculator}</h1>
-        {!estimate && <p className="cost-intro">{t.intro}</p>}
+        <header className={estimate ? 'cost-header open' : 'cost-header'}>
+          {estimate && <p><Link to={ROUTES.costs} state={{ focusHeading: true }}><span aria-hidden="true">← </span>{t.all}</Link></p>}
+          <h1 ref={headingRef} tabIndex={-1}>{services.names.cost_calculator}</h1>
+          {estimate ? <p className="cost-title">{nameOf(estimate.content, position)}</p> : <p className="cost-intro">{t.intro}</p>}
+        </header>
         {!loading && !user && (
           <div className="applications-box">
             <p>{t.signInHint}</p>
@@ -183,7 +187,6 @@ export default function Costs() {
 
         {estimate && (
           <>
-            <p className="cost-title">{nameOf(estimate.content, position)}</p>
             <SavingProblems estimate={estimate} position={position} testData={testData} />
             <div className={canEdit ? 'cost-columns' : undefined}>
               {canEdit && (
@@ -196,8 +199,8 @@ export default function Costs() {
                 <SaveState estimate={estimate} />
               </div>
             </div>
-            <CompareHomes content={estimate.content} testData={testData} />
             <CostSplit content={estimate.content} testData={testData} />
+            <CompareHomes content={estimate.content} testData={testData} />
             {canEdit && <CostFiles key={estimate.id} content={estimate.content} position={position} costs={costs} />}
             {deletionFailure}
             <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteOne}</button>
@@ -236,12 +239,18 @@ export default function Costs() {
               <section aria-labelledby="cost-list">
                 <h2 id="cost-list" className="cost-list-title">{t.list}</h2>
                 <ul className="cost-list">
-                  {estimates.map(({ id, content }, place) => (
-                    <li key={id}>
-                      <Link to={ROUTES.costs} state={{ estimate: id }}>{nameOf(content, place)}</Link>
-                      <p><span>{t.totals.month}</span> <strong>{totalText(resultOf(content, testData).month, copy)}</strong></p>
-                    </li>
-                  ))}
+                  {estimates.map(({ id, content }, place) => {
+                    const { stay, costs: paid, rates, extras } = inputOf(content, testData);
+                    return (
+                      <li key={id}>
+                        <div>
+                          <Link to={ROUTES.costs} state={{ estimate: id }}>{nameOf(content, place)}</Link>
+                          <p><span>{t.totals.month}</span> <strong>{totalText(resultOf(content, testData).month, copy)}</strong></p>
+                        </div>
+                        <Ring groups={splitOf(stay, paid, rates, extras)} isSmall />
+                      </li>
+                    );
+                  })}
                 </ul>
                 {deletionFailure}
                 <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteAll}</button>

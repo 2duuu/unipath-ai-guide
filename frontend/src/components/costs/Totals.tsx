@@ -82,7 +82,7 @@ export function CompareHomes({ content, testData }: { content: Content; testData
   const copy = useCopy();
   const { compare: t, totals, place } = copy.costs;
   return (
-    <section className="applications-box" aria-labelledby="cost-compare">
+    <section className="applications-box cost-result" aria-labelledby="cost-compare">
       <h2 id="cost-compare">{t.title}</h2>
       <p className="applications-small">{t.hint}</p>
       {/* Very large amounts can be wider than a phone: then the table scrolls, not the page. */}

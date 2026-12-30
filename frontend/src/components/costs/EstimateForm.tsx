@@ -1,5 +1,5 @@
 /** The form of an estimate. It keeps nothing itself: every change goes to the estimates, which save it. */
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react';
 import { Bus, GraduationCap, Home, Utensils, Wallet, type LucideIcon } from 'lucide-react';
 import { Field, isDate, NAME_LENGTH } from '@/components/applications/Forms';
 import { CostFields, type Typed } from '@/components/costs/CostFields';
@@ -8,7 +8,9 @@ import { OtherCosts } from '@/components/costs/OtherCosts';
 import { useCopy, useLanguage } from '@/i18n';
 import { costsFrom } from '@/lib/costRecords';
 import { COST_GROUPS, FREQUENCIES, NOT_AT_HOME, type CostId, type Currency, type Frequency, type Housing } from '@/lib/costs';
-import { extraName } from '@/lib/costText';
+import { COST_COLORS } from '@/lib/costRing';
+import { splitOf } from '@/lib/costSplit';
+import { extraName, totalText } from '@/lib/costText';
 import {
   currenciesIn, extraCost, extraId, inputOf, newCost, savedCost, specialsOf, testUniversityOf, withCost, withTestUniversity, type Content,
 } from '@/lib/estimate';
@@ -23,11 +25,22 @@ const MAX_EXTRAS = 20;
 const typedText = (text: string) => text.replace(/\p{Cc}/gu, ' ');
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-function Section({ icon: Icon, title, children }: { icon?: LucideIcon; title: string; children: ReactNode }) {
+function Section({ icon: Icon, title, color, total, children }: {
+  icon?: LucideIcon;
+  title: string;
+  /** The same as in the ring. */
+  color?: string;
+  /** What the group costs in the year. */
+  total?: string;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
-    <section className="applications-box cost-section" aria-labelledby={id}>
-      <h2 id={id}>{Icon && <Icon aria-hidden="true" />}{title}</h2>
+    <section className="cost-section" aria-labelledby={id} style={color ? { '--group': color } as CSSProperties : undefined}>
+      <div className="cost-section-head">
+        <h2 id={id}>{Icon && <Icon aria-hidden="true" />}{title}</h2>
+        {total && <p className="cost-subtotal">{total}</p>}
+      </div>
       {children}
     </section>
   );
@@ -49,6 +62,11 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
   const specials = specialsOf(content, testData);
   const input = inputOf(content, testData);
   const isAtHome = content.housing === 'home';
+  const split = splitOf(input.stay, input.costs, input.rates, input.extras);
+  const subtotal = (group: string) => {
+    const total = split.find(({ id: each }) => each === group)?.total;
+    return total && total.low !== null ? t.country.amount(totalText(total, copy), t.fields.frequencies.year) : undefined;
+  };
 
   useEffect(() => {
     if (added.current === null) return;
@@ -202,60 +220,62 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
 
       <OtherCosts content={content} testData={testData} specials={specials} isFull={isFull} onAdd={addExtra} />
 
-      {(Object.keys(COST_GROUPS) as (keyof typeof COST_GROUPS)[]).filter((group) => !(isAtHome && group === 'home')).map((group) => (
-        <Section key={group} icon={ICONS[group]} title={t.groups[group]}>
-          {COST_GROUPS[group].map(cost)}
-          {group === 'other' && (
-            <div className="cost-extras">
-              <h3>{t.extras.title}</h3>
-              <p className="applications-small">{t.extras.hint}</p>
-              {content.extras.map((extra, index) => {
-                const isRecord = extra.cost.state === 'record';
-                const record = isRecord ? extraCost(extra, specials) : undefined;
-                if (isRecord && !record) return null;
-                const label = extraName(extra, index, testData, copy, language);
-                return (
-                  <CostFields
-                    key={index}
-                    id={extraId(index)}
-                    name={label}
-                    cost={extra.cost}
-                    record={record}
-                    frequencies={EVERY_FREQUENCY}
-                    studyMonths={content.study_months}
-                    isTest={university !== undefined}
-                    typed={typed}
-                    // Once it is the student's own, it has to keep its name without the test data.
-                    onChange={(next, retyped) => setExtra(index, { cost: next, ...(isRecord ? { name: label } : {}) }, retyped)}
-                    before={(
-                      <div className="cost-own">
-                        {!isRecord && (
-                          <Field label={t.extras.name}>
-                            {(props) => (
-                              <input {...props} data-name type="text" autoComplete="off" maxLength={120} value={extra.name} onChange={(event) => setExtra(index, { name: typedText(event.target.value) })} />
-                            )}
-                          </Field>
-                        )}
-                        <button type="button" className="applications-quiet" aria-label={copy.applications.named(t.extras.remove, label)} onClick={() => removeExtra(index)}>{t.extras.remove}</button>
-                      </div>
-                    )}
-                  />
-                );
-              })}
-              <button
-                type="button" className="applications-button" data-add disabled={isFull}
-                onClick={() => {
-                  added.current = content.extras.length;
-                  addExtra({ name: '', from: null, cost: newCost('month') });
-                }}
-              >
-                {t.extras.add}
-              </button>
-              {isFull && <p className="applications-small">{t.extras.full}</p>}
-            </div>
-          )}
-        </Section>
-      ))}
+      <div className="cost-sheet">
+        {(Object.keys(COST_GROUPS) as (keyof typeof COST_GROUPS)[]).filter((group) => !(isAtHome && group === 'home')).map((group) => (
+          <Section key={group} icon={ICONS[group]} title={t.groups[group]} color={COST_COLORS[group]} total={subtotal(group)}>
+            {COST_GROUPS[group].map(cost)}
+            {group === 'other' && (
+              <div className="cost-extras">
+                <h3>{t.extras.title}</h3>
+                <p className="applications-small">{t.extras.hint}</p>
+                {content.extras.map((extra, index) => {
+                  const isRecord = extra.cost.state === 'record';
+                  const record = isRecord ? extraCost(extra, specials) : undefined;
+                  if (isRecord && !record) return null;
+                  const label = extraName(extra, index, testData, copy, language);
+                  return (
+                    <CostFields
+                      key={index}
+                      id={extraId(index)}
+                      name={label}
+                      cost={extra.cost}
+                      record={record}
+                      frequencies={EVERY_FREQUENCY}
+                      studyMonths={content.study_months}
+                      isTest={university !== undefined}
+                      typed={typed}
+                      // Once it is the student's own, it has to keep its name without the test data.
+                      onChange={(next, retyped) => setExtra(index, { cost: next, ...(isRecord ? { name: label } : {}) }, retyped)}
+                      before={(
+                        <div className="cost-own">
+                          {!isRecord && (
+                            <Field label={t.extras.name}>
+                              {(props) => (
+                                <input {...props} data-name type="text" autoComplete="off" maxLength={120} value={extra.name} onChange={(event) => setExtra(index, { name: typedText(event.target.value) })} />
+                              )}
+                            </Field>
+                          )}
+                          <button type="button" className="applications-quiet" aria-label={copy.applications.named(t.extras.remove, label)} onClick={() => removeExtra(index)}>{t.extras.remove}</button>
+                        </div>
+                      )}
+                    />
+                  );
+                })}
+                <button
+                  type="button" className="applications-button" data-add disabled={isFull}
+                  onClick={() => {
+                    added.current = content.extras.length;
+                    addExtra({ name: '', from: null, cost: newCost('month') });
+                  }}
+                >
+                  {t.extras.add}
+                </button>
+                {isFull && <p className="applications-small">{t.extras.full}</p>}
+              </div>
+            )}
+          </Section>
+        ))}
+      </div>
 
       {currencies.length > 0 && (
         <Section title={t.rates.title}>

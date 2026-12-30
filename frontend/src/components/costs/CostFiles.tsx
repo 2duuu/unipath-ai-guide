@@ -64,9 +64,9 @@ export function CostFiles({ content, position, costs }: { content: Content; posi
   );
 
   return (
-    <section className="applications-box" aria-labelledby="cost-files">
+    <section className="applications-box cost-files" aria-labelledby="cost-files">
       <h2 id="cost-files">{t.title}</h2>
-      <p>{t.hint}</p>
+      <p className="cost-files-hint">{t.hint}</p>
       <div className="cost-buttons cost-downloads">
         {button('pdf', FileText)}
         {button('xlsx', FileSpreadsheet)}
