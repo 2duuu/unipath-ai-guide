@@ -1037,6 +1037,12 @@
   }
 }
 
+@media (max-width: 340px) {
+  .cost-split:not(.long) .cost-pay :is(th, td) {
+    font-size: 0.875rem;
+  }
+}
+
 /* The system replaces every color, but these say something. */
 @media (forced-colors: active) {
   .cost-dot,
