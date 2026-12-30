@@ -8,7 +8,16 @@ export function makeFormat(locale: string) {
       ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     });
 
+  /** The euro always as a sign, other currencies as their code. */
+  const money = (value: number, currency: string, digits: number) => value.toLocaleString(locale, {
+    style: "currency", currency, currencyDisplay: currency === "EUR" ? "narrowSymbol" : "code", minimumFractionDigits: digits, maximumFractionDigits: digits,
+  });
+
   return {
+    /** In whole euros, or units of another currency. */
+    money: (value: number, currency = "EUR") => money(value, currency, 0),
+    /** With cents, when it has some. */
+    price: (value: number, currency = "EUR") => money(value, currency, Number.isInteger(value) ? 0 : 2),
     date: (value: string | Date) => formatDate(value),
     dateTime: (value: string | Date) => formatDate(value, true),
     number: (value: number) => value.toLocaleString(locale),

@@ -19,6 +19,7 @@ export enum PackageFeature {
   PDF_SUMMARY = 'pdf_summary',
   COMPARISON_EXPORT = 'comparison_export',
   UNLIMITED_AI_CHAT = 'unlimited_ai_chat',
+  COST_CALCULATOR = 'cost_calculator',
   APPLICATION_STRATEGY = 'application_strategy',
   DEADLINE_TIMELINE = 'deadline_timeline',
   MOTIVATION_LETTER_TRAINING = 'motivation_letter_training',

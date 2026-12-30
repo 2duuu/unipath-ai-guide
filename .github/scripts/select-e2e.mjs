@@ -27,6 +27,7 @@ const E2E = "frontend/e2e";
  * that do test them are listed, and every push to main runs all of them.
  */
 export const JOURNEYS = {
+  "costs.spec.ts": { pages: ["Costs", "Contact"], routes: ["costs", "auth", "packages"], seconds: 50 },
   "applications.spec.ts": {
     pages: ["Applications", "Documents", "Faculties", "Contact", "PackageCheckout", "Login", "Signup", "Account"],
     routes: ["applications", "auth", "packages", "universities"],

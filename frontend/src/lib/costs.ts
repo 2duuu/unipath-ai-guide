@@ -29,6 +29,16 @@ export const FREQUENCIES: Record<CostId, readonly Frequency[]> = {
   personal: ['month'],
 };
 
+/** How the page and the split put them together. Extras belong to `other`. */
+export const COST_GROUPS = {
+  home: ['rent', 'utilities', 'deposit'],
+  food: ['food'],
+  transport: ['transport', 'travel_home'],
+  university: ['tuition', 'university_deposit', 'entry_fees', 'service_fees', 'materials'],
+  other: ['insurance', 'official_costs', 'personal'],
+} as const satisfies Record<string, readonly CostId[]>;
+export type CostGroup = keyof typeof COST_GROUPS;
+
 const NOT_AT_HOME: readonly string[] = ['rent', 'utilities', 'deposit', 'travel_home'] satisfies CostId[];
 const DEPOSITS = ['deposit', 'university_deposit'] as const;
 export type DepositId = (typeof DEPOSITS)[number];

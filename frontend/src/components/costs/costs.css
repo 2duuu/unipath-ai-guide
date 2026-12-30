@@ -1,0 +1,512 @@
+/* "Cost calculator", in the colors of "My applications". */
+.costs {
+  max-width: 78rem;
+}
+
+.cost-intro {
+  max-width: 46rem;
+  margin-bottom: 1rem;
+}
+
+.cost-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.cost-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+/* --- The list --- */
+
+.applications .cost-list-title {
+  margin-top: 2rem;
+}
+
+.cost-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.cost-list li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--blue);
+  border-radius: 12px;
+  background: white;
+}
+
+.cost-list a {
+  font-weight: 700;
+}
+
+/* The whole entry opens it. */
+.cost-list a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.cost-list li:hover {
+  border-color: var(--blue);
+}
+
+.applications .cost-list a:focus-visible {
+  outline: none;
+}
+
+.cost-list a:focus-visible::after {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.cost-list span {
+  margin-right: 0.35rem;
+  color: var(--muted-text);
+}
+
+.cost-list strong,
+.costs dd,
+.cost-compare td,
+.cost-price,
+.cost-bar strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- The form --- */
+
+.cost-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 1.5rem;
+}
+
+.cost-section h2,
+.cost-expect h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cost-section h2 svg {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.4rem;
+  border-radius: 8px;
+  background: var(--mist);
+  color: var(--blue);
+}
+
+.cost-housing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.cost-housing legend {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.cost-housing label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--control);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.cost-housing label:has(:checked) {
+  border-color: var(--blue);
+  background: var(--mist);
+  font-weight: 600;
+}
+
+.costs :is([type='radio'], [type='checkbox']) {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--blue);
+}
+
+.cost + .cost {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.cost-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.cost-name {
+  font-weight: 700;
+}
+
+.cost-off .cost-name {
+  color: var(--muted-text);
+}
+
+.cost-mark {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--mist);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.cost-invented {
+  background: #fff5dd;
+  color: #6b3e00;
+}
+
+.cost-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin-left: auto;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.cost-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 0.75rem;
+}
+
+.cost .cost-fields {
+  margin-top: 0.5rem;
+}
+
+.cost .applications-field {
+  flex: 0 1 8.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cost .applications-field label {
+  font-size: 0.875rem;
+}
+
+/* An error or a hint needs more room than an amount. */
+.cost .applications-field:has(.applications-error, .applications-small) {
+  flex-basis: 16rem;
+}
+
+.cost-often {
+  align-self: flex-start;
+  margin-top: 2.1rem;
+  color: var(--muted-text);
+}
+
+.cost-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.75rem;
+  width: 100%;
+}
+
+.cost .cost-own .applications-field {
+  flex: 1 1 12rem;
+}
+
+.cost-own .applications-quiet {
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+}
+
+.cost-extras {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--line);
+}
+
+.cost-extras h3 {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.cost-extras > .applications-small {
+  margin-bottom: 0.75rem;
+}
+
+.cost-extras > .applications-button {
+  margin-top: 0.75rem;
+}
+
+/* --- What parents do not expect --- */
+
+.cost-expect {
+  margin: 1rem 0;
+  padding: 1.25rem;
+  border: 2px solid #e0a63a;
+  border-radius: 12px;
+  background: #fffbeb;
+}
+
+.applications .cost-expect h2 {
+  color: #451a03;
+}
+
+.cost-expect h2 svg {
+  flex: none;
+  color: #b45309;
+}
+
+.cost-expect li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #ecd9a8;
+}
+
+.cost-expect li > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.cost-expect h3 {
+  font-weight: 700;
+}
+
+.cost-expect .cost-mark {
+  display: inline-block;
+  border: 1px solid #ecd9a8;
+}
+
+.cost-price,
+.cost-added {
+  font-weight: 700;
+}
+
+.cost-added {
+  color: #166534;
+}
+
+/* --- The totals --- */
+
+.cost-totals {
+  margin: 1rem 0;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: var(--navy);
+  color: white;
+}
+
+.applications .cost-totals h2 {
+  margin-bottom: 0.5rem;
+  color: white;
+}
+
+.cost-totals :is(h2, button):focus-visible {
+  outline-color: white !important;
+}
+
+.cost-totals dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid #456488;
+}
+
+.cost-totals dd {
+  font-weight: 700;
+}
+
+.cost-totals dt {
+  color: #d3e0f0;
+}
+
+.cost-main dd {
+  font-size: 1.35rem;
+}
+
+.cost-main > div:first-child dd {
+  font-size: 1.75rem;
+  color: #ffd34d;
+}
+
+.cost-totals dd.cost-note {
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #d3e0f0;
+}
+
+.cost-totals > p,
+.cost-missing {
+  margin-top: 0.75rem;
+}
+
+.cost-totals .cost-mark {
+  display: inline-block;
+}
+
+.cost-missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.cost-totals .applications-quiet {
+  color: white;
+  text-align: left;
+}
+
+.cost-notes {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0 0 1.1rem;
+  border-top: 1px solid #456488;
+  list-style: disc;
+  font-size: 0.875rem;
+  color: #d3e0f0;
+}
+
+.cost-saving {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: #166534;
+}
+
+.cost-saving svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* --- The three ways to live --- */
+
+.cost-compare {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+}
+
+.cost-compare :is(th, td) {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+}
+
+.cost-compare :is(th, td):first-child {
+  text-align: left;
+}
+
+.cost-compare thead th {
+  color: var(--muted-text);
+  font-size: 0.875rem;
+  vertical-align: bottom;
+}
+
+.cost-compare .chosen {
+  background: var(--mist);
+}
+
+/* --- The monthly total on a phone --- */
+
+.cost-bar {
+  position: sticky;
+  z-index: 10;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 1rem -1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--navy);
+}
+
+.applications .cost-bar {
+  color: white;
+  text-decoration: none;
+}
+
+.cost-bar strong {
+  font-size: 1.2rem;
+  color: #ffd34d;
+}
+
+.cost-bar-more {
+  margin-left: auto;
+  text-decoration: underline;
+}
+
+.applications .cost-bar:focus-visible {
+  outline-color: white;
+  outline-offset: -5px;
+}
+
+@media (min-width: 1024px) {
+  .cost-columns {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+  }
+
+  /* It stays in view, below the fixed page header. */
+  .cost-side {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+  }
+
+  .cost-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .cost-check {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .cost .applications-field {
+    flex: 1 1 7rem;
+  }
+
+  .cost-compare {
+    font-size: 0.8125rem;
+  }
+
+  .cost-compare :is(th, td) {
+    padding: 0.5rem 0.25rem;
+  }
+
+  .cost-compare thead th {
+    font-size: 0.75rem;
+  }
+}

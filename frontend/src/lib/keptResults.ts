@@ -7,6 +7,7 @@ import { forgetApplications } from '@/lib/applications';
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
 import { dropFinishedQuizzes } from '@/lib/finishedQuizzes';
 import { connectAccount, disconnectAccount } from '@/lib/keptComparison';
+import { forgetCosts } from '@/lib/estimates';
 import { createStore, useStore } from '@/lib/store';
 import { forgetTraining } from '@/lib/training';
 import type { AnswerValue, ComparisonProgram, CriteriaResults, Match } from '@/types/quiz';
@@ -24,7 +25,7 @@ export interface KeptResults {
 }
 
 /** Why the student went to sign in. It decides where they go next: from the downloads, and to delete results, to /compare. */
-export type SignInReason = 'downloads' | 'applications' | 'documents' | 'training' | 'cv' | 'letter' | 'recommendation' | null;
+export type SignInReason = 'downloads' | 'applications' | 'documents' | 'training' | 'cv' | 'letter' | 'recommendation' | 'costs' | null;
 
 const results = createStore<KeptResults | null>(null);
 let signInReason: SignInReason = null;
@@ -75,6 +76,7 @@ export function clearResults(): void {
   disconnectAccount();
   forgetApplications();
   forgetTraining();
+  forgetCosts();
   programSelection.clear();
   universitySelection.clear();
 }
