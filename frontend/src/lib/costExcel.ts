@@ -107,7 +107,7 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
 
   const look = { showGridLines: false, orientation: 'landscape' as const };
   return writeXlsxFile([
-    { sheet: t.sheets.overview, data: overview, columns: [...widths, 3, 34].map((width) => ({ width })), ...look, orientation: 'portrait' as const, // so that the ring and the split fit on the first page
+    { sheet: t.sheets.overview, data: overview, columns: [...widths, 3, 34].map((width) => ({ width })), ...look, orientation: undefined, // upright, so that the ring and the split fit on the first page
       images: [logoPicture(), ...ring] },
     { sheet: t.sheets.costs, data: costs, columns: costWidths.map((width) => ({ width })), stickyRowsCount: 2, ...look, images: [logoPicture()] },
   ], { fontFamily: 'Calibri', fontSize: 11, features: [printing([{}, {}], [t.sheets.overview, t.sheets.costs])] }).toBlob();

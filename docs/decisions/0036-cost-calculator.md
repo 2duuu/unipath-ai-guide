@@ -379,7 +379,7 @@ interface PeriodCost {
   together: Total;                  // both
   scholarship: number | null;       // in the chosen currency; 0 without one; null when it cannot be converted
   toPay: Total | null;              // together less the scholarship; null when that cannot be converted
-  ifDepositsLost: Total | null;     // the same with every deposit whose `refundable` is not false; only for year and degree, and only when there is one
+  ifDepositsLost: Total | null;     // the same with every deposit whose `refundable` is not false; only for year and degree, and only when there is one; without the scholarship when that cannot be converted
 }
 costFor(period: Period, input: PeriodInput): PeriodCost
 ```
@@ -403,7 +403,7 @@ costFor(period: Period, input: PeriodInput): PeriodCost
 - "Your plan" also has "Years of study". A last part of the form is "Scholarship": "Amount", "Currency", "How often" (per month, per semester, per year, once), with the hint "It is taken off what you pay. Leave it empty if you have none.". Amounts and errors as for a cost. The group is named "Scholarship".
 - **"Your total"** starts with the radio buttons "Show the cost for": "1 month", "Semester", "Year", "Whole degree". One month is chosen at first. The choice is not saved, stays while the student goes from one estimate to another, and changes the total, the bar at the bottom of a phone, "What you pay for" and "Compare where you live".
 - Then, as names and amounts:
-  1. the name of the period, "Per month", "Per semester", "Academic year" or "Whole degree ({n} years)" ("1 year"), with `toPay`, the largest number of the page. Where `toPay` has no number but `together` has one, "The scholarship covers what is known so far.". Where `toPay` is null: `together`, and below it "The scholarship could not be converted, so it is not taken off.";
+  1. the name of the period, "Per month", "Per semester", "Academic year" or "Whole degree ({n} years)" ("1 year"), with `toPay`, the largest number of the page. Where `toPay` has no number but `together` has one, "The scholarship covers what is known so far."; also where the low end rounds to 0 and the total is not complete. In the list, the bar, the tables and the files that is "Covered so far". Where `toPay` is null: `together`, and below it "The scholarship could not be converted, so it is not taken off.";
   2. "Living and other costs", "Tuition" and, when there is one, "Scholarship" with a minus before it;
   3. "Before you arrive", which is the same for each period, without tuition and without the scholarship;
   4. each deposit as before, and for the year and the degree "If a deposit is not paid back" when there is one.
@@ -428,6 +428,7 @@ costFor(period: Period, input: PeriodInput): PeriodCost
 | Per month, Per semester, Academic year, Whole degree ({n} years) | Pe lună, Pe semestru, An universitar, Toate studiile ({n} ani) |
 | Living and other costs / Tuition / You pay | Trai și alte costuri / Taxă de școlarizare / Plătești |
 | If a deposit is not paid back | Dacă o garanție nu este returnată |
+| Covered so far | Acoperit până acum |
 | What you pay once is not in it. | Ce plătești o singură dată nu este inclus. |
 | The scholarship covers what is known so far. | Bursa acoperă ce se știe până acum. |
 | The scholarship could not be converted, so it is not taken off. | Bursa nu a putut fi convertită, așa că nu este scăzută. |
@@ -473,6 +474,7 @@ Added by the owner on 2026-12-30: a chart of how the costs are split, on the pag
 - Color is never the only sign: the table next to the ring names each group with its color, amount and share, and its bar has the same color.
 - **Page:** in "What you pay for", the ring is before the table, with the year with tuition in the middle ("In the academic year" and its total). It is an `svg` that is hidden from screen readers (`aria-hidden`), because the table says the same.
 - **Elsewhere in the same colors:** the icon of each group in the form, beside what the group costs in the year, and a small ring for each estimate in the list.
+- The "Overview" sheet prints upright, so that the ring and the split are on one page.
 - **PDF:** the ring beside the bars of the split, with the same total in the middle.
 - **Excel:** the ring is a picture next to the split on "Overview", with a description that names each group and its share. The total is in the table beside it. The name of each group has its color at the left edge of its cell. The picture is made without the browser's canvas.
 
