@@ -187,7 +187,7 @@ All these types are exported.
   If all are 0, the cost is a known 0 with its default frequency in EUR.
 - `months` comes from `months_billed` for rent and food, `refundable` from each deposit's record.
 - `records` lists every record used, those of 0 too, in the order of the table. What cannot be filled is as in `emptyCosts()`.
-- `arrival_stay` without any record stays `not_paid`.
+- `arrival_stay` without any record stays `not_paid`; with a record that cannot be used it is unknown.
 - At home, `rent`, `utilities`, `deposit`, `arrival_travel`, `arrival_stay` and `travel_home` stay as in `emptyCosts()`; they are not counted.
 - A copied amount is never labelled "Official". An invented amount shows nothing about real prices or about how reliable city estimates are.
 
@@ -235,7 +235,7 @@ An estimate that was saved before the trip there existed is answered with `arriv
 A saved **cost** is `{"state", "amount", "currency", "frequency", "months", "refundable"}`: `state` is `unknown`, `not_paid`, `amount` or `record`; `amount` is 0 to 1000000 with state `amount` and otherwise null; `frequency` one that the
 cost allows (any for an extra); `months` 1 to 12 or null, null except for rent and food; `refundable` null except for the two deposits.
 
-**`record`** means "from the test university". Its amount is never saved: the page takes the cost from `costsFrom` or `extrasFrom` of `test_university`, and if that is not there any more, the cost is unknown. So switching the test data off removes every
+**`record`** means "from the test university". Its amount is never saved: the page takes the cost from `costsFrom` or `extrasFrom` of `test_university`, and if that is not there any more, the cost is as in `emptyCosts()`. So switching the test data off removes every
 invented amount. An extra with `record` and no such record is not shown or counted.
 
 ## The estimate in the browser
@@ -244,7 +244,7 @@ invented amount. An extra with `record` and no such record is not shown or count
 
 - An extra's ID in the calculation is `extra-<index>`, its place in `content.extras`.
 - `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs as in `emptyCosts()`, unknown but for `arrival_stay`, with their default frequency in EUR, the rest empty or null.
-- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost unknown and drops extras with `record`. Typed extras and rates stay.
+- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost as in `emptyContent()` and drops extras with `record`. Typed extras and rates stay.
 
 ## Other costs of a country
 
@@ -373,6 +373,17 @@ Added by the owner on 2026-12-30.
 - `share`: whole percentages of what is known and in euros, which add up to 100 (largest remainder; the earlier group first when equal). For a range its middle counts. Null when the group has no known amount in euros, and for all groups when everything is 0.
 
 On the page, below the totals and the table of the three ways to live: the section "What you pay for", a table with the same name and the columns "Part", "In the academic year" and "Share", a row for each group, and a last row "Together" with the year with tuition. The share is a number and a bar. A share of 0 of an amount above 0 is "under 1%"; null is "not known". When the year is not complete: "The shares cover only the amounts that are known." Without any amount there is only "Type an amount to see the split.".
+
+### The chart
+
+Added by the owner on 2026-12-30: a chart of how the costs are split, on the page, in the PDF and in the Excel file.
+
+- **A ring** with a slice for each group that has a share above 0, in the order of the groups, clockwise from the top, each as long as its share, with a small gap between slices. One group alone is a whole ring. Without any known share there is no ring.
+- Each group always has the same color, also when others are missing: home `#1d5fa8`, food `#eda100`, transport `#1baf7a`, university `#4a3aa7`, other `#e34948`. They stay apart for color-blind readers. `COST_COLORS` in `frontend/src/lib/costRing.ts`, the only place with the colors and the geometry.
+- Color is never the only sign: the table next to the ring names each group with its color, amount and share, and its bar has the same color.
+- **Page:** in "What you pay for", the ring is before the table, with the year with tuition in the middle ("In the academic year" and its total). It is an `svg` that is hidden from screen readers (`aria-hidden`), because the table says the same.
+- **PDF:** the ring beside the bars of the split, with the same total in the middle.
+- **Excel:** the ring is a picture next to the split on "Overview", with a description that names each group and its share. The total is in the table beside it. The name of each group has its color at the left edge of its cell. The picture is made without the browser's canvas.
 
 ### The files
 
