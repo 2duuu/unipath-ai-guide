@@ -216,7 +216,10 @@ describe.each(LANGUAGES)("the sign ≥ in %s", (language) => {
     enter(language, "transport", "50");
     enter(language, "tuition", "2000");
     await expectTotals(language, { month: money(language, 1060), semester: money(language, 5300), year: money(language, 10_600), degree: money(language, 31_800) });
-    expect(textOf(main())).not.toContain("≥");
+    // The other two ways to live keep it in their table: their own costs are still unknown.
+    const others = (["off_campus", "home"] as const).map((housing) => page().getByRole("row", { name: new RegExp(`^${text.housing[housing]}`) }));
+    for (const row of others) expect(textOf(row)).toContain("≥");
+    expect(others.reduce((rest, row) => rest.replace(textOf(row), ""), textOf(main()))).not.toContain("≥");
   });
 });
 
