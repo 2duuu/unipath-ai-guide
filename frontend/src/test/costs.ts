@@ -1,0 +1,280 @@
+/**
+ * The cost calculator on the real site (docs/decisions/0036-cost-calculator.md, "Part 2"). Only HTTP is fake.
+ * costsText.json holds the strings that the contract fixes. The markup is open in it, so everything is found by role, name and text.
+ * All names and amounts are invented. The test universities are those of backend/data/sample_costs.json.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { expect } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { InternalAxiosRequestConfig } from "axios";
+import type { CostRecord, CostUniversity } from "@/lib/costRecords";
+import type { Language } from "./comparisonFixtures";
+import { HOME_ZONE, clock, signedIn as signedInWithEntries } from "./applications";
+import { say } from "./documents";
+import { PACKAGE_INFO, openSite, packageInfo, server, textOf } from "./quizResults";
+import { flush, main, page } from "./training"; // it also stops what earlier tests left listening to the window
+import texts from "./costsText.json";
+
+export const COST_TEXT = texts;
+export const COSTS = "/api/costs";
+export const ESTIMATES = "/api/costs/estimates";
+export const CALCULATOR = "/cost-calculator";
+export type CostName = keyof typeof texts.en.costs;
+
+// --- What an estimate holds ---
+
+export interface SavedCost {
+  state: "unknown" | "not_paid" | "amount" | "record"; amount: number | null; currency: string; frequency: string; months: number | null; refundable: boolean | null;
+}
+export interface Content {
+  university: string; program: string; test_university: string | null; country: string | null; housing: "campus" | "off_campus" | "home";
+  study_months: number; semesters: number; trips: number | null;
+  homes: Record<"campus" | "off_campus" | "home", Record<string, SavedCost>>; costs: Record<string, SavedCost>;
+  extras: { name: string; from: string | null; cost: SavedCost }[]; rates: Record<string, { per_euro: number; date: string }>;
+}
+export const cost = (frequency: string, values: Partial<SavedCost> = {}): SavedCost =>
+  ({ state: "unknown", amount: null, currency: "EUR", frequency, months: null, refundable: null, ...values });
+export const paid = (frequency: string, amount: number, values: Partial<SavedCost> = {}) => cost(frequency, { state: "amount", amount, ...values });
+
+const IN_A_HOME = { rent: "month", utilities: "month", deposit: "once", food: "month", transport: "month" };
+const EVERYWHERE = {
+  travel_home: "trip", tuition: "year", university_deposit: "once", entry_fees: "once", service_fees: "semester", materials: "year", insurance: "month",
+  official_costs: "year", personal: "month",
+};
+const unknown = (frequencies: Record<string, string>) => Object.fromEntries(Object.entries(frequencies).map(([name, frequency]) => [name, cost(frequency)]));
+/** A new estimate as the contract describes it, with these values instead of its own. */
+export const content = (values: Partial<Content> = {}): Content => ({
+  university: "", program: "", test_university: null, country: null, housing: "campus", study_months: 10, semesters: 2, trips: null,
+  homes: { campus: unknown(IN_A_HOME), off_campus: unknown(IN_A_HOME), home: unknown({ food: "month", transport: "month" }) },
+  costs: unknown(EVERYWHERE), extras: [], rates: {}, ...values,
+});
+/** The same with these costs, on campus. */
+export function withCosts(costs: Record<string, SavedCost>, values: Partial<Content> = {}): Content {
+  const made = content(values);
+  for (const [name, each] of Object.entries(costs)) (name in IN_A_HOME ? made.homes.campus : made.costs)[name] = each;
+  return made;
+}
+/** Every cost is `record`, as after choosing this test university. */
+export function fromRecords(id: string): Content {
+  const made = content({ test_university: id });
+  for (const group of [...Object.values(made.homes), made.costs]) for (const each of Object.values(group)) each.state = "record";
+  return made;
+}
+
+const NOTHING = { universities: [] as CostUniversity[], records: [] as CostRecord[] };
+export type TestData = typeof NOTHING;
+export const TEST_DATA: TestData = JSON.parse(readFileSync(path.resolve(__dirname, "../../../backend/data/sample_costs.json"), "utf8"));
+
+// --- The server ---
+
+interface Estimate { id: number; content: Content; revision: string; saved_at: string }
+/** What the account holds, and how the next saves fail. The requests change it as the contract says. */
+export const costAccount = {
+  canEdit: true, estimates: [] as Estimate[], testData: NOTHING,
+  /** Every save fails like this; without a status the connection fails. */
+  failure: null as { status?: number } | null,
+};
+let lastId = 40;
+let revisions = 0;
+const version = (value: Content) => ({ content: structuredClone(value), revision: `revision-${++revisions}`, saved_at: "2027-01-10T09:00:00Z" });
+const isSame = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
+  : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, each]) => [key, sorted(each)])) : value;
+
+/** As the server does, refuses a request without the sign-in of the student. */
+const asStudent = (failure: (data: string) => { status?: number } | undefined = () => undefined) => ({ data, headers }: InternalAxiosRequestConfig) =>
+  (String(headers.Authorization ?? "").startsWith("Bearer ") ? failure(data) : { status: 401 });
+
+/** An estimate in the account, as this student saved it before or another tab does now. */
+export function saved(value: Content = content()): Estimate {
+  const made = { id: ++lastId, ...version(value) };
+  costAccount.estimates.push(made);
+  const url = `${ESTIMATES}/${made.id}`;
+  const own = () => costAccount.estimates.find(({ id }) => id === made.id);
+  server.failures[`PUT ${url}`] = asStudent((data) => {
+    if (costAccount.failure) return costAccount.failure;
+    const { content: sent, revision } = JSON.parse(data);
+    if (!own()) return { status: 404 };
+    return isSame(own()!.content, sent) || revision === own()!.revision ? undefined : { status: 409 };
+  });
+  server.replies[`PUT ${url}`] = () => {
+    const { content: sent } = JSON.parse(server.requests(url, "PUT").at(-1)!.data);
+    if (!isSame(own()!.content, sent)) changeElsewhere(made.id, sent);
+    return structuredClone(own());
+  };
+  server.failures[`DELETE ${url}`] = asStudent(() => (own() ? undefined : { status: 404 }));
+  server.replies[`DELETE ${url}`] = () => {
+    costAccount.estimates = costAccount.estimates.filter(({ id }) => id !== made.id);
+    return { deleted: true };
+  };
+  return made;
+}
+export const changeElsewhere = (id: number, value: Content) => {
+  costAccount.estimates = costAccount.estimates.map((each) => (each.id === id ? { id, ...version(value) } : each));
+};
+/** The account has no estimate, and the server answers. */
+export function emptyCosts(canEdit = true) {
+  Object.assign(costAccount, { canEdit, estimates: [], testData: NOTHING, failure: null });
+  server.replies[`GET ${COSTS}`] = () => structuredClone({
+    can_edit: costAccount.canEdit, estimates: costAccount.estimates, test_data: costAccount.canEdit ? costAccount.testData : NOTHING,
+  });
+  server.failures[`GET ${COSTS}`] = asStudent();
+  server.failures[`DELETE ${ESTIMATES}`] = asStudent();
+  server.failures[`POST ${ESTIMATES}`] = asStudent(() => costAccount.failure ?? (costAccount.estimates.length >= 20 ? { status: 409 } : undefined));
+  server.replies[`POST ${ESTIMATES}`] = () => structuredClone(saved(JSON.parse(server.requests(ESTIMATES, "POST").at(-1)!.data).content));
+  server.replies[`DELETE ${ESTIMATES}`] = () => {
+    costAccount.estimates = [];
+    return { deleted: true };
+  };
+}
+/** Someone is signed in with this package and has no estimate yet. Call it before opening the site. */
+export function signedIn(tier: "free" | "decision_clarity" | "application_prep" = "decision_clarity", userId?: number) {
+  signedInWithEntries({ canEdit: tier === "application_prep", userId });
+  server.replies[PACKAGE_INFO] = packageInfo(tier, [
+    "basic_quiz", ...(tier === "free" ? [] : ["comparison_export", "cost_calculator"]), ...(tier === "application_prep" ? ["deadline_timeline"] : []),
+  ]);
+  emptyCosts(tier !== "free");
+}
+export const startClock = () => clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
+/** The content of the only estimate in the account. */
+export function savedContent(): Content {
+  expect(costAccount.estimates, "estimates in the account").toHaveLength(1);
+  return costAccount.estimates[0].content;
+}
+
+// --- The page ---
+
+export async function openCalculator(language: Language = "en") {
+  const copy = await openSite(CALCULATOR, language);
+  await findTitle(language);
+  await flush();
+  return copy;
+}
+export const findTitle = (language: Language = "en") => screen.findByRole("heading", { level: 1, name: COST_TEXT[language].title });
+/** Starts a new estimate from the list. */
+export async function openNew(language: Language = "en") {
+  const copy = await openCalculator(language);
+  await press(COST_TEXT[language].new);
+  await findTotal(language);
+  return copy;
+}
+/** Opens an estimate that the account has, through its link in the list. */
+export async function openSaved(value: Content, language: Language = "en") {
+  const { id } = saved(value);
+  const copy = await openCalculator(language);
+  await openFromList(value.program || value.university || value.test_university ? nameOf(value, language) : say(COST_TEXT[language].numbered, { n: 1 }));
+  await findTotal(language);
+  return { copy, id };
+}
+const nameOf = ({ program, university, test_university }: Content, language: Language) =>
+  [program, university].filter(Boolean).join(", ") || testName(language, Number(test_university!.split("-")[1]));
+export const testName = (language: Language, n: number) => say(COST_TEXT[language].testUniversity, { n });
+
+/** A link or a button with this name. */
+export async function press(name: string | RegExp) {
+  const found = await waitFor(() => {
+    const [first] = [...page().queryAllByRole("button", { name }), ...page().queryAllByRole("link", { name })];
+    expect(first, `a button or link "${name}"`).toBeDefined();
+    return first;
+  });
+  fireEvent.click(found);
+  await flush();
+  return found;
+}
+/** The links of the list, each with the text of its entry. */
+export const listed = () => page().queryAllByRole("link").flatMap((link) => {
+  const entry = link.closest<HTMLElement>("li, tr, [role=listitem]");
+  return entry && !link.closest("nav, footer") && !/^https?:/.test(link.getAttribute("href") ?? "") ? [{ link, text: textOf(entry) }] : [];
+});
+export async function openFromList(name: string) {
+  const link = await waitFor(() => {
+    const found = listed().filter((each) => textOf(each.link).includes(name));
+    expect(found, `the estimate "${name}" in the list`).toHaveLength(1);
+    return found[0].link;
+  });
+  fireEvent.click(link);
+  await flush();
+}
+
+// --- The form ---
+
+type Control = HTMLInputElement & HTMLSelectElement;
+/** A label may go on, for example with the name of its cost for a screen reader. */
+const startsWith = (label: string) => (name: string) => name.startsWith(label) && !/^\p{L}/u.test(name.slice(label.length));
+const CONTROLS = ["textbox", "spinbutton", "combobox", "checkbox"] as const;
+export function queryField(label: string, inside: HTMLElement = main()) {
+  const found = CONTROLS.flatMap((role) => within(inside).queryAllByRole<Control>(role, { name: startsWith(label) }));
+  return found[0] ?? [...within(inside).queryAllByLabelText<Control>(label)].find((each) => each.matches("input, select")) ?? null; // a date has no role
+}
+export function field(label: string, inside?: HTMLElement) {
+  const found = queryField(label, inside);
+  expect(found, `the field "${label}"`).not.toBeNull();
+  return found!;
+}
+export const type = (label: string, value: string, inside?: HTMLElement) => fireEvent.change(field(label, inside), { target: { value } });
+/** Chooses by the visible text, in a list or among radio buttons. */
+export function choose(label: string, option: string, inside: HTMLElement = main()) {
+  const select = queryField(label, inside);
+  if (select) {
+    const found = [...select.options].find((each) => textOf(each).includes(option));
+    expect(found, `"${option}" under "${label}"`).toBeDefined();
+    fireEvent.change(select, { target: { value: found!.value } });
+  } else fireEvent.click(within(within(inside).queryByRole("radiogroup", { name: label }) ?? within(inside).getByRole("group", { name: label })).getByRole("radio", { name: option }));
+}
+export const optionsOf = (label: string, inside?: HTMLElement) => [...field(label, inside).options].map(textOf);
+export const live = (language: Language, housing: keyof typeof texts.en.housing) =>
+  fireEvent.click(page().getByRole("radio", { name: COST_TEXT[language].housing[housing] }));
+
+/** The group of a cost, or null when it is not there. An extra has the name that the student gave it. */
+export const queryCost = (name: string) => page().queryByRole("group", { name });
+export const costGroup = (name: string) => page().getByRole("group", { name });
+export const nameOfCost = (language: Language, name: CostName) => COST_TEXT[language].costs[name];
+/** Types an amount into a cost, and says how often it is paid. */
+export function enter(language: Language, name: CostName, amount: string, frequency?: keyof typeof texts.en.frequencies) {
+  const group = costGroup(nameOfCost(language, name));
+  type(COST_TEXT[language].amount, amount, group);
+  if (frequency) choose(COST_TEXT[language].howOften, COST_TEXT[language].frequencies[frequency], group);
+}
+export const notPaid = (language: Language, ...names: CostName[]) => names.forEach((name) =>
+  fireEvent.click(within(costGroup(nameOfCost(language, name))).getByRole("checkbox", { name: startsWith(COST_TEXT[language].notPaid) })));
+
+// --- The totals ---
+
+export const totalRegion = (language: Language = "en") => page().getByRole("region", { name: COST_TEXT[language].total });
+export const findTotal = (language: Language = "en") => waitFor(() => totalRegion(language));
+type TotalName = "month" | "start" | "year" | "tuitionYear" | "withTuition" | "lost";
+/** Money as the page writes it in this language, with the words for "at least" and a range. */
+export function money(language: Language, low: string | number, high?: string | number) {
+  const write = (each: string | number) => {
+    const digits = String(each).replace(/\B(?=(\d{3})+$)/g, language === "en" ? "," : ".");
+    return language === "en" ? `€${digits}` : `${digits} €`;
+  };
+  return high === undefined ? write(low) : say(COST_TEXT[language].range, { low: write(low), high: write(high) });
+}
+export const atLeast = (language: Language, amount: number) => say(COST_TEXT[language].atLeast, { amount: money(language, amount) });
+/** Waits until these totals stand directly after their names. */
+export const expectTotals = (language: Language, totals: Partial<Record<TotalName, string>>) => waitFor(() => {
+  const text = textOf(totalRegion(language));
+  for (const [name, amount] of Object.entries(totals)) {
+    const label = COST_TEXT[language][name as TotalName];
+    const after = text.split(label).slice(1).map((each) => each.replace(/^[\s:]+/, ""));
+    expect(after.some((each) => each.startsWith(amount) && !/^\d/.test(each.slice(amount.length))), `"${label}" is ${amount} in: ${text}`).toBe(true);
+  }
+});
+/** The costs that the page names as missing, each once. */
+export const missing = (language: Language) =>
+  Object.values(COST_TEXT[language].costs).filter((name) => within(totalRegion(language)).queryAllByRole("button", { name }).length > 0);
+/** Per month, before arrival and in the year, for one way to live. */
+export function compared(language: Language, housing: keyof typeof texts.en.housing) {
+  const row = page().getAllByRole("row").filter((each) => textOf(each).startsWith(COST_TEXT[language].housing[housing]));
+  expect(row, `the row "${housing}"`).toHaveLength(1);
+  return within(row[0]).getAllByRole("cell").slice(-3).map(textOf);
+}
+
+/** Whether the browser would ask before closing or reloading the tab. */
+export function asksBeforeClosing() {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}

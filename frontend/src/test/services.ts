@@ -1,6 +1,6 @@
 /**
  * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md, with
- * 0028-cv-and-letter-training.md for `cv_letters` and 0028-free-explanations.md for the line about explanations), written out
+ * 0028-cv-and-letter-training.md for `cv_letters` and 0028-free-explanations.md for the line about explanations, and 0036-cost-calculator.md), written out
  * from the contract; the texts are in servicesText.json. The tests never read the site's own list or texts for it. The markup is open, except that
  * what a package includes is a list; everything else is found by role, name and text.
  */
@@ -25,7 +25,7 @@ export interface Service { id: string; package: Tier; status: "available" | "com
 export const SERVICES: Service[] = [
   { id: "quiz", package: "free", status: "available", path: "/quiz" },
   { id: "compare", package: "free", status: "available", path: "/compare" },
-  { id: "cost_calculator", package: "decision_clarity", status: "coming_soon", path: null },
+  { id: "cost_calculator", package: "decision_clarity", status: "available", path: "/cost-calculator" },
   { id: "ai_chat", package: "decision_clarity", status: "coming_soon", path: null },
   { id: "applications", package: "application_prep", status: "available", path: "/applications" },
   { id: "documents", package: "application_prep", status: "available", path: "/documents" },
@@ -146,7 +146,7 @@ export async function expectSoonIsNotClickable(menu: HTMLElement, language: Lang
 // --- What a package includes ---
 
 export interface Line { name: string; soon: boolean; /** One line that says what it does. */ explained: boolean }
-const EXPLAINED = ["applications", "documents", "cv_letters", "counselling"];
+const EXPLAINED = ["cost_calculator", "applications", "documents", "cv_letters", "counselling"];
 /** Lines without a service of their own: first in Choose Confidently, last in Free. */
 const EXTRAS = { en: texts.en.extras, ro: texts.ro.extras };
 const EXPLANATIONS = { en: texts.en.explained, ro: texts.ro.explained };

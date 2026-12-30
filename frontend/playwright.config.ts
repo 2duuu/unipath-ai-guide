@@ -4,7 +4,8 @@
  * The API starts with an empty temporary database and copies the catalog from
  * backend/data/catalog.db into it, as on a first start. The journeys never
  * write to a local working database. The first API offers version 1 of the quiz. A
- * second one offers the default, version 2, with invented program data; e2e/quiz-v2.spec.ts and the account page in e2e/saved.spec.ts use it. Start everything with:
+ * second one offers the default, version 2, with invented program data and the test universities of the cost calculator;
+ * e2e/quiz-v2.spec.ts, e2e/costs.spec.ts and the account page in e2e/saved.spec.ts use it. Start everything with:
  *   npm run test:e2e
  * (needs the backend's Python dependencies: pip install -r backend/requirements.txt)
  */
@@ -53,7 +54,7 @@ export default defineConfig({
   ],
   webServer: [
     api(8084, { QUIZ_VERSION: "1" }),
-    api(8085, { QUIZ_SAMPLE_DATA: "true" }),
+    api(8085, { QUIZ_SAMPLE_DATA: "true", COST_SAMPLE_DATA: "true" }),
     {
       command: "npx vite build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
       url: "http://127.0.0.1:4173",

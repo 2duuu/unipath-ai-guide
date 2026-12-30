@@ -136,6 +136,7 @@ beforeEach(() => {
     [PACKAGE_INFO]: packageInfo("free"),
     "GET /api/applications": { can_edit: false, applications: [], dates: [], documents: [], reminder_days: 7, letters: [], recommendations: [] },
     "GET /api/training": { can_edit: false, cv: {}, rephrase: null, letters: {}, recommendations: {} },
+    "GET /api/costs": { can_edit: false, estimates: [], test_data: { universities: [], records: [] } },
     "/api/user/invoices": { invoices: [] },
     "/api/quiz/results": { quiz_results: [] },
     "/api/quiz/attempts": { quiz_attempts: [] },

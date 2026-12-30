@@ -33,6 +33,7 @@ from app.main import app
 from app.quiz.initial import InterviewSystem
 from tests.core.quiz_profile_tokens import profile_headers
 from tests.core.synthetic_backend import ObservedApp, temporary_database
+from tests.core.test_cost_estimates import content as cost_content
 
 SECRET = "synthetic_secret_7c41"
 HIDDEN = {"detail": "Something went wrong. Please try again."}
@@ -68,9 +69,10 @@ LETTER_PART = {"answers": [{"about": "part", "question": SECRET, "answer": SECRE
 LETTER_PARTS = "opening|field|experiences|program|next|details"
 RECOMMENDATION_PART = {"text": SECRET}
 RECOMMENDATION_PARTS = "teacher|facts|request|draft"
+ESTIMATE = cost_content(university=SECRET)
 
 # The applicant's package includes applications and the training; they have application 1, with date 1, document 1, a letter and a request,
-# application 2 without anything, and a CV.
+# application 2 without anything, a CV, and estimate 1.
 SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
 # Name: method, path, who sends it, body
 ENDPOINTS = {
@@ -132,6 +134,11 @@ ENDPOINTS = {
     "delete-letter": ("DELETE", "/api/training/letters/1", APPLICANT, None),
     "save-recommendation-part": ("PUT", "/api/training/recommendations/2/request", APPLICANT, {"content": RECOMMENDATION_PART, "revision": None}),
     "delete-recommendation": ("DELETE", "/api/training/recommendations/1", APPLICANT, None),
+    "costs": ("GET", "/api/costs", APPLICANT, None),
+    "add-estimate": ("POST", "/api/costs/estimates", APPLICANT, {"content": ESTIMATE}),
+    "change-estimate": ("PUT", "/api/costs/estimates/1", APPLICANT, {"content": {**ESTIMATE, "program": SECRET}}),  # `send` adds the revision
+    "delete-estimate": ("DELETE", "/api/costs/estimates/1", APPLICANT, None),
+    "delete-estimates": ("DELETE", "/api/costs/estimates", APPLICANT, None),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 
@@ -212,10 +219,13 @@ class Site:
         self.client.put("/api/training/letters/1/field", headers=self.headers[APPLICANT], json={"content": LETTER_PART, "revision": None})
         self.client.put("/api/training/recommendations/1/request", headers=self.headers[APPLICANT], json={"content": RECOMMENDATION_PART, "revision": None})
         self.send("add-application")
+        self.revision = self.send("add-estimate").json().get("revision")
         self.caplog.clear()
 
     def send(self, name):
         method, path, sender, body = ENDPOINTS[name]
+        if name == "change-estimate":
+            body = {**body, "revision": self.revision}
         self.app.held.clear()
         self.app.escaped.clear()
         self.caplog.clear()

@@ -1,5 +1,5 @@
 """The site's one list of services against the server's access rules, and the package names on invoices
-(docs/decisions/0026-one-list-of-services.md, with 0028-cv-and-letter-training.md)."""
+(docs/decisions/0026-one-list-of-services.md, with 0028-cv-and-letter-training.md and 0036-cost-calculator.md)."""
 import json
 from pathlib import Path
 
@@ -14,17 +14,17 @@ LIST = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "servi
 RECORDS = [
     ("quiz", "free", "available", "/quiz"),
     ("compare", "free", "available", "/compare"),
-    ("cost_calculator", "decision_clarity", "coming_soon", None),
+    ("cost_calculator", "decision_clarity", "available", "/cost-calculator"),
     ("ai_chat", "decision_clarity", "coming_soon", None),
     ("applications", "application_prep", "available", "/applications"),
     ("documents", "application_prep", "available", "/documents"),
     ("cv_letters", "application_prep", "available", "/cv-and-letter-training"),
     ("counselling", "guided_support", "coming_soon", None),
 ]
-# The features that already stand for a service. `compare` has no rule until SERV-3, `cost_calculator` has none yet.
+# The features that already stand for a service. `compare` has no rule until SERV-3.
 # "document_checks" is a person's review, which is part of counselling, not the checklist of `documents`.
 RULES = [
-    ("quiz", "basic_quiz"), ("ai_chat", "unlimited_ai_chat"),
+    ("quiz", "basic_quiz"), ("cost_calculator", "cost_calculator"), ("ai_chat", "unlimited_ai_chat"),
     ("applications", "deadline_timeline"), ("documents", "deadline_timeline"),
     ("cv_letters", "cv_training"), ("cv_letters", "motivation_letter_training"),
     ("counselling", "video_counseling"), ("counselling", "human_guidance"), ("counselling", "document_checks"),
@@ -130,7 +130,7 @@ def test_what_each_package_adds_on_the_server():
         "free": {"basic_quiz", "university_recommendations", "ranked_recommendations"},
         "decision_clarity": {
             "advanced_ai_comparisons", "tradeoff_analysis", "requirements_fit_check", "pdf_summary",
-            "comparison_export", "unlimited_ai_chat"},
+            "comparison_export", "unlimited_ai_chat", "cost_calculator"},
         "application_prep": {"application_strategy", "deadline_timeline", "motivation_letter_training", "cv_training", "ai_feedback"},
         "guided_support": {
             "video_counseling", "human_guidance", "document_checks", "submission_prep", "deadline_tracking", "peer_insights"},

@@ -162,6 +162,7 @@ const SAME_IN_BOTH = new Set([
   "Choose Confidently", "Prepare to Apply", "Apply with Support", "Program", "Personal",
   "Document", "Document: {name}", "Document: 3", // 0024: a function gets 3 as its name here
   "Modern", "Compact", // 0029: names of designs
+  "Transport", "Austria", "1 EUR = ? {currency}", "1 EUR = ? 3", // 0036: the last one is a function with 3 as the currency
 ]);
 
 describe("Romanian dictionary", () => {
