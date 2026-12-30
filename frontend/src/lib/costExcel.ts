@@ -58,9 +58,9 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
       return [...(index < 3 ? cells.map(bold) : cells), null];
     }),
     gap,
-    section(split.title, split.inYear, split.share),
+    [header(split.title), ...[split.inYear, split.share].map((name): CellObject => ({ ...header(name), align: 'right', indent: 0 }))],
     ...report.split.map((group): Row => [
-      text(group.name), group.total.low === null ? quiet('–') : totalCell(group.total),
+      text(group.name), group.total.low === null ? { ...quiet('–'), align: 'right', indent: 0 } : totalCell(group.total),
       group.share === null || (group.share === 0 && group.total.high > 0) ? { ...quiet(shareText(group)), align: 'right', indent: 0 } : number(group.share / 100, '0%'),
     ]),
     [bold(text(split.together)), bold(totalCell(report.together)), text('')],

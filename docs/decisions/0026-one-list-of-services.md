@@ -13,7 +13,7 @@ It replaces the "Package menu" section of `docs/contracts.md`, and in [0025](002
 | --- | --- | --- | --- |
 | `quiz` | `free` | `available` | `/quiz` |
 | `compare` | `free` | `available` | `/compare` |
-| `cost_calculator` | `decision_clarity` | `coming_soon` | none |
+| `cost_calculator` | `decision_clarity` | `available` since [0036](0036-cost-calculator.md) | `/cost-calculator` |
 | `ai_chat` | `decision_clarity` | `coming_soon` | none |
 | `applications` | `application_prep` | `available` | `/applications` |
 | `documents` | `application_prep` | `available` | `/documents` |
@@ -63,7 +63,7 @@ If the package cannot be loaded, both menus treat it as free, as today.
 The packages page, the home page's package cards and their windows, the details window, the account page and checkout show the same content for a package, made from the list:
 
 - **Free:** Quiz and results; Compare programs; "Your quiz results explained" (since [0028](0028-free-explanations.md)).
-- **Choose Confidently:** "Everything in Free"; "The full comparison: points of every part, 3 programs, PDF and Excel" (since [0027](0027-free-and-full-comparison.md)); Cost calculator (coming soon); AI chat (coming soon).
+- **Choose Confidently:** "Everything in Free"; "The full comparison: points of every part, 3 programs, PDF and Excel" (since [0027](0027-free-and-full-comparison.md)); Cost calculator (works since [0036](0036-cost-calculator.md), which also adds a last line with its limits to each paid package); AI chat (coming soon).
 - **Prepare to Apply:** "Everything in Choose Confidently"; My applications; Documents; CV and letter training.
 - **Apply with Support:** "Everything in Prepare to Apply"; Counselling (coming soon).
 

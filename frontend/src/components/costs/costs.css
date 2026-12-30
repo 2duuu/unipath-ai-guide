@@ -207,6 +207,11 @@
   margin-bottom: 0.5rem;
 }
 
+/* The longest choice must fit. */
+.cost .applications-field:has(select) {
+  flex-basis: 10rem;
+}
+
 .cost .applications-field label {
   font-size: 0.875rem;
 }
@@ -610,9 +615,32 @@
   margin-top: 0.4rem;
 }
 
+/* Whole words, also in a narrow column. */
+.cost-split,
+.cost-compare {
+  overflow-wrap: normal;
+}
+
 @media (max-width: 480px) {
   .cost-split {
     font-size: 0.875rem;
+  }
+
+  .cost-split tbody td:last-child {
+    width: 30%;
+  }
+
+  .cost-split :is(th, td) {
+    padding-right: 0.4rem;
+  }
+
+  .cost-split :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  /* On a line of its own, below the amount. */
+  .cost-often:last-child {
+    margin: 0 0 0.5rem;
   }
 
   .cost-share {
@@ -623,5 +651,20 @@
 
   .cost-track {
     flex: none;
+  }
+
+  .cost-share > span:last-child {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .cost-split,
+  .cost-split thead th {
+    font-size: 0.8125rem;
+  }
+
+  .cost-compare :is(th, td) {
+    padding-inline: 0.1rem;
   }
 }

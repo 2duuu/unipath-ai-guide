@@ -45,7 +45,7 @@ All project documentation lives in this folder. Start with
 - [`packages/PACKAGE_IMPLEMENTATION_SUMMARY.md`](packages/PACKAGE_IMPLEMENTATION_SUMMARY.md)
 - [`packages/PACKAGE_QUICK_REFERENCE.md`](packages/PACKAGE_QUICK_REFERENCE.md)
 - [`packages/PACKAGE_VISUAL_GUIDE.md`](packages/PACKAGE_VISUAL_GUIDE.md)
-- [`applications/cost-calculator-design.md`](applications/cost-calculator-design.md): planned service that calculates the real cost of studying, per month and at the start
+- [`applications/cost-calculator-design.md`](applications/cost-calculator-design.md): the idea of the cost calculator and its next steps; what is built is in [`decisions/0036-cost-calculator.md`](decisions/0036-cost-calculator.md)
 - [`applications/cost-data-and-estimates.md`](applications/cost-data-and-estimates.md): **costs to collect with the university information**, and how to estimate the missing ones from city data
 
 ## Testing

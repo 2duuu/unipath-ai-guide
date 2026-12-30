@@ -10,7 +10,7 @@ Decided by the owner on 2026-12-30:
 - It works with the amounts the student enters. For testing it can fill in invented costs, which the student can change.
 - An unknown cost is never 0. The total says "at least" and names what is missing. Tuition and a refundable deposit are separate.
 - The money before arrival counts the first payment of everything, food and transport too, not only rent and meal plan.
-- Up to 20 saved estimates. The student types the exchange rate; totals are in euros; the site never suggests a rate.
+- Saved estimates and files are limited by package (see "Limits by package, split and export"). The student types the exchange rate; totals are in euros; the site never suggests a rate.
 - Invented costs belong to separate "Test Universities", never to a university of the catalog.
 - The rest of step 4 waits until after the calculator.
 - Scores, ranking and filters do not change. No AI.

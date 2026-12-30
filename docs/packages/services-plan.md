@@ -16,7 +16,7 @@ After this plan there are 8 services. Each has one name, one page and one packag
 | --- | --- | --- | --- |
 | Quiz and results | `/quiz` | Free; PDF report from 1 | Works; the PDF report is not built |
 | Compare programs | `/compare` | Free: basic; full from 1 | Works, with everything open to everyone |
-| Cost calculator | new | 1 | Designed, not built |
+| Cost calculator | `/cost-calculator` | 1; more estimates and files from 2 and 3 | Works with the student's own amounts ([0036](../decisions/0036-cost-calculator.md)) |
 | AI chat | new | 1 | Not built |
 | My applications | `/applications` | 2 | Works |
 | Documents | `/documents` | 2 | Checklist works; no review by a person |
@@ -96,8 +96,8 @@ of every part. If the comparison locks these and the results do not, students si
 **2. One name for each package.** Each has two names today, for example "Choose Confidently" and "Decision & Clarity".
 Recommended: "Choose Confidently", "Prepare to Apply" and "Apply with Support" everywhere.
 
-**3. When to charge for package 1.** Its new services, the cost calculator and the AI chat, do not exist yet.
-Recommended: build the cost calculator before taking payments. Until then packages stay free to claim, as now.
+**3. When to charge for package 1.** Its new services, are the cost calculator, which works ([0036](../decisions/0036-cost-calculator.md)), and the AI chat, which does not exist yet.
+Packages stay free to claim, as now.
 
 ## Steps
 
@@ -109,7 +109,7 @@ Each step is usable alone and test-first: `qa` writes the failing tests, then th
 | SERV-2 | Explanations are free. The written-by-AI version keeps its monthly limit for each package, with a limit for free students | SERV-1 |
 | SERV-3 | Free and full comparison, and the same rule on the results page, with the server lock | SERV-1 |
 | SERV-4 | Honest buttons: "Book a session" and the PDF report say "coming soon" | SERV-1 |
-| Later | Cost calculator, CV and letter training (APPLY-4 to 6), PDF report, AI chat, counselling | Their own designs |
+| Later | Cost calculator (done, [0036](../decisions/0036-cost-calculator.md)), CV and letter training (APPLY-4 to 6), PDF report, AI chat, counselling | Their own designs |
 
 SERV-4 matters even while testing: "Book a session" on the Contact page says "Appointment confirmed!", but nothing is sent or saved.
 The contact message form on the same page also says "sent" without sending. It is not a package service, so it needs its own task.
