@@ -84,7 +84,7 @@ These checks are lists of words, so they cannot find every private question, pro
 
 ## Page
 
-Under "Ideas for your sentences" (0030), a part "Rephrase with AI", only when `rephrase` is not `null`, the student can write, and the entry has details. Not at Languages.
+Under "Ideas for your sentences" (0030), a part "Rephrase with AI", only when `rephrase` is `true`, the student can write, and the entry has details. Not at Languages.
 
 - First: what is sent, then the button.
   "This sends the title and details of this entry, and your answers, to an AI service. Your contact details are not sent. Do not write private things about yourself or others."
