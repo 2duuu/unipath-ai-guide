@@ -28,7 +28,6 @@ ENVIRONMENT = {
     "LLM_ENABLED": "true", "LLM_BASE_URL": "https://llm.example.test/v1", "LLM_MODEL": "synthetic-model", "LLM_API_KEY": "synthetic-key",
     "LLM_REPHRASE_ENABLED": "true", "LLM_SERVICE_NAME": "Cloudflare",
 }
-INCLUDED = {"service": "Cloudflare"}
 
 
 @pytest.fixture
@@ -81,7 +80,7 @@ def test_rephrasing_is_never_on_in_production(environment, app_env, usable):
 def test_in_production_the_page_and_the_request_see_it_off(rephrasing, environment):
     environment({"APP_ENV": "production"})
     provider = rephrasing.configure()
-    assert rephrasing.training()["rephrase"] is None
+    assert rephrasing.training()["rephrase"] is False
     rephrasing.assert_fallback("disabled")
     assert provider.requests == []
 
@@ -100,9 +99,9 @@ def test_each_start_in_production_says_once_that_it_stays_off(tmp_path, app_env,
 # --- What the page is told ---
 
 
-def test_the_training_names_the_service(rephrasing):
-    rephrasing.configure(service_name="Synthetic Service")
-    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": {"service": "Synthetic Service"}}
+def test_the_training_says_that_the_ai_can_help(rephrasing):
+    rephrasing.configure()
+    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": True}
 
 
 @pytest.mark.parametrize("off", [
@@ -110,7 +109,7 @@ def test_the_training_names_the_service(rephrasing):
 ], **SHORT)
 def test_without_a_setting_it_is_off_everywhere(rephrasing, off):
     provider = rephrasing.configure(**off)
-    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": None}
+    assert rephrasing.training() == {"can_edit": True, "cv": {}, "letters": {}, "recommendations": {}, "rephrase": False}
     rephrasing.assert_fallback("disabled")
     assert provider.requests == [] and rephrasing.usage() == []
 
@@ -121,7 +120,7 @@ def test_without_a_setting_it_is_off_everywhere(rephrasing, off):
 def test_the_package_that_can_write_can_rephrase(rephrasing, package, included):
     provider = rephrasing.configure()
     rephrasing.owner.set_package(package)
-    assert rephrasing.training()["rephrase"] == (INCLUDED if included else None)
+    assert rephrasing.training()["rephrase"] is included
     response = rephrasing.post()
     assert _result(response) == ((200, response.json()) if included else (403, NOT_INCLUDED))
     assert len(provider.requests) == int(included)

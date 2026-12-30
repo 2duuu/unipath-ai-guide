@@ -114,7 +114,7 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
             section={step}
             content={letter[step]}
             language={letter.details.language}
-            service={state.canEdit ? state.rephrase?.service ?? null : null}
+            hasAi={state.canEdit === true && state.rephrase}
             pending={pending}
           />
         )}

@@ -28,13 +28,13 @@ function MakeItOwn({ text, language, onShow }: { text: string; language: Languag
 }
 
 /** Give it the section as its key. */
-export function LetterSection({ application, section, content, language, service, pending }: {
+export function LetterSection({ application, section, content, language, hasAi, pending }: {
   application: number;
   section: Section;
   content: LetterText;
   /** Of the letter. */
   language: Language;
-  service: string | null;
+  hasAi: boolean;
   pending: { current: (() => void) | null };
 }) {
   const { letter: t, cv: { rephrase: ai } } = useCopy().training;
@@ -84,7 +84,7 @@ export function LetterSection({ application, section, content, language, service
           section={section}
           language={language}
           answers={answers}
-          service={service}
+          hasAi={hasAi}
           pending={pending}
           onAnswers={(next) => {
             write({ answers: next });

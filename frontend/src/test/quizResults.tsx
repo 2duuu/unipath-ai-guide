@@ -135,8 +135,12 @@ beforeEach(() => {
     "/api/auth/register": SIGNED_IN,
     [PACKAGE_INFO]: packageInfo("free"),
     "GET /api/applications": { can_edit: false, applications: [], dates: [], documents: [], reminder_days: 7, letters: [], recommendations: [] },
+<<<<<<< HEAD
     "GET /api/training": { can_edit: false, cv: {}, rephrase: null, letters: {}, recommendations: {} },
     "GET /api/costs": { can_edit: false, limits: { estimates: 0, exports: 0 }, exports_used: 0, estimates: [], test_data: { universities: [], records: [] } },
+=======
+    "GET /api/training": { can_edit: false, cv: {}, rephrase: false, letters: {}, recommendations: {} },
+>>>>>>> origin/main
     "/api/user/invoices": { invoices: [] },
     "/api/quiz/results": { quiz_results: [] },
     "/api/quiz/attempts": { quiz_attempts: [] },

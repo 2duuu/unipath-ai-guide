@@ -14,6 +14,7 @@ Decided by the owner on 2026-12-30:
 - Invented costs belong to separate "Test Universities", never to a university of the catalog.
 - The rest of step 4 waits until after the calculator.
 - Scores, ranking and filters do not change. No AI.
+- The money before arrival also has **the trip to the university**: the plane ticket or the fuel for the car, and the accommodation on the way for a student who goes by car.
 - There can be **two deposits**, one for housing and one paid to the university, and **special costs of a country** that families do not expect, such as a radio tax. Each has its own name.
 - A semester fee can include the ticket for bus and train, which is then not counted twice. Things to buy for the room are **not** a cost of the calculator: they depend on the student, who can add them as an extra.
 - Special costs of a country are shown as a list. They never change the total by themselves; the student adds them.
@@ -33,7 +34,7 @@ Decided by the owner on 2026-12-30:
   value, a missing or invalid file, and `APP_ENV=production` with it on stop the start with a `RuntimeError` that names the setting. The two settings do not affect each other.
 - Removing it: the setting off, or the file deleted. Nothing else holds an invented amount.
 
-A **university**: `{"id": "test-1", "name_en", "name_ro", "city", "country", "study_months", "semesters"}`. IDs are unique, `study_months` is 1 to 12 and `semesters` 1 to 4. The names are "Test University 1" / "Universitatea de test 1" to 9. No name is in the catalog.
+A **university**: `{"id": "test-1", "name_en", "name_ro", "city", "country", "study_months", "semesters"}`. IDs are unique, `study_months` is 1 to 12 and `semesters` 1 to 4. The names are "Test University 1" / "Universitatea de test 1" to 10. No name is in the catalog.
 
 A **record** has exactly these fields:
 
@@ -57,9 +58,9 @@ A **record** has exactly these fields:
 
 One record per scope, item and variant. An unknown field, item or scope ID makes the file invalid.
 
-### The 9 test universities
+### The 10 test universities
 
-All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents include utilities and internet. Number 9 is in "Test Country 2", the others are in "Test Country 1", which has no records. Except for number 7, every item of the table below that is not listed is recorded as `found` with 0, but
+All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents include utilities and internet. Number 9 is in "Test Country 2", the others are in "Test Country 1", which has no records. Number 10's trip by car is the only one that is not 0. Except for number 7, every item of the table below that is not listed is recorded as `found` with 0, but
 `private_rent` and `private_deposit` have records only for number 6, and `special` only for number 9's country. Numbers 1 and 2 are in the same city, which holds their food and transport.
 
 | # | Tests | Costs | Month | Before arrival | Year | With tuition |
@@ -75,6 +76,7 @@ All have 10 months and 2 semesters. Amounts in EUR unless said. Their rents incl
 | 7 | no costs | no records | none | none | none | none |
 | 8 | 12 rents, a range, `refundable` not stated | rent 300 to 360 for 12 months, food 200; deposit 300 | 500 to 560 | 800 to 860 | 5600 to 6320 | as the year |
 | 9 | two deposits and special costs of a country | rent 500, food 200 a month; housing deposit 500, refundable; university deposit 1000, not refundable; "Test household fee" / "Taxă de test pe locuință" 15 a month; "Test registration" / "Înregistrare de test" 40 once | 715 | 2255 | 8190 | 8190 |
+| 10 | the trip there by car | rent 300, food 200; trip there 220 once; accommodation on the way 90 once | 500 | 810 | 5310 | 5310 |
 
 On campus unless said. Number 9 is with both special costs added; without them it is 700, 2200 and 8000. For number 9, the year is 8690 if the housing deposit is not paid back. For number 8, the year is 5900 to 6620 if the deposit is not paid back.
 
@@ -87,6 +89,8 @@ On campus unless said. Number 9 is with both special costs added; without them i
 | `deposit` (for housing) | once | yes |
 | `food` (or meal plan) | month | |
 | `transport` | month, semester, year | |
+| `arrival_travel` (the trip there: ticket, or fuel and tolls) | once | yes |
+| `arrival_stay` (accommodation on the way) | once | yes |
 | `travel_home` | trip | yes |
 | `tuition` | year, semester | |
 | `university_deposit` | once | |
@@ -96,6 +100,9 @@ On campus unless said. Number 9 is with both special costs added; without them i
 | `insurance` | month, year | |
 | `official_costs` (local tax, visa, permit) | year, month, once | |
 | `personal` (phone, own expenses) | month | |
+
+The trip there is one way and is not one of the trips home. Both of its costs are paid once, so they count before arrival and in the year, never in the month.
+Most students do not sleep on the way, so `arrival_stay` starts as `not_paid` and is not missing. `arrival_travel` starts as `unknown` like the others.
 
 **Extras** are further costs with a name of their own: the special costs of a country, or one that the student adds. Any frequency is allowed. They count at home too.
 
@@ -150,7 +157,7 @@ All these types are exported.
 - `deposits` has an entry for each deposit that is unknown or above 0, housing first, whatever its `refundable`. The housing deposit is never there at home.
 - `yearIfDepositsLost` is `year` plus every deposit in `deposits` whose `refundable` is not false; null when there is none.
 - `missing` and `withoutRate` are in the order of `COST_IDS`, then of the extras, each once; `unconverted` in the order of the currencies above, without zero sums.
-- `emptyCosts()`: every cost `unknown` with its default frequency, EUR, months and refundable null, no records.
+- `emptyCosts()`: every cost `unknown`, except `arrival_stay`, which is `not_paid`, with its default frequency, EUR, months and refundable null, no records.
 
 **The owner's example:** on campus, 10 months, 2 semesters. Deposit 1000 (not stated), rent 650, food 200, transport unknown per semester, tuition unknown, the rest not paid. Month at least 850, start at least 1850, year at least
 8500, housing deposit 1000, year if the deposit is lost at least 9500; missing: transport, and tuition in `tuition` and `yearWithTuition`. With a ticket of 50 per semester: 860, 1900 and 8600, all complete.
@@ -169,7 +176,7 @@ All these types are exported.
 | `entry_fees` | `application_fee` and `enrolment_fee` |
 | `service_fees` | `student_union_fee` and `service_fee` |
 | `official_costs` | `local_tax`, `visa_fee` and `residence_permit_fee` |
-| `tuition`, `materials`, `travel_home`, `personal` | the record of that name |
+| `tuition`, `materials`, `arrival_travel`, `arrival_stay`, `travel_home`, `personal` | the record of that name |
 | `insurance` | `health_insurance` |
 
 - **Extras:** one for each `special` record, `found` or not, in the order of the records. The extra's ID is the record's. One that is not `found` is unknown, `year`, EUR.
@@ -180,7 +187,8 @@ All these types are exported.
   If all are 0, the cost is a known 0 with its default frequency in EUR.
 - `months` comes from `months_billed` for rent and food, `refundable` from each deposit's record.
 - `records` lists every record used, those of 0 too, in the order of the table. What cannot be filled is as in `emptyCosts()`.
-- At home, `rent`, `utilities`, `deposit` and `travel_home` stay as in `emptyCosts()`; they are not counted.
+- `arrival_stay` without any record stays `not_paid`.
+- At home, `rent`, `utilities`, `deposit`, `arrival_travel`, `arrival_stay` and `travel_home` stay as in `emptyCosts()`; they are not counted.
 - A copied amount is never labelled "Official". An invented amount shows nothing about real prices or about how reliable city estimates are.
 
 # Part 2
@@ -218,9 +226,11 @@ Existing databases get it at startup.
 | `housing` | `campus`, `off_campus`, `home` |
 | `study_months`, `semesters`, `trips` | 1 to 12; 1 to 4; 0 to 50 or null |
 | `homes` | `{"campus", "off_campus", "home"}`, each with exactly `rent`, `utilities`, `deposit`, `food`, `transport`; `home` only `food`, `transport` |
-| `costs` | exactly the other 9 of `COST_IDS` |
+| `costs` | exactly the other 11 of `COST_IDS` |
 | `extras` | at most 20 of `{"name", "from", "cost"}`; `name` 0 to 120 characters; `from` a text up to 80 characters or null |
 | `rates` | by currency other than EUR: `{"per_euro", "date"}`, above 0 to 100000, and a day |
+
+An estimate that was saved before the trip there existed is answered with `arrival_travel` unknown and `arrival_stay` `not_paid`, both once and in EUR; its revision stays.
 
 A saved **cost** is `{"state", "amount", "currency", "frequency", "months", "refundable"}`: `state` is `unknown`, `not_paid`, `amount` or `record`; `amount` is 0 to 1000000 with state `amount` and otherwise null; `frequency` one that the
 cost allows (any for an extra); `months` 1 to 12 or null, null except for rent and food; `refundable` null except for the two deposits.
@@ -233,7 +243,7 @@ invented amount. An extra with `record` and no such record is not shown or count
 `frontend/src/lib/estimate.ts`, without React or visible text: `emptyContent(): Content`, `inputOf(content, testData, housing = content.housing): {stay, costs, rates, extras}` for `calculate`, `withTestUniversity(content, university): Content`.
 
 - An extra's ID in the calculation is `extra-<index>`, its place in `content.extras`.
-- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs unknown with their default frequency in EUR, the rest empty or null.
+- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs as in `emptyCosts()`, unknown but for `arrival_stay`, with their default frequency in EUR, the rest empty or null.
 - `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost unknown and drops extras with `record`. Typed extras and rates stay.
 
 ## Other costs of a country
@@ -266,8 +276,9 @@ Heading (level 1) "Cost calculator". Which estimate is open is only in the route
 **An estimate** has a form and, beside it from 1024 px and below it under that, the region "Your total". On narrow screens a bar at the bottom shows the monthly total and links to that region.
 
 - **The place:** University, Program; with test data "Fill in invented costs for testing", a choice of the test universities or none; Country; "Where will you live?", three radio buttons; "Months of study", "Semesters", "Trips home in the year" (at home only with an extra per trip).
-- **The costs** in five groups (level 2): Home (rent, utilities, deposit; not at home), Food, Transport (transport, travel home), University (tuition, university deposit, entry fees, service fees, materials), Other (insurance, official costs, personal, and the extras).
+- **The costs** in five groups (level 2): Home (rent, utilities, deposit; not at home), Food, Transport (transport, the trip there, the accommodation on the way, travel home; at home only transport), University (tuition, university deposit, entry fees, service fees, materials), Other (insurance, official costs, personal, and the extras).
   Each cost is a group named after it, with "Amount", "Currency", "How often" (only with a choice), "I don't pay this"; rent and food also "Months you pay" (empty means the months of study); a deposit "Do you get it back?" with "I don't know", "Yes", "No".
+  - The trip there has the hint "One way: a plane, train or bus ticket, or fuel and tolls for the car.", the accommodation "For example a hotel, if you go by car.". The accommodation starts with "I don't pay this" chosen.
   - An empty amount is unknown, 0 is 0. A decimal comma or point is accepted. Anything else, a negative or a too high amount has an error next to the field and is not saved; the cost is unknown until it is right.
   - A cost from the test university shows its amount and "Invented, for testing". Changing its amount, currency, frequency or months makes it `amount`; it then says "Added by you". Changing only one end is not possible: a range is shown as text.
   - "Add your own cost" adds an extra with "Name", all frequencies and "Remove".
@@ -308,11 +319,13 @@ Under `costs` in `en.ts` and `ro.ts`. The others are up to the implementation.
 | Where will you live? On campus, Off campus, At home | Unde vei locui? În campus, În afara campusului, Acasă |
 | Months of study, Semesters, Trips home in the year | Luni de studiu, Semestre, Drumuri acasă pe an |
 | Home, Food, Transport, University, Other | Locuință, Mâncare, Transport, Universitate, Altele |
-| Rent, Utilities and internet, Housing deposit, Food or meal plan, Public transport, Travel home | Chirie, Utilități și internet, Garanție pentru locuință, Mâncare sau abonament la cantină, Transport public, Drumuri acasă |
+| Rent, Utilities and internet, Housing deposit, Food or meal plan, Public transport, Trip to the university, Accommodation on the way, Travel home | Chirie, Utilități și internet, Garanție pentru locuință, Mâncare sau abonament la cantină, Transport public, Drumul până la universitate, Cazare pe drum, Drumuri acasă |
 | Tuition, Deposit to the university, Application and enrolment fees, Student union and service fees, Books and materials | Taxă de școlarizare, Avans plătit universității, Taxe de înscriere și înmatriculare, Taxe studențești și de servicii, Cărți și materiale |
 | Health insurance, Local taxes, visa or permit, Phone and personal expenses | Asigurare de sănătate, Taxe locale, viză sau permis, Telefon și cheltuieli personale |
 | Amount, Currency, How often, Months you pay | Sumă, Monedă, Cât de des, Luni plătite |
 | once, per month, per semester, per year, per trip | o dată, pe lună, pe semestru, pe an, pe drum |
+| One way: a plane, train or bus ticket, or fuel and tolls for the car. | Doar dus: bilet de avion, tren sau autobuz, ori combustibil și taxe de drum pentru mașină. |
+| For example a hotel, if you go by car. | De exemplu un hotel, dacă mergi cu mașina. |
 | I don't pay this | Nu plătesc asta |
 | Do you get it back? I don't know, Yes, No | Primești banii înapoi? Nu știu, Da, Nu |
 | Invented, for testing / Added by you | Inventat, pentru testare / Adăugat de tine |

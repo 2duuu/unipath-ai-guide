@@ -162,11 +162,17 @@ These names are fixed so tests can be written before the code.
     including an infinite timeout or a base URL that is not `http(s)://…`, disables the feature.
   - Variables: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`,
     `LLM_TIMEOUT_SECONDS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_MAX_RETRIES`,
-    `LLM_MONTHLY_TOKENS_<TIER>` (for example `LLM_MONTHLY_TOKENS_DECISION_CLARITY`).
+    `LLM_MONTHLY_TOKENS_<TIER>` (for example `LLM_MONTHLY_TOKENS_DECISION_CLARITY`), and
+    `LLM_BACKUPS`, a list of more services (`docs/decisions/0035-switching-between-ai-services.md`).
 - `service.py`
-  - `get_llm_provider(settings)`: a FastAPI dependency; `None` when disabled or incomplete.
+  - `get_llm_provider(settings)`: a FastAPI dependency; `None` when disabled or incomplete,
+    a `SwitchingProvider` when there are backups.
     Tests replace both dependencies with `app.dependency_overrides`.
-  - Retries up to `max_retries` on `ProviderError`, never on invalid output.
+  - Retries up to `max_retries` on `ProviderError`, never on invalid output. With backups each
+    service is asked at most once instead.
+- `switching.py`
+  - `SwitchingProvider(settings, client=None)`: asks the services of the settings in order and
+    remembers in `LLMPauseDB` (table `llm_pauses`) which ones to leave alone, and until when.
 - `app.db.database.LLMUsageDB` (table `llm_usage`): `student_profile_id`, `month`
   (`"YYYY-MM"`), `task` (`"explain_results"`), `input_tokens`, `output_tokens`, `created_at`.
 
