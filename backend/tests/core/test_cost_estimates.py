@@ -2,7 +2,7 @@
 
 Contract: "The service" and "API" in docs/decisions/0036-cost-calculator.md, on top of 0021 and 0028.
 Everything goes through the HTTP API. All texts and amounts are synthetic. The invented costs themselves: test_sample_costs.py.
-The files that a student makes of an estimate: test_cost_exports.py. Failures of the database: test_internal_errors.py.
+The files that a student makes of an estimate: test_cost_exports.py. The exchange rates: test_exchange_rates.py. Failures of the database: test_internal_errors.py.
 """
 import json
 import logging
@@ -59,7 +59,7 @@ def content(**values):
     return {
         "university": "", "program": "", "test_university": None, "country": None, "housing": "campus", "study_months": 10, "semesters": 2,
         "trips": None, "homes": {"campus": home, "off_campus": home, "home": {name: home[name] for name in ("food", "transport")}},
-        "costs": {**{name: cost(name) for name in EVERYWHERE}, "arrival_stay": cost("arrival_stay", state="not_paid")}, "extras": [], "rates": {}, **values,
+        "costs": {**{name: cost(name) for name in EVERYWHERE}, "arrival_stay": cost("arrival_stay", state="not_paid")}, "extras": [], "currency": "EUR", **values,
     }
 
 
@@ -80,8 +80,10 @@ FULL = {
     "extras": [
         {"name": "Radio", "from": "DE/broadcasting", "cost": paid(amount=18.36, frequency="month")}, {"name": "", "from": None, "cost": cost()},
     ],
-    "rates": {"SEK": {"per_euro": 11.5, "date": "2026-12-30"}},
+    "currency": "RON",
 }
+# What an estimate had before the student could choose the currency of the totals.
+TYPED_RATES = {"SEK": {"per_euro": 11.5, "date": "2026-12-30"}}
 
 
 @pytest.fixture(autouse=True)
@@ -150,31 +152,41 @@ def test_estimates_are_listed_by_id_and_changed_one_by_one(site):
     assert _estimates(site.owner) == [changed, *saved[1:]]
 
 
-def _saved_before_the_trip_there(site):
-    """An estimate in the database as it was saved when the trip there and the accommodation on the way did not exist."""
-    old = deepcopy(FULL)
-    del old["costs"]["arrival_travel"], old["costs"]["arrival_stay"]
+def _saved_with_typed_rates(site, missing_costs=()):
+    """An estimate in the database as it was saved when the student typed the rates, and before that without these costs."""
+    old = {**deepcopy(FULL), "rates": TYPED_RATES}
+    del old["currency"]
+    for name in missing_costs:
+        del old["costs"][name]
     with closing(sqlite3.connect(site.database.path)) as connection, connection:
         connection.execute(
             "INSERT INTO student_cost_estimates (student_profile_id, content, revision, saved_at) VALUES (?, ?, 'old-revision', '2026-12-30T10:00:00Z')",
             (site.owner.id, json.dumps(old)))
 
 
-def test_an_estimate_from_before_the_trip_there_opens_with_its_defaults(site):
-    _saved_before_the_trip_there(site)
+from_before = pytest.mark.parametrize("missing_costs", [
+    ("arrival_travel", "arrival_stay"), (),
+], ids=["before the trip there", "before the choice of the currency"])
+
+
+@from_before
+def test_an_earlier_estimate_opens_with_the_defaults_of_what_is_new(site, missing_costs):
+    _saved_with_typed_rates(site, missing_costs)
     [found] = _estimates(site.owner)
     assert found["content"]["costs"]["arrival_travel"] == cost(state="unknown", frequency="once")
     assert found["content"]["costs"]["arrival_stay"] == cost(state="not_paid", frequency="once")
-    assert found["content"] == FULL, "nothing else is different"
+    assert found["content"] == {**FULL, "currency": "EUR"}, "without the typed rates, and nothing else is different"
     assert (found["revision"], found["saved_at"]) == ("old-revision", "2026-12-30T10:00:00Z")
     assert _estimates(site.owner) == [found]
 
 
-def test_an_estimate_from_before_the_trip_there_can_be_changed(site):
-    _saved_before_the_trip_there(site)
+@from_before
+def test_an_earlier_estimate_can_be_saved_again(site, missing_costs):
+    _saved_with_typed_rates(site, missing_costs)
     [found] = _estimates(site.owner)
     changed = deepcopy(found["content"])
     changed["costs"]["arrival_travel"] = paid("arrival_travel", 220)
+    changed["currency"] = "SEK"
     assert _put(site.owner, found, changed, "unknown").status_code == 409
     assert _put(site.owner, found, found["content"], "unknown").status_code == 200, "the same content is no conflict"
     [found] = _estimates(site.owner)
@@ -182,6 +194,7 @@ def test_an_estimate_from_before_the_trip_there_can_be_changed(site):
     assert saved["content"] == changed
     assert saved["revision"] != found["revision"]
     assert _estimates(site.owner) == [saved]
+    assert "per_euro" not in str(site.database.rows()["student_cost_estimates"])
 
 
 @pytest.mark.parametrize("package, limit", [("decision_clarity", 3), ("application_prep", 10)])
@@ -435,14 +448,7 @@ def test_texts_have_a_longest_length_and_no_control_characters(site, field, long
     ("study_months", [1, 12], [None, 0, 13, 9.5, "9", True]),
     ("semesters", [1, 4], [None, 0, 5, 1.5, "2", True]),
     ("trips", [None, 0, 50], [-1, 51, 1.5, "2", True]),
-    ("rates", [
-        {}, {name: {"per_euro": 0.001, "date": "2026-12-30"} for name in CURRENCIES[1:]}, {"HUF": {"per_euro": 100000, "date": "2024-02-29"}},
-    ], [
-        None, [], {"EUR": {"per_euro": 1, "date": "2026-12-30"}}, {"USD": {"per_euro": 1, "date": "2026-12-30"}},
-        *({"SEK": {"per_euro": value, "date": "2026-12-30"}} for value in (0, -1, 100000.1, None, "11", True, float("nan"), float("inf"))),
-        *({"SEK": {"per_euro": 11, "date": value}} for value in (None, "", "2026-02-30", "30.12.2026", "2026-12-30T10:00:00", SECRET, 20261230)),
-        {"SEK": {"per_euro": 11}}, {"SEK": {"per_euro": 11, "date": "2026-12-30", "source": SECRET}},
-    ]),
+    ("currency", CURRENCIES, [None, "", "eur", "USD", SECRET, 1]),
 ], ids=lambda value: value if isinstance(value, str) else "")
 def test_the_values_of_each_field(site, field, allowed, refused):
     _accept(site.owner, *(content(**{field: value}) for value in allowed))
@@ -526,8 +532,12 @@ def test_every_field_must_be_there_and_no_other(site, place):
     for field in fields:
         _assert_refused(site.owner, changed(lambda found: found.pop(field)))
     # The rent does not belong to living at home, and an amount from the test data has no place anywhere.
-    for extra in ("synthetic", *(("rent",) if place in ("home", "costs") else ()), *(("low", "records") if place == "a cost" else ())):
+    # The student types no rate any more.
+    for extra in ("synthetic", *(("rates",) if place == "content" else ()), *(("rent",) if place in ("home", "costs") else ()), *(("low", "records") if place == "a cost" else ())):
         _assert_refused(site.owner, changed(lambda found: found.update({extra: SECRET})))
+    if place == "content":
+        for rates in ({}, TYPED_RATES):
+            _assert_refused(site.owner, {**FULL, "rates": rates})
 
 
 @pytest.mark.parametrize("body", [
@@ -614,7 +624,7 @@ def test_an_existing_database_gets_the_table_and_keeps_everything_else(backend):
     assert _earlier_data(backend.database, tables) == before
     written = backend.start_ok(WRITE + READ)
     assert [each["content"] for each in written["estimates"]] == [FULL]
-    assert "student_cost_estimates" in _tables(backend.database)
+    assert {"student_cost_estimates", "exchange_rates"} <= _tables(backend.database)
     assert backend.start_ok(READ) == written
 
 

@@ -65,7 +65,7 @@ def _synthetic_value(column):
 def create_old_database(path):
     """Like unihub.db: an outdated catalog and student data in one file, with unused old
     columns, and without the tables that were added later. All rows are synthetic."""
-    later = {STATE_TABLE, "llm_usage", "login_failures", "program_details"}
+    later = {STATE_TABLE, "llm_usage", "login_failures", "program_details", "exchange_rates"}
     engine = create_engine(f"sqlite:///{path}")
     tables = [table for name, table in Base.metadata.tables.items() if name not in later]
     Base.metadata.create_all(bind=engine, tables=tables)

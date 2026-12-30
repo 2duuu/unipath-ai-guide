@@ -135,6 +135,7 @@ ENDPOINTS = {
     "save-recommendation-part": ("PUT", "/api/training/recommendations/2/request", APPLICANT, {"content": RECOMMENDATION_PART, "revision": None}),
     "delete-recommendation": ("DELETE", "/api/training/recommendations/1", APPLICANT, None),
     "costs": ("GET", "/api/costs", APPLICANT, None),
+    "exchange-rates": ("GET", "/api/costs/rates", APPLICANT, None),
     "add-estimate": ("POST", "/api/costs/estimates", APPLICANT, {"content": ESTIMATE}),
     "change-estimate": ("PUT", "/api/costs/estimates/1", APPLICANT, {"content": {**ESTIMATE, "program": SECRET}}),  # `send` adds the revision
     "delete-estimate": ("DELETE", "/api/costs/estimates/1", APPLICANT, None),
