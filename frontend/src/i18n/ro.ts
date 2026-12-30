@@ -1344,8 +1344,8 @@ export const ro: Copy = {
       answers: "Răspunsurile tale",
       text: "Textul tău",
       hint: "Răspunde la cel mult 4 întrebări scurte. AI-ul scrie apoi un prim paragraf din răspunsurile tale.",
-      notice: (service: string) =>
-        `Se trimit răspunsurile tale din această secțiune și numele programului și al universității la serviciul AI ${service}. Numele și datele tale de contact sunt lăsate deoparte. Nu scrie lucruri private despre tine sau despre alții.`,
+      notice:
+        "Se trimit răspunsurile tale din această secțiune și numele programului și al universității la un serviciu AI. Numele și datele tale de contact sunt lăsate deoparte. Nu scrie lucruri private despre tine sau despre alții.",
       rules: "Unele universități au reguli despre folosirea AI în scrisori. Verifică pe site-ul oficial al universității tale. Scrisoarea trebuie să fie adevărată și a ta.",
       nowWrite: "Acum scrie cu cuvintele tale. Răspunsurile rămân aici.",
       goOn: "Continuă cu întrebările",
@@ -1655,8 +1655,8 @@ export const ro: Copy = {
       },
       rephrase: {
         title: "Scrie cu ajutorul AI",
-        notice: (service: string) =>
-          `Se trimit titlul și detaliile acestei intrări și răspunsurile tale la serviciul AI ${service}. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții.`,
+        notice:
+          "Se trimit titlul și detaliile acestei intrări și răspunsurile tale la un serviciu AI. Datele tale de contact nu se trimit. Nu scrie lucruri private despre tine sau despre alții.",
         start: "Ajută-mă să reformulez",
         working: "Se gândește...",
         ready: "AI-ul a răspuns.",

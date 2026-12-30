@@ -70,7 +70,7 @@ class LLMSettings(BaseModel):
     extra_body: Annotated[Dict[str, Any], BeforeValidator(_json)] = Field(default_factory=dict)
     # Rephrasing in the CV has a switch of its own (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md).
     rephrase_enabled: bool = False
-    service_name: str = ""  # shown to the student, who has to know where the text goes
+    service_name: str = ""  # for the log and the pauses, never shown to the student
     # The next services, in order. Timeout, output and monthly limits are shared by all.
     backups: Annotated[List[LLMBackup], BeforeValidator(_backups)] = Field(default_factory=list)
     monthly_token_limits: Dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_MONTHLY_TOKENS))
@@ -79,12 +79,6 @@ class LLMSettings(BaseModel):
     def usable(self) -> bool:
         """True only when the feature is on and every connection setting is present."""
         return bool(self.enabled and self.base_url and self.model and self.api_key)
-
-    @property
-    def service_names(self) -> List[str]:
-        """Every service that may get a text, in order and each once."""
-        names = [self.service_name, *(backup.service_name for backup in self.backups)]
-        return list(dict.fromkeys(name for name in names if name))
 
     @property
     def rephrase_wanted(self) -> bool:

@@ -8,7 +8,6 @@ import { LetterSection } from '@/components/training/LetterSection';
 import { SaveState } from '@/components/training/Saving';
 import { StepList } from '@/components/training/StepList';
 import { LANGUAGES, useCopy, type Language } from '@/i18n';
-import { anyOf } from '@/i18n/format';
 import { canBeCopied, isEmptyLetter, writtenParts } from '@/lib/letter';
 import { letterOf, letterPlace, saveNow, startFrom, thisVisit, writePart, type TrainingState } from '@/lib/training';
 import type { Application } from '@/services/applications';
@@ -25,7 +24,7 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
   applications: Application[];
   onDeleted: () => void;
 }) {
-  const { meta, training: { cv, letter: t, progress } } = useCopy();
+  const { cv, letter: t, progress } = useCopy().training;
   const letter = letterOf(state, application.id);
   const written = writtenParts(letter);
   const [step, setStep] = useState<Step>(() => LETTER_SECTIONS.find((section) => !written.includes(section)) ?? 'preview');
@@ -115,7 +114,7 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
             section={step}
             content={letter[step]}
             language={letter.details.language}
-            service={state.canEdit && state.rephrase ? anyOf(state.rephrase.services, meta.locale) : null}
+            hasAi={state.canEdit === true && state.rephrase}
             pending={pending}
           />
         )}

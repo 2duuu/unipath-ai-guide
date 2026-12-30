@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Field } from '@/components/applications/Forms';
 import { useCopy, useLanguage, type Language } from '@/i18n';
-import { anyOf } from '@/i18n/format';
 import { withoutControls } from '@/lib/cv';
 import { useTraining } from '@/lib/training';
 import { authHeaders } from '@/services/api';
@@ -56,11 +55,11 @@ interface Props {
 export function Rephrase(props: Props) {
   const { canEdit, rephrase } = useTraining();
   if (!canEdit || !rephrase || !(props.title + props.text).trim()) return null;
-  return <Helper {...props} services={rephrase.services} />;
+  return <Helper {...props} />;
 }
 
-function Helper({ section, title, text, language, lang, onUse, onReturn, services }: Props & { services: string[] }) {
-  const { meta, training: { cv: { rephrase: t } } } = useCopy();
+function Helper({ section, title, text, language, lang, onUse, onReturn }: Props) {
+  const { rephrase: t } = useCopy().training.cv;
   const page = useLanguage();
   const [talk, setTalk] = useState(START);
   const [answer, setAnswer] = useState('');
@@ -153,7 +152,7 @@ function Helper({ section, title, text, language, lang, onUse, onReturn, service
     <section className="training-rephrase" ref={boxRef} aria-labelledby="cv-rephrase">
       <h4 id="cv-rephrase" ref={titleRef} tabIndex={-1}><Sparkles aria-hidden="true" />{t.title}</h4>
       {used && <button type="button" className="applications-quiet" ref={undoRef} onClick={undo}>{t.undo}</button>}
-      {!suggestions.length && <p className="applications-small">{t.notice(anyOf(services, meta.locale))}</p>}
+      {!suggestions.length && <p className="applications-small">{t.notice}</p>}
       {suggestions.length > 0 ? (
         <>
           <p className="training-check">{t.check}</p>

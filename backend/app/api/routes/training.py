@@ -70,7 +70,7 @@ def get_training(
     can_edit = _can_edit(account_id)
     return {
         "can_edit": can_edit,
-        "rephrase": {"services": settings.service_names} if can_edit and settings.rephrase_usable else None,
+        "rephrase": can_edit and settings.rephrase_usable,
         "cv": {name: parts[name] for name in CV_PARTS if name in parts},
         "letters": _by_application(db, LetterPartDB, account_id),
         "recommendations": _by_application(db, RecommendationPartDB, account_id),

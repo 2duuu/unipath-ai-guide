@@ -108,14 +108,14 @@ function Given({ given, onChange, onEdit }: {
   );
 }
 
-export function LetterInterview({ application, section, language, answers, service, onAnswers, onUse, pending }: {
+export function LetterInterview({ application, section, language, answers, hasAi, onAnswers, onUse, pending }: {
   application: number;
   section: LetterSection;
   /** Of the letter. */
   language: Language;
   answers: LetterAnswer[];
-  /** The names of the AI services in one text, or null when there is none for this student. */
-  service: string | null;
+  /** Whether this student can use the AI. */
+  hasAi: boolean;
   onAnswers: (answers: LetterAnswer[]) => void;
   onUse: (paragraph: string) => void;
   /** Keeps an answer that was typed but not sent, before the student goes to another step. */
@@ -135,7 +135,7 @@ export function LetterInterview({ application, section, language, answers, servi
   const shouldFocus = useRef(false);
 
   // Without AI, or once it has stopped for this student, the page asks its own questions.
-  const isAlone = !service || talk.failure === 'disabled' || talk.failure === 'budget_exceeded';
+  const isAlone = !hasAi || talk.failure === 'disabled' || talk.failure === 'budget_exceeded';
   const next = LETTER_TOPICS[section].find((topic) => !answers.some(({ about }) => about === topic)) ?? null;
   const about = isAlone ? next : talk.about;
   const own = t.questions[section] as Record<string, string>;
@@ -225,10 +225,10 @@ export function LetterInterview({ application, section, language, answers, servi
           ))}
         </ul>
       )}
-      {service && !paragraph && !isAlone && (
+      {hasAi && !paragraph && !isAlone && (
         <div className="letter-notice">
           {!isAsking && !answers.length && <p>{t.hint}</p>}
-          <p className="applications-small">{t.notice(service)}</p>
+          <p className="applications-small">{t.notice}</p>
           <p className="applications-small">{t.rules}</p>
         </div>
       )}
