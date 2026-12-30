@@ -265,7 +265,7 @@ Heading (level 1) "Cost calculator". Which estimate is open is only in the route
 
 **An estimate** has a form and, beside it from 1024 px and below it under that, the region "Your total". On narrow screens a bar at the bottom shows the monthly total and links to that region.
 
-- **The place:** University, Program; with test data "Fill in invented costs for testing", a choice of the test universities or none; Country; "Where will you live?", three radio buttons; "Months of study", "Semesters", "Trips home in the year" (not at home).
+- **The place:** University, Program; with test data "Fill in invented costs for testing", a choice of the test universities or none; Country; "Where will you live?", three radio buttons; "Months of study", "Semesters", "Trips home in the year" (at home only with an extra per trip).
 - **The costs** in five groups (level 2): Home (rent, utilities, deposit; not at home), Food, Transport (transport, travel home), University (tuition, university deposit, entry fees, service fees, materials), Other (insurance, official costs, personal, and the extras).
   Each cost is a group named after it, with "Amount", "Currency", "How often" (only with a choice), "I don't pay this"; rent and food also "Months you pay" (empty means the months of study); a deposit "Do you get it back?" with "I don't know", "Yes", "No".
   - An empty amount is unknown, 0 is 0. A decimal comma or point is accepted. Anything else, a negative or a too high amount has an error next to the field and is not saved; the cost is unknown until it is right.

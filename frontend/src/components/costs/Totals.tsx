@@ -1,13 +1,16 @@
 /** What the estimate adds up to, what is missing, and the same for each way to live. */
 import { useCopy, useLanguage } from '@/i18n';
-import type { Housing, Total } from '@/lib/costs';
-import { containsInvented, inOrder, namesOf, totalText, unconvertedText } from '@/lib/costText';
+import type { CostId, Housing, Total } from '@/lib/costs';
+import { allUnconvertedText, containsInvented, inOrder, namesOf, totalText } from '@/lib/costText';
 import { inputOf, resultOf, type Content } from '@/lib/estimate';
 import type { TestData } from '@/services/costs';
 
+type Input = ReturnType<typeof inputOf>;
+
 /** Moves to the field that a missing cost needs. */
-function goTo(id: string, content: Content) {
-  const isTrips = id === 'travel_home' && content.costs.travel_home.state !== 'unknown';
+function goTo(id: string, content: Content, { costs, extras }: Input) {
+  // A known price is only missing when the number of trips is.
+  const isTrips = (costs[id as CostId] ?? extras.find((extra) => extra.id === id)?.cost)?.state === 'amount';
   const field = document.querySelector<HTMLElement>(
     isTrips ? '[data-field=trips]' : `#cost-${id} [data-amount], #cost-${content.housing}-${id} [data-amount]`,
   );
@@ -26,7 +29,7 @@ export function Totals({ content, testData, isEditable }: { content: Content; te
   const isLongRent = content.housing !== 'home' && input.costs.rent.state === 'amount' && rentMonths !== null && rentMonths > content.study_months;
   const main: [string, Total][] = [[t.month, result.month], [t.start, result.start], [t.year, result.year]];
   const more: [string, Total][] = [[t.tuition, result.tuition], [t.withTuition, result.yearWithTuition]];
-  const unconverted = unconvertedText(result.yearWithTuition, copy) || unconvertedText(result.start, copy);
+  const unconverted = allUnconvertedText(result, input.costs, copy);
   const row = ([name, total]: [string, Total]) => <div key={name}><dt>{name}</dt> <dd>{totalText(total, copy)}</dd></div>;
   const deposits = result.deposits.filter(({ total }) => (total.low ?? 0) > 0 || total.unconverted.length > 0);
 
@@ -55,7 +58,7 @@ export function Totals({ content, testData, isEditable }: { content: Content; te
           <ul>
             {missing.map((id) => (
               <li key={id}>
-                {isEditable ? <button type="button" className="applications-quiet" onClick={() => goTo(id, content)}>{nameOf(id)}</button> : nameOf(id)}
+                {isEditable ? <button type="button" className="applications-quiet" onClick={() => goTo(id, content, input)}>{nameOf(id)}</button> : nameOf(id)}
               </li>
             ))}
           </ul>
@@ -82,22 +85,25 @@ export function CompareHomes({ content, testData }: { content: Content; testData
     <section className="applications-box" aria-labelledby="cost-compare">
       <h2 id="cost-compare">{t.title}</h2>
       <p className="applications-small">{t.hint}</p>
-      <table className="cost-compare" aria-labelledby="cost-compare">
-        <thead>
-          <tr>{[t.place, totals.month, totals.start, totals.year].map((name) => <th key={name} scope="col">{name}</th>)}</tr>
-        </thead>
-        <tbody>
-          {HOUSINGS.map((housing) => {
-            const { month, start, year } = resultOf(content, testData, housing);
-            return (
-              <tr key={housing} className={housing === content.housing ? 'chosen' : undefined}>
-                <th scope="row">{place.housing[housing]}</th>
-                {[month, start, year].map((total, index) => <td key={index}>{totalText(total, copy)}</td>)}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {/* Very large amounts can be wider than a phone: then the table scrolls, not the page. */}
+      <div className="cost-wide" role="group" aria-labelledby="cost-compare" tabIndex={0}>
+        <table className="cost-compare" aria-labelledby="cost-compare">
+          <thead>
+            <tr>{[t.place, totals.month, totals.start, totals.year].map((name) => <th key={name} scope="col">{name}</th>)}</tr>
+          </thead>
+          <tbody>
+            {HOUSINGS.map((housing) => {
+              const { month, start, year } = resultOf(content, testData, housing);
+              return (
+                <tr key={housing} className={housing === content.housing ? 'chosen' : undefined}>
+                  <th scope="row">{place.housing[housing]}</th>
+                  {[month, start, year].map((total, index) => <td key={index}>{totalText(total, copy)}</td>)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

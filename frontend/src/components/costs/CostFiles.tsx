@@ -8,7 +8,7 @@ import { ownDay } from '@/components/costs/numbers';
 import { costReport } from '@/lib/costReport';
 import { download } from '@/lib/download';
 import type { Content } from '@/lib/estimate';
-import { countExport, type CostFailure, type CostsState } from '@/lib/estimates';
+import { exportCounter, type CostFailure, type CostsState } from '@/lib/estimates';
 import { ROUTES } from '@/lib/routes';
 import type { FileFormat } from '@/services/costs';
 
@@ -40,6 +40,7 @@ export function CostFiles({ content, position, costs }: { content: Content; posi
   const save = async (format: FileFormat, key: string) => {
     if (isBusy.current) return;
     isBusy.current = true;
+    const countExport = exportCounter();
     setFailed(null);
     setProgress('busy');
     let failure: CostFailure | null;

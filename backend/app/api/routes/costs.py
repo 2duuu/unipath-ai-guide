@@ -74,12 +74,20 @@ def get_costs(db: Database, account_id: int = Depends(get_account_id)):
 @router.post(ESTIMATES, status_code=201)
 def create_estimate(request: NewEstimate, db: Database, account_id: int = Depends(get_editor_id)):
     limit = _limits(account_id)["estimates"]
-    if limit is not None and _of(db, account_id).count() >= limit:
-        raise HTTPException(409, "There is no room for another estimate", headers=NO_STORE)
-    estimate = CostEstimateDB(student_profile_id=account_id, **new_version(_stored(request.content)))
-    db.add(estimate)
+    new = new_version(_stored(request.content))
+    values = {"student_profile_id": account_id, **new}
+    row = select(*(literal(value, getattr(CostEstimateDB, name).type) for name, value in values.items()))
+    if limit is not None:
+        # Counted in the statement that adds it, so that two requests at once cannot pass the limit.
+        mine = CostEstimateDB.student_profile_id == account_id
+        row = row.where(select(func.count()).select_from(CostEstimateDB).where(mine).scalar_subquery() < limit)
+    estimate_id = db.execute(
+        insert(CostEstimateDB).from_select(list(values), row).returning(CostEstimateDB.id)
+    ).scalar()
     db.commit()
-    return _answer(estimate)
+    if estimate_id is None:
+        raise HTTPException(409, "There is no room for another estimate", headers=NO_STORE)
+    return {"id": estimate_id, **new}
 
 
 @router.put(f"{ESTIMATES}/{{estimate_id}}")

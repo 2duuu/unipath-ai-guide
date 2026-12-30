@@ -272,8 +272,8 @@ export async function deleteEstimates(id?: number): Promise<boolean> {
 }
 
 /** Asks for one more file. null when it is allowed; `full` when none is left. */
-export async function countExport(format: FileFormat, key: string): Promise<CostFailure | null> {
-  const own = session;
+async function count(own: Session, format: FileFormat, key: string): Promise<CostFailure | null> {
+  if (own.hasEnded) return 'signIn';
   try {
     const { used, limit } = await postExport(format, key, headersOf(own));
     update(own, { exportsUsed: used, limits: { ...own.state.limits, exports: limit } });
@@ -284,6 +284,12 @@ export async function countExport(format: FileFormat, key: string): Promise<Cost
     void loadCosts();
     return 'full';
   }
+}
+
+/** Counts files for the student of now, also when somebody else signs in while a file is made. */
+export function exportCounter() {
+  const own = session;
+  return (format: FileFormat, key: string) => count(own, format, key);
 }
 
 /** At sign-out: what is not saved is sent once more, and nothing stays on the device. */

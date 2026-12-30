@@ -89,6 +89,7 @@ export default function Costs() {
   const costs = useOwnCosts(openId);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isBusy = useRef(false);
+  const isHere = useRef(true);
   const [isDeleted, setIsDeleted] = useState(false);
   /** What could not be started. */
   const [refused, setRefused] = useState<{ content: Content; failure: CostFailure } | null>(null);
@@ -108,6 +109,11 @@ export default function Costs() {
     if (openId !== null) setIsDeleted(false);
   }, [state, openId]);
 
+  useEffect(() => {
+    isHere.current = true;
+    return () => { isHere.current = false; };
+  }, []);
+
   const start = useCallback(async (content: Content) => {
     if (isBusy.current) return;
     isBusy.current = true;
@@ -115,6 +121,7 @@ export default function Costs() {
     setIsDeleted(false);
     const made = await createEstimate(content);
     isBusy.current = false;
+    if (!isHere.current) return; // the student went on to another page
     if ('id' in made) navigate(ROUTES.costs, { replace: content.program !== '' || content.university !== '', state: { estimate: made.id } });
     else if (made.failure) setRefused({ content, failure: made.failure });
   }, [navigate]);

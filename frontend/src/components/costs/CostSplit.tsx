@@ -29,7 +29,7 @@ export function CostSplit({ content, testData }: { content: Content; testData: T
                   <td>
                     <span className="cost-share">
                       <span className="cost-track" aria-hidden="true"><span style={{ width: `${part.share ?? 0}%` }} /></span>
-                      <span>{shareText(part)}</span>
+                      <span>{shareText(part, copy)}</span>
                     </span>
                   </td>
                 </tr>

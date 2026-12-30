@@ -1,5 +1,4 @@
 /** An estimate as a PDF, made in the browser. Contract: "The files" in docs/decisions/0036-cost-calculator.md */
-import { getCopy } from '@/i18n';
 import { drawLogo } from '@/lib/comparison/pdfOverview';
 import { ACCENT, BOTTOM, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, NAVY, PAGE, TRACK, WARNING, WIDTH, Writer } from '@/lib/comparison/pdfWriter';
 import { partText, shareText, typedAmount, type CostReport } from '@/lib/costReport';
@@ -17,9 +16,10 @@ interface Cell {
 }
 
 export function createCostPdf(report: CostReport): Blob {
-  const copy = getCopy();
+  const { copy } = report;
   const { files: t, totals, split } = copy.costs;
   const pdf = createDocument(report.title);
+  pdf.setLanguage(report.language === 'ro' ? 'ro' : 'en-GB');
   const out = new Writer(pdf);
   const line = (y: number, color = TRACK) => {
     pdf.setDrawColor(color);
@@ -68,7 +68,7 @@ export function createCostPdf(report: CostReport): Blob {
   }
 
   const barStart = MARGIN + 108;
-  const barWidth = 48;
+  const barWidth = 42;
   out.space(3);
   out.ensure(20 + report.split.length * 8);
   out.text(split.title, { size: 12, bold: true, color: ACCENT });
@@ -89,7 +89,7 @@ export function createCostPdf(report: CostReport): Blob {
         pdf.setFillColor(ACCENT);
         pdf.rect(barStart, top + 0.4, (barWidth * group.share) / 100, 3.6, 'F');
       }
-      out.text(shareText(group), { size: SIZE, x: barStart + barWidth + 2, width: WIDTH - 108 - barWidth - 2 });
+      out.text(shareText(group, copy), { size: SIZE, x: barStart + barWidth + 2, width: WIDTH - 108 - barWidth - 2 });
       out.y = Math.max(out.y, top + height) + 2.2;
     }
     out.row(split.together, totalText(report.together, copy), 42, { bold: true });
@@ -115,10 +115,10 @@ export function createCostPdf(report: CostReport): Blob {
       row([
         { text: name, isBold: isKnown },
         {
-          text: [isKnown ? `${typedAmount(cost)} ${copy.costs.fields.frequencies[cost.frequency]}` : typedAmount(cost), ...notes].join('\n'),
+          text: [isKnown ? `${typedAmount(cost, copy)} ${copy.costs.fields.frequencies[cost.frequency]}` : typedAmount(cost, copy), ...notes].join('\n'),
           color: isKnown ? INK : MUTED,
         },
-        ...[month, start, year].map((total) => ({ text: partText(cost, total) })),
+        ...[month, start, year].map((total) => ({ text: partText(cost, total, copy) })),
       ]);
       line(out.y);
     }

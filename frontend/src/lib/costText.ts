@@ -1,6 +1,6 @@
 /** The words and amounts of an estimate, for the page and the files. No totals are calculated here. */
 import type { Copy, Language } from '@/i18n';
-import { COST_IDS, type CostId, type Extra, type Total } from '@/lib/costs';
+import { COST_IDS, CURRENCIES, type CostId, type Costs, type Extra, type Result, type Total } from '@/lib/costs';
 import { extraId, inputOf, isInvented, testUniversityOf, type Content } from '@/lib/estimate';
 import type { SavedExtra, TestData } from '@/services/costs';
 
@@ -33,7 +33,18 @@ export function rangeText({ low, high }: Range, copy: Copy, currency = 'EUR'): s
   const [from, to] = [low, high].map((value) => copy.format.money(value, currency));
   return from === to ? from : copy.costs.totals.range(from, to);
 }
-export const unconvertedText = ({ unconverted }: Total, copy: Copy) => unconverted.map(({ currency, ...range }) => rangeText(range, copy, currency)).join(', ');
+const inCurrencies = (unconverted: Total['unconverted'], copy: Copy) =>
+  unconverted.map(({ currency, ...range }) => rangeText(range, copy, currency)).join(', ');
+export const unconvertedText = ({ unconverted }: Total, copy: Copy) => inCurrencies(unconverted, copy);
+/** Every amount without a rate: of the year with tuition, and the deposits that are not in it. */
+export function allUnconvertedText({ yearWithTuition, deposits }: Result, costs: Costs, copy: Copy): string {
+  const all = [yearWithTuition, ...deposits.filter(({ id }) => costs[id].refundable !== false).map(({ total }) => total)].flatMap(({ unconverted }) => unconverted);
+  return inCurrencies(CURRENCIES.flatMap((currency) => {
+    const same = all.filter((each) => each.currency === currency);
+    const sum = (end: 'low' | 'high') => same.reduce((total, each) => total + each[end], 0);
+    return same.length ? [{ currency, low: sum('low'), high: sum('high') }] : [];
+  }), copy);
+}
 
 export function totalText(total: Total, copy: Copy): string {
   const t = copy.costs.totals;

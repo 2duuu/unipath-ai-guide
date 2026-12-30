@@ -196,7 +196,7 @@ export function EstimateForm({ estimate, testData }: { estimate: EstimateState; 
         <div className="cost-fields">
           {whole('study_months', t.place.studyMonths, 1, 12)}
           {whole('semesters', t.place.semesters, 1, 4)}
-          {!isAtHome && whole('trips', t.place.trips, 0, 50)}
+          {(!isAtHome || content.extras.some(({ cost }) => cost.frequency === 'trip')) && whole('trips', t.place.trips, 0, 50)}
         </div>
       </Section>
 

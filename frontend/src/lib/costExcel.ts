@@ -1,6 +1,6 @@
 /** An estimate as an Excel file, made in the browser. Contract: "The files" in docs/decisions/0036-cost-calculator.md */
 import writeXlsxFile, { type CellObject, type Row } from 'write-excel-file/browser';
-import { getCopy } from '@/i18n';
+import type { Copy } from '@/i18n';
 import { logoPicture, printing, spaced, titleRow } from '@/lib/comparison/excel';
 import { partText, shareText, typedAmount, type CostReport } from '@/lib/costReport';
 import { totalText } from '@/lib/costText';
@@ -17,28 +17,29 @@ const bold = (cell: CellObject): CellObject => ({ ...cell, fontWeight: 'bold' })
 const header = (value: string): CellObject => ({ ...bold(text(value)), textColor: '#FFFFFF', backgroundColor: '#1F3A5F' });
 
 /** A number when it is known exactly, otherwise its text: a range, "at least" or that nothing is known. */
-function totalCell(total: Total): CellObject {
+function totalCell(total: Total, copy: Copy): CellObject {
   const isExact = total.complete && Math.round(total.low) === Math.round(total.high);
-  return isExact ? number(total.low, EURO) : { ...text(totalText(total, getCopy())), align: 'right', indent: 0 };
+  return isExact ? number(total.low, EURO) : { ...text(totalText(total, copy)), align: 'right', indent: 0 };
 }
-function partCell(cost: Cost, total: Total | null): CellObject {
+function partCell(cost: Cost, total: Total | null, copy: Copy): CellObject {
   const isKnown = cost.state === 'amount' && total && total.low !== null;
-  return isKnown && total.low === total.high ? number(total.low, EURO) : { ...quiet(partText(cost, total)), align: 'right', indent: 0 };
+  return isKnown && total.low === total.high ? number(total.low, EURO) : { ...quiet(partText(cost, total, copy)), align: 'right', indent: 0 };
 }
-function amountCell(cost: Cost): CellObject {
-  if (cost.state !== 'amount') return quiet(typedAmount(cost));
+function amountCell(cost: Cost, copy: Copy): CellObject {
+  if (cost.state !== 'amount') return quiet(typedAmount(cost, copy));
   if (cost.currency === 'EUR' && cost.low === cost.high) return number(cost.low, Number.isInteger(cost.low) ? EURO : EXACT);
-  return { ...text(typedAmount(cost)), align: 'right', indent: 0 };
+  return { ...text(typedAmount(cost, copy)), align: 'right', indent: 0 };
 }
 
 export function createCostExcel(report: CostReport): Promise<Blob> {
-  const copy = getCopy();
+  const { copy } = report;
   const { files: t, totals, split, fields } = copy.costs;
   const widths = [46, 30, 16];
   /** Long text goes over the whole width; its height follows from it. */
   const paragraph = (value: string, look: Partial<CellObject> = {}): Row => {
-    const [cell] = spaced([{ ...text(value), ...look, bottomBorderStyle: undefined, bottomBorderColor: undefined } as CellObject], [92], 6);
-    return [{ ...cell, columnSpan: 3 }, null, null];
+    const size = (look.fontSize ?? 11) / 11;
+    const [cell] = spaced([{ ...text(value), ...look, bottomBorderStyle: undefined, bottomBorderColor: undefined } as CellObject], [92 / size], 6);
+    return [{ ...cell, height: cell.height * size, columnSpan: 3 }, null, null];
   };
   const gap: Row = [null, null, null];
   const section = (...names: string[]): Row => [0, 1, 2].map((index) => header(names[index] ?? ''));
@@ -54,16 +55,16 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
     gap,
     section(t.totals),
     ...report.totals.map(([name, total], index): Row => {
-      const cells = spaced([text(name), totalCell(total)], widths, 6);
+      const cells = spaced([text(name), totalCell(total, copy)], widths, 6);
       return [...(index < 3 ? cells.map(bold) : cells), null];
     }),
     gap,
     [header(split.title), ...[split.inYear, split.share].map((name): CellObject => ({ ...header(name), align: 'right', indent: 0 }))],
     ...report.split.map((group): Row => [
-      text(group.name), group.total.low === null ? { ...quiet('–'), align: 'right', indent: 0 } : totalCell(group.total),
-      group.share === null || (group.share === 0 && group.total.high > 0) ? { ...quiet(shareText(group)), align: 'right', indent: 0 } : number(group.share / 100, '0%'),
+      text(group.name), group.total.low === null ? { ...quiet('–'), align: 'right', indent: 0 } : totalCell(group.total, copy),
+      group.share === null || (group.share === 0 && group.total.high > 0) ? { ...quiet(shareText(group, copy)), align: 'right', indent: 0 } : number(group.share / 100, '0%'),
     ]),
-    [bold(text(split.together)), bold(totalCell(report.together)), text('')],
+    [bold(text(split.together)), bold(totalCell(report.together, copy)), text('')],
     paragraph(`${split.withoutDeposit}${report.together.complete ? '' : ` ${split.onlyKnown}`}`),
     ...list(totals.missing, report.missing),
     ...list(totals.notConverted, report.notConverted ? [report.notConverted] : []),
@@ -78,8 +79,8 @@ export function createCostExcel(report: CostReport): Promise<Blob> {
     titleRow(report.title, costWidths.length, 1),
     spaced([t.part, t.cost, fields.amount, fields.howOften, totals.month, totals.start, split.inYear, t.note].map(header), costWidths),
     ...report.groups.flatMap((group) => group.costs.map(({ name, cost, month, start, year, notes }): Row => spaced([
-      text(group.name), bold(text(name)), amountCell(cost), cost.state === 'amount' ? text(fields.frequencies[cost.frequency]) : text(''),
-      partCell(cost, month), partCell(cost, start), partCell(cost, year), text(notes.join('\n')),
+      text(group.name), bold(text(name)), amountCell(cost, copy), cost.state === 'amount' ? text(fields.frequencies[cost.frequency]) : text(''),
+      partCell(cost, month, copy), partCell(cost, start, copy), partCell(cost, year, copy), text(notes.join('\n')),
     ], costWidths, 6))),
   ];
 

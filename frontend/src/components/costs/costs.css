@@ -412,6 +412,15 @@
 
 /* --- The three ways to live --- */
 
+.cost-wide {
+  overflow-x: auto;
+}
+
+.cost-wide:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
 .cost-compare {
   width: 100%;
   margin-top: 0.75rem;

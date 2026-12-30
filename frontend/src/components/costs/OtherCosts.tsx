@@ -4,7 +4,7 @@ import { useCopy, useLanguage } from '@/i18n';
 import list from '@/lib/countryCosts.json';
 import type { Currency, Extra, Frequency } from '@/lib/costs';
 import { specialName } from '@/lib/costText';
-import { newCost, type Content } from '@/lib/estimate';
+import { newCost, testUniversityOf, type Content } from '@/lib/estimate';
 import type { Country, SavedExtra, TestData } from '@/services/costs';
 
 interface CountryCost {
@@ -31,7 +31,7 @@ export function OtherCosts({ content, testData, specials, isFull, onAdd }: {
   const language = useLanguage();
   const { costs: t, format } = copy;
   const { country } = content;
-  if (content.test_university && !specials.length) return null;
+  if (testUniversityOf(content, testData) && !specials.length) return null;
   const add = (name: string, extra: SavedExtra) => (content.extras.some(({ from }) => from === extra.from)
     ? <p className="cost-added">{t.country.added}</p>
     : (
