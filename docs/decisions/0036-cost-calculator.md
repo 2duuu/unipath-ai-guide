@@ -230,8 +230,10 @@ Existing databases get it at startup.
 | `costs` | exactly the other 11 of `COST_IDS` |
 | `extras` | at most 20 of `{"name", "from", "cost"}`; `name` 0 to 120 characters; `from` a text up to 80 characters or null |
 | `currency` | of the totals: one of the 11 currencies |
+| `years` | the years of study of the whole degree, 1 to 6 |
+| `scholarship` | `{"amount", "currency", "frequency"}`: 0 to 1000000 or null for none; `month`, `semester`, `year` or `once` |
 
-An estimate that was saved before the trip there existed is answered with `arrival_travel` unknown and `arrival_stay` `not_paid`, both once and in EUR; its revision stays. One from before the choice of the currency is answered with `currency` EUR and without its typed `rates`; its revision stays too.
+An estimate that was saved before the trip there existed is answered with `arrival_travel` unknown and `arrival_stay` `not_paid`, both once and in EUR; its revision stays. One from before the period and the scholarship is answered with `years` 3 and the empty scholarship (null, EUR, `month`). One from before the choice of the currency is answered with `currency` EUR and without its typed `rates`; its revision stays too.
 
 A saved **cost** is `{"state", "amount", "currency", "frequency", "months", "refundable"}`: `state` is `unknown`, `not_paid`, `amount` or `record`; `amount` is 0 to 1000000 with state `amount` and otherwise null; `frequency` one that the
 cost allows (any for an extra); `months` 1 to 12 or null, null except for rent and food; `refundable` null except for the two deposits.
@@ -241,11 +243,11 @@ invented amount. An extra with `record` and no such record is not shown or count
 
 ## The estimate in the browser
 
-`frontend/src/lib/estimate.ts`, without React or visible text: `emptyContent(): Content`, `inputOf(content, testData, rates, housing = content.housing): {stay, costs, rates, extras, currency}` for `calculate`, `resultOf(content, testData, rates, housing?): Result`, `withTestUniversity(content, university): Content`.
+`frontend/src/lib/estimate.ts`, without React or visible text: `emptyContent(): Content`, `inputOf(content, testData, rates, housing = content.housing): {stay, costs, rates, extras, currency, years, scholarship}` for `calculate` and `costFor`, `resultOf(content, testData, rates, housing?): Result`, `withTestUniversity(content, university): Content`.
 
 - An extra's ID in the calculation is `extra-<index>`, its place in `content.extras`.
-- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs as in `emptyCosts()`, unknown but for `arrival_stay`, with their default frequency in EUR, `currency` EUR, the rest empty or null.
-- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost as in `emptyContent()` and drops extras with `record`. Typed extras and the currency of the totals stay.
+- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs as in `emptyCosts()`, unknown but for `arrival_stay`, with their default frequency in EUR, `currency` EUR, `years` 3, no scholarship (null, EUR, `month`), the rest empty or null.
+- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost as in `emptyContent()` and drops extras with `record`. Typed extras, the years, the scholarship and the currency of the totals stay.
 
 ## Other costs of a country
 
@@ -360,6 +362,76 @@ Changed by the owner on 2026-12-30: the student chooses the currency of the tota
 - **On the page:** the rates are asked for once when the calculator opens, without holding up the rest. When a counted amount was converted, "Converted with the rates of the European Central Bank of {day}." is in "Your total", with the bank's page as a link.
   When a counted amount has no rate: the sentence that the rates could not be loaded, with "Try again", and the amount is under "Not converted". While they load, only "Not converted" is there. When all amounts are in the chosen currency, neither is shown.
 - An estimate always uses the newest rates, so its totals can change from day to day. Files have the rates of their day.
+
+## The period and the scholarship
+
+Added by the owner on 2026-12-30: the student chooses whether the cost is shown for one month, a semester, a year or the whole degree, and can add a scholarship and see the cost after it. Where this section differs from the page and the files as described above and below, it wins.
+
+`frontend/src/lib/costPeriod.ts`, without visible text:
+
+```ts
+type Period = 'month' | 'semester' | 'year' | 'degree';   // PERIODS, in this order
+interface Scholarship { amount: number | null; currency: Currency; frequency: 'month' | 'semester' | 'year' | 'once' }
+interface PeriodInput { stay; costs; rates; extras; currency; years: number; scholarship: Scholarship }   // what inputOf gives
+interface PeriodCost {
+  living: Total;                    // everything but tuition
+  tuition: Total;
+  together: Total;                  // both
+  scholarship: number | null;       // in the chosen currency; 0 without one; null when it cannot be converted
+  toPay: Total | null;              // together less the scholarship; null when that cannot be converted
+  ifDepositsLost: Total | null;     // the same with every deposit whose `refundable` is not false; only for year and degree, and only when there is one
+}
+costFor(period: Period, input: PeriodInput): PeriodCost
+```
+
+| Period | One payment `a` counts as |
+| --- | --- |
+| `month` | month `a`; semester `a × semesters ÷ studyMonths`; year `a ÷ studyMonths`; trip `a × trips ÷ studyMonths`; once: not in it |
+| `semester` | month `a × (months or studyMonths) ÷ semesters`; semester `a`; year `a ÷ semesters`; trip `a × trips ÷ semesters`; once: not in it |
+| `year` | as in `yearWithTuition` |
+| `degree` | the year × `years`, but what is paid once counts once |
+
+- A deposit is in the year and the degree only if its `refundable` is false. What is missing, not converted, or 0 follows the rules of `calculate`. A cost that is not in a period is not missing in it.
+- The scholarship counts like a payment, a monthly one for the months of study. One that is paid once is only in the year and the degree. An amount of 0 or null is none, and needs no rate.
+- `toPay` takes the scholarship from both ends, never below 0. "≥ 0" is never shown: when the high end is 0 and the total is not complete, `low` and `high` are null.
+- **Example:** on campus, 10 months, 2 semesters, 3 years; rent 400 and food 200 a month, tuition 1000 a year, trip there 100 once, the rest not paid; scholarship 150 a month. Month: living 600, tuition 100, scholarship 150, to pay 550. Semester: 3000, 500, 750, 2750. Year: 6100, 1000, 1500, 5600. Degree: 18100, 3000, 4500, 16600.
+
+`splitOf(..., currency = 'EUR', period: Period = 'year', years = 1)` splits `together` of that period.
+
+**On the page**
+
+- "Your plan" also has "Years of study". A last part of the form is "Scholarship": "Amount", "Currency", "How often" (per month, per semester, per year, once), with the hint "It is taken off what you pay. Leave it empty if you have none.". Amounts and errors as for a cost. The group is named "Scholarship".
+- **"Your total"** starts with the radio buttons "Show the cost for": "1 month", "Semester", "Year", "Whole degree". One month is chosen at first. The choice is not saved, stays while the student goes from one estimate to another, and changes the total, the bar at the bottom of a phone, "What you pay for" and "Compare where you live".
+- Then, as names and amounts:
+  1. the name of the period, "Per month", "Per semester", "Academic year" or "Whole degree ({n} years)" ("1 year"), with `toPay`, the largest number of the page. Where `toPay` has no number but `together` has one, "The scholarship covers what is known so far.". Where `toPay` is null: `together`, and below it "The scholarship could not be converted, so it is not taken off.";
+  2. "Living and other costs", "Tuition" and, when there is one, "Scholarship" with a minus before it;
+  3. "Before you arrive", which is the same for each period, without tuition and without the scholarship;
+  4. each deposit as before, and for the year and the degree "If a deposit is not paid back" when there is one.
+  They replace the earlier list of totals. For one month and a semester: "What you pay once is not in it.".
+- Everywhere else, "per month" is the same `toPay`: in the list of estimates, in a conflict and in the bar.
+- **"What you pay for"** has the name of the period as the name of its amounts and in the ring. With a scholarship, two rows follow "Together": "Scholarship" and "You pay".
+- **"Compare where you live"** has the columns name of the period and "Before you arrive".
+- What a group of costs costs, beside its name in the form, stays the year.
+
+**In the files**
+
+- The totals are `toPay` for the four periods, then "Before you arrive", "Tuition for the year", the scholarship of the year when there is one, and "Academic year, if a deposit is not paid back". With a scholarship: "The totals are after the scholarship: {amount} {how often}.".
+- The split is that of the academic year, with "Scholarship" and "You pay" when there is one. The month of the list of costs has the tuition too, so that it adds up to the month before the scholarship.
+- The explanation of the calculation says how the four periods and the scholarship count, and that the whole degree has the same prices and scholarship for each year, though both can change.
+
+| English | Romanian |
+| --- | --- |
+| Years of study | Ani de studiu |
+| Scholarship | Bursă |
+| It is taken off what you pay. Leave it empty if you have none. | Se scade din ce plătești. Lasă câmpul gol dacă nu ai. |
+| Show the cost for: 1 month, Semester, Year, Whole degree | Arată costul pentru: 1 lună, Semestru, An, Toate studiile |
+| Per month, Per semester, Academic year, Whole degree ({n} years) | Pe lună, Pe semestru, An universitar, Toate studiile ({n} ani) |
+| Living and other costs / Tuition / You pay | Trai și alte costuri / Taxă de școlarizare / Plătești |
+| If a deposit is not paid back | Dacă o garanție nu este returnată |
+| What you pay once is not in it. | Ce plătești o singură dată nu este inclus. |
+| The scholarship covers what is known so far. | Bursa acoperă ce se știe până acum. |
+| The scholarship could not be converted, so it is not taken off. | Bursa nu a putut fi convertită, așa că nu este scăzută. |
+| The totals are after the scholarship: {amount} {how often}. | Totalurile sunt după bursă: {amount} {how often}. |
 
 ## Limits by package, split and export
 
