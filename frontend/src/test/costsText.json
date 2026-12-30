@@ -8,7 +8,7 @@
     "deleteAll": "Delete all my estimates",
     "signIn": "Sign in to start",
     "locked": "The cost calculator is part of the package Choose Confidently and higher.",
-    "limit": "You can have at most 20 estimates. Delete one to add another.",
+    "limit": "Your package has room for {n} estimates. Delete one to add another, or choose a higher package.",
     "deleted": "Deleted.",
     "saving": "Saving...",
     "saved": "Saved.",
@@ -42,7 +42,7 @@
     "invented": "Invented, for testing",
     "addedByYou": "Added by you",
     "contains": "Contains invented amounts",
-    "addAnother": "Add another cost",
+    "addAnother": "Add your own cost",
     "name": "Name",
     "remove": "Remove",
     "expect": "Expect to pay more than rent and tuition.",
@@ -68,7 +68,33 @@
     "keepMine": "Keep my version",
     "useOther": "Use the other version",
     "testUniversity": "Test University {n}",
-    "special": ["Test household fee", "Test registration"]
+    "special": ["Test household fee", "Test registration"],
+    "savedOf": "{used} of {limit} estimates saved",
+    "split": {
+      "title": "What you pay for",
+      "columns": ["Part", "In the academic year", "Share"],
+      "together": "Together",
+      "under": "under 1%",
+      "notKnown": "not known",
+      "onlyKnown": "The shares cover only the amounts that are known.",
+      "empty": "Type an amount to see the split."
+    },
+    "files": {
+      "title": "Download for you and your parents",
+      "pdf": "Download PDF",
+      "xlsx": "Download Excel",
+      "left": "{left} of {limit} exports left. Each file is one export.",
+      "unlimited": "Unlimited exports",
+      "usedAll": "You have used all exports of your package.",
+      "preparing": "Preparing your file...",
+      "ready": "Your file is ready.",
+      "heading": "What studying would cost",
+      "notKnown": "Not known yet",
+      "notPaid": "Not paid",
+      "sheets": ["Overview", "Costs"],
+      "how": "How is this calculated?",
+      "name": "cost-estimate"
+    }
   },
   "ro": {
     "title": "Calculator de costuri",
@@ -79,7 +105,7 @@
     "deleteAll": "Șterge toate estimările mele",
     "signIn": "Conectează-te ca să începi",
     "locked": "Calculatorul de costuri face parte din pachetul Choose Confidently și din cele superioare.",
-    "limit": "Poți avea cel mult 20 de estimări. Șterge una ca să adaugi alta.",
+    "limit": "Pachetul tău permite {n} estimări. Șterge una ca să adaugi alta sau alege un pachet superior.",
     "deleted": "Șters.",
     "saving": "Se salvează...",
     "saved": "Salvat.",
@@ -113,7 +139,7 @@
     "invented": "Inventat, pentru testare",
     "addedByYou": "Adăugat de tine",
     "contains": "Conține sume inventate",
-    "addAnother": "Adaugă alt cost",
+    "addAnother": "Adaugă un cost propriu",
     "name": "Nume",
     "remove": "Elimină",
     "expect": "Așteaptă-te să plătești mai mult decât chiria și taxa de școlarizare.",
@@ -139,6 +165,32 @@
     "keepMine": "Păstrează versiunea mea",
     "useOther": "Folosește cealaltă versiune",
     "testUniversity": "Universitatea de test {n}",
-    "special": ["Taxă de test pe locuință", "Înregistrare de test"]
+    "special": ["Taxă de test pe locuință", "Înregistrare de test"],
+    "savedOf": "{used} din {limit} estimări salvate",
+    "split": {
+      "title": "Pentru ce plătești",
+      "columns": ["Parte", "În anul universitar", "Pondere"],
+      "together": "Împreună",
+      "under": "sub 1%",
+      "notKnown": "necunoscut",
+      "onlyKnown": "Ponderile includ doar sumele cunoscute.",
+      "empty": "Scrie o sumă ca să vezi împărțirea."
+    },
+    "files": {
+      "title": "Descarcă pentru tine și părinții tăi",
+      "pdf": "Descarcă PDF",
+      "xlsx": "Descarcă Excel",
+      "left": "{left} din {limit} exporturi rămase. Fiecare fișier este un export.",
+      "unlimited": "Exporturi nelimitate",
+      "usedAll": "Ai folosit toate exporturile pachetului tău.",
+      "preparing": "Se pregătește fișierul...",
+      "ready": "Fișierul tău este gata.",
+      "heading": "Cât ar costa studiile",
+      "notKnown": "Necunoscut încă",
+      "notPaid": "Nu se plătește",
+      "sheets": ["Prezentare", "Costuri"],
+      "how": "Cum se calculează?",
+      "name": "estimare-costuri"
+    }
   }
 }

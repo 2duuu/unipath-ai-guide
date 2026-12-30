@@ -87,15 +87,21 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     expect(fields()).toHaveLength(0);
   });
 
-  it("starts at most 20 estimates and says why", async () => {
-    signedIn();
-    for (let count = 0; count < 19; count++) saved();
+  it.each([["decision_clarity", 3], ["application_prep", 10]] as const)("starts as many estimates as %s has room for and says why", async (tier, limit) => {
+    signedIn(tier);
+    for (let count = 1; count < limit; count++) saved();
     await openNew(language);
     await visit(CALCULATOR);
-    await waitFor(() => expect(textOf(main())).toContain(text.limit));
-    expect(listed()).toHaveLength(20);
+    await waitFor(() => expect(textOf(main())).toContain(say(text.limit, { n: limit })));
+    expect(textOf(main())).toContain(say(text.savedOf, { used: limit, limit }));
+    expect(listed()).toHaveLength(limit);
     expect(queryPress(text.new)).toEqual([]);
-    expect(costAccount.estimates).toHaveLength(20);
+    expect(costAccount.estimates).toHaveLength(limit);
+    // Room again after one is gone.
+    await openFromList(say(text.numbered, { n: 1 }));
+    await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text.deleteOne })));
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    expect(textOf(main())).toContain(say(text.savedOf, { used: limit - 1, limit }));
   });
 
   it("deletes one estimate after a question", async () => {
@@ -126,6 +132,34 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     await waitFor(() => expect(listed()).toEqual([]));
     expect(costAccount.estimates).toEqual([]);
     expect(everything()).not.toContain(PRIVATE);
+  });
+});
+
+describe("the limit of the package", () => {
+  const { new: start, limit, savedOf } = COST_TEXT.en;
+  const words = (text: string) => text.split(/\{\w+\}/).at(-1)!; // what follows the numbers
+
+  it("does not exist in the highest package", async () => {
+    signedIn("guided_support");
+    for (let count = 0; count < 20; count++) saved();
+    await openNew();
+    await visit(CALCULATOR);
+    await waitFor(() => expect(listed()).toHaveLength(21));
+    expect(queryPress(start)).toHaveLength(1);
+    for (const text of [limit, savedOf]) expect(textOf(main())).not.toContain(words(text));
+  });
+
+  it("closes no estimate from a higher package", async () => {
+    signedIn("decision_clarity");
+    for (let n = 1; n <= 5; n++) saved(content({ program: `Program ${n}` }));
+    await openCalculator();
+    await waitFor(() => expect(listed()).toHaveLength(5));
+    expect(textOf(main())).toContain(say(limit, { n: 3 }));
+    expect(queryPress(start)).toEqual([]);
+    await openFromList("Program 5");
+    type(COST_TEXT.en.program, "Changed");
+    await seconds(2.5);
+    await waitFor(() => expect(costAccount.estimates[4].content.program).toBe("Changed"));
   });
 });
 

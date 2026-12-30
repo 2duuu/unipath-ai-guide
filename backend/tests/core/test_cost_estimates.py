@@ -2,7 +2,7 @@
 
 Contract: "The service" and "API" in docs/decisions/0036-cost-calculator.md, on top of 0021 and 0028.
 Everything goes through the HTTP API. All texts and amounts are synthetic. The invented costs themselves: test_sample_costs.py.
-Failures of the database: test_internal_errors.py.
+The files that a student makes of an estimate: test_cost_exports.py. Failures of the database: test_internal_errors.py.
 """
 import json
 import logging
@@ -23,6 +23,11 @@ from tests.core.test_applications import (  # noqa: F401
 )
 
 COSTS, ESTIMATES = "/api/costs", "/api/costs/estimates"
+# How many estimates and exports each package has room for. None is no limit.
+LIMITS = {
+    "free": {"estimates": 0, "exports": 0}, "decision_clarity": {"estimates": 3, "exports": 3},
+    "application_prep": {"estimates": 10, "exports": 10}, "guided_support": {"estimates": None, "exports": None},
+}
 NO_TEST_DATA = {"universities": [], "records": []}
 CURRENCIES = ["EUR", "RON", "GBP", "CHF", "SEK", "DKK", "NOK", "PLN", "CZK", "HUF", "ISK"]
 FREQUENCIES = ["once", "month", "semester", "year", "trip"]
@@ -108,7 +113,7 @@ def _change(student, estimate, value, revision=None):
 def _costs(student):
     response = student.send("GET", COSTS)
     assert response.status_code == 200, response.text
-    assert set(response.json()) == {"can_edit", "estimates", "test_data"}
+    assert set(response.json()) == {"can_edit", "limits", "exports_used", "estimates", "test_data"}
     return response.json()
 
 
@@ -120,7 +125,9 @@ def _estimates(student):
 
 
 def test_a_new_account_has_no_estimate(site):
-    assert _costs(site.owner) == {"can_edit": True, "estimates": [], "test_data": NO_TEST_DATA}
+    assert _costs(site.owner) == {
+        "can_edit": True, "limits": LIMITS["application_prep"], "exports_used": 0, "estimates": [], "test_data": NO_TEST_DATA,
+    }
 
 
 @pytest.mark.parametrize("value", [content(), FULL], ids=["empty", "full"])
@@ -143,15 +150,35 @@ def test_estimates_are_listed_by_id_and_changed_one_by_one(site):
     assert _estimates(site.owner) == [changed, *saved[1:]]
 
 
-def test_an_account_has_at_most_20_estimates(site):
-    saved = [_create(site.owner) for _ in range(20)]
+@pytest.mark.parametrize("package, limit", [("decision_clarity", 3), ("application_prep", 10)])
+def test_an_account_has_as_many_estimates_as_its_package_allows(site, package, limit):
+    site.owner.set_package(package)
+    saved = [_create(site.owner) for _ in range(limit)]
     assert _post(site.owner, content()).status_code == 409
     assert _estimates(site.owner) == saved
-    _change(site.owner, saved[19], FULL)
-    _create(site.other)  # each account has its own 20
+    _change(site.owner, saved[-1], FULL)
+    _create(site.other)  # each account has its own
     assert site.owner.send("DELETE", f"{ESTIMATES}/{saved[0]['id']}").status_code == 200
     _create(site.owner)
     assert _post(site.owner, content()).status_code == 409
+
+
+def test_the_highest_package_has_no_limit(site):
+    site.owner.set_package("guided_support")
+    saved = [_create(site.owner) for _ in range(21)]
+    assert _estimates(site.owner) == saved
+
+
+def test_a_lower_package_keeps_every_estimate_and_only_a_new_one_needs_room(site):
+    saved = [_create(site.owner) for _ in range(5)]
+    site.owner.set_package("decision_clarity")
+    assert _estimates(site.owner) == saved
+    changed = _change(site.owner, saved[4], FULL)
+    for estimate in saved[:3]:  # 5, 4 and 3 are left
+        assert _post(site.owner, content()).status_code == 409
+        assert site.owner.send("DELETE", f"{ESTIMATES}/{estimate['id']}").status_code == 200
+    new = _create(site.owner)
+    assert _estimates(site.owner) == [saved[3], changed, new]
 
 
 # --- Revisions ---
@@ -270,7 +297,9 @@ def test_an_impossible_id_is_refused(site, number):
 def test_the_package_decides_who_can_save(site, package, included):
     saved, another = _create(site.owner), _create(site.owner)
     site.owner.set_package(package)
-    assert _costs(site.owner) == {"can_edit": included, "estimates": [saved, another], "test_data": NO_TEST_DATA}
+    assert _costs(site.owner) == {
+        "can_edit": included, "limits": LIMITS[package], "exports_used": 0, "estimates": [saved, another], "test_data": NO_TEST_DATA,
+    }
 
     answers = [_put(site.owner, saved, FULL), _post(site.owner, content())]
     if included:
@@ -522,7 +551,9 @@ def test_an_existing_database_gets_the_table_and_keeps_everything_else(backend):
     before = _earlier_data(backend.database, tables)
     assert len(before["student_profiles"]) == 1
 
-    assert backend.start_ok(READ) == {"can_edit": True, "estimates": [], "test_data": NO_TEST_DATA}
+    assert backend.start_ok(READ) == {
+        "can_edit": True, "limits": LIMITS["application_prep"], "exports_used": 0, "estimates": [], "test_data": NO_TEST_DATA,
+    }
     assert _earlier_data(backend.database, tables) == before
     written = backend.start_ok(WRITE + READ)
     assert [each["content"] for each in written["estimates"]] == [FULL]

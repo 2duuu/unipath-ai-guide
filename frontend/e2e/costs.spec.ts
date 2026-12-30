@@ -1,9 +1,11 @@
 /**
  * The cost calculator against the real API, in both languages (docs/decisions/0036-cost-calculator.md): the package, the owner's example with
- * its totals, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
+ * its totals, a file for the parents in both formats, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
  * has the invented costs. All names and amounts are invented.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { pdfText, readPdf, readXlsx, squash } from "../src/test/readFiles";
 import all from "../src/test/costsText.json" with { type: "json" };
 
 type Language = keyof typeof all;
@@ -145,6 +147,24 @@ for (const language of ["en", "ro"] as const) {
       await bar.click();
       await expect(page.getByRole("region", { name: text.total, exact: true })).toBeInViewport();
     }
+
+    // Each file is one of the three exports of the package.
+    const download = async (format: "pdf" | "xlsx", left: number) => {
+      const downloading = page.waitForEvent("download");
+      await press(main.getByRole("button", { name: text.files[format], exact: true }));
+      const file = await downloading;
+      expect(file.suggestedFilename()).toMatch(new RegExp(`^${text.files.name}-\\d{4}-\\d{2}-\\d{2}\\.${format}$`));
+      await expect(main.getByText(text.files.ready, { exact: true })).toBeVisible();
+      await expect(main).toContainText(say(text.files.left, { left, limit: 3 }));
+      return readFile(await file.path());
+    };
+    await expect(main).toContainText(say(text.files.left, { left: 3, limit: 3 }));
+    const pdf = pdfText(await readPdf(await download("pdf", 2)));
+    for (const part of [text.files.heading, `${PROGRAM}, ${UNIVERSITY}`, totals.complete]) expect(pdf).toContain(squash(part));
+    const [overview] = readXlsx(await download("xlsx", 1));
+    expect(overview.name).toBe(text.files.sheets[0]);
+    expect(overview.rows.flat()).toContain(860);
+    await noOverflow(page);
 
     // A reload keeps it, and it can be deleted.
     await page.reload();

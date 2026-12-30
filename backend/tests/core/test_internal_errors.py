@@ -139,6 +139,7 @@ ENDPOINTS = {
     "change-estimate": ("PUT", "/api/costs/estimates/1", APPLICANT, {"content": {**ESTIMATE, "program": SECRET}}),  # `send` adds the revision
     "delete-estimate": ("DELETE", "/api/costs/estimates/1", APPLICANT, None),
     "delete-estimates": ("DELETE", "/api/costs/estimates", APPLICANT, None),
+    "export-estimate": ("POST", "/api/costs/exports", APPLICANT, {"format": "pdf", "key": "synthetic-key-1"}),
 }
 every_endpoint = pytest.mark.parametrize("name", ENDPOINTS)
 

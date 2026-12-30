@@ -19,6 +19,7 @@ import texts from "./costsText.json";
 export const COST_TEXT = texts;
 export const COSTS = "/api/costs";
 export const ESTIMATES = "/api/costs/estimates";
+export const EXPORTS = "/api/costs/exports";
 export const CALCULATOR = "/cost-calculator";
 export type CostName = keyof typeof texts.en.costs;
 
@@ -55,6 +56,13 @@ export function withCosts(costs: Record<string, SavedCost>, values: Partial<Cont
   for (const [name, each] of Object.entries(costs)) (name in IN_A_HOME ? made.homes.campus : made.costs)[name] = each;
   return made;
 }
+const notPaidCost = { state: "not_paid" as const };
+/** The owner's example: 1,000 euros deposit, 650 rent, 200 food, the ticket and the tuition unknown, the rest not paid. */
+export const EXAMPLE = withCosts({
+  rent: paid("month", 650), deposit: paid("once", 1000), food: paid("month", 200), transport: cost("semester"), utilities: cost("month", notPaidCost),
+  travel_home: cost("trip", notPaidCost), university_deposit: cost("once", notPaidCost), entry_fees: cost("once", notPaidCost), service_fees: cost("semester", notPaidCost),
+  materials: cost("year", notPaidCost), insurance: cost("month", notPaidCost), official_costs: cost("year", notPaidCost), personal: cost("month", notPaidCost),
+});
 /** Every cost is `record`, as after choosing this test university. */
 export function fromRecords(id: string): Content {
   const made = content({ test_university: id });
@@ -69,11 +77,21 @@ export const TEST_DATA: TestData = JSON.parse(readFileSync(path.resolve(__dirnam
 // --- The server ---
 
 interface Estimate { id: number; content: Content; revision: string; saved_at: string }
+export type Tier = "free" | "decision_clarity" | "application_prep" | "guided_support";
+/** How many estimates and exports each package has room for. null is no limit. */
+const LIMITS: Record<Tier, { estimates: number | null; exports: number | null }> = {
+  free: { estimates: 0, exports: 0 }, decision_clarity: { estimates: 3, exports: 3 }, application_prep: { estimates: 10, exports: 10 },
+  guided_support: { estimates: null, exports: null },
+};
+const isFull = (used: number, limit: number | null) => limit !== null && used >= limit;
 /** What the account holds, and how the next saves fail. The requests change it as the contract says. */
 export const costAccount = {
   canEdit: true, estimates: [] as Estimate[], testData: NOTHING,
   /** Every save fails like this; without a status the connection fails. */
   failure: null as { status?: number } | null,
+  limits: LIMITS.decision_clarity,
+  /** The keys of the exports that count, and how the next ones fail. */
+  exports: [] as string[], exportFailure: null as { status?: number } | null,
 };
 let lastId = 40;
 let revisions = 0;
@@ -114,27 +132,38 @@ export const changeElsewhere = (id: number, value: Content) => {
   costAccount.estimates = costAccount.estimates.map((each) => (each.id === id ? { id, ...version(value) } : each));
 };
 /** The account has no estimate, and the server answers. */
-export function emptyCosts(canEdit = true) {
-  Object.assign(costAccount, { canEdit, estimates: [], testData: NOTHING, failure: null });
+export function emptyCosts(tier: Tier = "decision_clarity") {
+  Object.assign(costAccount, {
+    canEdit: tier !== "free", estimates: [], testData: NOTHING, failure: null, limits: LIMITS[tier], exports: [], exportFailure: null,
+  });
   server.replies[`GET ${COSTS}`] = () => structuredClone({
-    can_edit: costAccount.canEdit, estimates: costAccount.estimates, test_data: costAccount.canEdit ? costAccount.testData : NOTHING,
+    can_edit: costAccount.canEdit, limits: costAccount.limits, exports_used: costAccount.exports.length, estimates: costAccount.estimates, test_data: costAccount.canEdit ? costAccount.testData : NOTHING,
   });
   server.failures[`GET ${COSTS}`] = asStudent();
   server.failures[`DELETE ${ESTIMATES}`] = asStudent();
-  server.failures[`POST ${ESTIMATES}`] = asStudent(() => costAccount.failure ?? (costAccount.estimates.length >= 20 ? { status: 409 } : undefined));
+  server.failures[`POST ${ESTIMATES}`] = asStudent(() => costAccount.failure ?? (isFull(costAccount.estimates.length, costAccount.limits.estimates) ? { status: 409 } : undefined));
   server.replies[`POST ${ESTIMATES}`] = () => structuredClone(saved(JSON.parse(server.requests(ESTIMATES, "POST").at(-1)!.data).content));
   server.replies[`DELETE ${ESTIMATES}`] = () => {
     costAccount.estimates = [];
     return { deleted: true };
   };
+  server.failures[`POST ${EXPORTS}`] = asStudent((data) => costAccount.exportFailure
+    ?? (!costAccount.exports.includes(JSON.parse(data).key) && isFull(costAccount.exports.length, costAccount.limits.exports) ? { status: 409 } : undefined));
+  server.replies[`POST ${EXPORTS}`] = () => {
+    costAccount.exports = [...new Set([...costAccount.exports, exported().at(-1)!.key])];
+    return { used: costAccount.exports.length, limit: costAccount.limits.exports };
+  };
 }
+/** What the page sent for each file. */
+export const exported = (): { format: string; key: string }[] => server.requests(EXPORTS, "POST").map(({ data }) => JSON.parse(data));
 /** Someone is signed in with this package and has no estimate yet. Call it before opening the site. */
-export function signedIn(tier: "free" | "decision_clarity" | "application_prep" = "decision_clarity", userId?: number) {
-  signedInWithEntries({ canEdit: tier === "application_prep", userId });
+export function signedIn(tier: Tier = "decision_clarity", userId?: number) {
+  const hasApplications = tier === "application_prep" || tier === "guided_support";
+  signedInWithEntries({ canEdit: hasApplications, userId });
   server.replies[PACKAGE_INFO] = packageInfo(tier, [
-    "basic_quiz", ...(tier === "free" ? [] : ["comparison_export", "cost_calculator"]), ...(tier === "application_prep" ? ["deadline_timeline"] : []),
+    "basic_quiz", ...(tier === "free" ? [] : ["comparison_export", "cost_calculator"]), ...(hasApplications ? ["deadline_timeline"] : []),
   ]);
-  emptyCosts(tier !== "free");
+  emptyCosts(tier);
 }
 export const startClock = () => clock("2027-01-10T10:00:00Z", HOME_ZONE, true);
 /** The content of the only estimate in the account. */

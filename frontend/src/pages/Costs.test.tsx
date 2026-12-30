@@ -11,7 +11,7 @@ import { address, reload, server, stored, textOf, visited } from "@/test/quizRes
 import { say } from "@/test/documents";
 import { alerts, main, page, seconds } from "@/test/training";
 import {
-  CALCULATOR, COST_TEXT, atLeast, compared, costGroup, choose, cost, enter, expectTotals, field, findTotal, live, missing, money, notPaid,
+  CALCULATOR, COST_TEXT, EXAMPLE, atLeast, compared, costGroup, choose, cost, enter, expectTotals, field, findTotal, live, missing, money, notPaid,
   openNew, openSaved, optionsOf, paid, press, queryCost, queryField, savedContent, signedIn, startClock, totalRegion, type, withCosts,
 } from "@/test/costs";
 
@@ -24,12 +24,6 @@ afterEach(resetClock);
 const own = COST_TEXT.en;
 const OTHERS = ["utilities", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs", "personal"] as const;
 const not = { state: "not_paid" as const };
-/** The owner's example: 1,000 euros deposit, 650 rent, 200 food, the ticket and the tuition unknown, the rest not paid. */
-const EXAMPLE = withCosts({
-  rent: paid("month", 650), deposit: paid("once", 1000), food: paid("month", 200), transport: cost("semester"), utilities: cost("month", not),
-  travel_home: cost("trip", not), university_deposit: cost("once", not), entry_fees: cost("once", not), service_fees: cost("semester", not),
-  materials: cost("year", not), insurance: cost("month", not), official_costs: cost("year", not), personal: cost("month", not),
-});
 
 describe.each(LANGUAGES)("an estimate in %s", (language) => {
   const text = COST_TEXT[language];

@@ -9,6 +9,7 @@ import { PROGRAMS_V2, UNIVERSITIES_V2, fullResponseV2, type ProgramV2 } from "@/
 import { UNIVERSITIES_URL, address, comparison, expectPath, openSite, reload, server, textOf, visit } from "@/test/quizResults";
 import { openResultsV2 } from "@/test/quizV2";
 import { addApplication, onPage, pageHeading } from "@/test/applications";
+import { say } from "@/test/documents";
 import { cardOf } from "@/test/services";
 import { flush, main } from "@/test/training";
 import {
@@ -112,17 +113,17 @@ describe("a new estimate from another page", () => {
     await waitFor(() => expect(costAccount.estimates).toHaveLength(2));
   });
 
-  it("is not made when there are 20, and the list says why", async () => {
+  it("is not made when the package has no room, and the list says why", async () => {
     signedIn("application_prep");
     addApplication(TYPED);
-    for (let count = 0; count < 20; count++) saved();
+    for (let count = 0; count < 10; count++) saved();
     await openApplications("en");
     await ready("en", 1);
     fireEvent.click(toCosts("en")[0]);
     await expectPath(CALCULATOR);
-    await waitFor(() => expect(textOf(main())).toContain(COST_TEXT.en.limit));
-    expect(listed()).toHaveLength(20);
-    expect(costAccount.estimates).toHaveLength(20);
+    await waitFor(() => expect(textOf(main())).toContain(say(COST_TEXT.en.limit, { n: 10 })));
+    expect(listed()).toHaveLength(10);
+    expect(costAccount.estimates).toHaveLength(10);
   });
 });
 
