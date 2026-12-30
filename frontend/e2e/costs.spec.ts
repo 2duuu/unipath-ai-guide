@@ -240,3 +240,40 @@ for (const language of ["en", "ro"] as const) {
     await noOverflow(page);
   });
 }
+
+for (const language of ["en", "ro"] as const) {
+  test(`the monthly total at the bottom never covers what has the focus, in ${language}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the bar is only on narrow screens");
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { total, control, text } = calculator(page, language);
+    const { claim } = await signIn(page, language);
+    await claim();
+    await page.goto(CALCULATOR);
+    await control(text.new).click();
+    const how = total.locator("summary");
+    // The control before it has the focus, and the bar covers it.
+    await total.getByRole("button").last().focus();
+    await how.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - innerHeight + element.clientHeight + 10));
+    await page.keyboard.press("Tab");
+    await expect(how).toBeFocused();
+    await expect.poll(() => how.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    })).toBe(true);
+  });
+
+  test(`each share has a bar that can be read on a tablet, in ${language}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "about a width of 768 px");
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const { main, amount, control, text } = calculator(page, language);
+    const { claim } = await signIn(page, language);
+    await claim();
+    await page.goto(CALCULATOR);
+    await control(text.new).click();
+    await amount("rent").fill("650");
+    await amount("food").fill("200");
+    // Home has 76%. A bar of a few pixels says nothing.
+    const bar = main.getByRole("table").first().getByRole("row").nth(1).locator('[aria-hidden="true"] > span');
+    await expect.poll(async () => Math.round((await bar.boundingBox())?.width ?? 0)).toBeGreaterThanOrEqual(30);
+  });
+}
