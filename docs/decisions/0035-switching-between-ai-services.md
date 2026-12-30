@@ -24,24 +24,26 @@ The existing `LLM_*` variables describe the first service. With only those, ever
 
 ## Which service answers
 
-`get_llm_provider(settings, db)` returns a `SwitchingProvider(settings, db, client=None)` from `app/llm/switching.py` when there are backups, and the plain provider otherwise. `client` is an optional `httpx.Client`, as in `OpenAICompatibleProvider`. One `generate` asks the first service that is not paused, and goes to the next one when it fails. Each service is asked **at most once** for a request, because refused requests count towards Groq's limits; so `LLM_MAX_RETRIES` is not used when there are backups.
+`get_llm_provider(settings)` returns a `SwitchingProvider(settings, client=None)` from `app/llm/switching.py` when there are backups, and the plain provider otherwise. `client` is an optional `httpx.Client`, as in `OpenAICompatibleProvider`. One `generate` asks the first service that is not paused, and goes to the next one when it fails. Each service is asked **at most once** for a request, because refused requests count towards Groq's limits; so `LLM_MAX_RETRIES` is not used when there are backups.
 
 | What happened | Pause |
 | --- | --- |
-| Status 429 with a `Retry-After` in seconds | That long, at least 1 second and at most 24 hours |
-| Status 429 with Cloudflare's code `3036` in the body (daily limit) and no usable `Retry-After` | 1 hour |
+| Status 429 with a `Retry-After` in seconds (whole or decimal, not negative) | That long, at least 1 second and at most 24 hours |
+| Status 429 with Cloudflare's code `3036` or the words "daily free allocation" in the body (daily limit) and no usable `Retry-After` | 1 hour |
 | Any other 429, status 408 or 5xx, no connection, timeout, unreadable or too large response | 1 minute |
 | Status 401, 402, 403 or 404 (key refused, paid only, model gone) | 1 hour, with a warning in the log |
 | Any other status (such as 400 or 413) | None: this request was the problem. The next service is asked |
 
-- Cloudflare does not say when its day starts, so after its daily limit it is tried again once an hour. A refused request costs nothing there.
+- Cloudflare does not say when its day starts, in what we could read in full, so after its daily limit it is tried again once an hour. We have not seen its real answer to a used-up day, only its documentation; if it looks different, the pause is 1 minute, which still works.
 - An answer that arrives but fails our checks does not lead to another service: the fixed ideas stay, as before.
 - When every service is paused or fails, `generate` raises a `ProviderError`, and the student gets the existing `provider_unavailable`.
-- All tries for one request together take at most 25 seconds, because the page waits 30. No try gets more than what is left of that, or more than `LLM_TIMEOUT_SECONDS`. When nothing is left, no other service is asked. A service that was cut short by this total, with less time than `LLM_TIMEOUT_SECONDS`, is not paused.
+- All tries for one request together get 25 seconds, because the page waits 30. As in 0005, the limit of one try holds for each step on the network. No try gets more than what is left of that, or more than `LLM_TIMEOUT_SECONDS`. When nothing is left, no other service is asked. A service that was cut short by this total, with less time than `LLM_TIMEOUT_SECONDS`, is not paused.
 
 ## Pauses
 
-Table `llm_pauses` (`LLMPauseDB`): `service` (primary key, the text `<service_name>/<model>`) and `until` (Unix time). It holds nothing about students. A pause survives a restart and holds for all server processes. It is over once `until` has passed. If the table cannot be read or written, the services are asked as if nothing was paused, and the student still gets the answer.
+Table `llm_pauses` (`LLMPauseDB`): `service` (primary key, the text `<service_name>/<model>`) and `until` (Unix time). It holds nothing about students. A pause survives a restart and holds for all server processes. It is over once `until` has passed. A new pause never shortens a longer one that another request has just written. If the table cannot be read or written, the services are asked as if nothing was paused, and the student still gets the answer.
+
+No request holds a connection to the database while it waits for an AI service: `ask` gives the student's back after it has checked the budget, and each look at the pauses uses a short one of its own. So a request never needs two at once.
 
 The log says which service failed, the status or kind of error, and the length of the pause. It never holds a key, an address, a response body, or a student's text.
 
