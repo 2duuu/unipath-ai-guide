@@ -1,6 +1,6 @@
 /**
- * "What you pay for" on an open estimate: each part of the year and its share (docs/decisions/0036-cost-calculator.md, "The split").
- * Everything is real except HTTP and the clock. The shares themselves: src/lib/costSplit.test.ts.
+ * "What you pay for" on an open estimate: each part of the year and its share (docs/decisions/0036-cost-calculator.md, "The split" and "The chart").
+ * Everything is real except HTTP and the clock. The shares themselves: src/lib/costSplit.test.ts, and of the ring: src/lib/costRing.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
@@ -19,6 +19,14 @@ afterEach(resetClock);
 const table = (language: Language = "en") => page().getByRole("table", { name: COST_TEXT[language].split.title });
 /** Each row under the names of the columns, as text. */
 const rows = (language: Language = "en") => within(table(language)).getAllByRole("row").slice(1).map(textOf);
+/** The contract's colors: home, food, transport, university, other. */
+const [HOME, FOOD, TRANSPORT, UNIVERSITY, OTHER] = ["#1d5fa8", "#eda100", "#1baf7a", "#4a3aa7", "#e34948"];
+const section = (language: Language = "en") => page().getByRole("region", { name: COST_TEXT[language].split.title });
+/** The colors of the slices in each picture of the section that has any. */
+const rings = (language?: Language) => [...section(language).querySelectorAll("svg")].map((svg) => ({
+  svg, slices: [...svg.querySelectorAll("*")].flatMap((shape) => ["fill", "stroke"].map((name) => shape.getAttribute(name)?.toLowerCase()))
+    .filter((color) => [HOME, FOOD, TRANSPORT, UNIVERSITY, OTHER].includes(color ?? "")),
+})).filter(({ slices }) => slices.length);
 const percent = (share: number) => new RegExp(`(?<!\\d)${share}\\s?%`);
 
 describe.each(LANGUAGES)("what the student pays for in %s", (language) => {
@@ -55,6 +63,27 @@ describe.each(LANGUAGES)("what the student pays for in %s", (language) => {
     expect(textOf(main())).not.toContain(text.split.onlyKnown);
   });
 
+  it("is also a ring before the table, with the year in the middle", async () => {
+    await openSaved(EXAMPLE, language);
+    expect(rings(language).map(({ slices }) => slices)).toEqual([[HOME, FOOD]]);
+    const [{ svg }] = rings(language);
+    expect(svg.closest('[aria-hidden="true"]'), "the table says the same").not.toBeNull();
+    expect(svg.compareDocumentPosition(table(language)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const besideTable = section(language).cloneNode(true) as HTMLElement;
+    besideTable.querySelector("table")!.remove();
+    expect(textOf(besideTable)).toContain(text.split.columns[1]);
+    expect(textOf(besideTable)).toContain(atLeast(language, 8500));
+
+    // A part keeps its color when the one before it is missing, and its row has the same one.
+    enter(language, "tuition", "1400");
+    await waitFor(() => expect(rings(language).map(({ slices }) => slices)).toEqual([[HOME, FOOD, UNIVERSITY]]));
+    const [, homeRow, foodRow, , universityRow] = within(table(language)).getAllByRole("row");
+    for (const [row, color] of [[homeRow, HOME], [foodRow, FOOD], [universityRow, UNIVERSITY]] as const) {
+      const rgb = `rgb(${[1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
+      expect([color, rgb].some((each) => row.outerHTML.toLowerCase().includes(each)), `${color} in ${textOf(row)}`).toBe(true);
+    }
+  });
+
   it("says that a very small part is under 1%", async () => {
     await openSaved(withCosts({ ...EXAMPLE.homes.campus, ...EXAMPLE.costs, materials: paid("year", 5) }), language);
     const row = rows(language)[3];
@@ -70,6 +99,15 @@ describe.each(LANGUAGES)("what the student pays for in %s", (language) => {
     await waitFor(() => expect(table(language)).toBeInTheDocument());
     expect(textOf(main())).not.toContain(text.split.empty);
   });
+});
+
+it("has no ring without a share, and a whole one for a single part", async () => {
+  const notPaid = (group: typeof EXAMPLE.costs) => Object.fromEntries(Object.entries(group).map(([name, each]) => [name, { ...each, state: "not_paid" as const, amount: null }]));
+  await openSaved(withCosts({ ...notPaid(EXAMPLE.homes.campus), ...notPaid(EXAMPLE.costs), food: paid("month", 0) }));
+  expect(table(), "0 is a known amount").toBeInTheDocument();
+  expect(rings()).toEqual([]);
+  enter("en", "food", "200");
+  await waitFor(() => expect(rings().map(({ slices }) => slices)).toEqual([[FOOD]]));
 });
 
 it("stands below the totals and the ways to live, and has no home for a student at home", async () => {

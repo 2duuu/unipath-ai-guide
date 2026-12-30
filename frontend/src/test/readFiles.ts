@@ -9,11 +9,14 @@ export interface CellStyle {
   color: string;
   italic: boolean;
   bold: boolean;
+  /** The line at the left edge, or null without one. */
+  leftBorder: string | null;
 }
 /** Positions are in points from the top left of the sheet. */
 export interface Picture {
   alt: string;
   type: "png" | "jpeg" | "gif" | "svg" | null;
+  bytes: Uint8Array;
   /** 0 is the first row. */
   row: number;
   left: number;
@@ -67,10 +70,15 @@ function readStyles(xml: string): ((index: string) => CellStyle) {
   }));
   const fills = elements(inside(xml, "fills"), "fill").map(({ body }) =>
     (/patternType="solid"/.test(body) ? colorOf(body, "fgColor", null) : null));
+  const borders = elements(inside(xml, "borders"), "border").map(({ body }) => {
+    const left = elements(body, "left")[0];
+    return left && attribute(left.tag, "style") ? colorOf(left.body, "color", "#000000") : null;
+  });
   const formats = elements(inside(xml, "cellXfs"), "xf").map(({ tag }) => ({
     ...(fonts[Number(attribute(tag, "fontId"))] ?? { color: "#000000", italic: false, bold: false }), fill: fills[Number(attribute(tag, "fillId"))] ?? null,
+    leftBorder: borders[Number(attribute(tag, "borderId"))] ?? null,
   }));
-  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false, bold: false };
+  return (index) => formats[Number(index)] ?? { fill: null, color: "#000000", italic: false, bold: false, leftBorder: null };
 }
 
 function pictureType(bytes: Uint8Array | undefined): Picture["type"] {
@@ -155,7 +163,7 @@ export function readXlsx(bytes: Uint8Array): Sheet[] {
           : { x: left + Number(attribute(size, "cx")) / EMU_PER_POINT, y: top + Number(attribute(size, "cy")) / EMU_PER_POINT };
         const image = images.get(attribute(elements(body, "blip")[0].tag, "r:embed"));
         return {
-          alt: attribute(elements(body, "cNvPr")[0].tag, "descr"), type: pictureType(files[image ?? ""]),
+          alt: attribute(elements(body, "cNvPr")[0].tag, "descr"), type: pictureType(files[image ?? ""]), bytes: files[image ?? ""] ?? new Uint8Array(),
           row: number(from, "row"), left, top, right: end.x, bottom: end.y,
         };
       });

@@ -10,8 +10,8 @@ import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { main, page, seconds } from "@/test/training";
 import {
-  COST_TEXT, TEST_DATA, atLeast, choose, compared, cost, costAccount, costGroup, enter, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
-  optionsOf, paid, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type, withCosts,
+  COST_TEXT, TEST_DATA, atLeast, choose, compared, content, cost, costAccount, costGroup, enter, expectTotals, field, fromRecords, live, missing, money, openNew, openSaved,
+  optionsOf, paid, queryCost, queryField, savedContent, signedIn, startClock, testName, totalRegion, type,
 } from "@/test/costs";
 
 beforeEach(() => {
@@ -110,10 +110,8 @@ describe("a test university", () => {
     expect(textOf(main())).not.toContain(own.contains);
     expect(queryCost(own.special[1])).toBeNull();
     await seconds(2.5);
-    await waitFor(() => expect(savedContent()).toEqual({
-      // The accommodation on the way was from the test university too, so it is unknown like the others.
-      ...withCosts({ arrival_stay: cost("once") }), extras: [{ name: "Gym", from: null, cost: paid("month", 20) }],
-    }));
+    // The rest is as in a new estimate, so the accommodation on the way is not paid.
+    await waitFor(() => expect(savedContent()).toEqual(content({ extras: [{ name: "Gym", from: null, cost: paid("month", 20) }] })));
   });
 
   it("leaves nothing invented when the test data is off", async () => {
@@ -123,7 +121,8 @@ describe("a test university", () => {
     ] });
     await expectTotals("en", { month: own.none, start: own.none, year: own.none });
     expect(queryField(own.fillIn)).toBeNull();
-    expect(missing("en")).toHaveLength(16);
+    expect(missing("en")).toHaveLength(15);
+    expect(missing("en")).not.toContain(own.costs.arrival_stay);
     expect(textOf(main())).not.toContain(own.invented);
     expect(textOf(main())).not.toContain("Test registration");
   });

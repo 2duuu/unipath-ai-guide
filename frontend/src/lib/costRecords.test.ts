@@ -53,6 +53,14 @@ describe("one record for one cost", () => {
     expect(fill([record("tuition", { ...NO_AMOUNT, status })])).toEqual(emptyCosts());
   });
 
+  it.each<[string, CostRecord[]]>([
+    ["not published", [notPublished("arrival_stay")]],
+    ["per month", [record("arrival_stay")]],
+    ["there in two variants", ["a", "b"].map((variant) => record("arrival_stay", { variant, frequency: "once" }))],
+  ])("does not say that the accommodation on the way is not paid when its record is %s", (_, records) => {
+    expect(fill(records)).toEqual({ ...emptyCosts(), arrival_stay: { ...emptyCosts().arrival_stay, state: "unknown" } });
+  });
+
   it("keeps a known 0", () => {
     expect(fill([record("personal", ZERO)]).personal).toEqual(filled(0, ["own/personal"]));
   });

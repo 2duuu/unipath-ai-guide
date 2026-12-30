@@ -3,7 +3,7 @@
  * The expected amounts are worked out by hand; those of the test universities are in the contract.
  */
 import { describe, expect, it } from "vitest";
-import { calculate } from "@/lib/costs";
+import { calculate, emptyCosts } from "@/lib/costs";
 import { emptyContent, inputOf, withTestUniversity } from "@/lib/estimate";
 import { TEST_DATA, content, cost, fromRecords, paid, withCosts, type Content } from "@/test/costs";
 
@@ -87,9 +87,10 @@ describe("a cost from a test university", () => {
     ["the test data is off", { ...fromRecords("test-1"), extras: [record("Test Country 2/special/fee")] }],
     ["its university is not there", fromRecords("test-99")],
     ["no university is chosen", { ...fromRecords("test-1"), test_university: null }],
-  ])("is unknown when %s, and an extra is gone", (reason, value) => {
+  ])("is as in a new estimate when %s, and an extra is gone", (reason, value) => {
     const { costs, extras } = input(value, reason.includes("off") ? NOTHING : TEST_DATA);
-    expect(new Set(Object.values(costs).map(({ state }) => state))).toEqual(new Set(["unknown"]));
+    expect(costs).toEqual(emptyCosts());
+    expect(Object.entries(costs).filter(([, { state }]) => state !== "unknown").map(([id, { state }]) => [id, state])).toEqual([["arrival_stay", "not_paid"]]);
     expect(extras).toEqual([]);
   });
 });
@@ -120,8 +121,10 @@ describe("choosing a test university", () => {
     chosen.extras = [record("Test Country 2/special/fee"), typed];
     const after = choose(chosen, null);
     expect(after.test_university).toBeNull();
-    expect(after.homes.campus.food).toEqual(paid("month", 150));
-    expect(costsIn(after).filter(({ state }) => state !== "unknown")).toHaveLength(1);
+    // The rest is as in a new estimate, so the accommodation on the way is not paid.
+    const { homes, costs } = withCosts({ food: paid("month", 150) });
+    expect(after.homes).toEqual(homes);
+    expect(after.costs).toEqual(costs);
     expect(after.extras).toEqual([typed]);
     expect(after.rates).toEqual(rates);
   });

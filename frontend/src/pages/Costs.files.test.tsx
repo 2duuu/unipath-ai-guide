@@ -8,9 +8,10 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { resetClock } from "@/test/applications";
 import { textOf } from "@/test/quizResults";
 import { pdfText, readPdf, readXlsx, squash, type Cell, type PdfPage, type Sheet } from "@/test/readFiles";
+import { readPng } from "@/test/readPng";
 import { catchDownloads, main, page, resetDownloads, type Download } from "@/test/training";
 import {
-  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, cost, costAccount, enter, fromRecords, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
+  COST_TEXT, EXAMPLE, TEST_DATA, atLeast, content, cost, costAccount, enter, fromRecords, money, openSaved, paid, signedIn, startClock, testName, withCosts, type Content,
 } from "@/test/costs";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -197,6 +198,90 @@ describe("the Excel file", () => {
   });
 });
 
+/** The contract's colors: home, food, transport, university, other. */
+const COLORS = ["#1d5fa8", "#eda100", "#1baf7a", "#4a3aa7", "#e34948"];
+/** jsPDF rounds the colors a little. */
+const isColor = (fill: string | null, color: string) =>
+  fill !== null && [1, 3, 5].every((at) => Math.abs(parseInt(fill.slice(at, at + 2), 16) - parseInt(color.slice(at, at + 2), 16)) <= 2);
+const boxOf = (points: { left: number; right: number; bottom: number; top: number }[]) => ({
+  left: Math.min(...points.map(({ left }) => left)), right: Math.max(...points.map(({ right }) => right)),
+  bottom: Math.min(...points.map(({ bottom }) => bottom)), top: Math.max(...points.map(({ top }) => top)),
+});
+
+describe("the ring", () => {
+  it.each(LANGUAGES)("is a picture in the Excel file, next to the split, in %s", async (language) => {
+    const { groups, split } = COST_TEXT[language];
+    await openSaved(NAMED, language);
+    const [overview, costs] = await excel(language);
+    expect(costs.pictures).toHaveLength(1); // the logo
+    const added = overview.pictures.filter(({ alt }) => alt !== "UniHub");
+    expect([overview.pictures.length, added.length]).toEqual([2, 1]);
+    const [ring] = added;
+    for (const part of [groups[0], "76%", groups[1], "24%"]) expect(squash(ring.alt)).toContain(squash(part));
+    const rowAt = (name: string) => overview.rows.findIndex((row) => row.includes(name));
+    expect(ring.bottom).toBeGreaterThan(overview.rowBottom(rowAt(split.title)));
+    expect(ring.top).toBeLessThan(overview.rowBottom(rowAt(split.together)));
+    for (const [index, color] of COLORS.entries()) expect(overview.styles[rowAt(groups[index])][0].leftBorder, groups[index]).toBe(color);
+
+    expect(ring.type).toBe("png");
+    const { pixelsOf } = readPng(ring.bytes);
+    const [home, food, ...others] = COLORS.map(pixelsOf);
+    expect(others.map((pixels) => pixels.length)).toEqual([0, 0, 0]);
+    expect(home.length / food.length, "76 to 24").toBeGreaterThan(2.7);
+    expect(home.length / food.length, "76 to 24").toBeLessThan(3.7);
+    // Clockwise from the top, the last quarter is at the top left. Rows are counted from the top.
+    const middle = (pixels: typeof home, axis: "x" | "y") => pixels.reduce((sum, pixel) => sum + pixel[axis], 0) / pixels.length;
+    for (const axis of ["x", "y"] as const) expect(middle(food, axis)).toBeLessThan(middle(home, axis));
+  });
+
+  it("has every part in the Excel file, also one of 1%", async () => {
+    await openSaved(fromRecords("test-1"));
+    const [overview] = await excel();
+    const ring = overview.pictures.find(({ alt }) => alt !== "UniHub");
+    expect(ring, "a picture besides the logo").toBeDefined();
+    const { pixelsOf } = readPng(ring!.bytes);
+    for (const color of COLORS) expect(pixelsOf(color).length, color).toBeGreaterThan(0);
+  });
+
+  it("is in neither file without a known share", async () => {
+    await openSaved(content());
+    const inColor = async () => (await pdf()).flatMap(({ shapes }) => shapes).filter(({ fill }) => COLORS.some((color) => isColor(fill, color)));
+    expect((await excel())[0].pictures).toHaveLength(1);
+    expect(await inColor()).toEqual([]);
+    enter("en", "food", "200");
+    expect((await excel())[0].pictures).toHaveLength(2);
+    expect(await inColor()).not.toEqual([]);
+  });
+
+  it.each(LANGUAGES)("is in the PDF besides the bars, in their colors, in %s", async (language) => {
+    await openSaved(NAMED, language);
+    const found = (await pdf(language)).find(({ shapes }) => shapes.some(({ fill }) => isColor(fill, COLORS[0])));
+    expect(found, "a page with the color of the home").toBeDefined();
+    const { width, height, items, shapes } = found!;
+    const [home, food] = COLORS.map((color) => shapes.filter(({ fill }) => isColor(fill, color)));
+    const long = ({ left, right }: (typeof shapes)[number]) => right - left;
+    const high = ({ top, bottom }: (typeof shapes)[number]) => top - bottom;
+    const isBar = (one: (typeof shapes)[number], other: (typeof shapes)[number]) =>
+      Math.abs(high(one) - high(other)) < 0.1 && Math.abs(one.left - other.left) < 0.1 && Math.abs(long(one) / long(other) - 76 / 24) < 0.2;
+    const homeBar = home.find((one) => food.some((other) => isBar(one, other)));
+    expect(homeBar, "bars in the colors of the ring").toBeDefined();
+    const foodBar = food.find((other) => isBar(homeBar!, other));
+    const [homeSlice, foodSlice] = [home.filter((each) => each !== homeBar), food.filter((each) => each !== foodBar)];
+    expect([homeSlice.length > 0, foodSlice.length > 0], "slices besides the bars").toEqual([true, true]);
+
+    const [ring, a, b] = [[...homeSlice, ...foodSlice], homeSlice, foodSlice].map(boxOf);
+    expect(Math.abs((ring.right - ring.left) / (ring.top - ring.bottom) - 1), "as wide as high").toBeLessThan(0.1);
+    // Clockwise from the top, the last quarter is at the top left. Positions are from the bottom.
+    expect(b.left + b.right).toBeLessThan(a.left + a.right);
+    expect(b.bottom + b.top).toBeGreaterThan(a.bottom + a.top);
+    expect(Math.min(ring.left, ring.bottom)).toBeGreaterThanOrEqual(0);
+    expect(ring.right).toBeLessThanOrEqual(width);
+    expect(ring.top).toBeLessThanOrEqual(height);
+    const inside = items.filter(({ x, y, width: size }) => x > ring.left && x + size < ring.right && y > ring.bottom && y < ring.top);
+    expect(squash(inside.map(({ text }) => text).join(""))).toContain(squash(atLeast(language, 8500)));
+  });
+});
+
 describe("both files", () => {
   it("have what is on the page now, before it is saved", async () => {
     await openSaved(EXAMPLE);
@@ -239,7 +324,7 @@ describe("the PDF", () => {
       extras: Array.from({ length: 20 }, (_, index) => ({ name: name(index), from: null, cost: paid("month", 1000) })),
     });
     const pages = await pdf();
-    for (const { width, height, items } of pages) {
+    for (const { width, height, items, shapes } of pages) {
       expect([Math.round(width), Math.round(height)]).toEqual([595, 842]);
       for (const { text, x, y, width: long } of items.filter((each) => each.text.trim())) {
         expect(x, text).toBeGreaterThanOrEqual(0);
@@ -247,6 +332,7 @@ describe("the PDF", () => {
         expect(y, text).toBeGreaterThan(0);
         expect(y, text).toBeLessThan(height);
       }
+      expect(shapes.filter(({ left, right, bottom, top }) => left < 0 || right > width || bottom < 0 || top > height)).toEqual([]);
     }
     const whole = pdfText(pages);
     expect(whole).toContain("W".repeat(200));
