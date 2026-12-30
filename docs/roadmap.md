@@ -25,12 +25,38 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 | # | Step | Notes |
 | --- | --- | --- |
 | 11 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
-| 12 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
+| 12 | Admin panel, part 1: admin and packages | Added by the owner on 2026-12-30. Needed once packages can no longer be claimed for free. See "Admin panel and consultants" below |
+| 13 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
 
 ## Later, without a date
 
 - Storing students' documents, with an AI check
-- Counselling sessions, once it is known who does them
+- Admin panel, parts 2 and 3: consultants with their students, then meetings. When the owner is close to hiring the first consultant; see "Admin panel and consultants" below
+- Counselling sessions: consultants employed by the owner will do them. "Apply with Support" stays "coming soon" until then
+
+## Admin panel and consultants
+
+The owner's plan of 2026-12-30. Its main purpose: later, employees who are human consultants help students with their applications.
+Nothing is built until the owner asks. Each part starts with its own contract in `docs/decisions/`.
+
+| Part | What it does | When |
+| --- | --- | --- |
+| 1. Admin and packages | The admin finds users, gives or removes packages without payment, and sees a log of who changed what | Step 12, just before launch |
+| 2. Consultants and their students | The admin adds or removes consultants and chooses their students. Consultants work on their students' applications, deadlines and documents | Close to hiring the first consultant |
+| 3. Meetings | A consultant saves a meeting and keeps notes after it. The student sees the next meeting | After part 2 |
+
+Decided by the owner on 2026-12-30:
+
+- There are two roles. The admin is the owner. A consultant sees only their own students.
+- The owner chooses the consultant for each student.
+- Consultants change deadlines and documents directly. The student gets a notification on the site that says what changed.
+- Consultants can read their students' CVs and letters without a separate permission. Students give their consent in a form when they get a package.
+- Students who get a package for free from the admin see the same form the first time they open it.
+- A meeting is a date, a time and a video call link. There is no booking calendar at first.
+
+For later, after the three parts: custom notifications from consultants to students, and group meetings with several students.
+
+To settle in the contracts: the text of the consent form, with legal advice on students under 18, and how meetings fit with "Book a session" (step 6).
 
 ## Reminder system
 

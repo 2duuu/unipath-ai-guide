@@ -125,4 +125,4 @@ The contact message form on the same page also says "sent" without sending. It i
 
 ## Not part of this plan
 
-Payments, prices, real university data, and who does the counselling.
+Payments, prices and real university data. Consultants employed by the owner will do the counselling; see the [roadmap](../roadmap.md).
