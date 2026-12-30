@@ -8,9 +8,9 @@ Decided by the owner on 2026-12-30:
 
 - Package 1 (Choose Confidently) and higher, with its own page. "Coming soon" until it works.
 - It works with the amounts the student enters. For testing it can fill in invented costs, which the student can change.
-- An unknown cost is never 0. The total says "at least" and names what is missing. Tuition and a refundable deposit are separate.
+- An unknown cost is never 0. The total has "≥" before it and names what is missing. Tuition and a refundable deposit are separate.
 - The money before arrival counts the first payment of everything, food and transport too, not only rent and meal plan.
-- Saved estimates and files are limited by package (see "Limits by package, split and export"). The student types the exchange rate; totals are in euros; the site never suggests a rate.
+- Saved estimates and files are limited by package (see "Limits by package, split and export"). The student chooses the currency of the totals, and the site converts with the daily rates of the European Central Bank (see "Currencies"). This replaces the rates that the student typed.
 - Invented costs belong to separate "Test Universities", never to a university of the catalog.
 - The rest of step 4 waits until after the calculator.
 - Scores, ranking and filters do not change. No AI.
@@ -125,7 +125,7 @@ type Costs = Record<CostId, Cost>;
 interface Extra { id: string; cost: Cost }   // the ID is never one of COST_IDS; names stay outside the calculation
 type Rates = Partial<Record<Currency, { perEuro: number; date: string }>>;
 interface Total {
-  low: number | null; high: number | null;   // euros, not rounded
+  low: number | null; high: number | null;   // in the chosen currency, not rounded
   missing: string[];                          // unknown costs that belong in this total
   withoutRate: string[];                      // known, but not converted
   unconverted: { currency: Currency; low: number; high: number }[];
@@ -135,7 +135,7 @@ interface Result {
   month: Total; start: Total; year: Total; tuition: Total; yearWithTuition: Total;
   deposits: { id: 'deposit' | 'university_deposit'; total: Total }[]; yearIfDepositsLost: Total | null;
 }
-COST_IDS: CostId[]; emptyCosts(): Costs; calculate(stay, costs, rates, extras: Extra[] = []): Result
+COST_IDS: CostId[]; emptyCosts(): Costs; calculate(stay, costs, rates, extras: Extra[] = [], currency: Currency = 'EUR'): Result
 ```
 
 All these types are exported.
@@ -148,12 +148,12 @@ All these types are exported.
 | `tuition` | as for the year |
 | `yearWithTuition` | `year` plus `tuition` |
 
-- Low and high ends are added separately. EUR needs no rate; others are `a ÷ perEuro`. A rate that is missing or not above 0 is no rate.
+- Low and high ends are added separately, in `currency`. An amount that is already in it needs no rate and does not change. Every other one is `a ÷ perEuro of its currency × perEuro of the chosen currency`, where EUR is 1. A rate that is missing or not above 0 is no rate; without one of the two the amount is in `withoutRate` and, in its own currency, in `unconverted`.
 - `not_paid` counts nothing and is not missing. A typed 0 is a known amount.
 - An `unknown` cost is missing in each total that its frequency would count in. An unknown deposit is missing in `start` and in its own total, and in `year` only if `refundable` is false.
 - A cost per trip, `travel_home` or an extra, with an amount above 0 and `trips` null is missing. A price of 0 needs no number of trips. With `trips` 0 it counts 0, is never missing and needs no rate.
 - A known 0 needs no rate: it is never in `withoutRate`.
-- **Never "at least 0":** `low` and `high` are null when the euro sum of the high ends is 0 and the total is not complete.
+- **Never "at least 0":** `low` and `high` are null when the sum of the high ends is 0 and the total is not complete.
 - `deposits` has an entry for each deposit that is unknown or above 0, housing first, whatever its `refundable`. The housing deposit is never there at home.
 - `yearIfDepositsLost` is `year` plus every deposit in `deposits` whose `refundable` is not false; null when there is none.
 - `missing` and `withoutRate` are in the order of `COST_IDS`, then of the extras, each once; `unconverted` in the order of the currencies above, without zero sums.
@@ -211,6 +211,7 @@ All need a signed-in account (401). An estimate of another account is a 404.
 | `PUT /api/costs/estimates/{id}` | `{"content", "revision"}` | the estimate; 409 if the account has another revision, unless the content is the same |
 | `DELETE /api/costs/estimates/{id}` | | `{"deleted": true}` |
 | `DELETE /api/costs/estimates` | | `{"deleted": true}`, also when there was none |
+| `GET /api/costs/rates` | | `{"rates": {"RON": {"per_euro", "date"}, ...}}`, see "Currencies"; empty when there are none |
 | `POST /api/costs/exports` | `{"format", "key"}` | `{"used", "limit"}`; 409 when none is left |
 
 An estimate is `{"id", "content", "revision", "saved_at"}`. Creating and changing need the feature (403, "Your package does not include this feature"); reading and deleting always work. Table `student_cost_estimates`; an ID is never used again.
@@ -228,9 +229,9 @@ Existing databases get it at startup.
 | `homes` | `{"campus", "off_campus", "home"}`, each with exactly `rent`, `utilities`, `deposit`, `food`, `transport`; `home` only `food`, `transport` |
 | `costs` | exactly the other 11 of `COST_IDS` |
 | `extras` | at most 20 of `{"name", "from", "cost"}`; `name` 0 to 120 characters; `from` a text up to 80 characters or null |
-| `rates` | by currency other than EUR: `{"per_euro", "date"}`, above 0 to 100000, and a day |
+| `currency` | of the totals: one of the 11 currencies |
 
-An estimate that was saved before the trip there existed is answered with `arrival_travel` unknown and `arrival_stay` `not_paid`, both once and in EUR; its revision stays.
+An estimate that was saved before the trip there existed is answered with `arrival_travel` unknown and `arrival_stay` `not_paid`, both once and in EUR; its revision stays. One from before the choice of the currency is answered with `currency` EUR and without its typed `rates`; its revision stays too.
 
 A saved **cost** is `{"state", "amount", "currency", "frequency", "months", "refundable"}`: `state` is `unknown`, `not_paid`, `amount` or `record`; `amount` is 0 to 1000000 with state `amount` and otherwise null; `frequency` one that the
 cost allows (any for an extra); `months` 1 to 12 or null, null except for rent and food; `refundable` null except for the two deposits.
@@ -240,11 +241,11 @@ invented amount. An extra with `record` and no such record is not shown or count
 
 ## The estimate in the browser
 
-`frontend/src/lib/estimate.ts`, without React or visible text: `emptyContent(): Content`, `inputOf(content, testData, housing = content.housing): {stay, costs, rates, extras}` for `calculate`, `withTestUniversity(content, university): Content`.
+`frontend/src/lib/estimate.ts`, without React or visible text: `emptyContent(): Content`, `inputOf(content, testData, rates, housing = content.housing): {stay, costs, rates, extras, currency}` for `calculate`, `resultOf(content, testData, rates, housing?): Result`, `withTestUniversity(content, university): Content`.
 
 - An extra's ID in the calculation is `extra-<index>`, its place in `content.extras`.
-- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs as in `emptyCosts()`, unknown but for `arrival_stay`, with their default frequency in EUR, the rest empty or null.
-- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost as in `emptyContent()` and drops extras with `record`. Typed extras and rates stay.
+- `emptyContent`: campus, 10 months, 2 semesters, `trips` null, all costs as in `emptyCosts()`, unknown but for `arrival_stay`, with their default frequency in EUR, `currency` EUR, the rest empty or null.
+- `withTestUniversity` sets the ID, the months and semesters, empties `university`, `program` and `country`, and makes every cost `record`. With null it makes every `record` cost as in `emptyContent()` and drops extras with `record`. Typed extras and the currency of the totals stay.
 
 ## Other costs of a country
 
@@ -285,9 +286,9 @@ Heading (level 1) "Cost calculator". Which estimate is open is only in the route
 - **"Expect to pay more than rent and tuition."** With a country chosen: "In {country}, students often also pay:" and its list: the name, the amount with how often, its source link and date, or whom to ask, and a note. It never changes a total by itself.
   An entry with an amount has "Add to my costs", which adds an extra with its name, amount, currency and frequency, `from` its `<country>/<id>`; while that extra is there, it says "Added". The others have no button.
   With a test university, its special records are the list instead, marked "Invented, for testing"; adding one makes an extra with `record` and its ID in `from`.
-- **Rates:** for each currency in use, "1 EUR = ? {currency}" and "Date of the rate", today at first, with a link to the [European Central Bank](https://www.ecb.europa.eu/stats/eurofxref/index.en.html). No rate is suggested.
+- **Currency of the totals:** a choice in "Your plan", with the hint "Your costs can be in any currency.". Nothing is typed about rates.
 - **"Your total":** "Per month", "Before you arrive", "Academic year, without tuition", each with its amount; then "Tuition for the year", "Academic year, with tuition", each deposit with whether it should be paid back, and "Academic year, if a deposit is not paid back" when there is one.
-  - Whole euros, rounded, in the page's number format: "€850", in Romanian "850 €". A range: "€500 to €560". Not complete: "at least" before it. Null: "No amounts yet", or only the amounts without a rate.
+  - Whole units of the chosen currency, rounded, in the page's number format: "€850", in Romanian "850 €". A range: "€500 to €560". Not complete: "≥ " before it, "≥ €850", and below the totals "≥ means at least: some costs are not in it yet.". Null: "No amounts yet", or only the amounts without a rate.
   - "Still missing: {names}", each a button that moves the focus to its field. "Not converted: {amounts}" for amounts without a rate.
   - "Contains invented amounts" when any counted cost is from the test university.
   - Always: the money before arrival is already part of the year, except a deposit that is paid back; the university may ask for part of the tuition before arrival; it is a plan and not an offer. With more months of rent than of study, a sentence says so.
@@ -334,14 +335,31 @@ Under `costs` in `en.ts` and `ro.ts`. The others are up to the implementation.
 | Expect to pay more than rent and tuition. | Așteaptă-te să plătești mai mult decât chiria și taxa de școlarizare. |
 | In {country}, students often also pay: | În {country}, studenții plătesc adesea și: |
 | Add to my costs / Added | Adaugă la costurile mele / Adăugat |
-| Date of the rate | Data cursului |
+| Currency of the totals / Your costs can be in any currency. | Moneda totalurilor / Costurile tale pot fi în orice monedă. |
+| Converted with the rates of the European Central Bank of {day}. | Convertit la cursul Băncii Centrale Europene din {day}. |
+| Today's exchange rates could not be loaded. Amounts in other currencies are not in the totals. | Cursul de azi nu a putut fi încărcat. Sumele în alte monede nu sunt în totaluri. |
+| ≥ means at least: some costs are not in it yet. | ≥ înseamnă cel puțin: unele costuri nu sunt încă incluse. |
 | Your total | Totalul tău |
 | Per month, Before you arrive, Academic year, without tuition | Pe lună, Înainte de sosire, An universitar, fără taxa de școlarizare |
 | Tuition for the year, Academic year, with tuition, Academic year, if a deposit is not paid back | Taxa de școlarizare pe an, An universitar, cu taxa de școlarizare, An universitar, dacă o garanție nu este returnată |
-| at least {amount} / {low} to {high} / No amounts yet | cel puțin {amount} / între {low} și {high} / Încă nicio sumă |
+| ≥ {amount} / {low} to {high} / No amounts yet | ≥ {amount} / între {low} și {high} / Încă nicio sumă |
 | Still missing: / Not converted: | Încă lipsesc: / Neconvertite: |
 | Compare where you live | Compară unde locuiești |
 | Estimate the costs | Estimează costurile |
+
+## Currencies
+
+Changed by the owner on 2026-12-30: the student chooses the currency of the totals and types no rate.
+
+- **Source:** the free daily file of the European Central Bank, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`. It needs no key and costs nothing. Only the server asks for it, with nothing about a student in the request. `EXCHANGE_RATES_URL` has another address; empty turns it off, as in the tests.
+- `backend/app/costs/rates.py`: `latest_rates(db) -> dict`. It reads the last good answer from the table `exchange_rates` (one row: the rates and when they were fetched). When that is older than 6 hours it asks the source once, for at most 5 seconds, and stores a good answer.
+  After a failure it answers with the stored rates, however old, or with none, and does not ask again for 10 minutes. Two requests at once ask the source once.
+- A good answer has a day and, for each of the calculator's currencies in it, a number above 0 up to 100000. A currency that is not there has no rate. Anything else (another status, more than 100 KB, no XML, a document type, no day, no known currency) is a failure as a whole. Nothing of the source's text reaches the student or the log.
+- `GET /api/costs/rates` needs a signed-in account (401), is `no-store`, and never fails because of the source: then `rates` is the stored ones or `{}`.
+- **In the browser:** `getExchangeRates(headers): Promise<Rates>` in `frontend/src/services/costs.ts`, which turns `per_euro` into `perEuro`. The 11 currencies are in the choice as codes, "EUR" first.
+- **On the page:** the rates are asked for once when the calculator opens, without holding up the rest. When a counted amount was converted, "Converted with the rates of the European Central Bank of {day}." is in "Your total", with the bank's page as a link.
+  When a counted amount has no rate: the sentence that the rates could not be loaded, with "Try again", and the amount is under "Not converted". While they load, only "Not converted" is there. When all amounts are in the chosen currency, neither is shown.
+- An estimate always uses the newest rates, so its totals can change from day to day. Files have the rates of their day.
 
 ## Limits by package, split and export
 
@@ -366,11 +384,11 @@ Added by the owner on 2026-12-30.
 
 ### The split
 
-`frontend/src/lib/costSplit.ts`: `splitOf(stay, costs, rates, extras = []): SplitGroup[]`, without visible text.
+`frontend/src/lib/costSplit.ts`: `splitOf(stay, costs, rates, extras = [], currency = 'EUR'): SplitGroup[]`, without visible text.
 
 - `SplitGroup`: `{id, total: Total, share: number | null, costs: {id, total: Total}[]}`. The groups are `home` (not at home), `food`, `transport`, `university`, `other`, in this order, with the costs of the five groups of the page; extras are in `other`, after its costs.
 - `total` is the part of `yearWithTuition`, by the same rules; the parts add up to it. A deposit that is paid back, or may be, is not in it and is not listed.
-- `share`: whole percentages of what is known and in euros, which add up to 100 (largest remainder; the earlier group first when equal). For a range its middle counts. Null when the group has no known amount in euros, and for all groups when everything is 0.
+- `share`: whole percentages of what is known and converted, which add up to 100 (largest remainder; the earlier group first when equal). For a range its middle counts. Null when the group has no known and converted amount, and for all groups when everything is 0.
 
 On the page, below the totals and above the table of the three ways to live: the section "What you pay for", a table with the same name and the columns "Part", "In the academic year" and "Share", a row for each group, and a last row "Together" with the year with tuition. The share is a number and a bar. A share of 0 of an amount above 0 is "under 1%"; null is "not known". When the year is not complete: "The shares cover only the amounts that are known." Without any amount there is only "Type an amount to see the split.".
 
@@ -388,14 +406,14 @@ Added by the owner on 2026-12-30: a chart of how the costs are split, on the pag
 
 ### The files
 
-The section "Download for you and your parents" of an open estimate, only with the package: "Download PDF", "Download Excel" and "{left} of {limit} exports left. Each file is one export." or "Unlimited exports".
+The section "Download your estimate" of an open estimate, only with the package: "Download PDF", "Download Excel" and "{left} of {limit} exports left. Each file is one export." or "Unlimited exports".
 
 - Without exports left both buttons are disabled, with "You have used all exports of your package." and a link to the packages, except in the highest package.
 - While it works: "Preparing your file..."; then "Your file is ready."; a failure is an alert, and "Try again" uses the same key.
 - The file has what is on the page now, in the interface language. Names: `cost-estimate-<YYYY-MM-DD>.pdf` and `.xlsx`, `estimare-costuri-<YYYY-MM-DD>` in Romanian. No name of a program or student is in the file's name.
-- **Both have**, in this order: the title "What studying would cost"; the estimate's name, the day, where the student will live, the months of study; "Contains invented amounts" if so; the totals of the page; the split; every cost with its group, its amount as typed with how often, and its part of the month, of the money before arrival and of the year with tuition; "Still missing"; "Not converted"; the rates that were typed with their day; how the totals are calculated; and that it is a plan and not an offer.
+- **Both have**, in this order: the title "What studying would cost"; the estimate's name, the day, where the student will live, the months of study; "Contains invented amounts" if so; the totals of the page; the split; every cost with its group, its amount as typed with how often, and its part of the month, of the money before arrival and of the year with tuition; "Still missing"; "Not converted"; each rate that was used, as "1 EUR = {rate} {currency}, European Central Bank, {day}"; how the totals are calculated; and that it is a plan and not an offer.
 - A cost that is unknown says "Not known yet", and one that is not paid says "Not paid": never 0 or blank. An invented cost says "Invented, for testing". A deposit says whether it is paid back.
-- **PDF:** A4, with the split as bars. **Excel:** the sheets "Overview" and "Costs". Single amounts in euros and shares are numbers, not text; a range or "at least" is text. No formulas, and a name that starts with "=" stays text.
+- **PDF:** A4, with the split as bars. **Excel:** the sheets "Overview" and "Costs". Single amounts in the chosen currency and shares are numbers, not text; a range or "≥" is text. Both files explain "≥" when it is used. No formulas, and a name that starts with "=" stays text.
 
 The page has the same explanation of the calculation under "How is this calculated?".
 
@@ -408,7 +426,7 @@ The page has the same explanation of the calculation under "How is this calculat
 | under 1% / not known | sub 1% / necunoscut |
 | The shares cover only the amounts that are known. | Ponderile includ doar sumele cunoscute. |
 | Type an amount to see the split. | Scrie o sumă ca să vezi împărțirea. |
-| Download for you and your parents | Descarcă pentru tine și părinții tăi |
+| Download your estimate | Descarcă estimarea ta |
 | Download PDF / Download Excel | Descarcă PDF / Descarcă Excel |
 | {left} of {limit} exports left. Each file is one export. / Unlimited exports | {left} din {limit} exporturi rămase. Fiecare fișier este un export. / Exporturi nelimitate |
 | You have used all exports of your package. | Ai folosit toate exporturile pachetului tău. |
