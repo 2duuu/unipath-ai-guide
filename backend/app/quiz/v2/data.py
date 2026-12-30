@@ -4,7 +4,6 @@ Contract: docs/decisions/0017-quiz-v2-questions-and-scoring.md, "Program data".
 """
 import json
 import logging
-import os
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
@@ -13,6 +12,7 @@ from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
+from app.core.sample_data import sample_is_on
 from app.db.database import BASE_DIR, CourseDB, ProgramDB, ProgramDetailDB, UniversityDB
 from app.quiz.v2.questions import (
     AFTER_FIELD, BEFORE_FIELD, FIELD_QUESTIONS, FIELDS, GRADE_RANGES, LEVELS, NOT_SURE, QUICK, SPECIALIZATIONS,
@@ -113,13 +113,8 @@ VALID: Dict[str, Callable[[Any], bool]] = {
 
 def sample_details() -> Dict[Tuple[int, str], Any]:
     """Invented values for trying the quiz, or nothing if they are off. RuntimeError if misused."""
-    value = os.getenv(SAMPLE_SETTING, "").strip().lower()
-    if value in ("", "false"):
+    if not sample_is_on(SAMPLE_SETTING):
         return {}
-    if value != "true":
-        raise RuntimeError(f"{SAMPLE_SETTING} must be true or false")
-    if os.getenv("APP_ENV", "").strip().lower() == "production":
-        raise RuntimeError(f"{SAMPLE_SETTING} must be off in production, because its values are invented")
     try:
         return _read_sample(SAMPLE_PATH)
     except (OSError, ValueError, KeyError, TypeError) as error:
