@@ -332,11 +332,9 @@
 /* The amount and its currency are one field. */
 .cost .applications-field:has([data-amount]) {
   flex-basis: 7.5rem;
-  margin-right: -0.75rem;
 }
 
 .cost [data-amount] {
-  border-radius: 10px 0 0 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -345,8 +343,16 @@
   flex-basis: 5.75rem;
 }
 
-.cost [data-currency] {
-  margin-left: -1px;
+/* With an error or a hint below it, the amount has its own line. */
+.cost .applications-field:has([data-amount]):not(:has(.applications-error, .applications-small)) {
+  margin-right: calc(-0.75rem - 1px);
+}
+
+.cost .applications-field:not(:has(.applications-error, .applications-small)) > [data-amount] {
+  border-radius: 10px 0 0 10px;
+}
+
+.cost .applications-field:not(:has(.applications-error, .applications-small)) + .applications-field > [data-currency] {
   border-radius: 0 10px 10px 0;
 }
 
@@ -749,6 +755,12 @@
   }
 }
 
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cost {
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  }
+}
+
 @media (max-width: 480px) {
   .applications.costs {
     padding-inline: 1rem;
@@ -880,9 +892,26 @@
     padding: 2rem;
   }
 
+}
+
+/* Side by side only where the bars stay long enough to compare. */
+.cost-result:has(.cost-picture) {
+  container-type: inline-size;
+}
+
+@container (min-width: 46rem) {
   .cost-picture {
     grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
     gap: 3rem;
+  }
+}
+
+/* The system replaces every color, but these say something. */
+@media (forced-colors: active) {
+  .cost-dot,
+  .cost-track,
+  .cost-housing label:has(:checked) {
+    forced-color-adjust: none;
   }
 }
 
