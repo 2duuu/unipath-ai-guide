@@ -490,6 +490,18 @@ class RecommendationPartDB(Base):
     saved_at = Column(String, nullable=False)  # ISO 8601, UTC
 
 
+class CostEstimateDB(Base):
+    """A saved estimate of the cost calculator. Contract: docs/decisions/0036-cost-calculator.md"""
+    __tablename__ = "student_cost_estimates"
+    __table_args__ = {"sqlite_autoincrement": True}  # the ID of a deleted one is never used again
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    content = Column(JSON, nullable=False)
+    revision = Column(String, nullable=False)  # a new one at each save
+    saved_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class LLMUsageDB(Base):
     """Token usage per LLM call, for monthly budgets. Never stores prompts or answers."""
     __tablename__ = "llm_usage"
