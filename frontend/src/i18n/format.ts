@@ -1,3 +1,7 @@
+/** One of several names, for example "A, B or C". */
+export const anyOf = (names: string[], locale: string) =>
+  new Intl.ListFormat(locale, { type: "disjunction" }).format(names);
+
 /** Date and number formatters for one interface locale. */
 export function makeFormat(locale: string) {
   const formatDate = (value: string | Date, withTime = false) =>

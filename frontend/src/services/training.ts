@@ -126,8 +126,8 @@ export interface SavedPart {
 export interface Training {
   /** Whether the package lets the student write. */
   can_edit: boolean;
-  /** The AI service that can rephrase, or null when there is none for this student. */
-  rephrase: { service: string } | null;
+  /** The AI services that may get the student's text, in order, or null when there is none for this student. */
+  rephrase: { services: string[] } | null;
   /** Only the parts that were saved. */
   cv: Partial<Record<CvPart, SavedPart>>;
   /** By the ID of the application. Only the parts that were saved. */

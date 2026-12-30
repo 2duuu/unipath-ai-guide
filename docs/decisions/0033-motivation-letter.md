@@ -9,7 +9,7 @@ Decided by the owner on 2026-12-29:
 - If an AI draft was not changed, the page reminds the student but never stops the PDF. The student decides at their own risk.
 - Greeting, closing and personal details (name, e-mail, phone, program, university) are optional and are filled in by the student.
 - A new letter can start from another one, with its texts and answers. "Why this program" always starts empty.
-- Off for real students, as in 0031: never in production.
+- Off for real students, as in 0031: never in production. It switches between AI services as in [0035](0035-switching-between-ai-services.md).
 
 ## Pages
 

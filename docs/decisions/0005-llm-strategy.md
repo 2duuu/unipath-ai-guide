@@ -1,6 +1,6 @@
 # 0005: LLM strategy and "Explain my results"
 
-Status: accepted for the first feature; the production provider is still to be chosen.
+Status: accepted for the first feature; the production provider is still to be chosen. [0035](0035-switching-between-ai-services.md) adds a list of services to switch between.
 
 
 ## Decision

@@ -41,7 +41,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── domain/               # models.py: Pydantic domain models and enums
 │   │   ├── quiz/                 # initial.py and extended.py question flows; versions.py picks the version
 │   │   │   └── v2/               # Version 2: questions, texts, answer checks, program data, scoring, comparison
-│   │   ├── llm/                  # Optional LLM: explanations, rephrasing and interviews; prompts, checks, budget
+│   │   ├── llm/                  # Optional LLM: explanations, rephrasing and interviews; prompts, checks, budget, switching between services
 │   │   └── matching/             # engine.py (initial), refined_engine.py (program-level), comparison.py
 │   ├── data/                     # catalog.db (tracked university catalog), sample_program_details.json (invented); app.db and test DBs are generated
 │   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py, tag_programs.py (catalog tags), try_rephrase.py and try_letter.py (the real AI, by hand)

@@ -114,7 +114,7 @@ export function LetterInterview({ application, section, language, answers, servi
   /** Of the letter. */
   language: Language;
   answers: LetterAnswer[];
-  /** The AI service, or null when there is none for this student. */
+  /** The names of the AI services in one text, or null when there is none for this student. */
   service: string | null;
   onAnswers: (answers: LetterAnswer[]) => void;
   onUse: (paragraph: string) => void;

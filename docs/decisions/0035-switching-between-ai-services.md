@@ -37,7 +37,7 @@ The existing `LLM_*` variables describe the first service. With only those, ever
 - Cloudflare does not say when its day starts, in what we could read in full, so after its daily limit it is tried again once an hour. We have not seen its real answer to a used-up day, only its documentation; if it looks different, the pause is 1 minute, which still works.
 - An answer that arrives but fails our checks does not lead to another service: the fixed ideas stay, as before.
 - When every service is paused or fails, `generate` raises a `ProviderError`, and the student gets the existing `provider_unavailable`.
-- All tries for one request together get 25 seconds, because the page waits 30. As in 0005, the limit of one try holds for each step on the network. No try gets more than what is left of that, or more than `LLM_TIMEOUT_SECONDS`. When nothing is left, no other service is asked. A service that was cut short by this total, with less time than `LLM_TIMEOUT_SECONDS`, is not paused.
+- All tries for one request together get 25 seconds, because the page waits 30. As in 0005, the limit of one try holds for each step on the network. No try gets more than what is left of that, or more than `LLM_TIMEOUT_SECONDS`. When nothing is left, no other service is asked. One request of the page can mean up to three requests to the AI (0033), each with its own 25 seconds; a slow service is paused after the first, so the next ones are quick. A service that was cut short by this total, with less time than `LLM_TIMEOUT_SECONDS`, is not paused.
 
 ## Pauses
 
@@ -58,3 +58,5 @@ Before the button, the notice names **every** service that may get the text. `GE
 ## Tests
 
 Automatic tests never call a real service. They cover the settings, every row of the table above, the order, the total time, restarts, broken storage, logs, the shared budget, production, and the notice in both languages. The models were compared by hand with invented texts.
+
+Tried on 2026-12-30 with two invented CV entries, on the real services: each of the four answered through the switch, in English and Romanian, and all answers passed the checks. Gemma once took longer than 10 seconds; the site paused it and Qwen answered, so the student would have waited about 11 seconds. Cloudflare answers status 400, not 404, for a model that does not exist, so such a model is asked again with each request. gpt-oss 120B still writes some Romanian CV lines without "I" ("Creat un site"). A used-up day at Cloudflare was not tried.
