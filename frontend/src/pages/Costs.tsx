@@ -140,7 +140,7 @@ export default function Costs() {
     isBusy.current = true;
     const isDone = await deleteEstimates(estimate?.id);
     isBusy.current = false;
-    if (!isDone) return;
+    if (!isDone || !isHere.current) return;
     if (estimate) navigate(ROUTES.costs, { replace: true, state: { focusHeading: true } });
     else headingRef.current?.focus();
     setIsDeleted(true);
