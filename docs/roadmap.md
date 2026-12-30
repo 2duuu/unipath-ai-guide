@@ -56,7 +56,7 @@ Decided by the owner on 2026-12-30:
 
 For later, after the three parts: custom notifications from consultants to students, and group meetings with several students.
 
-To settle in the contracts: the text of the consent form, with legal advice on students under 18, and how meetings fit with "Book a session" (step 6).
+To settle in the contracts: the text of the consent form, and how meetings fit with "Book a session" (step 6).
 
 ## Reminder system
 
