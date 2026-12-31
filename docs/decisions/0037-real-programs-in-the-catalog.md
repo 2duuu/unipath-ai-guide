@@ -16,11 +16,13 @@ program, lengths such as 3.5 years, and the Romanian Bac profiles a program acce
 2. **The website's catalog is built from a file that people can review**, `backend/data/real_programs.json`, by a script that
    always gives the same result. `catalog.db` is not edited by hand.
 3. **New IDs start at 1000** for universities and programs, so an old saved result or application never points to a different
-   program. What a student saved about an invented program says that the program is no longer available.
+   program. What a student saved about an invented program stays as it was and opens. The explanation of a saved result already says
+   that a university is no longer in the catalog; there is no new text.
 4. **Every fact has its source**: value, page, words on the page, date read, academic year and whom it applies to. The build
    stops if one is missing. An unknown fact is left out of the file and shown as unknown.
 5. **Our own tags stay separate** (`basis` = `editorial`): the field and the specializations of each program, set from its page and
-   reviewed by the owner. Other quiz tags stay unknown until someone reads the course list.
+   reviewed by the owner. The school subjects, the activities and the fields it combines are our reading of the same page, because without them
+   most students would get no score (see "Scoring"). They are never shown as facts. Other quiz tags stay unknown until someone reads the course list.
 6. **Facts are shown with a link to the official page and the date they were read.** For a deadline the site also says
    "Check the date on the university's page before you apply."
 
@@ -65,7 +67,8 @@ and leaves an existing target as it was. The file:
 - Every program needs the fact `teaching_language`, whose value also goes to `programs.language`. Every fact needs all five keys with a value,
   an `http(s)` address and a real date. A program name may appear once per university. Unknown keys are refused at every level.
 - Facts are stored with `basis` = `official`, tags with `editorial`. `duration_years` is stored only if `length_semesters` is even.
-- A tag cannot be written as a fact, nor a fact as a tag. Tags are only `quiz_field` and `specializations`.
+- A tag cannot be written as a fact, nor a fact as a tag. Tags are only `quiz_field`, `specializations`, `subjects`, `activities` and `combines`, in
+  the forms of 0017; the first two are required.
 
 **The values**, checked by the build and again when they are read, like the others in 0017:
 
@@ -100,6 +103,9 @@ or `null`), and in the comparison it is a fact.
 Several deadlines are separated by "; ". The list of facts also says "Check the date on the university's page before you apply." /
 "Verifică data pe pagina universității înainte să aplici." when a deadline is known.
 
+**Countries** are shown in the page's language wherever the site shows a program's or university's place ("Țările de Jos", "Germania", "România").
+A result saved before this change has none of the new facts; they count as unknown. A saved snapshot may have up to 1,500,000 characters.
+
 **"Track deadline"** ([0023](0023-track-deadline.md)) lists the known deadlines in its dialog, with that sentence, instead of the sentence that we have none.
 The date field is filled in only if exactly one deadline of the regular round, for the September start, for EU and EEA students or
 everyone and without `if`, has a year, and the date is not over. The student can change or empty it. Without known deadlines the dialog stays as it was.
@@ -112,6 +118,15 @@ Before the first version opens, every deadline and tuition amount is compared wi
 each application season.
 
 ## Scoring
+
+A program gets a score only if we know at least half of the points a student's answers ask for (0017). With only the field and the country,
+a student who answers the whole quick quiz gets no score at all. So each program also needs `living_costs_eur`, from an official page of its
+university or city, and our tags for subjects, activities and combined fields. `living_costs_eur` is the middle of the range when the page gives
+one, for 12 months; the excerpt shows the page's own words. `city_population` is added when an official source is readable.
+
+Acceptance: in the website's catalog, a student who answers every question of the quick quiz gets a score for every program that has
+these facts, and so does one who answers the full quiz with a budget.
+
 
 The scoring version and weights do not change. Programs with few known facts are not pushed down for it, as in
 [0017](0017-quiz-v2-questions-and-scoring.md). With only two countries, questions about Romania or a home country can leave no
