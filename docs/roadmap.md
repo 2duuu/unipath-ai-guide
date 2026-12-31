@@ -5,6 +5,22 @@ Only the owner changes the order. A step starts when the owner asks for it.
 
 The status below is from 2026-12-25. Check the open pull requests and `main` for what is true now.
 
+## Working order from January 2027
+
+The owner agreed on 2026-12-31 to collect real data earlier, so that a free launch is possible around the Bac results on 23 June 2027.
+The step numbers below stay the same, because other documents use them. This order wins over the order of the tables.
+
+| When | What |
+| --- | --- |
+| January | Finish the cost calculator (step 5), then the reminders by e-mail (step 7). Collect 5 real programs as a trial, 2 of them in Italy, to see how long one takes. The owner talks to 15 students or parents who applied abroad |
+| From 1 February | Real university data (step 11). Small features can continue alongside it |
+| Before the launch | Admin and packages (step 12) and launch preparation (step 13). Dates and costs collected early are checked again |
+| After the launch | "Book a session" (step 6), the PDF report (step 9) and the AI chat (step 10) |
+
+Not placed yet: the rest of step 4 and step 8. A step still starts only when the owner asks for it.
+
+The owner's wish for the data, 2026-12-31: all programs in Romania, and the top 5 to 15 universities of each European country, depending on the country. What is collected first is not settled.
+
 ## Build the features
 
 | # | Step | Status and notes |
@@ -24,7 +40,7 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 
 | # | Step | Notes |
 | --- | --- | --- |
-| 11 | Real university data, after everything above is built: programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
+| 11 | Real university data, from February 2027 (see the working order above): programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data |
 | 12 | Admin panel, part 1: admin and packages | Added by the owner on 2026-12-30. Needed once packages can no longer be claimed for free. See "Admin panel and consultants" below |
 | 13 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
 
