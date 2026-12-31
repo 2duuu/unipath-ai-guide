@@ -477,6 +477,7 @@ Added by the owner on 2026-12-30: a chart of how the costs are split, on the pag
 - The "Overview" sheet prints upright, so that the ring and the split are on one page.
 - **PDF:** the ring beside the bars of the split, with the same total in the middle.
 - **Excel:** the ring is a picture next to the split on "Overview", with a description that names each group and its share. The total is in the table beside it. The name of each group has its color at the left edge of its cell. The picture is made without the browser's canvas.
+- **The look:** the page and its files use the theme of the rest of the site: light blue, white cards, yellow main buttons, and the yellow line of the home page under the main total. No dark blue areas (decision of the owner, 2026-12-31).
 
 ### The files
 

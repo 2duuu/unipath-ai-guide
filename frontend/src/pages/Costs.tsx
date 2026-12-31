@@ -165,7 +165,7 @@ export default function Costs() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="costs-page min-h-screen flex flex-col">
       <Navbar />
       <main className="applications costs flex-1 w-full">
         <header className={estimate ? 'cost-header open' : 'cost-header'}>

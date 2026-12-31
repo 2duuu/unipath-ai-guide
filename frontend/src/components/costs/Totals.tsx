@@ -67,16 +67,18 @@ export function Totals({ content, testData, rates, areRatesKnown, period, isEdit
 
   return (
     <section id="cost-totals" className="cost-totals" aria-labelledby="cost-totals-title">
-      <h2 id="cost-totals-title" tabIndex={-1}>{t.title}</h2>
-      <PeriodChoice period={period} />
-      <dl className="cost-main">
-        <div>
-          <dt>{periodName(period, content.years, copy)}</dt>{' '}
-          <dd className={isCovered(cost) ? 'covered' : isLong(toPayText(cost, copy, content.currency)) ? 'long' : undefined}>{isCovered(cost) ? p.covered : toPayText(cost, copy, content.currency)}</dd>
-          {cost.toPay === null && <dd className="cost-note">{s.apart}</dd>}
-          {(period === 'month' || period === 'semester') && <dd className="cost-note">{p.withoutOnce}</dd>}
-        </div>
-      </dl>
+      <div className="cost-top">
+        <h2 id="cost-totals-title" tabIndex={-1}>{t.title}</h2>
+        <PeriodChoice period={period} />
+        <dl className="cost-main">
+          <div>
+            <dt>{periodName(period, content.years, copy)}</dt>{' '}
+            <dd className={isCovered(cost) ? 'covered' : isLong(toPayText(cost, copy, content.currency)) ? 'long' : undefined}>{isCovered(cost) ? p.covered : toPayText(cost, copy, content.currency)}</dd>
+            {cost.toPay === null && <dd className="cost-note">{s.apart}</dd>}
+            {(period === 'month' || period === 'semester') && <dd className="cost-note">{p.withoutOnce}</dd>}
+          </div>
+        </dl>
+      </div>
       <dl>
         {row(p.living, text(cost.living))}
         {row(p.tuition, text(cost.tuition))}

@@ -1,12 +1,15 @@
 /** An estimate as a PDF, made in the browser. Contract: "The files" in docs/decisions/0036-cost-calculator.md */
 import type jsPDF from 'jspdf';
 import { drawLogo } from '@/lib/comparison/pdfOverview';
-import { ACCENT, BOTTOM, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, NAVY, PAGE, TRACK, WARNING, WIDTH, Writer } from '@/lib/comparison/pdfWriter';
+import { BOTTOM, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, PAGE, TRACK, WARNING, WIDTH, Writer } from '@/lib/comparison/pdfWriter';
 import { COST_COLORS, drawnSlice, ringOf, type Slice } from '@/lib/costRing';
 import { partText, shareText, typedAmount, type CostReport } from '@/lib/costReport';
 import { totalText } from '@/lib/costText';
 import { printable } from '@/lib/cv';
 
+/** The blue of the page, and its light one. */
+const BLUE = '#1466b8';
+const PALE = '#e8f2fd';
 const SIZE = 9;
 const RIGHT = PAGE.width - MARGIN;
 /** Cost, amount, and the three parts at the right. */
@@ -82,14 +85,14 @@ export function createCostPdf(report: CostReport): Blob {
   out.space(15);
   out.text(report.title, { size: 22, bold: true });
   out.space(1);
-  out.text(printable(report.name), { size: 13, bold: true, color: ACCENT });
+  out.text(printable(report.name), { size: 13, bold: true, color: BLUE });
   out.text(report.facts.join('  |  '), { color: MUTED });
   if (report.warning) {
     out.space(1.5);
     out.text(report.warning, { bold: true, color: WARNING });
   }
 
-  // The four periods, side by side on navy.
+  // The four periods, side by side on light blue.
   out.heading(t.totals);
   const quarter = (WIDTH - 10) / 4;
   const main = report.totals.slice(0, 4).map(({ name, text }, index) => ({ name, value: text, x: MARGIN + 5 + index * quarter }));
@@ -99,13 +102,13 @@ export function createCostPdf(report: CostReport): Blob {
   const bandHeight = 11 + nameHeight + Math.max(...main.map(({ value }) => linesOf(value, large, true).length)) * lineHeight(large);
   out.ensure(bandHeight);
   const bandTop = out.y;
-  pdf.setFillColor(NAVY);
+  pdf.setFillColor(PALE);
   pdf.roundedRect(MARGIN, bandTop, WIDTH, bandHeight, 3, 3, 'F');
   main.forEach(({ name, value, x }, index) => {
     out.y = bandTop + 5;
-    out.text(name, { size: SIZE, color: '#d3e0f0', x, width: quarter - 3 });
+    out.text(name, { size: SIZE, color: MUTED, x, width: quarter - 3 });
     out.y = bandTop + 6 + nameHeight;
-    out.text(value, { size: large, bold: true, color: index ? '#ffffff' : '#ffd34d', x, width: quarter - 3 });
+    out.text(value, { size: large, bold: true, color: index ? INK : BLUE, x, width: quarter - 3 });
   });
   out.y = bandTop + bandHeight + 3;
   for (const { name, text } of report.totals.slice(4)) {
@@ -117,7 +120,7 @@ export function createCostPdf(report: CostReport): Blob {
 
   out.space(3);
   out.ensure(68);
-  out.text(split.title, { size: 12, bold: true, color: ACCENT });
+  out.text(split.title, { size: 12, bold: true, color: BLUE });
   out.space(2);
   const slices = ringOf(report.split);
   if (report.split.every(({ total }) => total.low === null)) out.text(split.empty);
@@ -186,10 +189,10 @@ export function createCostPdf(report: CostReport): Blob {
 
   out.space(3);
   out.ensure(40);
-  out.text(t.costs, { size: 12, bold: true, color: ACCENT });
+  out.text(t.costs, { size: 12, bold: true, color: BLUE });
   out.space(1);
   const header = () => row(
-    [t.cost, copy.costs.fields.amount, copy.costs.period.names.month, totals.start, split.inYear].map((text) => ({ text, isBold: true, color: '#ffffff' })), { background: NAVY },
+    [t.cost, copy.costs.fields.amount, copy.costs.period.names.month, totals.start, split.inYear].map((text) => ({ text, isBold: true, color: '#ffffff' })), { background: BLUE },
   );
   header();
   for (const group of report.groups) {
@@ -197,7 +200,7 @@ export function createCostPdf(report: CostReport): Blob {
       out.newPage();
       header();
     }
-    row([{ text: group.name, isBold: true, color: NAVY }], { background: '#edf3fa' });
+    row([{ text: group.name, isBold: true, color: BLUE }], { background: PALE });
     for (const { name, cost, month, start, year, notes } of group.costs) {
       const isKnown = cost.state === 'amount';
       row([

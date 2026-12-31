@@ -18,7 +18,7 @@ const text = (value: string): CellObject => ({ value, type: String, wrap: true, 
 const quiet = (value: string): CellObject => ({ ...text(value), textColor: '#5F6675', fontStyle: 'italic' });
 const number = (value: number, format: string): CellObject => ({ value, type: Number, format, align: 'right', alignVertical: 'center', ...border });
 const bold = (cell: CellObject): CellObject => ({ ...cell, fontWeight: 'bold' });
-const header = (value: string): CellObject => ({ ...bold(text(value)), textColor: '#FFFFFF', backgroundColor: '#1F3A5F' });
+const header = (value: string): CellObject => ({ ...bold(text(value)), textColor: '#FFFFFF', backgroundColor: '#1466B8' });
 
 /** A number when it is known exactly, otherwise its text: a range, "≥" or that nothing is known. */
 function totalCell(total: Total, copy: Copy, currency: Currency): CellObject {
