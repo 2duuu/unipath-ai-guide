@@ -26,6 +26,7 @@ from app.llm.schemas import (
     Statement,
     UniversityExplanation,
 )
+from app.llm.switching import SwitchingProvider
 from app.llm.validate import InvalidOutput, parse_output
 
 logger = logging.getLogger(__name__)
@@ -37,7 +38,9 @@ def get_llm_provider(
     settings: LLMSettings = Depends(get_llm_settings),
 ) -> Optional[LLMProvider]:
     """The configured provider, or None when the feature is off or not fully configured."""
-    return OpenAICompatibleProvider(settings) if settings.usable else None
+    if not settings.usable:
+        return None
+    return SwitchingProvider(settings) if settings.backups else OpenAICompatibleProvider(settings)
 
 
 def _generate(provider: LLMProvider, request: LLMRequest, max_retries: int) -> LLMResult:
@@ -63,8 +66,11 @@ def ask(
     """The provider's unchecked answer within the student's budget, or why there is none."""
     if not fits_budget(db, user_id, tier, request, settings):
         return None, "budget_exceeded"
+    db.commit()  # gives the connection back, because the answer can take a while
+    # With backups, a second try is the next service's.
+    max_retries = 0 if settings.backups else settings.max_retries
     try:
-        result = _generate(provider, request, settings.max_retries)
+        result = _generate(provider, request, max_retries)
     except Exception as error:  # any provider failure must leave the page usable
         logger.warning("LLM provider unavailable: %s", type(error).__name__)
         return None, "provider_unavailable"

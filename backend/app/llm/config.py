@@ -2,9 +2,9 @@
 import json
 import logging
 import os
-from typing import Annotated, Any, Dict
+from typing import Annotated, Any, Dict, List
 
-from pydantic import BaseModel, BeforeValidator, Field, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
 
 from app.core.packages import PackageTier
 
@@ -24,6 +24,40 @@ def _json(value: Any) -> Any:
     return json.loads(value, parse_constant=refuse) if isinstance(value, str) else value
 
 
+Filled = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class LLMBackup(BaseModel):
+    """A service to ask when the ones before it cannot answer (docs/decisions/0035-switching-between-ai-services.md)."""
+    service_name: Filled
+    base_url: str = Field(pattern=r"^https?://[^\s/]+")
+    model: Filled
+    api_key: Filled = Field(repr=False)
+    extra_body: Dict[str, Any] = Field(default_factory=dict)
+
+
+class _BackupEntry(BaseModel):
+    """A backup as it is written in LLM_BACKUPS, with the name of the variable that holds its key."""
+    model_config = ConfigDict(extra="forbid")
+    service_name: Any
+    base_url: Any
+    model: Any
+    api_key_variable: Filled
+    extra_body: Any = Field(default_factory=dict)
+
+
+_BACKUP_ENTRIES = TypeAdapter(List[_BackupEntry])
+
+
+def _backups(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    return [
+        {**entry.model_dump(exclude={"api_key_variable"}), "api_key": os.environ.get(entry.api_key_variable, "")}
+        for entry in _BACKUP_ENTRIES.validate_python(_json(value))
+    ]
+
+
 class LLMSettings(BaseModel):
     enabled: bool = False
     base_url: str = Field("", pattern=r"^$|^https?://[^\s/]+")
@@ -36,7 +70,9 @@ class LLMSettings(BaseModel):
     extra_body: Annotated[Dict[str, Any], BeforeValidator(_json)] = Field(default_factory=dict)
     # Rephrasing in the CV has a switch of its own (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md).
     rephrase_enabled: bool = False
-    service_name: str = ""  # shown to the student, who has to know where the text goes
+    service_name: str = ""  # for the log and the pauses, never shown to the student
+    # The next services, in order. Timeout, output and monthly limits are shared by all.
+    backups: Annotated[List[LLMBackup], BeforeValidator(_backups)] = Field(default_factory=list)
     monthly_token_limits: Dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_MONTHLY_TOKENS))
 
     @property
@@ -72,7 +108,7 @@ def get_llm_settings() -> LLMSettings:
         for name in (
             "enabled", "base_url", "model", "api_key",
             "timeout_seconds", "max_output_tokens", "max_retries",
-            "rephrase_enabled", "service_name", "extra_body",
+            "rephrase_enabled", "service_name", "extra_body", "backups",
         )
         if os.environ.get(f"LLM_{name.upper()}", "").strip()
     }

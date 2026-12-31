@@ -55,8 +55,8 @@ export const cvAccount = {
   canEdit: true, cv: {} as Partial<Record<Saved, SavedPart>>,
   /** Every save fails like this; without a status the connection fails. */
   failure: null as { status?: number } | null,
-  /** The AI service that can rephrase, or null when it is off (docs/decisions/0031-rephrasing-with-ai-in-the-cv.md). */
-  rephrase: null as { service: string } | null,
+  /** Whether this student can use the AI (docs/decisions/0035-switching-between-ai-services.md, "What the student sees"). */
+  rephrase: false,
 };
 let revisions = 0;
 /** Saves a part in the account, as this student did before or another tab does now. */
@@ -76,7 +76,7 @@ export function signedIn({ canEdit = true, userId }: { canEdit?: boolean; userId
   emptyCv(canEdit);
 }
 export function emptyCv(canEdit = true) {
-  Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: null });
+  Object.assign(cvAccount, { canEdit, cv: {}, failure: null, rephrase: false });
   server.replies[`GET ${TRAINING}`] = () => structuredClone({
     can_edit: cvAccount.canEdit, cv: cvAccount.cv, rephrase: cvAccount.rephrase, letters: account.letters, recommendations: account.recommendations,
   });

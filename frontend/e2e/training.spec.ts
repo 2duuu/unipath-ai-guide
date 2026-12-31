@@ -426,7 +426,7 @@ for (const language of ["en", "ro"] as const) {
     const asked: unknown[] = [];
     await page.route("**/api/training", async (route) => {
       const response = await route.fetch();
-      await route.fulfill({ response, json: { ...(await response.json()), rephrase: { service: "Synthetic Cloud" } } });
+      await route.fulfill({ response, json: { ...(await response.json()), rephrase: true } });
     });
     await page.route("**/api/training/rephrase", async (route) => {
       const body = route.request().postDataJSON();
@@ -443,7 +443,7 @@ for (const language of ["en", "ro"] as const) {
     await expect(button(text.start)).toHaveCount(0);
     await typeInto(field, details);
     await expect(main.getByRole("heading", { name: text.title, exact: true })).toBeVisible();
-    await expect(main.getByText(say(text.notice, { service: "Synthetic Cloud" }))).toBeVisible();
+    await expect(main.getByText(text.notice)).toBeVisible();
     await fits(button(text.start));
     expect(asked).toEqual([]);
 
@@ -536,7 +536,7 @@ for (const language of ["en", "ro"] as const) {
     const asked: unknown[] = [];
     await page.route("**/api/training", async (route) => {
       const response = await route.fetch();
-      await route.fulfill({ response, json: { ...(await response.json()), rephrase: { service: "Synthetic Cloud" } } });
+      await route.fulfill({ response, json: { ...(await response.json()), rephrase: true } });
     });
     await page.route("**/api/training/interview", async (route) => {
       const body = route.request().postDataJSON();
