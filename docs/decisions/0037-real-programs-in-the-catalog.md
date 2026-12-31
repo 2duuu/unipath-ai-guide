@@ -1,6 +1,6 @@
 # 0037: Real programs in the catalog
 
-Status: accepted by the owner on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Not built yet.
+Status: accepted by the owner on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Being built.
 
 ## Problem
 
@@ -30,7 +30,7 @@ They are stored in `program_details`, next to the existing `tuition_eur` (`eu_ee
 
 | Name | Value | Shown |
 | --- | --- | --- |
-| `application_deadlines` | A list of: start (`september`, `february`), who (`eu_eea`, `other`, `everyone`), round (`early`, `regular`), date or day and month, and whether the page states the year | Program facts, comparison, and as a suggestion when the student adds an application; the student confirms it |
+| `application_deadlines` | A list, see "Details for the build" | Program facts, comparison, and as a suggestion when the student adds an application; the student confirms it |
 | `length_semesters` | A whole number | Instead of `duration_years` when it is known |
 | `semester_fee_eur` | An amount and what it includes | Costs, apart from tuition |
 | `places` | The number of places, or only that they are limited | Program facts |
@@ -38,6 +38,71 @@ They are stored in `program_details`, next to the existing `tuition_eur` (`eu_ee
 | `extra_language` | Another language that is required, such as German, with its level | Program facts, clearly visible |
 
 A deadline without a year on the page is shown without a year. We never add one.
+
+## Details for the build
+
+**Which catalog is loaded.** The API reads `backend/data/catalog.db`. The setting `CATALOG_FILE` names another file, for tests only: with
+`APP_ENV=production` a non-empty value stops the start, and so does a file that is missing or not a catalog. The test catalog is
+`backend/tests/data/test_catalog.db`, an exact copy of the catalog before this change. The journeys use it, except one that uses the
+website's catalog without invented values.
+
+**The build.** `python -m scripts.build_catalog` (from `backend/`) reads `data/real_programs.json` and writes `data/catalog.db`.
+In code: `build_catalog(source: Path, target: Path) -> None`; it raises `ValueError` with the program and the fact in the message,
+and leaves an existing target as it was. The file:
+
+```json
+{
+  "universities": [{"id": 1000, "name": "...", "country": "Netherlands", "city": "...", "website": "https://...", "type": "public"}],
+  "programs": [{
+    "id": 1000, "university_id": 1000, "name": "...", "degree_level": "bachelor", "field": "stem",
+    "facts": {"tuition_eur": {"value": {"eu_eea": 2771}, "source_url": "https://...", "excerpt": "...", "retrieved_at": "2026-12-31", "academic_year": "2027-2028"}},
+    "tags": {"quiz_field": "engineering", "specializations": ["aerospace_transport"]}
+  }]
+}
+```
+
+- `type` of a university is optional. `field` is the group of the page `/universities` (`stem`, `business`, ...).
+- Every program needs the fact `teaching_language`, whose value also goes to `programs.language`. Every fact needs all five keys with a value,
+  an `http(s)` address and a real date. A program name may appear once per university. Unknown keys are refused at every level.
+- Facts are stored with `basis` = `official`, tags with `editorial`. `duration_years` is stored only if `length_semesters` is even.
+- A tag cannot be written as a fact, nor a fact as a tag. Tags are only `quiz_field` and `specializations`.
+
+**The values**, checked by the build and again when they are read, like the others in 0017:
+
+| Name | Form |
+| --- | --- |
+| `teaching_language` | A language name that the quiz knows, such as `English` |
+| `program_page` | The address of the program's page. It replaces the university's website as the official link in a comparison |
+| `city` | The city where the program is taught, if it is not the university's. The quiz, the results and the comparison use it |
+| `application_deadlines` | 1 to 6 entries: `start` (`september`, `february`), `who` (`eu_eea`, `other`, `everyone`), `round` (`early`, `regular`), and either `date` (`2027-05-01`, only if the page states the year) or `month_day` (`05-01`). Optional: `opens`, in the same form as the entry's date, and `if` = `housing`, for a date only for students who want housing from the university |
+| `length_semesters` | 1 to 14 |
+| `semester_fee_eur` | `{"amount": 365.10, "includes_ticket": true}`; `includes_ticket` is optional and means public transport |
+| `places` | `{"count": 500, "selection": true}`; both optional, `{}` means only that places are limited |
+| `bac_profiles` | `{"accepted": ["real", "uman"], "theoretical_only": true}`; the second is optional |
+| `extra_language` | `{"language": "de", "level": "A2"}`; `level` is optional |
+
+**In the API.** The facts of version 2's comparison get `application_deadlines`, `semester_fee_eur`, `places`, `bac_profiles` and `extra_language`
+with these values, in the form of the other facts. `duration_years` is `length_semesters` / 2 with its source when it is known, so it
+can be 3.5, also in the results. Each program in the results and in `GET /api/universities` gets `application_deadlines` (the list,
+or `null`), and in the comparison it is a fact.
+
+**On the page, in the PDF and in the Excel file** the five facts are in the list of facts, after the tuition. An unknown one says "Unknown".
+
+| Value | English | Romanian |
+| --- | --- | --- |
+| Deadline with a year | 1 May 2027 (EU and EEA students) | 1 mai 2027 (studenți din UE și SEE) |
+| Without a year | 1 May, year not stated (EU and EEA students) | 1 mai, anul nu este precizat (studenți din UE și SEE) |
+| Start in February | February start: 1 November, ... | Început în februarie: 1 noiembrie, ... |
+| For housing | If you want university housing: 1 April 2027 ... | Dacă vrei cazare de la universitate: 1 aprilie 2027 ... |
+| Early round | Early round: ... | Runda timpurie: ... |
+| With an opening day | 15 May to 15 July, ... | 15 mai - 15 iulie, ... |
+
+Several deadlines are separated by "; ". The list of facts also says "Check the date on the university's page before you apply." /
+"Verifică data pe pagina universității înainte să aplici." when a deadline is known.
+
+**"Track deadline"** ([0023](0023-track-deadline.md)) lists the known deadlines in its dialog, with that sentence, instead of the sentence that we have none.
+The date field is filled in only if exactly one deadline of the regular round, for the September start, for EU and EEA students or
+everyone and without `if`, has a year, and the date is not over. The student can change or empty it. Without known deadlines the dialog stays as it was.
 
 ## What the first version contains
 
