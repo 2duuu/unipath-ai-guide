@@ -24,7 +24,7 @@ Not placed yet: the rest of step 4 and step 8. The owner also talks to 15 studen
 Free, for students who want to study in English in the Netherlands or Germany. It needs:
 
 1. The cost calculator (step 5).
-2. Real programs in place of the invented ones (part of step 11): the 76 English bachelor's programs collected on 2026-12-31, checked again, with their gaps filled or shown as unknown.
+2. Real programs in place of the invented ones (part of step 11): the English bachelor's programs collected on 2026-12-31, checked again, with their gaps filled or shown as unknown. Plan: [0037](decisions/0037-real-programs-in-the-catalog.md).
 3. Hosting and a hosted database (part of step 13). Free plans first; no money is spent without the owner's word.
 4. Password reset, a privacy policy and terms (part of step 13). Someone with legal knowledge checks the texts, because some students are under 18.
 5. Pages that tell the truth: what does not work yet is hidden or says "coming soon", and the homepage does not claim 5,000 students or a trained AI.
@@ -36,7 +36,7 @@ Not in it: payments, the admin panel, e-mail reminders, the PDF report, the AI c
 Decided by the owner on 2026-12-31:
 
 - For 23 June: all programs in Romania and 5 universities in each of 5 countries, starting with the Netherlands and Germany. After that, country by country, up to the top 5 to 15 universities of each European country.
-- Outside Romania, universities are chosen in the order of the QS ranking, and only programs taught in English. The ranking itself is not shown on the website without permission from QS.
+- Outside Romania, universities are chosen in the order of the QS ranking, and only programs taught in English. In Germany, universities of applied sciences are added too, because the QS list gives few such programs. The ranking itself is not shown on the website without permission from QS.
 - Romania waits for the data that the owner of studiu.ai offered. It is used only after a written permission that also covers paid services.
 
 ## Build the features
