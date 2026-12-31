@@ -116,8 +116,9 @@ Programs that are taught fully in English, from the list collected on 2026-12-31
 language, tuition for EU students and deadline are known, or when the missing one is clearly shown as unknown.
 
 The file has 92 programs at 8 universities, with teaching language and yearly living costs for all of them. Unknown and shown so: the
-deadline of 5 programs, the EU tuition of 3, the length of 4, and the tuition for students from outside the EU for most programs in Amsterdam and Munich.
-Deadlines are those for EU and EEA students. The list had one program that no longer takes new students (Management and Technology in
+deadline of 6 programs, the EU tuition of 3, the length of 4, and the tuition for students from outside the EU for most programs in Amsterdam and Munich.
+Deadlines are those for EU and EEA students. A program whose page has a different deadline for each part (the dual degree in Rotterdam) has an unknown one.
+`selection` is given only when the page speaks of a selection, not for a lottery. The list had one program that no longer takes new students (Management and Technology in
 Heilbronn); its successor, Management and Data Science, is in the catalog instead.
 
 Before the first version opens, every deadline and tuition amount is compared with its page again. After that, at least before

@@ -69,8 +69,8 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
       const status = [statusText(copy, fact), fact?.academic_year].filter(Boolean);
       const source = fact?.source_url ? `\n${c.criteria.source}: ${fact.source_url}` : '';
       out.row(c.facts[key], isKnown(fact) ? `${value} (${status.join(', ')})${source}` : value, 80, isKnown(fact) ? {} : { color: MUTED });
+      if (key === DEADLINES && isKnown(fact)) out.row('', c.deadlines.check, 80, { color: MUTED });
     }
-    if (isKnown(program.facts[DEADLINES])) out.text(c.deadlines.check, { size: 9.5 });
     out.row(c.website, program.official_url ?? c.unknown, 80);
   }
 

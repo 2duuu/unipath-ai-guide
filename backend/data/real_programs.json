@@ -101,11 +101,18 @@
        "start": "september",
        "who": "eu_eea",
        "round": "regular",
+       "date": "2027-04-01",
+       "if": "housing"
+      },
+      {
+       "start": "september",
+       "who": "eu_eea",
+       "round": "regular",
        "date": "2027-05-01"
       }
      ],
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/actuarial-science/application-and-admission",
-     "excerpt": "1 May 2027 (or 1 April 2027 if you require a new Visa/Residence permit)",
+     "excerpt": "For EU/EEA students with an international (non-Dutch) degree If you would like to apply for UvA Housing 1 April 2027 If you do not want to apply for UvA Housing 1 May 2027",
      "retrieved_at": "2026-12-31",
      "academic_year": "2027-2028"
     },
@@ -367,7 +374,7 @@
       "selection": true
      },
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/business-administration",
-     "excerpt": "has a numerus fixus. This means only 500 places are available in the 1st year.",
+     "excerpt": "This means only 500 places are available in the 1st year. To apply, you need to take part in the selection procedure",
      "retrieved_at": "2026-12-31",
      "academic_year": "2026-2027"
     },
@@ -445,11 +452,18 @@
        "start": "september",
        "who": "eu_eea",
        "round": "regular",
+       "date": "2027-04-01",
+       "if": "housing"
+      },
+      {
+       "start": "september",
+       "who": "eu_eea",
+       "round": "regular",
        "date": "2027-05-01"
       }
      ],
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/business-analytics/application-and-admission",
-     "excerpt": "1 May 2027 (or 1 April 2027 if you require a new Visa/Residence permit)",
+     "excerpt": "For EU/EEA students with an international (non-Dutch) degree If you would like to apply for UvA Housing 1 April 2027 If you do not want to apply for UvA Housing 1 May 2027",
      "retrieved_at": "2026-12-31",
      "academic_year": "2027-2028"
     },
@@ -675,11 +689,18 @@
        "start": "september",
        "who": "eu_eea",
        "round": "regular",
+       "date": "2027-04-01",
+       "if": "housing"
+      },
+      {
+       "start": "september",
+       "who": "eu_eea",
+       "round": "regular",
        "date": "2027-05-01"
       }
      ],
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/econometrics-and-data-science/application-and-admission",
-     "excerpt": "1 May 2027 (or 1 April 2027 if you require a new Visa/Residence permit)",
+     "excerpt": "For EU/EEA students with an international (non-Dutch) degree If you would like to apply for UvA Housing 1 April 2027 If you do not want to apply for UvA Housing 1 May 2027",
      "retrieved_at": "2026-12-31",
      "academic_year": "2027-2028"
     },
@@ -768,7 +789,7 @@
       "selection": true
      },
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/economics--business-economics",
-     "excerpt": "(limited enrolment). This means only 550 places are available for first-year",
+     "excerpt": "This means only 550 places are available for first-year students. To apply for this track, you need to take part in the selection procedure",
      "retrieved_at": "2026-12-31",
      "academic_year": "2026-2027"
     },
@@ -1653,8 +1674,7 @@
     },
     "places": {
      "value": {
-      "count": 325,
-      "selection": true
+      "count": 325
      },
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/political-science",
      "excerpt": "has a numerus fixus. This means only 325 places are available in the first",
@@ -4639,20 +4659,6 @@
      "retrieved_at": "2026-12-31",
      "academic_year": "2027-2028"
     },
-    "application_deadlines": {
-     "value": [
-      {
-       "start": "september",
-       "who": "eu_eea",
-       "round": "regular",
-       "month_day": "05-01"
-      }
-     ],
-     "source_url": "https://www.eur.nl/en/bachelor/dual-degree-arts-and-sciences/facts-figures",
-     "excerpt": "Application Deadline (EEA) 1 May",
-     "retrieved_at": "2026-12-31",
-     "academic_year": "2026-2027"
-    },
     "living_costs_eur": {
      "value": 16800,
      "source_url": "https://www.eur.nl/en/education/practical-matters/orientation-arrival/costs-living",
@@ -5247,10 +5253,16 @@
        "who": "eu_eea",
        "round": "regular",
        "month_day": "01-15"
+      },
+      {
+       "start": "september",
+       "who": "eu_eea",
+       "round": "regular",
+       "month_day": "05-01"
       }
      ],
      "source_url": "https://www.eur.nl/en/bachelor/liberal-arts-and-sciences/facts-figures",
-     "excerpt": "Application Deadline (EEA) 15 January",
+     "excerpt": "Application Deadline (EEA) 15 January 15 January is the regular deadline. 1 May is the final deadline",
      "retrieved_at": "2026-12-31",
      "academic_year": "2026-2027"
     },
@@ -5407,9 +5419,7 @@
      "academic_year": "2027-2028"
     },
     "places": {
-     "value": {
-      "selection": true
-     },
+     "value": {},
      "source_url": "https://www.tudelft.nl/en/onderwijs/opleidingen/bachelors/ae/bsc-aerospace-engineering",
      "excerpt": "Numerus Fixus: Yes",
      "retrieved_at": "2026-12-31",
@@ -5490,8 +5500,7 @@
     },
     "places": {
      "value": {
-      "count": 590,
-      "selection": true
+      "count": 590
      },
      "source_url": "https://www.tudelft.nl/en/onderwijs/opleidingen/bachelors/computer-science-and-engineering/bachelor-of-computer-science-and-engineering",
      "excerpt": "track: English Numerus fixus: Yes (590) Start: September Required subjects:",
@@ -5949,7 +5958,7 @@
    "tags": {
     "quiz_field": "engineering",
     "specializations": [
-     "aerospace_transport"
+     "energy_environment"
     ],
     "subjects": [
      "mathematics",
