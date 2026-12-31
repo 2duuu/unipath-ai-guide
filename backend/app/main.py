@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import HideUnexpectedErrors, invalid_request
 from app.api.routes import applications, auth, exports, latest_results, letters, llm, packages, quiz, recommendations, system, training, universities
+from app.costs.records import sample_costs
 from app.db.database import init_db
 from app.llm.config import warn_if_rephrasing_is_blocked
 from app.quiz.v2.data import sample_details
@@ -36,6 +37,7 @@ app.add_middleware(
 async def startup_event():
     default_quiz_version()  # an unavailable QUIZ_VERSION must stop the start
     sample_details()  # and so must sample data that is misused
+    sample_costs()
     warn_if_rephrasing_is_blocked()
     init_db()
 
