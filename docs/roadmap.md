@@ -12,14 +12,14 @@ The step numbers below stay the same, because other documents use them. This ord
 
 | When | What |
 | --- | --- |
-| January | Finish the cost calculator (step 5), then the reminders by e-mail (step 7). Collect 5 real programs as a trial, 2 of them in Italy, to see how long one takes. The owner talks to 15 students or parents who applied abroad |
+| January | Finish the cost calculator (step 5), then the reminders by e-mail (step 7). Collect 5 real programs as a trial, 2 in the Netherlands, 2 in Germany and 1 in Romania, to see how long one takes. The owner talks to 15 students or parents who applied abroad |
 | From 1 February | Real university data (step 11). Small features can continue alongside it |
 | Before the launch | Admin and packages (step 12) and launch preparation (step 13). Dates and costs collected early are checked again |
 | After the launch | "Book a session" (step 6), the PDF report (step 9) and the AI chat (step 10) |
 
 Not placed yet: the rest of step 4 and step 8. A step still starts only when the owner asks for it.
 
-The owner's wish for the data, 2026-12-31: all programs in Romania, and the top 5 to 15 universities of each European country, depending on the country. What is collected first is not settled.
+The data to collect, decided by the owner on 2026-12-31: for the launch, all programs in Romania and 5 universities in each of 5 countries, starting with the Netherlands and Germany, which students look for most. After the launch, country by country, up to the top 5 to 15 universities of each European country.
 
 ## Build the features
 
