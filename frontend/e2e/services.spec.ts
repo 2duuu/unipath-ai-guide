@@ -1,6 +1,6 @@
 /**
  * The services in the package menu and in the mobile menu: what fits on the screen, and the keyboard alone, against the real API
- * (docs/decisions/0026-one-list-of-services.md, with 0028 for the training). Names, states and order: Navbar.services.test.tsx.
+ * (docs/decisions/0026-one-list-of-services.md, with 0028 for the training and 0036 for the cost calculator). Names, states and order: Navbar.services.test.tsx.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -85,7 +85,8 @@ test("the package menu works with the keyboard alone and skips what is coming so
   const button = header.locator("[aria-haspopup=menu]");
   const menu = page.getByRole("menu");
   const entries = [
-    "Quiz and results", "Compare programs", "My applications. Included in Prepare to Apply", "Documents. Included in Prepare to Apply",
+    "Quiz and results", "Compare programs", "Cost calculator. Included in Choose Confidently", "My applications. Included in Prepare to Apply",
+    "Documents. Included in Prepare to Apply",
     "CV and letter training. Included in Prepare to Apply", "Upgrade to Premium",
   ];
   const entry = (name: string) => menu.getByRole("menuitem", { name, exact: true });
@@ -108,7 +109,7 @@ test("the package menu works with the keyboard alone and skips what is coming so
   // A locked service opens its page, which says what it does.
   await page.keyboard.press("Enter");
   await expect(entry(entries[0])).toBeFocused();
-  for (const name of entries.slice(1, 3)) {
+  for (const name of entries.slice(1, 4)) {
     await page.keyboard.press("ArrowDown");
     await expect(entry(name)).toBeFocused();
   }
@@ -124,7 +125,7 @@ test("the services in the mobile menu are one stop each for the keyboard, withou
   await toggle.focus();
   await page.keyboard.press("Enter");
   await header.getByRole("link", { name: "Prepare to Apply", exact: true }).focus();
-  for (const name of ["Quiz and results", "Compare programs", "My applications", "Documents", "CV and letter training"]) {
+  for (const name of ["Quiz and results", "Compare programs", "Cost calculator", "My applications", "Documents", "CV and letter training"]) {
     await page.keyboard.press("Tab");
     await expect(header.getByRole("link", { name, exact: true })).toBeFocused();
     await expect(header.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 0.99 });
@@ -173,6 +174,8 @@ test("a locked service can be read in the package menu, with and without the foc
   // The menu moves the focus a moment after the key, and the next key starts from the entry with the focus.
   await expect(menu.getByRole("menuitem", { name: NAMES.en[1], exact: true })).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: NAMES.en[2] })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "My applications" })).toBeFocused();
   await contrast("My applications");
 });
@@ -200,8 +203,8 @@ for (const language of LANGUAGES) {
       await header.getByRole("button", { name: TOGGLE[language], exact: true }).click();
       await page.waitForTimeout(400); // it opens with a short animation
       const links = header.getByRole("link").filter({ visible: true });
-      // The logo, five pages, the quiz, the package and five services.
-      await expect(links).toHaveCount(13);
+      // The logo, five pages, the quiz, the package and six services.
+      await expect(links).toHaveCount(14);
       for (const link of await links.all()) await expect.soft(link).toBeInViewport({ ratio: 0.99 });
     });
   }

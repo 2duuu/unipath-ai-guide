@@ -10,6 +10,9 @@ the existing suites keep their current behaviour.
 Under pytest-xdist (`pytest -n auto`) each worker gets its own file, prefixed with
 the worker id (gw0_test_unihub.db, ...), so workers never share one SQLite file. A
 serial run has no PYTEST_XDIST_WORKER and keeps the plain name.
+
+EXCHANGE_RATES_URL is empty, so neither the tests nor the servers that they start ever ask the
+European Central Bank. tests/core/test_exchange_rates.py points it at a server of its own.
 """
 import os
 from pathlib import Path
@@ -25,3 +28,4 @@ for _name in ("test_unihub.db", "test_initial_quiz.db"):
         TEST_DB_PATH.with_name(f"{_PREFIX}{_name}{_suffix}").unlink(missing_ok=True)
 
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
+os.environ["EXCHANGE_RATES_URL"] = ""

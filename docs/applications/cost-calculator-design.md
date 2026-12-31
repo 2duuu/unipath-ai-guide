@@ -1,6 +1,6 @@
 # Cost calculator: design
 
-Status: **planned service, not built yet**. Requested by the owner on 2026-12-24.
+Status: **COST-1 is built**, see [0036](../decisions/0036-cost-calculator.md), which wins where the two differ. COST-2 and COST-3 are planned. Requested by the owner on 2026-12-24.
 **Package: Package 1 and higher**, decided by the owner on 2026-12-25, because it helps with choosing a program (before: Package 2).
 It belongs with the deadline calendar and application help (`applications-design.md` in this folder, being
 written on branch `claude/brave-clarke-6w8mov`).
@@ -90,7 +90,7 @@ Each step needs a contract and tests first. The order relative to the deadline c
 
 | Step | Result |
 | --- | --- |
-| COST-1 | Calculator with the student's own amounts: per month, at the start, per year |
+| COST-1 (done) | Calculator with the student's own amounts: per month, at the start, per year |
 | COST-2 | Collected official costs, and city estimates once they pass their test, with sources |
 | COST-3 | Costs of several universities side by side |
 

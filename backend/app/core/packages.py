@@ -4,7 +4,7 @@ Defines package tiers and their associated features.
 """
 
 from enum import Enum
-from typing import List, Set
+from typing import List, Optional, Set
 
 
 class PackageTier(str, Enum):
@@ -40,6 +40,7 @@ class PackageFeature(str, Enum):
     # Program comparison as PDF, and all matched programs as Excel.
     COMPARISON_EXPORT = "comparison_export"
     UNLIMITED_AI_CHAT = "unlimited_ai_chat"
+    COST_CALCULATOR = "cost_calculator"  # docs/decisions/0036-cost-calculator.md
     
     # Package 2 - Prepare to Apply
     APPLICATION_STRATEGY = "application_strategy"
@@ -76,6 +77,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.PDF_SUMMARY,
         PackageFeature.COMPARISON_EXPORT,
         PackageFeature.UNLIMITED_AI_CHAT,
+        PackageFeature.COST_CALCULATOR,
     },
     PackageTier.APPLICATION_PREP: {
         # All Choose Confidently features
@@ -88,6 +90,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.PDF_SUMMARY,
         PackageFeature.COMPARISON_EXPORT,
         PackageFeature.UNLIMITED_AI_CHAT,
+        PackageFeature.COST_CALCULATOR,
         # Plus package 2 features
         PackageFeature.APPLICATION_STRATEGY,
         PackageFeature.DEADLINE_TIMELINE,
@@ -106,6 +109,7 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.PDF_SUMMARY,
         PackageFeature.COMPARISON_EXPORT,
         PackageFeature.UNLIMITED_AI_CHAT,
+        PackageFeature.COST_CALCULATOR,
         PackageFeature.APPLICATION_STRATEGY,
         PackageFeature.DEADLINE_TIMELINE,
         PackageFeature.MOTIVATION_LETTER_TRAINING,
@@ -119,6 +123,16 @@ PACKAGE_FEATURES: dict[PackageTier, Set[PackageFeature]] = {
         PackageFeature.DEADLINE_TRACKING,
         PackageFeature.PEER_INSIGHTS,
     },
+}
+
+
+# How many estimates of the cost calculator can be saved, and how many files can be exported in total. None: unlimited.
+# The texts take them from frontend/src/lib/costLimits.json (docs/decisions/0036-cost-calculator.md).
+COST_LIMITS: dict[PackageTier, dict[str, Optional[int]]] = {
+    PackageTier.FREE: {"estimates": 0, "exports": 0},
+    PackageTier.DECISION_CLARITY: {"estimates": 3, "exports": 3},
+    PackageTier.APPLICATION_PREP: {"estimates": 10, "exports": 10},
+    PackageTier.GUIDED_SUPPORT: {"estimates": None, "exports": None},
 }
 
 

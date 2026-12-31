@@ -1,0 +1,1302 @@
+/* "Cost calculator", in the theme of the home page: light blue, white cards and a touch of yellow. */
+.applications.costs {
+  --ink: #1d2530;
+  --navy: #1d2530;
+  --blue: #1466b8;
+  --fill: #1a73cf;
+  --pale: #e8f2fd;
+  --mist: #edf4fc;
+  --line: #dde6ee;
+  --control: #6f8499;
+  --muted-text: #566070;
+  --lift: 0 1px 2px hsl(215 25% 15% / 0.04), 0 8px 24px -12px hsl(212 60% 35% / 0.18);
+  position: relative;
+  max-width: 82rem;
+  padding: 6.5rem 1.25rem 4rem;
+}
+
+/* Of an open estimate: its name is what the student looks for. */
+.applications .cost-header.open h1 {
+  margin: 1.25rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted-text);
+}
+
+/* The light top of the other pages, which fades into the page. */
+.costs-page {
+  background: linear-gradient(hsl(var(--background) / 0) 8rem, hsl(var(--background)) 30rem), var(--gradient-hero);
+  background-size: 100% 30rem;
+  background-repeat: no-repeat;
+  background-color: hsl(var(--background));
+}
+
+.cost-intro {
+  max-width: 46rem;
+  margin-bottom: 1rem;
+}
+
+.cost-title {
+  margin-bottom: 1.5rem;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.cost-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+/* --- The list --- */
+
+.applications .cost-list-title {
+  margin-top: 2rem;
+}
+
+.cost-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.cost-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 9rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--lift);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cost-list li > div:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.applications .cost-list a {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.cost-list span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+
+.cost-list strong {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+/* The whole entry opens it. */
+.cost-list a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.cost-list li:hover {
+  border-color: var(--blue);
+}
+
+.applications .cost-list a:focus-visible {
+  outline: none;
+}
+
+.cost-list a:focus-visible::after {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.cost-list strong,
+.costs dd,
+.cost-compare td,
+.cost-price,
+.cost-bar strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- The form --- */
+
+.cost-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 1.5rem;
+}
+
+/* One sheet with all costs, and not a box for each group. */
+.cost-sheet,
+.cost-columns form > .cost-section {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--lift);
+}
+
+.cost-section {
+  padding: 1.5rem;
+}
+
+.cost-columns form > .cost-section {
+  margin-bottom: 1rem;
+}
+
+.cost-sheet {
+  margin: 1rem 0;
+}
+
+.cost-sheet .cost-section + .cost-section {
+  border-top: 1px solid var(--line);
+}
+
+.cost-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.cost-section h2,
+.cost-expect h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.applications .cost-section h2 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.cost-section h2 svg {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--group, var(--blue)) 12%, white);
+  color: color-mix(in srgb, var(--group, var(--blue)) 75%, black);
+}
+
+.cost-subtotal {
+  font-weight: 600;
+  color: var(--muted-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-housing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 1.25rem;
+}
+
+.cost-housing legend {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.cost-housing label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--control);
+  text-align: center;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.cost-housing label + label {
+  margin-left: -1px;
+}
+
+.cost-housing label:first-of-type {
+  border-radius: 10px 0 0 10px;
+}
+
+.cost-housing label:last-of-type {
+  border-radius: 0 10px 10px 0;
+}
+
+.cost-housing label:has(:checked) {
+  z-index: 1;
+  border-color: var(--fill);
+  background: var(--pale);
+  box-shadow: inset 0 0 0 1px var(--fill);
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.cost-housing label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* The whole label shows the choice. */
+.costs .cost-housing input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.costs .applications-field :is(input, select) {
+  border-width: 1px;
+}
+
+.costs :is([type='radio'], [type='checkbox']) {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--blue);
+}
+
+.cost + .cost {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.cost-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.cost-name {
+  font-weight: 700;
+}
+
+.cost-off .cost-name {
+  color: var(--muted-text);
+}
+
+.cost-mark {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--mist);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.cost-invented {
+  background: #fff5dd;
+  color: #6b3e00;
+}
+
+.cost-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin-left: auto;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.cost-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 0.75rem;
+}
+
+.cost .cost-fields {
+  margin-top: 0.5rem;
+}
+
+.cost .applications-field {
+  flex: 0 1 8.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* The longest choice must fit. */
+.cost .applications-field:has(select) {
+  flex-basis: 10rem;
+}
+
+.cost .applications-field label {
+  font-size: 0.875rem;
+}
+
+/* The amount and its currency are one field. */
+.cost .applications-field:has([data-amount]) {
+  flex-basis: 7.5rem;
+}
+
+.cost [data-amount] {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost .applications-field:has([data-currency]) {
+  flex-basis: 5.75rem;
+}
+
+/* With an error or a hint below it, the amount has its own line. */
+.cost .applications-field:has([data-amount]):not(:has(.applications-error, .applications-small)) {
+  margin-right: calc(-0.75rem - 1px);
+}
+
+.cost .applications-field:not(:has(.applications-error, .applications-small)) > [data-amount] {
+  border-radius: 10px 0 0 10px;
+}
+
+.cost .applications-field:not(:has(.applications-error, .applications-small)) + .applications-field > [data-currency] {
+  border-radius: 0 10px 10px 0;
+}
+
+.cost .cost-hint {
+  margin-top: 0.25rem;
+}
+
+/* An error or a hint needs more room than an amount. */
+.cost .applications-field:has(.applications-error, .applications-small) {
+  flex-basis: 16rem;
+}
+
+.cost-often {
+  align-self: flex-start;
+  margin-top: 2.1rem;
+  color: var(--muted-text);
+}
+
+.cost-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.75rem;
+  width: 100%;
+}
+
+.cost .cost-own .applications-field {
+  flex: 1 1 12rem;
+}
+
+.cost-own .applications-quiet {
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+}
+
+.cost-extras {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--line);
+}
+
+.cost-section > .applications-small {
+  margin-bottom: 0.75rem;
+}
+
+.cost-extras h3 {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.cost-extras > .applications-small {
+  margin-bottom: 0.75rem;
+}
+
+.cost-extras > .applications-button {
+  margin-top: 0.75rem;
+}
+
+/* --- What parents do not expect --- */
+
+.cost-expect {
+  margin: 1rem 0;
+  padding: 1.5rem;
+  border: 1px solid #ecd9a8;
+  border-radius: 16px;
+  background: #fffbeb;
+}
+
+.applications .cost-expect h2 {
+  color: #451a03;
+}
+
+.cost-expect h2 svg {
+  flex: none;
+  color: #b45309;
+}
+
+.cost-expect li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #ecd9a8;
+}
+
+.cost-expect li > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.cost-expect h3 {
+  font-weight: 700;
+}
+
+.cost-expect .cost-mark {
+  display: inline-block;
+  border: 1px solid #ecd9a8;
+}
+
+.cost-price,
+.cost-added {
+  font-weight: 700;
+}
+
+.cost-added {
+  color: #166534;
+}
+
+/* --- The totals --- */
+
+.cost-totals {
+  margin: 1rem 0;
+  padding: 0 1.5rem 1.5rem;
+  border: 1px solid #c9dff5;
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--lift);
+}
+
+/* The period and the number, on the light colors of the home page. */
+.cost-top {
+  margin: 0 -1.5rem 0.75rem;
+  padding: 1.5rem 1.5rem 0.25rem;
+  border-bottom: 1px solid #c9dff5;
+  border-radius: 15px 15px 0 0;
+  background: linear-gradient(135deg, #dcecfd 0%, #e9f3fd 55%, #fff6dc 100%);
+}
+
+.applications .cost-totals h2 {
+  margin-bottom: 0.5rem;
+  color: var(--ink);
+}
+
+.cost-totals dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.cost-totals dl > div:first-child {
+  border-top: 0;
+}
+
+.cost-totals dd {
+  font-weight: 700;
+}
+
+.cost-totals dt {
+  color: var(--muted-text);
+}
+
+.cost-main dd,
+.cost-ring-total,
+.cost-split td,
+.cost-compare td {
+  overflow-wrap: normal;
+}
+
+.cost-main dd {
+  font-size: 1.35rem;
+}
+
+/* The period: buttons in a row. */
+.cost-period {
+  margin: 0.25rem 0 1.25rem;
+}
+
+.cost-period > div {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 0.8fr 1.1fr;
+  padding: 3px;
+  border: 1px solid #c9dff5;
+  border-radius: 12px;
+  background: white;
+}
+
+.cost-period legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+
+.cost-period label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.25rem;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: var(--muted-text);
+  cursor: pointer;
+}
+
+.cost-period label:has(:checked) {
+  background: var(--fill);
+  color: white;
+  font-weight: 700;
+}
+
+.cost-period label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.costs .cost-period input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cost-apart {
+  margin-top: 1rem;
+  padding-top: 0.25rem;
+  border-top: 2px solid #c9dff5;
+}
+
+.cost-totals .cost-apart > div:first-child {
+  border-top: 0;
+}
+
+/* The number that the student came for. */
+.cost-totals .cost-main > div:first-child {
+  display: block;
+  padding: 0 0 1rem;
+  border-top: 0;
+}
+
+.cost-main > div:first-child dd {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  word-spacing: 0.12em;
+  color: var(--ink);
+}
+
+/* The yellow line of the title on the home page. */
+.cost-main > div:first-child dd:first-of-type {
+  width: fit-content;
+  padding-bottom: 0.7rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8C50 2 150 2 198 8' fill='none' stroke='%23fac51e' stroke-width='4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") bottom / 100% 0.7rem no-repeat;
+}
+
+.cost-main > div:first-child dd.covered {
+  font-size: 1.35rem;
+  letter-spacing: 0;
+}
+
+.cost-totals .cost-main dd.cost-note {
+  margin-top: 0.35rem;
+  font-family: inherit;
+  line-height: 1.4;
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+
+.cost-totals dd.cost-note,
+.cost-totals .cost-main dd.cost-note {
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted-text);
+}
+
+.cost-totals > p,
+.cost-missing {
+  margin-top: 0.75rem;
+}
+
+.cost-totals .cost-mark {
+  display: inline-block;
+}
+
+.cost-missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.cost-totals :is(.applications-quiet, a) {
+  color: var(--blue);
+  text-align: left;
+}
+
+.cost-notes {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0 0 1.1rem;
+  border-top: 1px solid var(--line);
+  list-style: disc;
+  font-size: 0.875rem;
+  color: var(--muted-text);
+}
+
+.cost-saving {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: #166534;
+}
+
+.cost-saving svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* --- The three ways to live --- */
+
+.cost-wide {
+  overflow-x: auto;
+}
+
+.cost-wide:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.cost-compare {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+}
+
+.cost-compare :is(th, td) {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+}
+
+.cost-compare :is(th, td):first-child {
+  text-align: left;
+}
+
+.cost-compare thead th {
+  color: var(--muted-text);
+  font-size: 0.875rem;
+  vertical-align: bottom;
+}
+
+.cost-compare .chosen {
+  background: var(--mist);
+}
+
+/* --- The monthly total on a phone --- */
+
+.cost-bar {
+  position: sticky;
+  z-index: 10;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 1rem -1.25rem 0;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid #c9dff5;
+  background: white;
+  box-shadow: 0 -6px 20px -10px hsl(212 60% 35% / 0.3);
+}
+
+.applications .cost-bar {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.cost-bar strong {
+  font-size: 1.2rem;
+}
+
+.cost-bar-more {
+  color: var(--blue);
+  margin-left: auto;
+  text-decoration: underline;
+}
+
+.applications .cost-bar:focus-visible {
+  outline-offset: -5px;
+}
+
+/* A cost is one line: its name, its amount, and whether it is paid. */
+@media (min-width: 768px) {
+  .cost {
+    display: grid;
+    grid-template: 'name fields check' auto 'mark fields check' 1fr 'mark hint hint' auto / 11.5rem minmax(0, 1fr) auto;
+    gap: 0 1rem;
+  }
+
+  .cost-head {
+    display: contents;
+  }
+
+  .cost-name {
+    grid-area: name;
+    padding-top: 0.65rem;
+    line-height: 1.35;
+  }
+
+  .cost-off .cost-name {
+    padding-bottom: 0.65rem;
+  }
+
+  .cost-mark {
+    grid-area: mark;
+    align-self: start;
+    justify-self: start;
+    margin-top: 0.25rem;
+  }
+
+  .cost-check {
+    grid-area: check;
+    align-self: start;
+    min-height: 44px;
+  }
+
+  .cost .cost-fields {
+    grid-area: fields;
+    margin: 0;
+  }
+
+  .cost .cost-hint {
+    grid-area: hint;
+    margin: 0 0 0.25rem;
+  }
+
+  .cost + .cost {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+  }
+
+  .cost .applications-field :is(input, select) {
+    margin-top: 0;
+  }
+
+  .cost-often {
+    margin-top: 0.65rem;
+  }
+
+  /* The name of the cost says what they are, and a screen reader still gets their own names. */
+  .cost .applications-field:has([data-amount], [data-currency], [data-often]) label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cost .applications-field:has([data-beside]) {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.6rem;
+  }
+
+  .cost .applications-field input[data-beside] {
+    width: 4rem;
+  }
+
+  .cost .applications-field select[data-beside] {
+    width: 9rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cost-columns {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  /* It stays in view, below the fixed page header. */
+  .cost-side {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+    max-height: calc(100vh - 6rem);
+    border-radius: 16px;
+    overflow-y: auto;
+  }
+
+  .cost-totals {
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .cost-saving {
+    margin: 0.75rem 0.25rem;
+  }
+
+  .cost-bar {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cost {
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .cost-period > div {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .applications.costs {
+    padding-inline: 1rem;
+  }
+
+  .cost-totals {
+    padding: 0 1rem 1.25rem;
+  }
+
+  .cost-top {
+    margin-inline: -1rem;
+    padding: 1.25rem 1rem 0.25rem;
+  }
+
+  .cost-section,
+  .cost-expect,
+  .costs .cost-result,
+  .costs .cost-files {
+    padding: 1.25rem 1rem;
+  }
+
+  .cost-housing label {
+    padding: 0.4rem 0.2rem;
+    font-size: 0.8125rem;
+    overflow-wrap: normal;
+  }
+
+  .cost-bar {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .cost-check {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .cost .applications-field {
+    flex: 1 1 7rem;
+  }
+
+  .cost-compare {
+    font-size: 0.8125rem;
+  }
+
+  .cost-compare :is(th, td) {
+    padding: 0.5rem 0.25rem;
+  }
+
+
+  .cost-compare thead th {
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 481px) {
+  .costs .cost-files {
+    padding: 1.5rem;
+  }
+}
+
+/* --- The split and the files --- */
+
+.costs .cost-result,
+.costs .cost-files {
+  border-radius: 16px;
+  box-shadow: var(--lift);
+}
+
+.applications :is(.cost-result, .cost-files) h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.cost-picture {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.cost-ring {
+  position: relative;
+  width: min(100%, 19rem);
+  margin: 0 auto;
+}
+
+.cost-ring svg {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+}
+
+.cost-ring circle {
+  fill: none;
+  stroke-width: 16;
+  transition: stroke-dasharray 0.5s ease-out, stroke-dashoffset 0.5s ease-out;
+}
+
+.cost-ring.small {
+  flex: none;
+  width: 5.5rem;
+  margin: 0;
+}
+
+.cost-ring-middle {
+  position: absolute;
+  inset: 20%;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--muted-text);
+}
+
+.cost-ring-total {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  word-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.cost-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.6rem;
+  border-radius: 4px;
+}
+
+@media (min-width: 768px) {
+  .costs .cost-result {
+    padding: 2rem;
+  }
+
+}
+
+/* Side by side only where the bars stay long enough to compare. */
+.cost-result:has(.cost-picture) {
+  container-type: inline-size;
+}
+
+@container (min-width: 46rem) {
+  .cost-picture {
+    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+    gap: 3rem;
+  }
+}
+
+/* Amounts such as 46.940.266 HUF. */
+.cost-main > div:first-child dd.long {
+  font-size: 1.75rem;
+}
+
+.cost-ring-total.long {
+  font-size: 1.125rem;
+}
+
+@media (max-width: 400px) {
+  .cost-main > div:first-child dd.long {
+    font-size: 1.5rem;
+  }
+
+  .cost-ring-total.long {
+    font-size: 0.9375rem;
+  }
+
+  .cost-split.long,
+  .cost-split.long .cost-pay :is(th, td) {
+    font-size: 0.75rem;
+  }
+
+  /* The bar has the same color. */
+  .cost-split.long .cost-dot {
+    display: none;
+  }
+
+  .cost-split.long :is(th, td):not(:last-child) {
+    padding-right: 0.25rem;
+  }
+
+  .cost-split.long tbody td:last-child {
+    width: 18%;
+  }
+
+  .cost-split.long .cost-share > span:last-child {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .cost-split:not(.long) .cost-pay :is(th, td) {
+    font-size: 0.875rem;
+  }
+}
+
+/* The system replaces every color, but these say something. */
+@media (forced-colors: active) {
+  .cost-dot,
+  .cost-track,
+  .cost-housing label:has(:checked),
+  .cost-period label:has(:checked) {
+    forced-color-adjust: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cost-ring circle {
+    transition: none;
+  }
+}
+
+.cost-split {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  border-collapse: collapse;
+}
+
+.cost-split :is(th, td) {
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cost-split thead th {
+  color: var(--muted-text);
+  font-size: 0.875rem;
+}
+
+.cost-split td {
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-split tbody td:last-child {
+  width: 45%;
+}
+
+.cost-split tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.cost-split tfoot .cost-pay :is(th, td) {
+  font-size: 1.125rem;
+  color: var(--ink);
+}
+
+.cost-share {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cost-track {
+  flex: 1;
+  height: 0.9rem;
+  border-radius: 4px;
+  background: var(--mist);
+  overflow: hidden;
+}
+
+.cost-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+}
+
+.cost-share > span:last-child {
+  min-width: 5.5rem;
+}
+
+.costs .cost-files {
+  border-color: #c9dff5;
+  background: linear-gradient(135deg, #dcecfd 0%, #e9f3fd 55%, #fff6dc 100%);
+}
+
+/* The yellow buttons of the home page, for what the student came to do. */
+.costs .applications-button.primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f9c41f, #f5ae0a);
+  background-origin: border-box;
+  box-shadow: 0 4px 14px hsl(45 95% 55% / 0.35);
+  color: #3a2c03;
+  font-weight: 700;
+}
+
+.costs .applications-button.primary:hover:not(:disabled) {
+  background: #ffd24a;
+}
+
+.costs .applications-button:not(.primary) {
+  border-width: 1px;
+}
+
+.cost-downloads {
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.cost-downloads button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cost-downloads svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cost-used {
+  margin-top: 0.75rem;
+}
+
+.cost-how {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.cost-how summary {
+  min-height: 1.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cost-how summary:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.cost-how li {
+  margin-top: 0.4rem;
+}
+
+/* Whole words, also in a narrow column. */
+.cost-split,
+.cost-compare {
+  overflow-wrap: normal;
+}
+
+@media (max-width: 480px) {
+  .cost-split {
+    font-size: 0.875rem;
+  }
+
+  .cost-split tbody td:last-child {
+    width: 30%;
+  }
+
+  .cost-split tbody th {
+    white-space: nowrap;
+  }
+
+  .cost-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.3rem;
+    border-radius: 3px;
+  }
+
+  .cost-split :is(th, td) {
+    padding-right: 0.4rem;
+  }
+
+  .cost-split :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  /* On a line of its own, below the amount. */
+  .cost-often:last-child {
+    margin: 0 0 0.5rem;
+  }
+
+  .cost-share {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2rem;
+  }
+
+  .cost-track {
+    flex: none;
+  }
+
+  .cost-share > span:last-child {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .cost-split,
+  .cost-split thead th {
+    font-size: 0.8125rem;
+  }
+
+  .cost-compare :is(th, td) {
+    padding-inline: 0.1rem;
+  }
+}

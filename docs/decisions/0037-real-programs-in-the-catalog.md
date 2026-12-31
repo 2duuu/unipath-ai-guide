@@ -1,6 +1,6 @@
 # 0037: Real programs in the catalog
 
-Status: proposed on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Not built yet.
+Status: accepted by the owner on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Not built yet.
 
 ## Problem
 
@@ -62,7 +62,7 @@ match; the existing "no results" explanation must name that reason.
 - A result saved with an invented program opens without an error.
 - The full journeys pass with the website's real catalog as well.
 
-## For the owner to decide
+## Decided by the owner
 
-- The Romanian universities disappear from the website until Romania has real data. They have invented numbers next to real names,
-  so they cannot stay as they are.
+On 2026-12-31: the Romanian universities disappear from the website until Romania has real data. They have invented numbers next
+to real names, so they cannot stay as they are. The real programs collected for the Netherlands and Germany take their place.

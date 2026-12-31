@@ -168,7 +168,7 @@ const PricingSection = () => {
                     </div>
                     <p className="text-xs text-muted-foreground">{en.pricing.noHiddenFees}</p>
                   </div>
-                  {selectedPlan && isPackageSoon(en, selectedPlan.tier) ? (
+                  {selectedPlan && isPackageSoon(selectedPlan.tier) ? (
                     <ClaimPackageButton packageTier={selectedPlan.tier} size="lg" />
                   ) : (
                     <Button variant="accent" size="lg" onClick={handleChoosePlan}>

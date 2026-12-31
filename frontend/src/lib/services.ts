@@ -1,5 +1,6 @@
 /** The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md). */
 import type { Copy } from "@/i18n";
+import limits from "@/lib/costLimits.json";
 import { PACKAGE_DETAILS, PackageTier, isUpgrade } from "@/lib/packages";
 import list from "@/lib/services.json";
 
@@ -30,6 +31,12 @@ export interface PackageLine {
   soon: boolean;
 }
 
+/** How much of the cost calculator a package has (docs/decisions/0036-cost-calculator.md). */
+function costLimits(copy: Copy, tier: PackageTier): string {
+  const { estimates, exports } = limits[tier];
+  return estimates === null || exports === null ? copy.services.costUnlimited : copy.services.costLimits(estimates, exports);
+}
+
 /** What this package adds to the one below it. */
 function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
   const plain = (text: string) => ({ text, soon: false });
@@ -40,7 +47,7 @@ function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
       about: (copy.services.about as Partial<Record<ServiceId, string>>)[id],
       soon: status === "coming_soon",
     })),
-    ...(tier === PackageTier.FREE ? [plain(copy.services.explanations)] : []),
+    plain(tier === PackageTier.FREE ? copy.services.explanations : costLimits(copy, tier)),
   ];
 }
 
@@ -55,5 +62,5 @@ export const linesBetween = (copy: Copy, lower: PackageTier, higher: PackageTier
   TIERS.filter((tier) => isUpgrade(lower, tier) && !isUpgrade(higher, tier))
     .flatMap((tier) => ownLines(copy, tier));
 
-/** A package cannot be chosen while nothing that it adds is ready. */
-export const isPackageSoon = (copy: Copy, tier: PackageTier) => ownLines(copy, tier).every((line) => line.soon);
+/** A package cannot be chosen while no service that it adds is ready. */
+export const isPackageSoon = (tier: PackageTier) => SERVICES.filter((service) => service.package === tier).every(({ status }) => status === "coming_soon");

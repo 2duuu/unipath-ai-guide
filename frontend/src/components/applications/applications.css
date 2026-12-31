@@ -40,11 +40,11 @@
 }
 
 /* Keeps focused controls clear of the fixed page header. */
-.applications :is(a, button, input, select, textarea, h1) {
+.applications :is(a, button, input, select, textarea, summary, h1) {
   scroll-margin-block: 6rem;
 }
 
-.applications :is(a, button, input, select, textarea, h1):focus-visible {
+.applications :is(a, button, input, select, textarea, summary, h1):focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
 }

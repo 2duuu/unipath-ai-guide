@@ -2,6 +2,7 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
+import { EstimateCosts } from '@/components/costs/EstimateCosts';
 import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { CompareButton } from '@/components/comparison/controls';
 import { useFullAccess } from '@/hooks/use-full-access';
@@ -126,7 +127,10 @@ function Result({ result, programs, isPaid, heading: Heading }: {
       <AllCriteria parts={components.filter(({ status }) => status !== 'not_asked')} isPaid={isPaid} />
       <Compare result={result} programs={programs} />
       {'program_id' in result && (
-        <TrackDeadline programId={result.program_id} program={result.program_name} university={result.university_name} />
+        <>
+          <TrackDeadline programId={result.program_id} program={result.program_name} university={result.university_name} />
+          <EstimateCosts program={result.program_name} university={result.university_name} />
+        </>
       )}
     </li>
   );

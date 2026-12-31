@@ -14,6 +14,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   │   ├── landing/          # Homepage sections (Hero, Features, AI, Pricing, ...)
 │   │   │   ├── comparison/       # Comparing programs and universities, and the downloads
 │   │   │   ├── llm/              # "Explain these results" panel
+│   │   │   ├── costs/            # Cost calculator: the form, the totals, the split and the files
 │   │   │   ├── training/         # CV and letter training
 │   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
@@ -35,15 +36,16 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── api/
 │   │   │   ├── schemas.py        # Request/response models
 │   │   │   ├── serializers.py    # Engine results -> JSON
-│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm, applications, training, letters, recommendations
+│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm, applications, training, letters, recommendations, costs
 │   │   ├── core/                 # security.py (JWT, hashing), packages.py (tiers and features)
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
+│   │   ├── costs/                # records.py: the invented costs of the test universities
 │   │   ├── domain/               # models.py: Pydantic domain models and enums
 │   │   ├── quiz/                 # initial.py and extended.py question flows; versions.py picks the version
 │   │   │   └── v2/               # Version 2: questions, texts, answer checks, program data, scoring, comparison
 │   │   ├── llm/                  # Optional LLM: explanations, rephrasing and interviews; prompts, checks, budget, switching between services
 │   │   └── matching/             # engine.py (initial), refined_engine.py (program-level), comparison.py
-│   ├── data/                     # catalog.db (tracked university catalog), sample_program_details.json (invented); app.db and test DBs are generated
+│   ├── data/                     # catalog.db (tracked university catalog), sample_program_details.json and sample_costs.json (invented); app.db and test DBs are generated
 │   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py, tag_programs.py (catalog tags), try_rephrase.py and try_letter.py (the real AI, by hand)
 │   ├── tests/
 │   │   ├── initial_quiz/         # Initial quiz + basic matching engine

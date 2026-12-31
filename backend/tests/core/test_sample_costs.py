@@ -27,7 +27,7 @@ PRIVATE_ITEMS = {"private_rent", "private_deposit"}
 ITEMS = {
     "campus_rent", "campus_deposit", "university_deposit", "meal_plan", "food", "transport_ticket", "application_fee",
     "enrolment_fee", "student_union_fee", "service_fee", "local_tax", "visa_fee", "residence_permit_fee", "tuition", "materials",
-    "travel_home", "personal", "health_insurance", *PRIVATE_ITEMS,
+    "arrival_travel", "arrival_stay", "travel_home", "personal", "health_insurance", *PRIVATE_ITEMS,
 }
 
 
@@ -182,6 +182,7 @@ ALLOWED = {
     "no amount: not published": {**NO_AMOUNT, "status": "not_published"},
     "no amount: not searched": {**NO_AMOUNT, "status": "not_searched"},
     "zero": {"amount_min": 0, "amount_max": 0},
+    **{item: {"id": f"synthetic-1/{item}", "item": item, "frequency": "once"} for item in ("arrival_travel", "arrival_stay")},
     "fractions": {"amount_min": 0.5, "amount_max": 12.75},
     "who it applies to": {"applies_to": "bachelor"},
     "a variant": {"id": "synthetic-1/campus_rent/single room", "variant": "single room"},
@@ -349,8 +350,8 @@ def test_the_shipped_universities(shipped):
     assert set(shipped) == {"universities", "records"}
     assert all(set(each) == UNIVERSITY_FIELDS for each in shipped["universities"])
     assert [(each["id"], each["name_en"], each["name_ro"]) for each in shipped["universities"]] == [
-        (f"test-{number}", f"Test University {number}", f"Universitatea de test {number}") for number in range(1, 10)]
-    assert [each["country"] for each in shipped["universities"]] == ["Test Country 1"] * 8 + ["Test Country 2"]
+        (f"test-{number}", f"Test University {number}", f"Universitatea de test {number}") for number in range(1, 11)]
+    assert [each["country"] for each in shipped["universities"]] == ["Test Country 1"] * 8 + ["Test Country 2", "Test Country 1"]
     assert {(each["study_months"], each["semesters"]) for each in shipped["universities"]} == {(10, 2)}
 
 
@@ -411,6 +412,10 @@ AMOUNTS = {
         "campus_rent": (500, 500, "EUR", "month"), "food": (200, 200, "EUR", "month"),
         "campus_deposit": (500, 500, "EUR", "once"), "university_deposit": (1000, 1000, "EUR", "once"),
     },
+    10: {
+        "campus_rent": (300, 300, "EUR", "month"), "food": (200, 200, "EUR", "month"),
+        "arrival_travel": (220, 220, "EUR", "once"), "arrival_stay": (90, 90, "EUR", "once"),
+    },
 }
 
 
@@ -452,7 +457,7 @@ def test_the_shipped_details_that_the_calculation_needs(shipped):
     assert items[6]["meal_plan"]["compulsory"] is True
     assert items[8]["campus_rent"]["months_billed"] == 12
     rents = [each for each in shipped["records"] if each["item"] in ("campus_rent", "private_rent") and each["status"] == "found"]
-    assert len(rents) == 8
+    assert len(rents) == 9
     assert all(sorted(each["includes"] or []) == ["internet", "utilities"] for each in rents)
 
 

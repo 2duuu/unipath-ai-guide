@@ -45,7 +45,7 @@ export function ClaimPackageButton({
 
   const fromTier = currentPackageTier || PackageTier.FREE;
   const isOwnedPackage = currentPackageTier === packageTier;
-  const isSoon = !isOwnedPackage && isPackageSoon(en, packageTier);
+  const isSoon = !isOwnedPackage && isPackageSoon(packageTier);
 
   const handleClick = () => {
     if (isOwnedPackage) {

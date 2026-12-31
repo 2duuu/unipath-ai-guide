@@ -1,0 +1,47 @@
+{
+  "DE": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "broadcasting", "amount": 18.36, "currency": "EUR", "frequency": "month", "source_url": "https://www.rundfunkbeitrag.de/buergerinnen-und-buerger/informationen/informationen-fuer-studierende", "checked": "2026-12-30" },
+    { "id": "semester_fee", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "AT": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "student_union", "amount": 26.2, "currency": "EUR", "frequency": "semester", "source_url": "https://www.uibk.ac.at/de/studium/studienstart/studienbeitrag-und-foerderungen/", "checked": "2026-12-30" },
+    { "id": "broadcasting", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "booking_fees", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "RO": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "room_price", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "NL": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "booking_fees", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "local_waste_tax", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "job_insurance", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "FR": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "campus_contribution", "amount": 105, "currency": "EUR", "frequency": "year", "source_url": "https://www.etudiant.gouv.fr/fr/cvec-une-contribution-pour-de-multiples-actions-3077", "checked": "2026-12-30" },
+    { "id": "home_insurance", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "IT": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "regional_tax", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "DK": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "rent_ahead", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "GB": [
+    { "id": "visa", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "health_surcharge", "amount": 776, "currency": "GBP", "frequency": "year", "source_url": "https://www.gov.uk/healthcare-immigration-application/how-much-pay", "checked": "2026-12-30" },
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "tv_licence", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ],
+  "other": [
+    { "id": "housing_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "university_deposit", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null },
+    { "id": "booking_fees", "amount": null, "currency": null, "frequency": null, "source_url": null, "checked": null }
+  ]
+}

@@ -43,6 +43,7 @@ class CostRecord(_Strict):
         "campus_rent", "campus_deposit", "private_rent", "private_deposit", "meal_plan", "food", "transport_ticket",
         "tuition", "university_deposit", "application_fee", "enrolment_fee", "student_union_fee", "service_fee",
         "materials", "health_insurance", "local_tax", "visa_fee", "residence_permit_fee", "travel_home", "personal",
+        "arrival_travel", "arrival_stay",
         "special",
     ]
     variant: Optional[Text]
