@@ -13,7 +13,7 @@ import pytest
 
 from app.db.database import Base
 from tests.core.catalog_backend import BACKEND, OLD_CATALOG, BackendCopy, catalog_rows, write_catalog
-from tests.core.real_programs import FACT_KEYS, RIGHT, WRONG, deadline, fact, source
+from tests.core.real_programs import FACT_KEYS, REQUIRED_TAGS, RIGHT, RIGHT_TAGS, WRONG, WRONG_TAGS, deadline, fact, source
 
 
 @pytest.fixture
@@ -105,6 +105,14 @@ def test_every_form_of_the_contract_is_accepted_and_stored_unchanged(build, name
         assert rows["programs"][2]["language"] == value
 
 
+@pytest.mark.parametrize("name, value", [(name, value) for name, values in RIGHT_TAGS.items() for value in values], ids=json.dumps)
+def test_our_reading_of_the_subjects_activities_and_combined_fields_is_a_tag(build, name, value):
+    data = source()
+    data["programs"][2]["tags"][name] = value
+    [found] = [row for row in catalog_rows(build(data))["program_details"] if (row["program_id"], row["name"]) == (1003, name)]
+    assert found == {"program_id": 1003, "name": name, "value": value, "basis": "editorial", **dict.fromkeys(FACT_KEYS - {"value"})}
+
+
 @pytest.mark.parametrize("semesters, years", [(1, None), (2, 1), (5, None), (8, 4), (14, 7)])
 def test_the_years_are_stored_only_for_whole_years(build, semesters, years):
     data = source()
@@ -184,6 +192,7 @@ def test_a_program_without_a_teaching_language_is_refused(build, tmp_path):
 @pytest.mark.parametrize("name, value", [
     ("tuition", {"eu_eea": 1}), ("deadline", "2027-05-01"), ("Tuition_eur", {"eu_eea": 1}),
     ("quiz_field", "engineering"), ("specializations", ["software"]),  # tags
+    *[(name, values[0]) for name, values in RIGHT_TAGS.items()],
 ])
 def test_an_unknown_fact_and_a_tag_as_a_fact_are_refused(build, tmp_path, name, value):
     data = source()
@@ -194,7 +203,11 @@ def test_an_unknown_fact_and_a_tag_as_a_fact_are_refused(build, tmp_path, name, 
 
 @pytest.mark.parametrize("name, value", [
     ("colour", "blue"), ("tuition_eur", {"eu_eea": 1}), ("teaching_language", "English"), ("city", "Othertown"),
-    ("subjects", ["mathematics"]), ("theory_practice", "balanced"),  # other quiz tags stay unknown
+    ("living_costs_eur", 12000), ("city_population", 250000),
+    ("theory_practice", "balanced"), ("career_goals", ["industry"]), ("work_types", ["design_innovation"]),  # these stay unknown
+    ("teaching_formats", ["laboratory"]), ("class_size", "small"),
+    *[(name, value) for name, values in WRONG_TAGS.items() for value in values],
+    ("subjects", fact(["mathematics"])),
     ("quiz_field", "astrology"), ("quiz_field", ["engineering"]), ("quiz_field", None),
     ("specializations", "software"), ("specializations", ["astrology"]),
     ("quiz_field", fact("engineering")),
@@ -230,7 +243,8 @@ MISSING = {
     **{f"a university without {key}": lambda data, key=key: data["universities"][0].pop(key)
        for key in ("id", "name", "country", "city", "website")},
     **{f"a program without {key}": lambda data, key=key: data["programs"][0].pop(key)
-       for key in ("id", "university_id", "name", "degree_level", "field", "facts")},
+       for key in ("id", "university_id", "name", "degree_level", "field", "facts", "tags")},
+    **{f"a program without the tag {name}": lambda data, name=name: data["programs"][0]["tags"].pop(name) for name in sorted(REQUIRED_TAGS)},
     "no universities": lambda data: data.pop("universities"),
     "no programs": lambda data: data.pop("programs"),
     "a university without a name in it": lambda data: data["universities"][0].update(name=" "),

@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 import pytest
 
 from tests.core.catalog_backend import BACKEND, CATALOG, WEBSITE_CATALOG, BackendCopy, catalog_rows
-from tests.core.real_programs import FACT_KEYS, PROGRAM_KEYS, TAGS, UNIVERSITY_KEYS
+from tests.core.every_answer import NEEDED, PRIORITIES, every_full_answer, every_quick_answer
+from tests.core.real_programs import FACT_KEYS, PROGRAM_KEYS, REQUIRED_TAGS, TAGS, UNIVERSITY_KEYS
 
 SOURCE_FILE = BACKEND / "data" / "real_programs.json"
 COUNTRIES = {"Netherlands", "Germany"}
@@ -48,7 +49,7 @@ def test_the_file_has_the_contracts_keys_and_programs_in_both_countries(source):
     for university in source["universities"]:
         assert UNIVERSITY_KEYS - {"type"} <= set(university) <= UNIVERSITY_KEYS, university
     for program in source["programs"]:
-        assert set(program) <= PROGRAM_KEYS and set(program["tags"]) <= TAGS, program["name"]
+        assert set(program) <= PROGRAM_KEYS and REQUIRED_TAGS <= set(program["tags"]) <= TAGS, program["name"]
         assert all(set(fact) == FACT_KEYS for fact in program["facts"].values()), program["name"]
     countries = {university["id"]: university["country"] for university in source["universities"]}
     assert {countries[program["university_id"]] for program in source["programs"]} == COUNTRIES
@@ -172,3 +173,58 @@ def test_a_student_who_wants_only_romania_learns_that_the_country_is_the_reason(
 def test_the_list_of_universities_names_known_deadlines(site):
     programs = [program for university in site["universities"] for program in university["programs"]]
     assert any(program["application_deadlines"] for program in programs)
+
+
+# --- A score for every program that has the facts ---
+
+EVERY_ANSWER = """
+def take(quick_answers, full_answers):
+    as_list = lambda answers: [{"question_id": id, "answer": answer} for id, answer in answers.items()]
+    quick = client.post("/api/submit/initial", json={"quiz_version": 2, "answers": as_list(quick_answers)})
+    assert quick.status_code == 200, quick.text
+    full = {}
+    for name, answers in (("quick", {}), ("full", full_answers)):
+        reply = client.post("/api/submit/extended", json={"answers": as_list(answers)},
+                            headers={"X-Quiz-Profile-Token": quick.json()["profile_token"]})
+        assert reply.status_code == 200, reply.text
+        full[name] = {"total": reply.json()["total"], "unranked": [found["program_id"] for found in reply.json()["unranked"]]}
+    return full
+
+result = [take(*student) for student in STUDENTS]
+"""
+
+
+def with_the_facts(catalog):
+    """The IDs of the bachelor's programs that have, and that lack, what a score needs."""
+    known = {}
+    for row in catalog["program_details"]:
+        if row["name"] != "tuition_eur" or "eu_eea" in row["value"]:
+            known.setdefault(row["program_id"], set()).add(row["name"])
+    bachelors = {row["id"] for row in catalog["programs"] if row["degree_level"] == "bachelor"}
+    have = {id for id in bachelors if NEEDED <= known.get(id, set())}
+    return have, bachelors - have
+
+
+def test_programs_of_both_countries_have_what_a_score_needs(catalog):
+    have, _ = with_the_facts(catalog)
+    universities = {row["id"]: row["university_id"] for row in catalog["programs"]}
+    countries = {row["id"]: row["country"] for row in catalog["universities"]}
+    assert {countries[universities[id]] for id in have} == COUNTRIES
+
+
+def test_a_student_who_answers_everything_gets_a_score_for_every_program_with_the_facts(tmp_path, catalog):
+    """After the quick quiz alone, and after the full quiz with a budget."""
+    have, lack = with_the_facts(catalog)
+    assert have, "no program has what a score needs"
+    fields = {row["program_id"]: row["value"] for row in catalog["program_details"] if row["name"] == "quiz_field"}
+    chosen = [(field, priorities) for field in sorted({fields[id] for id in have}) for priorities in PRIORITIES]
+    copy = BackendCopy(tmp_path)
+    copy.catalog.write_bytes(WEBSITE_CATALOG.read_bytes())
+    students = [(every_quick_answer(field, priorities), every_full_answer(field)) for field, priorities in chosen]
+    results = copy.start_ok(f"STUDENTS = {students!r}\n{EVERY_ANSWER}", APP_ENV="production", CATALOG_FILE=None, QUIZ_SAMPLE_DATA=None)
+    for student, found in zip(chosen, results, strict=True):
+        of_the_field = {id for id in have | lack if fields[id] == student[0]}
+        for quiz, body in found.items():
+            assert sum(body["total"].values()) == len(of_the_field), (student, quiz)
+            assert set(body["unranked"]) <= lack, (student, quiz)  # the page shows only some of the unranked ones
+            assert body["total"]["unranked"] <= len(lack & of_the_field), (student, quiz)

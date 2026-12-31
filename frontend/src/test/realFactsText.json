@@ -13,7 +13,12 @@
     "halfYear": "3.5",
     "halfYears": "3\\.5 years",
     "fee": "365\\.10?(?!\\d)",
-    "german": "German"
+    "german": "German",
+    "countries": {
+      "Netherlands": "Netherlands",
+      "Germany": "Germany",
+      "Romania": "Romania"
+    }
   },
   "ro": {
     "check": "Verifică data pe pagina universității înainte să aplici.",
@@ -29,6 +34,11 @@
     "halfYear": "3,5",
     "halfYears": "3,5 ani",
     "fee": "365,10?(?!\\d)",
-    "german": "german"
+    "german": "german",
+    "countries": {
+      "Netherlands": "Țările de Jos",
+      "Germany": "Germania",
+      "Romania": "România"
+    }
   }
 }

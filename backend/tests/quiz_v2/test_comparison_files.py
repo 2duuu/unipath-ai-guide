@@ -113,7 +113,7 @@ def test_the_snapshot_holds_100_ranked_and_the_shown_unranked_programs(large):
 
 
 def test_the_largest_snapshot_can_be_exported_and_saved(large, owner):
-    """Both requests allow at most 1,000,000 characters."""
+    """Both requests allow at most 1,500,000 characters (0037)."""
     large = large()
     results = results_in(large["snapshot"])
     data = owner.export(large["snapshot"])

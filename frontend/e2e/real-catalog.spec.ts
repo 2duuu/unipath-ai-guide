@@ -32,7 +32,7 @@ const noOverflow = (page: Page) =>
 
 const STUDENTS = [
   { language: "en", code: "NL", country: "Netherlands", shown: /Netherlands/ },
-  { language: "ro", code: "DE", country: "Germany", shown: /German(y|ia)/ },
+  { language: "ro", code: "DE", country: "Germany", shown: /Germania/ },
 ] as const;
 
 for (const { language, code, country, shown } of STUDENTS) {

@@ -236,7 +236,7 @@ def test_a_deleted_account_is_signed_out(site, method, reused):
 
 @pytest.mark.parametrize("kind", [
     "malformed", "not ASCII", "expired", "wrong key", "changed content", "signed the old way", "quiz profile token",
-    "access token", "1,000,000 characters",
+    "access token", "1,500,000 characters",
 ])
 def test_unusable_snapshots_change_nothing(site, kind, monkeypatch):
     site.owner.save(site.first["snapshot"])
@@ -251,14 +251,14 @@ def test_unusable_snapshots_change_nothing(site, kind, monkeypatch):
         "signed the old way": lambda: signed_token({"type": "results_snapshot", "results": results}),
         "quiz profile token": lambda: signed_token({"type": "quiz_profile", "profile_id": 1, "results": results}),
         "access token": lambda: site.owner.headers["Authorization"].removeprefix("Bearer "),
-        "1,000,000 characters": lambda: "x" * 1_000_000,
+        "1,500,000 characters": lambda: "x" * 1_500_000,
     }[kind]()
     assert _result(site.owner.send("PUT", {"snapshot": snapshot})) == (400, BAD_SNAPSHOT)
     assert site.database.rows() == before
 
 
 @pytest.mark.parametrize("change", [
-    {"snapshot": None}, {"snapshot": 5}, {"snapshot": ""}, {"snapshot": "x" * 1_000_001},
+    {"snapshot": None}, {"snapshot": 5}, {"snapshot": ""}, {"snapshot": "x" * 1_500_001},
     {"answers": {"stem_focus": "data_science"}}, {"comparison": {"programs": []}}, {"account_id": 2},
     {"profile_token": "synthetic"},
 ], ids=lambda change: json.dumps(change)[:40])

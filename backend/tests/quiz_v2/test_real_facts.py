@@ -8,8 +8,10 @@ import logging
 
 import pytest
 
+from tests.core.every_answer import PRIORITIES, every_full_answer, every_quick_answer
 from tests.core.real_programs import NO_YEAR, RIGHT, WRONG, deadline
 from tests.quiz_v2.comparison_contract import SOURCE, UNKNOWN, add_details, assert_same_fact, compared, fact, facts_of, results_in
+from tests.quiz_v2.contract import FIELDS
 from tests.quiz_v2.helpers import add_university, ok, only, part, program
 
 IN_COMPARISON = ("application_deadlines", "semester_fee_eur", "places", "bac_profiles", "extra_language")
@@ -227,3 +229,48 @@ def test_the_new_facts_never_filter_or_score_a_program(student):
     assert body["filtered"] == []
     for key in ("match_score", "coverage", "components", "grades", "notices"):
         assert first[key] == second[key], key
+
+
+# --- What a score needs ---
+
+# As the website's catalog knows a program. Only the field suits the students below: a program of another field is left out.
+FACTS = {"teaching_language": "English", "tuition_eur": {"eu_eea": 0}, "living_costs_eur": 90000}
+OUR_TAGS = {"specializations": ["nursing_care"], "subjects": ["biology"],
+            "activities": ["experimenting"], "combines": ["with_sciences"]}
+
+
+def add_known_program(field):
+    add_university(1, program(1), country="Austria")
+    add_details(1, FACTS, **SOURCE)
+    add_details(1, {"quiz_field": field, **OUR_TAGS}, "editorial")
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize("priorities", PRIORITIES, ids="-".join)
+@pytest.mark.parametrize("budget", ["up_to_5000", "no_limit"])
+def test_every_quick_answer_gives_a_score(student, field, priorities, budget):
+    add_known_program(field)
+    body = student.full(every_quick_answer(field, priorities, budget=budget))
+    assert (body["total"], body["filtered"]) == ({"ranked": 1, "unranked": 0}, [])
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize("priorities", PRIORITIES, ids="-".join)
+def test_every_answer_of_the_full_quiz_with_a_budget_gives_a_score(student, field, priorities):
+    add_known_program(field)
+    body = student.full(every_quick_answer(field, priorities), every_full_answer(field))
+    assert (body["total"], body["filtered"]) == ({"ranked": 1, "unranked": 0}, [])
+
+
+def test_the_field_and_the_country_alone_give_no_score(student):
+    """Why the document asks for the other facts: they are what makes the difference in the tests above."""
+    add_university(1, program(1, {"quiz_field": "engineering"}), country="Austria")
+    assert student.full(every_quick_answer("engineering", ["interests"]))["total"] == {"ranked": 0, "unranked": 1}
+
+
+def test_our_tags_are_never_shown_as_facts(student):
+    add_known_program("health_medicine")
+    facts = facts_of(student.full({}))
+    assert not {"quiz_field", *OUR_TAGS} & set(facts)
+    shown = json.dumps(facts)
+    assert not [option for option in ("health_medicine", "nursing_care", "biology", "experimenting", "with_sciences") if option in shown]
