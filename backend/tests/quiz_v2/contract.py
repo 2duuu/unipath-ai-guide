@@ -1,4 +1,4 @@
-"""Quiz version 2 as docs/decisions/0017-quiz-v2-questions-and-scoring.md defines it.
+"""Quiz version 2 as docs/decisions/0017-quiz-v2-questions-and-scoring.md defines it, with the deadlines of 0037.
 
 Copied by hand from the document, never from the code. `not_sure` is left out of the option
 lists: every `choice` and `multiple_choice` question has it.
@@ -120,7 +120,7 @@ UNIVERSITY_KEYS = COMMON_KEYS | {
 BEST_PROGRAM_KEYS = {"program_id", "program_name", "degree_level", "field"}
 PROGRAM_KEYS = COMMON_KEYS | {
     "program_id", "program_name", "university_name", "university_location", "degree_level", "duration_years",
-    "language", "field"}
+    "language", "field", "application_deadlines"}
 
 
 def full_question_ids(main_field):

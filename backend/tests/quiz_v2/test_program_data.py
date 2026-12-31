@@ -124,7 +124,7 @@ def test_correct_values_are_not_logged(student, caplog):
     assert "417" not in caplog.text
 
 
-# --- The tracked catalog ---
+# --- The test catalog ---
 
 # Fields that a program's name allows. Where two are listed, both are defensible.
 COMPUTING, ENGINEER, SCIENCE = "computing_it", "engineering", "natural_sciences_math"
@@ -325,7 +325,7 @@ def test_production_starts_without_sample_data(sample_backend, setting):
     assert results["2"] == [False, None]
 
 
-# --- The real catalog ---
+# --- Version 2 with the test catalog ---
 
 REAL_SCRIPT = """
 questions = client.get("/api/questions/initial").json()
@@ -339,7 +339,7 @@ result = {"quiz_version": questions["quiz_version"], "ids": [q["id"] for q in qu
 """
 
 
-def test_version_2_works_with_the_tracked_catalog(tmp_path):
+def test_version_2_works_with_the_test_catalog(tmp_path):
     copy = BackendCopy(tmp_path)
     copy.catalog.write_bytes(CATALOG.read_bytes())
     result = copy.start_ok(REAL_SCRIPT, QUIZ_VERSION="2")

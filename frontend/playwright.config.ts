@@ -1,11 +1,12 @@
 /**
  * End-to-end tests: the built site (vite preview) against the real API.
  *
- * The API starts with an empty temporary database and copies the catalog from
- * backend/data/catalog.db into it, as on a first start. The journeys never
- * write to a local working database. The first API offers version 1 of the quiz. A
+ * Each API starts with an empty temporary database and copies a catalog into it, as on a first start. The journeys
+ * never write to a local working database. The first API offers version 1 of the quiz. A
  * second one offers the default, version 2, with invented program data and the test universities of the cost calculator;
- * e2e/quiz-v2.spec.ts, e2e/costs.spec.ts and the account page in e2e/saved.spec.ts use it. Start everything with:
+ * e2e/quiz-v2.spec.ts, e2e/costs.spec.ts and the account page in e2e/saved.spec.ts use it. Both have the invented test catalog,
+ * backend/tests/data/test_catalog.db. A third one is as the website: its own catalog, backend/data/catalog.db, and no
+ * invented values, for e2e/real-catalog.spec.ts (docs/decisions/0037). Start everything with:
  *   npm run test:e2e
  * No API asks the European Central Bank for exchange rates; e2e/costs.spec.ts has invented ones in the browser.
  * (needs the backend's Python dependencies: pip install -r backend/requirements.txt)
@@ -22,8 +23,10 @@ const databases = mkdtempSync(path.join(tmpdir(), "unihub-e2e-"));
 
 const python = process.env.PYTHON ?? "python3";
 
-// The servers get this process's environment too. The second API must show what happens without the setting.
-delete process.env.QUIZ_VERSION;
+const CATALOG_FILE = path.join(backendDir, "tests/data/test_catalog.db");
+
+// The servers get this process's environment too. The other APIs must show what happens without these settings.
+for (const name of ["QUIZ_VERSION", "CATALOG_FILE", "QUIZ_SAMPLE_DATA", "COST_SAMPLE_DATA"]) delete process.env[name];
 
 /** The real API with its own empty database. */
 const api = (port: number, env: Record<string, string>) => ({
@@ -54,8 +57,9 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [
-    api(8084, { QUIZ_VERSION: "1" }),
-    api(8085, { QUIZ_SAMPLE_DATA: "true", COST_SAMPLE_DATA: "true" }),
+    api(8084, { CATALOG_FILE, QUIZ_VERSION: "1" }),
+    api(8085, { CATALOG_FILE, QUIZ_SAMPLE_DATA: "true", COST_SAMPLE_DATA: "true" }),
+    api(8086, {}),
     {
       command: "npx vite build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
       url: "http://127.0.0.1:4173",

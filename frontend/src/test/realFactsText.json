@@ -1,0 +1,34 @@
+{
+  "en": {
+    "check": "Check the date on the university's page before you apply.",
+    "deadlines": {
+      "with a year": "1 May 2027 (EU and EEA students)",
+      "without a year": "1 May, year not stated (EU and EEA students)",
+      "a start in February": "February start: 1 November, year not stated (EU and EEA students)",
+      "for housing": "If you want university housing: 1 April 2027 (EU and EEA students)",
+      "an early round": "Early round: 15 January 2027 (EU and EEA students)",
+      "an opening day": "15 May to 15 July, year not stated (EU and EEA students)"
+    },
+    "openingWithYear": "^15 May( 2027)? to 15 July 2027 \\(EU and EEA students\\)$",
+    "halfYear": "3.5",
+    "halfYears": "3\\.5 years",
+    "fee": "365\\.10?(?!\\d)",
+    "german": "German"
+  },
+  "ro": {
+    "check": "Verifică data pe pagina universității înainte să aplici.",
+    "deadlines": {
+      "with a year": "1 mai 2027 (studenți din UE și SEE)",
+      "without a year": "1 mai, anul nu este precizat (studenți din UE și SEE)",
+      "a start in February": "Început în februarie: 1 noiembrie, anul nu este precizat (studenți din UE și SEE)",
+      "for housing": "Dacă vrei cazare de la universitate: 1 aprilie 2027 (studenți din UE și SEE)",
+      "an early round": "Runda timpurie: 15 ianuarie 2027 (studenți din UE și SEE)",
+      "an opening day": "15 mai - 15 iulie, anul nu este precizat (studenți din UE și SEE)"
+    },
+    "openingWithYear": "^15 mai( 2027)? - 15 iulie 2027 \\(studenți din UE și SEE\\)$",
+    "halfYear": "3,5",
+    "halfYears": "3,5 ani",
+    "fee": "365,10?(?!\\d)",
+    "german": "german"
+  }
+}

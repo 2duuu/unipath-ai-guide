@@ -10,6 +10,7 @@ import pytest
 from app.core import security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
 from tests.core.access_contract import snapshot_of, without_access
+from tests.core.real_programs import deadline
 from tests.core.test_program_comparison import _keys, submit_full_quiz
 from tests.quiz_v2.comparison_contract import SOURCE, add_details, comparison_of, results_in
 from tests.quiz_v2.helpers import add_university, ok, program
@@ -80,7 +81,11 @@ def large(student):
         add_details(id, {
             "language_level": "B2", "tuition_eur": {"eu_eea": 1000}, "living_costs_eur": 5000, "entrance_exam": True,
             "state_funded": True, "scholarship": True, "dorm": True, "theory_practice": "balanced",
-            "class_size": "small"}, **source)
+            "class_size": "small", "length_semesters": 7, "city": "Synthetic City by the River", "teaching_language": "English",
+            "application_deadlines": [deadline(opens="2027-01-15", **{"if": "housing"})] * 6,
+            "semester_fee_eur": {"amount": 365.1, "includes_ticket": True}, "places": {"count": 500, "selection": True},
+            "bac_profiles": {"accepted": ["real", "uman"], "theoretical_only": True},
+            "extra_language": {"language": "de", "level": "A2"}}, **source)
 
     def take():
         body = student.full(MATHS)

@@ -67,6 +67,8 @@ test("whatever cannot be placed runs everything", () => {
   runsAll("frontend/public/robots.txt");
   runsAll("backend/requirements.txt");
   runsAll("backend/data/catalog.db");
+  runsAll("backend/data/real_programs.json");
+  runsAll("backend/tests/data/test_catalog.db");
   runsAll(".github/workflows/ci.yml");
   runsAll(".github/scripts/select-e2e.mjs");
   runsAll("something-new.toml");

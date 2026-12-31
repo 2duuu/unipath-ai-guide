@@ -9,7 +9,7 @@ in progress; runs on `main` are never cancelled.
 | Job | Runs | Required check |
 | --- | --- | --- |
 | Frontend | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | yes |
-| Backend | `pip install -r requirements-dev.txt`, `python -m pytest -n auto`, then a check that `data/catalog.db` is tracked and unchanged | yes |
+| Backend | `pip install -r requirements-dev.txt`, `python -m pytest -n auto`, then a check that `data/catalog.db` and `tests/data/test_catalog.db` are tracked and unchanged | yes |
 | Journeys 1/8, 2/8, ... | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API, split into up to 8 parallel jobs | no, see End-to-end |
 | End-to-end | the result of all Journeys jobs, and the tests of the journey selection (`node --test .github/scripts/*.test.mjs`) | yes |
 | Security | gitleaks secret scan, `npm audit` (production, high and critical), `pip-audit` (backend runtime) | yes |
@@ -61,7 +61,8 @@ through the code. A changed file selects every journey that uses it, for example
 | one journey's own file | that journey |
 | what every page or route uses (header, translations, `db/database.py`, ...) | all |
 | a file the script cannot place: configuration, dependencies, data, deleted or moved files, code that no journey uses | all |
-| only unit tests, `backend/tests/` or docs | none |
+| the test catalog in `backend/tests/data/` | all |
+| only unit tests, the rest of `backend/tests/` or docs | none |
 
 `quiz.spec.ts` and `universities.spec.ts` join every selection as a short check that the
 site, the API and the quiz work together. The unit and integration tests are not
@@ -143,9 +144,11 @@ cd frontend && npx playwright test applications.spec.ts documents.spec.ts   # th
 If it prints nothing, no journey is needed. (`playwright test` without names runs all of them.)
 
 `npm run test:e2e` starts the API with quiz version 1 (`QUIZ_VERSION=1`) on port 8084, a second one with
-the default, version 2, invented program data and the invented costs of the test universities on port 8085 (for `e2e/quiz-v2.spec.ts`, `e2e/costs.spec.ts` and the account page in `e2e/saved.spec.ts`), and the built site on port 4173 by
-itself. Each API uses an empty temporary database and copies the catalog into it
-from `backend/data/catalog.db`, so the journeys never change the catalog or a local database. The first time, run
+the default, version 2, invented program data and the invented costs of the test universities on port 8085 (for `e2e/quiz-v2.spec.ts`, `e2e/costs.spec.ts` and the account page in `e2e/saved.spec.ts`), a third one
+as the website has it on port 8086 (for `e2e/real-catalog.spec.ts`), and the built site on port 4173 by
+itself. Each API uses an empty temporary database and copies a catalog into it, so the journeys never change a catalog or a local database.
+The first two have the invented test catalog, `backend/tests/data/test_catalog.db` (setting `CATALOG_FILE`, for tests only); the third has the
+website's own, `backend/data/catalog.db`, without invented values ([decision 0037](decisions/0037-real-programs-in-the-catalog.md)). The first time, run
 `npx playwright install chromium`.
 
 ## End-to-end journeys (`frontend/e2e/`)
@@ -186,6 +189,8 @@ from `backend/data/catalog.db`, so the journeys never change the catalog or a lo
   to the PDF file, in English; long texts at 320, 768 and 1024 px.
 - The path and the stopwatch in the countdown: each stands still within 5 seconds, and at once with reduced motion.
 - Universities page: the catalog list, search, and the empty search result.
+- The website's own catalog: a quiz with a preference for the Netherlands (in English) or Germany (in Romanian), and two programs compared, each with a deadline
+  and the link to its source; without invented values, 360 px wide on mobile. It names no program, so a change of the catalog does not break it.
 
 The selectors use page structure (classes, roles), not visible text, so the same
 tests run in any interface language.

@@ -1,6 +1,6 @@
-"""Each program in the real catalog belongs to its university.
+"""Each program in the test catalog belongs to its university.
 
-Contract: docs/decisions/0012-catalog-program-links.md. The file is only read.
+Contract: docs/decisions/0012-catalog-program-links.md. The catalog is the invented one from before 0037. The file is only read.
 """
 import sqlite3
 from contextlib import closing

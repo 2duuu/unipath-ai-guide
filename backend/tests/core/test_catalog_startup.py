@@ -275,16 +275,16 @@ def test_workers_starting_together_copy_a_changed_catalog_once(backend):
     assert _change_count(backend.database) == after_one_worker
 
 
-# --- The real catalog ---
+# --- The test catalog ---
 
-# Update these only for an intended change to catalog.db, after reviewing that change. Last:
+# The invented catalog from before docs/decisions/0037, which does not change any more. Last:
 # the program links in docs/decisions/0012, applied to a temporary copy of the catalog.
 REAL_CATALOG = {"universities": 89, "programs": 37, "courses": 203, "admission_criteria": 0}
 REAL_CATALOG_DIGEST = "0ad71985e2be02fc9d0bf9406ac228ecf3f368af781206153c830a648d8ffa5b"
 
 
 def test_catalog_file_has_the_reviewed_rows():
-    assert CATALOG.is_file(), "backend/data/catalog.db is missing"
+    assert CATALOG.is_file(), "backend/tests/data/test_catalog.db is missing"
     rows = catalog_rows(CATALOG, FIRST_TABLES)  # program_details: tests/quiz_v2/test_program_data.py
     assert {table: len(items) for table, items in rows.items()} == REAL_CATALOG
     assert digest(rows) == REAL_CATALOG_DIGEST
@@ -345,7 +345,7 @@ API_DIGESTS = {
 
 @pytest.fixture(scope="module")
 def real_catalog_responses(tmp_path_factory):
-    assert CATALOG.is_file(), "backend/data/catalog.db is missing"
+    assert CATALOG.is_file(), "backend/tests/data/test_catalog.db is missing"
     copy = BackendCopy(tmp_path_factory.mktemp("real"))
     copy.catalog.write_bytes(CATALOG.read_bytes())
     return copy.start_ok(API_SCRIPT)
@@ -396,7 +396,7 @@ def test_every_real_university_lists_its_programs(real_catalog_responses, respon
     assert any(university["programs"] for university in universities)
     for university in universities:
         assert university["programs"] == [
-            {"id": row["id"], "name": row["name"]} for row in programs if row["university_id"] == university["id"]], university["id"]
+            {"id": row["id"], "name": row["name"], "application_deadlines": None} for row in programs if row["university_id"] == university["id"]], university["id"]
 
 
 # The university is not part of a program's score, so repairing the links (0012) must not change

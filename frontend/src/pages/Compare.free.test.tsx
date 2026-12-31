@@ -107,7 +107,7 @@ describe.each(LANGUAGES)("a signed-out student's comparison in %s", (language) =
         const items = within(heading.parentElement!).queryAllByRole("listitem").map(textOf);
         expect(items, list).toEqual(lists[list].map((id) => v2Copy(copy).parts[id]));
       }
-      expect([...article.querySelectorAll("dl")].at(-1)!.querySelectorAll("dt")).toHaveLength(14);
+      expect([...article.querySelectorAll("dl")].at(-1)!.querySelectorAll("dt")).toHaveLength(19);
     }
   });
 

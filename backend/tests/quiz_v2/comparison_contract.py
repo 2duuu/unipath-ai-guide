@@ -1,4 +1,4 @@
-"""The comparison data of version 2, copied by hand from docs/decisions/0019-quiz-v2-comparison.md."""
+"""The comparison data of version 2, copied by hand from docs/decisions/0019-quiz-v2-comparison.md and 0037."""
 from app.db.database import SessionLocal
 from tests.core.access_contract import results_in  # noqa: F401
 
@@ -11,8 +11,9 @@ SHARED_KEYS = {
 COMPARED_KEYS = SHARED_KEYS | {"university_id", "facts", "official_url"}
 # In the contract's order
 FACTS = (
-    "city degree_level duration_years teaching_language language_level tuition_annual_eur living_costs_annual_eur "
-    "entrance_exam state_funded scholarship dorm theory_practice class_size ownership"
+    "city degree_level duration_years teaching_language language_level tuition_annual_eur "
+    "application_deadlines semester_fee_eur places bac_profiles extra_language living_costs_annual_eur entrance_exam state_funded scholarship "
+    "dorm theory_practice class_size ownership"
 ).split()
 
 SOURCE = {"source_url": "https://example.test/fees", "retrieved_at": "2026-12-01", "academic_year": "2026-2027"}

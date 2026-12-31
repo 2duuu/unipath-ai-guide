@@ -87,10 +87,10 @@ function breakdown(article: HTMLElement, names: string[]) {
   expect(found, `a list of ${names.join(", ")}`).toBeDefined();
   return found!;
 }
-/** The facts of a program: the description list with 14 entries. */
+/** The facts of a program: the description list with 19 entries. */
 function facts(article: HTMLElement) {
   const list = [...article.querySelectorAll("dl")].find((each) => each.querySelectorAll("dt").length === FACTS_V2.length);
-  expect(list, "a list of 14 facts").toBeDefined();
+  expect(list, "a list of 19 facts").toBeDefined();
   const labels = [...list!.querySelectorAll("dt")].map(textOf);
   const values = [...list!.querySelectorAll<HTMLElement>("dd")];
   expect(values).toHaveLength(FACTS_V2.length);
@@ -209,7 +209,7 @@ describe.each(LANGUAGES)("version 2's programs on the comparison page in %s", (l
     expect(under(article(as(D)), texts.goodToKnow)).toBeNull();
   });
 
-  it("shows all 14 facts in order, each with its value and status", async () => {
+  it("shows all 19 facts in order, each with its value and status", async () => {
     await open();
     for (const programs of [[A, B, C], [D, U1, U2]]) {
       await reload("/compare", language);
