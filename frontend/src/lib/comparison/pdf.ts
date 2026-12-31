@@ -3,6 +3,7 @@ import { getCopy } from '@/i18n';
 import type { ComparisonExport } from '@/types/quiz';
 import { drawOverview } from './pdfOverview';
 import { ACCENT, createDocument, FONT, INK, lineHeight, MARGIN, MUTED, PAGE, TRACK, WARNING, WIDTH, Writer } from './pdfWriter';
+import { DEADLINES } from './programFacts';
 import { byUniversity, factText, isKnown, statusText } from './text';
 import { comparisonView } from './view';
 
@@ -68,6 +69,7 @@ export async function createPdfBlob(data: ComparisonExport): Promise<Blob> {
       const status = [statusText(copy, fact), fact?.academic_year].filter(Boolean);
       const source = fact?.source_url ? `\n${c.criteria.source}: ${fact.source_url}` : '';
       out.row(c.facts[key], isKnown(fact) ? `${value} (${status.join(', ')})${source}` : value, 80, isKnown(fact) ? {} : { color: MUTED });
+      if (key === DEADLINES && isKnown(fact)) out.row('', c.deadlines.check, 80, { color: MUTED });
     }
     out.row(c.website, program.official_url ?? c.unknown, 80);
   }

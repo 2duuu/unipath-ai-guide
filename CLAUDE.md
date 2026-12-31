@@ -17,7 +17,7 @@ This file holds the rules. What exists and what was decided is in `docs/`, which
 
 - No money is spent before launch without the owner's word. Until then, packages can be claimed for free, and there are no real payments.
 - The AI that works with students' own texts (CV and letters) stays off in production until there is legal advice on students under 18. Only invented texts go to a real AI service.
-- The catalog data is fictional for now. Never present a fact from it as true. Real university data is collected after the features are built.
+- The website's catalog holds only real programs, each fact with its official source (`docs/decisions/0037`). The invented Romanian catalog is for tests only; never present a fact from it as true. Romania comes back when its data is real.
 - The owner decides when a pull request is opened and merged.
 - Never ask the owner to paste a key or password in the chat. Explain things to them in plain, short English without technical terms.
 
@@ -36,7 +36,7 @@ UniHub helps Romanian high-school students explore university options and prepar
 - Keep the initial product useful without an LLM provider: deterministic recommendations and factual explanations must still work.
 - Real payments, EU-wide coverage and model training are not part of the current scope. Follow the order in `docs/roadmap.md`.
 
-First institutions for verified data (the catalog already lists more, with fictional data; labels require canonical verification before data publication):
+First institutions for verified data in Romania (not on the website yet; labels require canonical verification before data publication):
 
 1. Politehnica București
 2. Universitatea Babeș-Bolyai, Cluj-Napoca

@@ -106,14 +106,14 @@ ProgramId = Annotated[StrictInt, Field(ge=1, le=2**63 - 1)]
 class SaveResultsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    snapshot: str = Field(min_length=1, max_length=1_000_000)
+    snapshot: str = Field(min_length=1, max_length=1_500_000)
 
 
 class ComparisonExportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     format: Literal["pdf", "xlsx"]
-    snapshot: str = Field(min_length=1, max_length=1_000_000)
+    snapshot: str = Field(min_length=1, max_length=1_500_000)
     program_ids: Optional[List[ProgramId]] = Field(default=None, min_length=1, max_length=50)
 
     @model_validator(mode="after")

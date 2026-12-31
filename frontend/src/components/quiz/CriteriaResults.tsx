@@ -7,6 +7,7 @@ import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { CompareButton } from '@/components/comparison/controls';
 import { useFullAccess } from '@/hooks/use-full-access';
 import { useCopy } from '@/i18n';
+import { placeText } from '@/lib/comparison/programFacts';
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
 import { sortParts } from '@/lib/criteriaQuiz';
 import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
@@ -68,7 +69,7 @@ function ResultFacts({ result }: { result: CriteriaResult }) {
   if ('best_program' in result) {
     return (
       <>
-        <p><strong>{fields.location}</strong> {result.university_location}</p>
+        <p><strong>{fields.location}</strong> {placeText(copy, result.university_location)}</p>
         <p>{(result.rank === null ? v2.oneProgram : v2.bestProgram)(result.best_program.program_name)}</p>
         <p>{v2.matchingPrograms(result.matching_programs)}</p>
       </>
@@ -79,7 +80,7 @@ function ResultFacts({ result }: { result: CriteriaResult }) {
   return (
     <>
       <p><strong>{fields.university}</strong> {result.university_name}</p>
-      <p><strong>{fields.location}</strong> {result.university_location}</p>
+      <p><strong>{fields.location}</strong> {placeText(copy, result.university_location)}</p>
       <p><strong>{fields.degree}</strong> {named('degree_level', result.degree_level)}</p>
       <p><strong>{v2.duration}</strong> {result.duration_years ? v2.years(result.duration_years) : unknown}</p>
       <p><strong>{fields.language}</strong> {named('teaching_language', result.language)}</p>
@@ -128,7 +129,7 @@ function Result({ result, programs, isPaid, heading: Heading }: {
       <Compare result={result} programs={programs} />
       {'program_id' in result && (
         <>
-          <TrackDeadline programId={result.program_id} program={result.program_name} university={result.university_name} />
+          <TrackDeadline programId={result.program_id} program={result.program_name} university={result.university_name} deadlines={result.application_deadlines} />
           <EstimateCosts program={result.program_name} university={result.university_name} />
         </>
       )}

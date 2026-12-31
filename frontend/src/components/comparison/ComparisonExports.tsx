@@ -5,16 +5,11 @@ import { useCopy } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
 import { requestComparisonExport } from '@/services/exports';
+import { today } from '@/lib/deadlines';
 import type { ComparisonData } from '@/types/quiz';
 
 type Failure = 'signIn' | 'notIncluded' | 'expired' | 'generic';
 const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn', 403: 'notIncluded' };
-
-/** The student's own date as YYYY-MM-DD. */
-function today(): string {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-}
 
 function download(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);

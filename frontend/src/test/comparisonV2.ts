@@ -1,5 +1,5 @@
 /**
- * Synthetic comparison data with `schema_version` "2" (docs/decisions/0019-quiz-v2-comparison.md). It is made
+ * Synthetic comparison data with `schema_version` "2" (docs/decisions/0019-quiz-v2-comparison.md and 0037). It is made
  * from version 2's results as the backend does it, so the two always agree. Nothing here is a real university fact.
  *
  * The strings that the contract fixes are in comparisonV2Text.json, because source files hold no Romanian text.
@@ -15,11 +15,12 @@ export const TEXT_V2 = text;
 export const SNAPSHOT_V2 = "synthetic.snapshot.version2";
 /** In the order of the contract. */
 export const FACTS_V2 = [
-  "city", "degree_level", "duration_years", "teaching_language", "language_level", "tuition_annual_eur", "living_costs_annual_eur",
-  "entrance_exam", "state_funded", "scholarship", "dorm", "theory_practice", "class_size", "ownership",
+  "city", "degree_level", "duration_years", "teaching_language", "language_level", "tuition_annual_eur",
+  "application_deadlines", "semester_fee_eur", "places", "bac_profiles", "extra_language", "living_costs_annual_eur", "entrance_exam", "state_funded", "scholarship", "dorm", "theory_practice", "class_size", "ownership",
 ] as const;
 export type FactKey = (typeof FACTS_V2)[number];
-export type FactValue = string | number | boolean | null;
+/** The facts of docs/decisions/0037 are lists and objects; realFacts.ts has some. */
+export type FactValue = string | number | boolean | object | null;
 export interface FactV2 {
   value: FactValue;
   status: "verified" | "not_verified" | "sample" | "unknown";
@@ -42,6 +43,17 @@ export interface ProgramV2 {
   sample_data: boolean;
   facts: Record<FactKey, FactV2>;
   official_url: string | null;
+}
+
+/** Facts that a test gives to the programs of its results, by program ID. */
+const GIVEN_FACTS = new WeakMap<V2Response, Record<number, Partial<Record<FactKey, FactV2>>>>();
+/** The same results with these facts, with the deadlines also in the results themselves. */
+export function withFacts(reply: V2Response, facts: Record<number, Partial<Record<FactKey, FactV2>>>): V2Response {
+  for (const result of [...reply.matches, ...reply.unranked]) {
+    Object.assign(result, { application_deadlines: facts[result.program_id]?.application_deadlines?.value ?? null });
+  }
+  GIVEN_FACTS.set(reply, facts);
+  return reply;
 }
 
 const UNIVERSITY_IDS: Record<string, number> = {
@@ -124,7 +136,7 @@ export function fullResponseV2(): V2Response {
     field: null, grades: "unknown", notices: ["degree_unknown", "language_unknown", "dorm_unknown"], sample_data: true,
   }));
   reply.total = { ranked: 14, unranked: 2 };
-  return reply;
+  return withFacts(reply, {});
 }
 
 /** What the backend compares for these results, with the full comparison. A free student's: freeComparison.ts */
@@ -133,7 +145,7 @@ export function comparisonOf(reply: V2Response) {
     const { rank, program_id, program_name, university_name, field, match_score, coverage, components, grades, notices, sample_data } = each;
     return {
       rank, program_id, program_name, university_id: UNIVERSITY_IDS[university_name] ?? 900 + program_id, university_name, field, match_score, coverage,
-      components, grades, notices, sample_data, facts: factsOf(program_id), official_url: program_id === 70 ? null : `https://example.org/${program_id}`,
+      components, grades, notices, sample_data, facts: { ...factsOf(program_id), ...GIVEN_FACTS.get(reply)?.[program_id] }, official_url: program_id === 70 ? null : `https://example.org/${program_id}`,
     };
   });
   return {
@@ -179,7 +191,7 @@ export function withoutPart(program: ProgramV2, id: string): ProgramV2 {
 export const UNIVERSITIES_V2: University[] = [...Object.entries(UNIVERSITY_IDS), ["Example Academy Elsewhere", 47] as const]
   .map(([name, id], index) => ({
     ...structuredClone(UNIVERSITIES[index]), id, name, name_en: name,
-    programs: PROGRAMS_V2.filter(({ university_id }) => university_id === id).map(({ program_id, program_name }) => ({ id: program_id, name: program_name })),
+    programs: PROGRAMS_V2.filter(({ university_id }) => university_id === id).map(({ program_id, program_name }) => ({ id: program_id, name: program_name, application_deadlines: null })),
   }));
 
 /** The parts in each list, by the rule of docs/decisions/0018-quiz-v2-pages.md. */
@@ -214,7 +226,7 @@ export function valuePattern(key: FactKey, value: FactValue, language: Language)
   if (typeof value === "boolean") return new RegExp(`^${value ? yes : no}$`);
   if (typeof value === "number") return new RegExp(`^${value.toLocaleString(locale).replace(".", "\\.")}$`);
   if (key === "theory_practice" || key === "class_size") return language === "en" ? /^\p{Lu}[\p{L} -]{2,}$/u : new RegExp(`^(?!${value}$)\\p{Lu}[\\p{L} -]{2,}$`, "iu");
-  return words[value!]?.[language] ?? new RegExp(`^${value}`);
+  return words[value as string]?.[language] ?? new RegExp(`^${value}`);
 }
 /** Wording of version 1 for values that were filled in. */
 export const MIDDLE_VALUE = /middle value|valo\S+ de mijloc/i;

@@ -24,7 +24,7 @@ Not placed yet: the rest of step 4 and step 8. The owner also talks to 15 studen
 Free, for students who want to study in English in the Netherlands or Germany. It needs:
 
 1. The cost calculator (step 5). Done on 2026-12-31.
-2. Real programs in place of the invented ones (part of step 11): the English bachelor's programs collected on 2026-12-31, checked again, with their gaps filled or shown as unknown. Plan: [0037](decisions/0037-real-programs-in-the-catalog.md).
+2. Real programs in place of the invented ones (part of step 11). Built on 2026-12-31: 92 English bachelor's programs in the Netherlands and Germany, with a source for every fact and gaps shown as unknown; the Romanian universities are hidden until their data is real. Still to do: the owner reviews our labels, and every deadline and tuition amount is compared with its page again before the opening. [0037](decisions/0037-real-programs-in-the-catalog.md).
 3. Hosting and a hosted database (part of step 13). Free plans first; no money is spent without the owner's word.
 4. Password reset, a privacy policy and terms (part of step 13). Someone with legal knowledge checks the texts, because some students are under 18.
 5. Pages that tell the truth: what does not work yet is hidden or says "coming soon", and the homepage does not claim 5,000 students or a trained AI.

@@ -93,7 +93,7 @@ describe.each(LANGUAGES)("version 2's Excel file in %s", (language) => {
     }));
   });
 
-  it("shows the 14 facts: numbers as numbers, 0 too, and yes and no as words", () => {
+  it("shows the 19 facts: numbers as numbers, 0 too, and yes and no as words", () => {
     BY_UNIVERSITY_V2.forEach(({ program_name, facts, official_url }, position) => {
       FACTS_V2.forEach((key, offset) => {
         const cell = rows[position][FIRST_FACT + offset];

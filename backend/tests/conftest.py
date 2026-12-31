@@ -13,6 +13,9 @@ serial run has no PYTEST_XDIST_WORKER and keeps the plain name.
 
 EXCHANGE_RATES_URL is empty, so neither the tests nor the servers that they start ever ask the
 European Central Bank. tests/core/test_exchange_rates.py points it at a server of its own.
+
+CATALOG_FILE of the machine running the tests is never used. A test that needs the test catalog
+(tests/data/test_catalog.db, docs/decisions/0037) names it itself.
 """
 import os
 from pathlib import Path
@@ -29,3 +32,4 @@ for _name in ("test_unihub.db", "test_initial_quiz.db"):
 
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
 os.environ["EXCHANGE_RATES_URL"] = ""
+os.environ.pop("CATALOG_FILE", None)

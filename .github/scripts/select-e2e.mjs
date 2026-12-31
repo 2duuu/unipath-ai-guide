@@ -48,6 +48,8 @@ export const JOURNEYS = {
     seconds: 170,
   },
   "quiz.spec.ts": { pages: ["Index", "Quiz"], routes: ["quiz"], seconds: 49 },
+  // Measured locally, not on GitHub yet
+  "real-catalog.spec.ts": { pages: ["Quiz", "Compare"], routes: ["quiz", "universities"], seconds: 50 },
   "recommendation.spec.ts": { pages: ["Training", "Documents"], routes: ["recommendations", "training", "applications", "auth", "packages"], seconds: 40 },
   "reminders.spec.ts": { pages: ["Applications", "Contact"], routes: ["applications", "auth", "packages"], seconds: 65 },
   "saved.spec.ts": {
@@ -161,9 +163,9 @@ function buildGraph() {
   return { everywhere, uses };
 }
 
-/** Files that no journey runs, whatever they contain. */
+/** Files that no journey runs, whatever they contain. Not the test catalog in backend/tests/data/, which most of them use. */
 const isIrrelevant = (file) =>
-  /^docs\/|\.md$|^backend\/tests\/|^frontend\/src\/.*\.test\.tsx?$/.test(file);
+  /^docs\/|\.md$|^backend\/tests\/(?!data\/)|^frontend\/src\/.*\.test\.tsx?$/.test(file);
 
 /** The journeys to run for these changed files, sorted; empty if none can be affected. */
 export function selectJourneys(files) {

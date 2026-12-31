@@ -386,6 +386,8 @@ it("nothing of the help is written into the fields, saved or shown in the CV", a
   for (const language of LANGUAGES) {
     const { title, details } = SPORT[language];
     await openWith("activities", { title, details }, language);
+    // The number of pages comes a moment after the CV itself.
+    await waitFor(() => expect(allText(sheet(language))).toContain(CV_TEXT[language].onePage), { timeout: 5_000 });
     const cv = allText(sheet(language));
     for (const name of TABS) {
       await openTab(language, name);

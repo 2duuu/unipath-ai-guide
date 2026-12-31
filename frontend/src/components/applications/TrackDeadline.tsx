@@ -9,16 +9,21 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useApplications } from '@/hooks/use-applications';
 import { useCopy } from '@/i18n';
 import { trackProgram } from '@/lib/applications';
+import { deadlineText, suggestedDate } from '@/lib/comparison/programFacts';
+import { today } from '@/lib/deadlines';
 import { ROUTES } from '@/lib/routes';
+import type { KnownDeadline } from '@/types/quiz';
 import './applications.css';
 
 interface Program {
   programId: number;
   program: string;
   university: string;
+  /** Those of the catalog, if it has any. */
+  deadlines?: KnownDeadline[] | null;
 }
 
-function Confirmation({ programId, program, university, isSending, onDone, onCancel }: Program & {
+function Confirmation({ programId, program, university, deadlines, isSending, onDone, onCancel }: Program & {
   /** While it is true, the dialog stays open. */
   isSending: MutableRefObject<boolean>;
   onDone: () => void;
@@ -26,10 +31,11 @@ function Confirmation({ programId, program, university, isSending, onDone, onCan
 }) {
   const copy = useCopy();
   const t = copy.applications;
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => suggestedDate(deadlines ?? [], today()));
   const [isWrong, setIsWrong] = useState(false);
   const [failure, setFailure] = useState<Awaited<ReturnType<typeof trackProgram>>>(null);
   const [busy, setBusy] = useState(false);
+  const listId = useId();
   const dateRef = useRef<HTMLInputElement>(null);
 
   const submit = async (event: FormEvent) => {
@@ -56,7 +62,15 @@ function Confirmation({ programId, program, university, isSending, onDone, onCan
         <DialogDescription>{copy.comparison.program(program, university)}</DialogDescription>
       </DialogHeader>
       <p>{t.track.where}</p>
-      <Field label={t.track.date} hint={t.track.noDeadline} error={isWrong ? t.form.errors.date : undefined}>
+      {deadlines?.length > 0 && (
+        <>
+          <p id={listId}>{t.track.known}</p>
+          <ul className="track-known" aria-labelledby={listId}>
+            {deadlines.map((deadline, index) => <li key={index}>{deadlineText(copy, deadline)}</li>)}
+          </ul>
+        </>
+      )}
+      <Field label={t.track.date} hint={deadlines?.length > 0 ? copy.comparison.deadlines.check : t.track.noDeadline} error={isWrong ? t.form.errors.date : undefined}>
         {(props) => <input {...props} ref={dateRef} type="date" value={date} onChange={(event) => setDate(event.target.value)} />}
       </Field>
       {failure && <p role="alert" className="applications-alert">{failure === 'dateFailed' ? t.track.dateFailed : t.failures[failure]}</p>}

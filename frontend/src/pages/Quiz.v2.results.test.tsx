@@ -8,6 +8,7 @@ import { server, textOf } from "@/test/quizResults";
 import {
   KINDS, card, nameOf, openResultsV2, pageText, partsUnder, response, resultsTitle, switchTo, type Part, type V2Result,
 } from "@/test/quizV2";
+import realFacts from "@/test/realFactsText.json";
 import { FILTERS, GRADES, NOTICES, v2Copy } from "@/test/quizV2Copy";
 
 type Copy = Awaited<ReturnType<typeof openResultsV2>>;
@@ -16,6 +17,9 @@ const ONE_AS_PLURAL = { en: /\b1 (programs|universities|criteria)\b/, ro: /\b1 (
 
 const part = (id: string, points: number | null, max_points: number, status = points === null ? "unknown" : "scored") =>
   ({ id, group: "interests", points, max_points, status }) as Part;
+/** "Iasi, Romania" with the country in the page's language (docs/decisions/0037-real-programs-in-the-catalog.md). */
+const placeIn = (language: "en" | "ro", location: string) =>
+  location.replace(/, (\w+)$/, (_, country: "Romania") => `, ${realFacts[language].countries[country]}`);
 /** A first result with these parts. */
 function withParts(kind: "quick" | "full", ...parts: Part[]) {
   const reply = response(kind);
@@ -95,7 +99,7 @@ describe.each(BOTH)("the $kind quiz's results in $language", ({ kind, language }
     const copy = await openResultsV2(kind, reply, language);
     for (const result of [...reply.matches, ...reply.unranked]) {
       const inside = card(result);
-      expect(inside).toHaveTextContent(result.university_location);
+      expect(inside).toHaveTextContent(placeIn(language, result.university_location));
       if (kind === "quick") {
         // An unranked university has no best program.
         const { bestProgram, oneProgram, matchingPrograms } = v2Copy(copy);

@@ -5,8 +5,9 @@ import { EstimateCosts } from '@/components/costs/EstimateCosts';
 import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { useCopy } from '@/i18n';
 import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
+import { DEADLINES } from '@/lib/comparison/programFacts';
 import type { List, Part, View } from '@/lib/comparison/view';
-import type { ComparisonProgram } from '@/types/quiz';
+import type { ComparisonProgram, KnownDeadline } from '@/types/quiz';
 import { FactList } from './FactList';
 
 function PartItem({ part: { name, score, status, points, max, note } }: { part: Part }) {
@@ -93,7 +94,12 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
         </dl>
         {coverage && <p className="compared-closeness">{coverage}</p>}
         {closeness && <p className="compared-closeness">{closeness}</p>}
-        <TrackDeadline programId={program.program_id} program={program.program_name} university={program.university_name} />
+        <TrackDeadline
+          programId={program.program_id}
+          program={program.program_name}
+          university={program.university_name}
+          deadlines={program.facts[DEADLINES]?.value as KnownDeadline[] | null}
+        />
         <EstimateCosts program={program.program_name} university={program.university_name} />
       </div>
       <div className="compared-breakdown">

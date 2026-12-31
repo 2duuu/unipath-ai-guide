@@ -226,7 +226,7 @@ XLSX = {"format": "xlsx", "snapshot": "not-a-jwt"}
 
 @pytest.mark.parametrize("body", [
     {}, [], {"format": "xlsx"}, {"snapshot": "not-a-jwt"}, {**XLSX, "format": "docx"}, {**XLSX, "format": "XLSX"},
-    {**XLSX, "snapshot": 5}, {**XLSX, "snapshot": None}, {**XLSX, "snapshot": "x" * 1_000_001},
+    {**XLSX, "snapshot": 5}, {**XLSX, "snapshot": None}, {**XLSX, "snapshot": "x" * 1_500_001},
     {**XLSX, "program_ids": [1]}, {**XLSX, "program_ids": []}, {**XLSX, "programs": []},
     PDF, *[{**PDF, "program_ids": ids} for ids in (
         None, [], 1, [1, 1], list(range(1, 52)), [True], ["1"], [1.0], [None])],
@@ -236,9 +236,9 @@ def test_invalid_body(exporter, body):
 
 
 @pytest.mark.parametrize("body, expected", [
-    ({**XLSX, "snapshot": "x" * 1_000_000}, (400, BAD_SNAPSHOT)),
+    ({**XLSX, "snapshot": "x" * 1_500_000}, (400, BAD_SNAPSHOT)),
     ({**PDF, "program_ids": list(range(1, 51))}, (400, BAD_SNAPSHOT)),
-], ids=["1,000,000 characters", "50 programs"])
+], ids=["1,500,000 characters", "50 programs"])
 def test_the_limits_themselves_are_allowed(exporter, body, expected):
     assert _result(exporter.send(body)) == expected
 

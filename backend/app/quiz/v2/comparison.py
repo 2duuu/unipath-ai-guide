@@ -56,12 +56,14 @@ def _facts(answers: Dict[str, Any], program: ProgramData) -> Dict[str, Any]:
         return _detail_fact(program, name, program.details.get(name))
 
     return {
-        "city": catalog_fact(program.stored_city),
+        "city": _sourced(program, "city", program.stored_city),
         "degree_level": catalog_fact((program.degree_level or "").lower()),
-        "duration_years": catalog_fact(program.duration_years),
-        "teaching_language": catalog_fact(program.language),
+        "duration_years": _sourced(program, "length_semesters", program.duration_years),
+        "teaching_language": _sourced(program, "teaching_language", program.language),
         "language_level": detail("language_level"),
         "tuition_annual_eur": _detail_fact(program, "tuition_eur", tuition_fee(answers, program)),
+        **{name: detail(name) for name in (
+            "application_deadlines", "semester_fee_eur", "places", "bac_profiles", "extra_language")},
         "living_costs_annual_eur": detail("living_costs_eur"),
         "entrance_exam": detail("entrance_exam"),
         "state_funded": detail("state_funded"),
@@ -71,6 +73,11 @@ def _facts(answers: Dict[str, Any], program: ProgramData) -> Dict[str, Any]:
         "class_size": detail("class_size"),
         "ownership": ownership_fact(program.ownership),
     }
+
+
+def _sourced(program: ProgramData, name: str, value: Any) -> Dict[str, Any]:
+    """A value of the catalog's own columns, with its source if the detail `name` is known."""
+    return _detail_fact(program, name, value) if name in program.details else catalog_fact(value)
 
 
 def _detail_fact(program: ProgramData, name: str, value: Any) -> Dict[str, Any]:

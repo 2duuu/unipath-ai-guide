@@ -102,7 +102,8 @@ The backend is available at:
 The database is initialised automatically when the API starts. The default
 SQLite database is stored in `backend/data/app.db`. It holds accounts and quiz data, so Git
 ignores it. The university catalog comes from the tracked `backend/data/catalog.db`; to change
-the catalog, edit that file and restart the backend.
+the catalog, edit `backend/data/real_programs.json`, run `python -m scripts.build_catalog` in `backend/`
+and restart the backend.
 
 New students get version 2 of the quiz. To go back to the first quiz, start the backend with
 `QUIZ_VERSION=1`. To try version 2 with invented program data, which the results mark, use

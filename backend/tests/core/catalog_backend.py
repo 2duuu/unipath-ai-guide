@@ -1,6 +1,6 @@
 """Runs the real app from a copy of the backend, so tests can change its catalog file.
 
-Contract: docs/decisions/0010-separate-student-data.md. The copy has its own data folder,
+Contract: docs/decisions/0010-separate-student-data.md and 0037-real-programs-in-the-catalog.md. The copy has its own data folder,
 so nothing here can touch the tracked catalog or a local working database.
 """
 import hashlib
@@ -19,7 +19,9 @@ from sqlalchemy import JSON
 from app.db.database import Base
 
 BACKEND = Path(__file__).resolve().parents[2]
-CATALOG = BACKEND / "data" / "catalog.db"
+# The invented catalog that existing tests and journeys use, and the one the website loads (0037)
+CATALOG = BACKEND / "tests" / "data" / "test_catalog.db"
+WEBSITE_CATALOG = BACKEND / "data" / "catalog.db"
 # The tables from before quiz version 2, whose reviewed content does not change (0017).
 FIRST_TABLES = ("universities", "programs", "courses", "admission_criteria")
 # `program_details` is listed from the moment the app has it.
@@ -109,9 +111,10 @@ class BackendCopy:
 
 
 def _plain(table, column, value):
-    """JSON is compared by meaning; SQL NULL and JSON null both reach the app as None."""
+    """JSON is compared by meaning; SQL NULL and JSON null both reach the app as None.
+    SQLite stores a JSON number, such as 6 semesters, as a number and not as text."""
     is_json = isinstance(Base.metadata.tables[table].columns[column].type, JSON)
-    return json.loads(value) if is_json and value is not None else value
+    return json.loads(value) if is_json and isinstance(value, str) else value
 
 
 def catalog_rows(path, tables=CATALOG_TABLES):

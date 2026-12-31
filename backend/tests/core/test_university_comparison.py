@@ -60,7 +60,7 @@ def test_adds_the_six_facts_in_order_and_keeps_every_existing_field(site):
         "country": "Romania", "description": "Synthetic text.", "description_translations": {"en": "Synthetic text."},
         "tuition_annual_eur": 4321, "tuition_annual_ron": None, "acceptance_rate": 0.37, "student_count": 23456,
         "type": "public", "programs_count": 1, "program_fields": ["stem"], "website": "https://example.com/ro/",
-        "national_rank": 17, "programs": [{"id": 1, "name": "Synthetic program"}],
+        "national_rank": 17, "programs": [{"id": 1, "name": "Synthetic program", "application_deadlines": None}],
     }
 
 
@@ -74,7 +74,7 @@ def test_lists_the_programs_by_name_then_id_and_never_the_invented_deadline(site
         db.commit()
     listed = {university["name"]: university for university in _get(site)}
     assert listed["Synthetic University"]["programs"] == [
-        {"id": 3, "name": "Art"}, {"id": 2, "name": "Law"}, {"id": 4, "name": "Law"}, {"id": 1, "name": "Physics"}]
+        {"id": id, "name": name, "application_deadlines": None} for id, name in ((3, "Art"), (2, "Law"), (4, "Law"), (1, "Physics"))]
     assert listed["Synthetic University"]["programs_count"] == 4
     assert listed["University without programs"]["programs"] == []
     assert "2031" not in site.get("/api/universities").text

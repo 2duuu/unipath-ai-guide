@@ -19,7 +19,7 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[2]
 TRANSLATIONS = BACKEND / "data" / "translations" / "university_descriptions.ro.json"
-CATALOG = BACKEND / "data" / "catalog.db"
+CATALOG = BACKEND / "tests" / "data" / "test_catalog.db"
 CEDILLA = set("şţŞŢ")
 
 
@@ -92,55 +92,20 @@ def test_unknown_university_or_empty_description():
     assert m.description_translations(1, "") == {}
 
 
-def test_universities_endpoint_includes_translations():
-    from fastapi import FastAPI
+def test_universities_endpoint_includes_translations(tmp_path):
+    """With a real, temporary database, so the test does not depend on how the endpoint reads it."""
     from fastapi.testclient import TestClient
 
-    from app.api.routes import universities
-
-    class Uni:
-        id = 1
-        name = "Universitatea Politehnica din Bucuresti"
-        name_en = None
-        city = "Bucharest"
-        country = "Romania"
-        description = None
-        tuition_annual_eur = None
-        tuition_annual_ron = None
-        acceptance_rate = None
-        student_count = None
-        founded_year = None
-        type = "public"
-        website = None
-        national_rank = None
+    from app.db.database import SessionLocal, UniversityDB
+    from app.main import app
+    from tests.core.synthetic_backend import temporary_database
 
     entry = load_file()["1"]
-    Uni.description_en = entry["source_en"]
-
-    class Query:
-        def __init__(self, items):
-            self.items = items
-        def filter(self, *a, **k):
-            return self
-        def all(self):
-            return self.items
-        def count(self):
-            return len(self.items)
-
-    class Session:
-        def query(self, model):
-            return Query([Uni()] if model.__name__ == "UniversityDB" else [])
-        def close(self):
-            pass
-
-    app = FastAPI()
-    app.include_router(universities.router)
-    original = universities.SessionLocal
-    universities.SessionLocal = Session
-    try:
+    with temporary_database(tmp_path / "universities.db"):
+        with SessionLocal() as db:
+            db.add(UniversityDB(id=1, name="Universitatea Politehnica din Bucuresti", description_en=entry["source_en"]))
+            db.commit()
         body = TestClient(app).get("/api/universities").json()
-    finally:
-        universities.SessionLocal = original
     uni = body["universities"][0]
     assert uni["description"] == entry["source_en"]
     assert uni["description_translations"] == {"en": entry["source_en"], "ro": entry["ro"]}

@@ -95,8 +95,36 @@ export interface ComparisonPoint {
   params: Record<string, string | number>;
 }
 
+/** A deadline of the catalog (docs/decisions/0037-real-programs-in-the-catalog.md). */
+export interface KnownDeadline {
+  start: 'september' | 'february';
+  who: 'eu_eea' | 'other' | 'everyone';
+  round: 'early' | 'regular';
+  /** YYYY-MM-DD, or `month_day` (MM-DD) if the university's page has no year. */
+  date?: string;
+  month_day?: string;
+  /** In the same form as the last day. */
+  opens?: string;
+  /** Only for students who want this from the university. */
+  if?: 'housing';
+}
+
+/** A fact with several details. Its name says which it has. */
+export interface FactDetails {
+  amount?: number;
+  includes_ticket?: boolean;
+  count?: number;
+  selection?: boolean;
+  accepted?: ('real' | 'uman')[];
+  theoretical_only?: boolean;
+  /** ISO 639 code. */
+  language?: string;
+  level?: string;
+}
+export type FactValue = string | number | boolean | KnownDeadline[] | FactDetails;
+
 export interface ComparisonFact {
-  value: string | number | boolean | null;
+  value: FactValue | null;
   /** `sample`: invented, for trying quiz version 2. */
   status: 'verified' | 'not_verified' | 'sample' | 'unknown';
   source_url: string | null;
@@ -189,6 +217,8 @@ export interface CriteriaProgram extends CriteriaBase {
   degree_level: string;
   duration_years: number | null;
   language: string | null;
+  /** Not in results from before the deadlines were known. */
+  application_deadlines?: KnownDeadline[] | null;
 }
 
 export type CriteriaResult = CriteriaUniversity | CriteriaProgram;

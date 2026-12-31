@@ -9,7 +9,9 @@ from contextlib import closing
 import pytest
 
 from app.db.database import Base
-from tests.core.catalog_backend import BACKEND, CATALOG, CATALOG_TABLES, OLD_CATALOG, STUDENT_TABLES, write_catalog
+from tests.core.catalog_backend import (
+    BACKEND, CATALOG, CATALOG_TABLES, OLD_CATALOG, STUDENT_TABLES, WEBSITE_CATALOG, write_catalog,
+)
 
 REPOSITORY = BACKEND.parent
 SQLITE = b"SQLite format 3\x00"
@@ -72,11 +74,12 @@ def test_a_student_database_is_found_whatever_its_name(tmp_path):
     assert forbidden_databases(repository, tmp_path) == {"notes.txt": ["student_profiles"], "copied-log": ["journal"]}
 
 
-def test_catalog_file_is_tracked_and_has_no_leftovers_of_student_data():
+@pytest.mark.parametrize("catalog", [WEBSITE_CATALOG, CATALOG], ids=lambda path: path.name)
+def test_catalog_file_is_tracked_and_has_no_leftovers_of_student_data(catalog):
     """Deleting tables leaves their rows readable in the file until it is rewritten (VACUUM)."""
-    assert _git(REPOSITORY, "ls-files", "--error-unmatch", str(CATALOG)).returncode == 0, "catalog.db is not tracked"
-    content = CATALOG.read_bytes()
-    with closing(sqlite3.connect(f"file:{CATALOG}?mode=ro&immutable=1", uri=True)) as connection:
+    assert _git(REPOSITORY, "ls-files", "--error-unmatch", str(catalog)).returncode == 0, f"{catalog.name} is not tracked"
+    content = catalog.read_bytes()
+    with closing(sqlite3.connect(f"file:{catalog}?mode=ro&immutable=1", uri=True)) as connection:
         assert connection.execute("PRAGMA freelist_count").fetchone() == (0,)
     account_columns = {"password_hash", "reset_token"} & set(Base.metadata.tables["student_profiles"].columns.keys())
     leftovers = [text for text in ("$argon2", *STUDENT_TABLES, *sorted(account_columns)) if text.encode() in content]
@@ -93,7 +96,8 @@ def test_working_databases_are_ignored(name):
 
 
 @pytest.mark.parametrize("path", [
-    "backend/data/catalog.db", "backend/data/translations/university_descriptions.ro.json",
+    "backend/data/catalog.db", "backend/tests/data/test_catalog.db", "backend/data/real_programs.json",
+    "backend/data/translations/university_descriptions.ro.json",
 ])
 def test_catalog_files_are_not_ignored(path):
     assert _git(REPOSITORY, "check-ignore", "--no-index", "-q", path).returncode == 1

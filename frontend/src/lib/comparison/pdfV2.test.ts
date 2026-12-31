@@ -134,7 +134,7 @@ describe.each(LANGUAGES)("version 2's PDF file in %s", (language) => {
     });
   });
 
-  it("has all 14 facts with their status, 0 and \"No\" as values, and the source of a verified one", async () => {
+  it("has all 19 facts with their status, 0 and \"No\" as values, and the source of a verified one", async () => {
     const own = sections(await create(language, PROGRAMS_V2), BY_UNIVERSITY_V2);
     BY_UNIVERSITY_V2.forEach(({ program_name, facts, official_url }, index) => {
       const shown = own[index];

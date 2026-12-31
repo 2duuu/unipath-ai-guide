@@ -173,3 +173,16 @@ describe("match explanations", () => {
     expect(screen.getByText("This is a reach school.")).toBeInTheDocument();
   });
 });
+
+describe("the place of a match", () => {
+  it("has the country in the interface language", async () => {
+    const i18n = await renderQuiz();
+    submitInitialQuiz.mockResolvedValue({ profile_id: 1, match_type: "university", matches: [MATCH] });
+    await finishQuiz();
+    expect(await screen.findByText(/Cluj-Napoca, Romania$/)).toBeInTheDocument();
+    await act(async () => {
+      i18n.setLanguage("ro");
+    });
+    expect(screen.getByText(/Cluj-Napoca, România$/)).toBeInTheDocument();
+  });
+});

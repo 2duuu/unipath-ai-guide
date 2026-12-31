@@ -611,6 +611,13 @@
   color: var(--ink);
 }
 
+.track-known {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
 /* Beside the button that closes the dialog. */
 .track-dialog h2 {
   padding: 0 1.5rem;

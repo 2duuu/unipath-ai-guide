@@ -18,6 +18,7 @@ async def get_universities(
 ):
     """Get list of universities with optional filtering."""
     from app.db.database import ProgramDB, UniversityDB
+    from app.quiz.v2.data import load_deadlines
     db = SessionLocal()
     try:
         query = db.query(UniversityDB)
@@ -44,6 +45,7 @@ async def get_universities(
                     filtered_unis.append(uni)
             universities = filtered_unis
         
+        deadlines = load_deadlines(db)
         result = []
         for uni in universities:
             # Count programs
@@ -73,7 +75,10 @@ async def get_universities(
                 "type": uni.type,
                 "programs_count": programs_count,
                 "program_fields": program_fields,
-                "programs": [{"id": p.id, "name": p.name} for p in sorted(programs, key=lambda p: (p.name, p.id))],
+                "programs": [
+                    {"id": p.id, "name": p.name, "application_deadlines": deadlines.get(p.id)}
+                    for p in sorted(programs, key=lambda p: (p.name, p.id))
+                ],
                 "website": uni.website,
                 "national_rank": uni.national_rank,
                 "comparison": describe_university(uni),
