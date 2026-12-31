@@ -7,6 +7,7 @@ import { ROUTES } from '@/lib/routes';
 const PATHS = {
   downloads: ROUTES.compare, applications: ROUTES.applications, documents: ROUTES.documents,
   training: ROUTES.training, cv: ROUTES.cv, letter: ROUTES.letter, recommendation: ROUTES.recommendation,
+  costs: ROUTES.costs,
 };
 
 export interface SignedIn {

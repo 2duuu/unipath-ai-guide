@@ -1,6 +1,6 @@
 /**
  * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md, with
- * 0028-cv-and-letter-training.md for `cv_letters` and 0028-free-explanations.md for the line about explanations), written out
+ * 0028-cv-and-letter-training.md for `cv_letters` and 0028-free-explanations.md for the line about explanations, and 0036-cost-calculator.md), written out
  * from the contract; the texts are in servicesText.json. The tests never read the site's own list or texts for it. The markup is open, except that
  * what a package includes is a list; everything else is found by role, name and text.
  */
@@ -12,7 +12,7 @@ import { PACKAGE_INFO, address, openSite, packageInfo, server, textOf, type Copy
 
 export const TIERS = ["free", "decision_clarity", "application_prep", "guided_support"] as const;
 export type Tier = (typeof TIERS)[number];
-export const PAID = TIERS.slice(1);
+export const PAID = ["decision_clarity", "application_prep", "guided_support"] as const;
 
 export const packageName = (language: Language, tier: Tier) => ({
   free: texts[language].free,
@@ -25,7 +25,7 @@ export interface Service { id: string; package: Tier; status: "available" | "com
 export const SERVICES: Service[] = [
   { id: "quiz", package: "free", status: "available", path: "/quiz" },
   { id: "compare", package: "free", status: "available", path: "/compare" },
-  { id: "cost_calculator", package: "decision_clarity", status: "coming_soon", path: null },
+  { id: "cost_calculator", package: "decision_clarity", status: "available", path: "/cost-calculator" },
   { id: "ai_chat", package: "decision_clarity", status: "coming_soon", path: null },
   { id: "applications", package: "application_prep", status: "available", path: "/applications" },
   { id: "documents", package: "application_prep", status: "available", path: "/documents" },
@@ -146,10 +146,14 @@ export async function expectSoonIsNotClickable(menu: HTMLElement, language: Lang
 // --- What a package includes ---
 
 export interface Line { name: string; soon: boolean; /** One line that says what it does. */ explained: boolean }
-const EXPLAINED = ["applications", "documents", "cv_letters", "counselling"];
+const EXPLAINED = ["cost_calculator", "applications", "documents", "cv_letters", "counselling"];
 /** Lines without a service of their own: first in Choose Confidently, last in Free. */
 const EXTRAS = { en: texts.en.extras, ro: texts.ro.extras };
 const EXPLANATIONS = { en: texts.en.explained, ro: texts.ro.explained };
+/** The last line of each paid package: how much of the cost calculator it has (0036). */
+const COST_LIMITS = { decision_clarity: "3", application_prep: "10", guided_support: null };
+const limitLine = (language: Language, tier: Exclude<Tier, "free">) =>
+  (COST_LIMITS[tier] === null ? texts[language].noLimits : texts[language].limits.replace(/\{n\}/g, COST_LIMITS[tier]));
 const everythingIn = (language: Language, tier: Tier) => `${texts[language].everythingIn} ${packageName(language, tier)}`;
 /** The lines that this package adds to the one below it. */
 export function linesOf(language: Language, tier: Tier): Line[] {
@@ -158,7 +162,7 @@ export function linesOf(language: Language, tier: Tier): Line[] {
   const plain = (name: string) => ({ name, soon: false, explained: false });
   return [
     ...(tier === "decision_clarity" ? EXTRAS[language].map(plain) : []), ...services,
-    ...(tier === "free" ? [plain(EXPLANATIONS[language])] : []),
+    plain(tier === "free" ? EXPLANATIONS[language] : limitLine(language, tier)),
   ];
 }
 export function contentsOf(language: Language, tier: Tier): Line[] {
@@ -167,7 +171,8 @@ export function contentsOf(language: Language, tier: Tier): Line[] {
 }
 
 const known = (language: Language) =>
-  [...TIERS.map((tier) => everythingIn(language, tier)), ...EXTRAS[language], EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
+  // The limits first, because they start with the name of a service.
+  [...PAID.map((tier) => limitLine(language, tier)), ...TIERS.map((tier) => everythingIn(language, tier)), ...EXTRAS[language], EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
 /** A line that the contract does not have keeps its whole text as its name. */
 function readLine(language: Language, item: Element): Line {
   const text = textOf(item);

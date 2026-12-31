@@ -106,7 +106,8 @@ the catalog, edit that file and restart the backend.
 
 New students get version 2 of the quiz. To go back to the first quiz, start the backend with
 `QUIZ_VERSION=1`. To try version 2 with invented program data, which the results mark, use
-`QUIZ_SAMPLE_DATA=true`. See `backend/.env.example`.
+`QUIZ_SAMPLE_DATA=true`. To try the cost calculator with invented costs of test universities, use
+`COST_SAMPLE_DATA=true`. See `backend/.env.example`.
 
 #### Updating from a version that used `unihub.db`
 

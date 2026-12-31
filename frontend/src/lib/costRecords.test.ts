@@ -1,6 +1,6 @@
 /**
  * Filling an estimate from cost records ("From records to costs" in docs/decisions/0036-cost-calculator.md),
- * and the 9 test universities from the file to the totals. All amounts are invented; the expected ones are worked out by hand.
+ * and the 10 test universities from the file to the totals. All amounts are invented; the expected ones are worked out by hand.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -37,13 +37,13 @@ const filled = (low: number, records: string[], details: Partial<Cost> = {}): Co
 });
 
 describe("one record for one cost", () => {
-  it("leaves everything unknown without records", () => {
+  it("leaves everything as in a new estimate without records", () => {
     for (const housing of ["campus", "off_campus", "home"] as const) expect(fill([], housing)).toEqual(emptyCosts());
   });
 
   it.each<[CostId, CostRecord["item"], Cost["frequency"]]>([
     ["transport", "transport_ticket", "semester"], ["tuition", "tuition", "semester"], ["materials", "materials", "year"],
-    ["travel_home", "travel_home", "trip"], ["personal", "personal", "month"], ["insurance", "health_insurance", "year"],
+    ["arrival_travel", "arrival_travel", "once"], ["arrival_stay", "arrival_stay", "once"], ["travel_home", "travel_home", "trip"], ["personal", "personal", "month"], ["insurance", "health_insurance", "year"],
   ])("fills %s from %s, as it is written there", (id, item, frequency) => {
     const costs = fill([record(item, { amount_min: 80, amount_max: 95, currency: "SEK", frequency })]);
     expect(costs).toEqual({ ...emptyCosts(), [id]: filled(80, [`own/${item}`], { high: 95, currency: "SEK", frequency }) });
@@ -51,6 +51,14 @@ describe("one record for one cost", () => {
 
   it.each(["not_published", "not_searched"] as const)("keeps a cost unknown when its record is %s", (status) => {
     expect(fill([record("tuition", { ...NO_AMOUNT, status })])).toEqual(emptyCosts());
+  });
+
+  it.each<[string, CostRecord[]]>([
+    ["not published", [notPublished("arrival_stay")]],
+    ["per month", [record("arrival_stay")]],
+    ["there in two variants", ["a", "b"].map((variant) => record("arrival_stay", { variant, frequency: "once" }))],
+  ])("does not say that the accommodation on the way is not paid when its record is %s", (_, records) => {
+    expect(fill(records)).toEqual({ ...emptyCosts(), arrival_stay: { ...emptyCosts().arrival_stay, state: "unknown" } });
   });
 
   it("keeps a known 0", () => {
@@ -77,6 +85,7 @@ describe("a record whose frequency the cost does not allow", () => {
     ["deposit", "month", ["campus_deposit"], "once"],
     ["food", "semester", ["food"], "month"],
     ["transport", "once", ["transport_ticket"], "month"],
+    ["arrival_travel", "trip", ["arrival_travel"], "once"],
     ["travel_home", "month", ["travel_home"], "trip"],
     ["tuition", "month", ["tuition"], "year"],
     ["university_deposit", "year", ["university_deposit"], "once"],
@@ -422,12 +431,13 @@ describe("at home", () => {
       record("campus_rent", { includes: ["utilities"] }), record("campus_deposit", { frequency: "once" }),
       record("private_rent", { includes: ["utilities"] }), record("private_deposit", { frequency: "once" }),
       record("meal_plan", { compulsory: true }), record("food"), record("travel_home", { frequency: "trip" }), record("transport_ticket"),
+      record("arrival_travel", { frequency: "once" }), record("arrival_stay", { frequency: "once" }),
     ], "home");
     expect(costs).toEqual({ ...emptyCosts(), transport: filled(100, ["own/transport_ticket"]) });
   });
 });
 
-// --- The 9 test universities, from the shipped file to the totals ---
+// --- The 10 test universities, from the shipped file to the totals ---
 
 interface Shown { low: number | null; high?: number; missing?: string[]; withoutRate?: string[]; unconverted?: [Currency, number][] }
 interface Row { month: Shown; start: Shown; year: Shown; withTuition: Shown; deposits: [Result["deposits"][number]["id"], Shown][]; lost: Shown | null }
@@ -485,17 +495,17 @@ const TABLE: [string, number, Housing, Rates, Row][] = [
     {
       month: none(["rent", "utilities", "food", "transport", "travel_home", "service_fees", "materials", "insurance", "official_costs", "personal"]),
       start: none([
-        "rent", "utilities", "deposit", "food", "transport", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
+        "rent", "utilities", "deposit", "food", "transport", "arrival_travel", "university_deposit", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
         "personal"]),
       year: none([
-        "rent", "utilities", "food", "transport", "travel_home", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
+        "rent", "utilities", "food", "transport", "arrival_travel", "travel_home", "entry_fees", "service_fees", "materials", "insurance", "official_costs",
         "personal"]),
       withTuition: none([
-        "rent", "utilities", "food", "transport", "travel_home", "tuition", "entry_fees", "service_fees", "materials", "insurance",
+        "rent", "utilities", "food", "transport", "arrival_travel", "travel_home", "tuition", "entry_fees", "service_fees", "materials", "insurance",
         "official_costs", "personal"]),
       deposits: [["deposit", none(["deposit"])], ["university_deposit", none(["university_deposit"])]],
       lost: none([
-        "rent", "utilities", "deposit", "food", "transport", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials",
+        "rent", "utilities", "deposit", "food", "transport", "arrival_travel", "travel_home", "university_deposit", "entry_fees", "service_fees", "materials",
         "insurance", "official_costs", "personal"]),
     }],
   ["8: 12 rents and a range", 8, "campus", {},
@@ -510,6 +520,10 @@ const TABLE: [string, number, Housing, Rates, Row][] = [
       month: { low: 15, missing: ["food"] }, start: { low: 1055, missing: ["food"] }, year: { low: 1190, missing: ["food"] },
       withTuition: { low: 1190, missing: ["food"] }, deposits: [["university_deposit", known(1000)]], lost: null,
     }],
+  ["10: the trip there by car", 10, "campus", {},
+    { month: known(500), start: known(810), year: known(5310), withTuition: known(5310), deposits: [], lost: null }],
+  ["10, at home: there is no trip, and food is unknown", 10, "home", {},
+    { month: none(["food"]), start: none(["food"]), year: none(["food"]), withTuition: none(["food"]), deposits: [], lost: null }],
 ];
 
 describe("the test universities", () => {

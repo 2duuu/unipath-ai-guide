@@ -51,7 +51,7 @@ const Checkout = () => {
   const isOwnedPackage = currentPackage && packageTierParam && currentPackage === packageTierParam;
   const isDowngradeFlow = fromTierParam && packageTierParam && isDowngrade(fromTierParam, packageTierParam);
   // It cannot be confirmed while nothing that it adds is ready; who has it keeps it.
-  const isSoon = packageTierParam !== null && !isOwnedPackage && isPackageSoon(en, packageTierParam);
+  const isSoon = packageTierParam !== null && !isOwnedPackage && isPackageSoon(packageTierParam);
   const isUpgradeFlow = !isSoon && fromTierParam && packageTierParam && isUpgrade(fromTierParam, packageTierParam) && !isOwnedPackage;
 
   useEffect(() => {

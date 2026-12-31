@@ -93,7 +93,7 @@ export function ViewPackageDetailsButton({
           </div>
 
           <DialogFooter>
-            {isPackageSoon(en, packageTier) && <ClaimPackageButton packageTier={packageTier} />}
+            {isPackageSoon(packageTier) && <ClaimPackageButton packageTier={packageTier} />}
             <Button 
               variant="outline" 
               onClick={() => setShowDetailsDialog(false)}

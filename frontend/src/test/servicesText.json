@@ -15,6 +15,8 @@
       "counselling": "Counselling"
     },
     "explained": "Your quiz results explained",
+    "limits": "Cost calculator: {n} saved estimates and {n} exports to PDF or Excel",
+    "noLimits": "Cost calculator: unlimited estimates and exports",
     "extras": [
       "The full comparison: points of every part, 3 programs, PDF and Excel"
     ],
@@ -36,6 +38,8 @@
       "counselling": "Consiliere"
     },
     "explained": "Explicații pentru rezultatele testului",
+    "limits": "Calculator de costuri: {n} estimări salvate și {n} exporturi în PDF sau Excel",
+    "noLimits": "Calculator de costuri: estimări și exporturi nelimitate",
     "extras": [
       "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel"
     ],

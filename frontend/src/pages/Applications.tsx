@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { LockedBox, SignInLink, WithEntries } from '@/components/applications/Account';
+import { EstimateCosts } from '@/components/costs/EstimateCosts';
 import { Countdown, DateList, DocumentsLink, MonthView, doneId, editId, hasGoogleLink, namesOf } from '@/components/applications/Dates';
 import { ApplicationForm, DateForm } from '@/components/applications/Forms';
 import { useAuth } from '@/contexts/AuthContext';
@@ -139,6 +140,7 @@ function MyEntries({ entries }: { entries: Entries }) {
                         {copy.documents.line(documentsOf(documents, application.id).filter(isReady).length, documentsOf(documents, application.id).length)}
                       </p>
                       <p><DocumentsLink applicationId={application.id} name={nameOf(application.id)} /></p>
+                      <EstimateCosts program={application.program_name} university={application.university_name} isQuiet />
                     </div>
                     <button
                       type="button"

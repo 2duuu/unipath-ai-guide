@@ -143,7 +143,7 @@ cd frontend && npx playwright test applications.spec.ts documents.spec.ts   # th
 If it prints nothing, no journey is needed. (`playwright test` without names runs all of them.)
 
 `npm run test:e2e` starts the API with quiz version 1 (`QUIZ_VERSION=1`) on port 8084, a second one with
-the default, version 2, and invented program data on port 8085 (for `e2e/quiz-v2.spec.ts` and the account page in `e2e/saved.spec.ts`), and the built site on port 4173 by
+the default, version 2, invented program data and the invented costs of the test universities on port 8085 (for `e2e/quiz-v2.spec.ts`, `e2e/costs.spec.ts` and the account page in `e2e/saved.spec.ts`), and the built site on port 4173 by
 itself. Each API uses an empty temporary database and copies the catalog into it
 from `backend/data/catalog.db`, so the journeys never change the catalog or a local database. The first time, run
 `npx playwright install chromium`.

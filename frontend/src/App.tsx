@@ -15,6 +15,7 @@ import Account from "./pages/Account";
 import Applications from "./pages/Applications";
 import Documents from "./pages/Documents";
 import Training from "./pages/Training";
+import Costs from "./pages/Costs";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import PackageCheckout from "./pages/PackageCheckout";
@@ -52,6 +53,7 @@ const App = () => (
           <Route path={ROUTES.cv} element={<Training page="cv" />} />
           <Route path={ROUTES.letter} element={<Training page="letter" />} />
           <Route path={ROUTES.recommendation} element={<Training page="recommendation" />} />
+          <Route path={ROUTES.costs} element={<Costs />} />
           <Route path={ROUTES.login} element={<Login />} />
           <Route path={ROUTES.signup} element={<Signup />} />
           {LEGACY_REDIRECTS.map(({ from, to }) => (

@@ -1,6 +1,7 @@
 /** One program in a comparison: its score parts, what fits and what does not, and catalog facts. */
 import type { CSSProperties } from 'react';
 import { Lock } from 'lucide-react';
+import { EstimateCosts } from '@/components/costs/EstimateCosts';
 import { TrackDeadline } from '@/components/applications/TrackDeadline';
 import { useCopy } from '@/i18n';
 import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
@@ -93,6 +94,7 @@ export function ComparedProgram({ program, view }: { program: ComparisonProgram;
         {coverage && <p className="compared-closeness">{coverage}</p>}
         {closeness && <p className="compared-closeness">{closeness}</p>}
         <TrackDeadline programId={program.program_id} program={program.program_name} university={program.university_name} />
+        <EstimateCosts program={program.program_name} university={program.university_name} />
       </div>
       <div className="compared-breakdown">
         <h4>{c.breakdown}</h4>
