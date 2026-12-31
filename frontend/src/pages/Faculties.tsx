@@ -255,7 +255,7 @@ const Faculties = () => {
                       {university.name}
                     </h3>
                     <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                      {describe(university) || t.defaultDescription}
+                      {describe(university) || countryText(en, university.country)}
                     </p>
 
                     {foundPrograms(university).length > 0 && (
