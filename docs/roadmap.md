@@ -58,7 +58,7 @@ Decided by the owner on 2026-12-31:
 
 | # | Step | Notes |
 | --- | --- | --- |
-| 11 | Real university data, started on 2026-12-31 (see the working order above): programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data Also open the sources of the country costs in the cost calculator and check their amounts, which were confirmed only through search results ([0036](decisions/0036-cost-calculator.md)) |
+| 11 | Real university data, started on 2026-12-31 (see the working order above): programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data. Also open the sources of the country costs in the cost calculator and check their amounts, which were confirmed only through search results ([0036](decisions/0036-cost-calculator.md)) |
 | 12 | Admin panel, part 1: admin and packages | Added by the owner on 2026-12-30. Needed once packages can no longer be claimed for free. See "Admin panel and consultants" below |
 | 13 | Launch preparation, partly needed for the first version: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
 
