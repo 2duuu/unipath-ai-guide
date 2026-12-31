@@ -140,6 +140,7 @@ def _program(result: Result) -> Dict[str, Any]:
         "program_id": program.id, "program_name": program.name, "university_name": program.university_name,
         "university_location": _location(result), "degree_level": program.degree_level,
         "duration_years": program.duration_years, "language": program.language,
+        "application_deadlines": program.details.get("application_deadlines"),
         "field": program.details.get("quiz_field"), **describe_score(result),
     }
 

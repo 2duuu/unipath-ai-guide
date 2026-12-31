@@ -3,6 +3,7 @@
 See docs/decisions/0010-separate-student-data.md.
 """
 import hashlib
+import os
 import sqlite3
 from pathlib import Path
 from typing import Optional
@@ -31,8 +32,21 @@ STATE = CatalogStateDB.__table__
 STATE_ID = 1
 
 
-def sync_catalog(engine: Engine, path: Path = CATALOG_PATH) -> None:
+def catalog_path() -> Path:
+    """The website's catalog, or for tests the one that CATALOG_FILE names. RuntimeError in production.
+
+    See docs/decisions/0037-real-programs-in-the-catalog.md."""
+    named = os.getenv("CATALOG_FILE", "").strip()
+    if not named:
+        return CATALOG_PATH
+    if os.getenv("APP_ENV", "").strip().lower() == "production":
+        raise RuntimeError("CATALOG_FILE must be empty in production, because it is for tests only")
+    return Path(named).resolve()
+
+
+def sync_catalog(engine: Engine, path: Optional[Path] = None) -> None:
     """Replace the catalog tables with the file's content if the file has changed."""
+    path = path or catalog_path()
     try:
         file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
         previous = _stored_hash(engine)
