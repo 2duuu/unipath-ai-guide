@@ -45,8 +45,8 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   │   └── v2/               # Version 2: questions, texts, answer checks, program data, scoring, comparison
 │   │   ├── llm/                  # Optional LLM: explanations, rephrasing and interviews; prompts, checks, budget, switching between services
 │   │   └── matching/             # engine.py (initial), refined_engine.py (program-level), comparison.py
-│   ├── data/                     # catalog.db (tracked university catalog), sample_program_details.json and sample_costs.json (invented); app.db and test DBs are generated
-│   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py, tag_programs.py (catalog tags), try_rephrase.py and try_letter.py (the real AI, by hand)
+│   ├── data/                     # real_programs.json (the real programs with their sources) and catalog.db, which is built from it, sample_program_details.json and sample_costs.json (invented); app.db and test DBs are generated
+│   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py, build_catalog.py (makes catalog.db), try_rephrase.py and try_letter.py (the real AI, by hand)
 │   ├── tests/
 │   │   ├── initial_quiz/         # Initial quiz + basic matching engine
 │   │   ├── extended_quiz/        # Extended quiz, refined matching, DB queries

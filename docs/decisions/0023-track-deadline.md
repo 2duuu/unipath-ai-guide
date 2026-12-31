@@ -17,9 +17,8 @@ deadline page, only for Prepare to Apply and Guided Support. It builds on 0021 a
 The button "Track deadline: {program}, {university}" opens a dialog; nothing is sent before it is confirmed. It names the program, says
 where it goes, and has an optional date field.
 
-- **No deadline is filled in.** The catalog has no verified one: its only date is invented. The dialog says so and never shows that date.
-  A student who knows the deadline can enter it. When verified dates with source and academic year exist, the dialog lists
-  them and confirming adds them; that needs its own contract, and 0021 already has the fields for the source.
+- **Known deadlines** are listed, and one may be filled in, by the rules of [0037](0037-real-programs-in-the-catalog.md). For a program without one,
+  the dialog says that we have none, and a student who knows it can enter it.
 - Confirming sends `POST /api/applications` with `program_id`. With a date it then sends `POST /api/application-dates` for that application,
   titled "Application deadline" / "Termen de înscriere", without time and note. A double click sends each once.
 - If the program cannot be added, the dialog stays open with the reason and what was typed. If only the date fails, it says that the

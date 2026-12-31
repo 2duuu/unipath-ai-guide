@@ -1,6 +1,6 @@
 # 0037: Real programs in the catalog
 
-Status: accepted by the owner on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Being built.
+Status: accepted by the owner on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Built on 2026-12-31. The owner's review of the labels is still open.
 
 ## Problem
 
@@ -65,7 +65,7 @@ and leaves an existing target as it was. The file:
 
 - `type` of a university is optional. `field` is the group of the page `/universities` (`stem`, `business`, ...).
 - Every program needs the fact `teaching_language`, whose value also goes to `programs.language`. Every fact needs all five keys with a value,
-  an `http(s)` address and a real date. A program name may appear once per university. Unknown keys are refused at every level.
+  an `http(s)` address and a real date. `academic_year` is the year the page names; if it names none, the year in which it was read. A program name may appear once per university. Unknown keys are refused at every level.
 - Facts are stored with `basis` = `official`, tags with `editorial`. `duration_years` is stored only if `length_semesters` is even.
 - A tag cannot be written as a fact, nor a fact as a tag. Tags are only `quiz_field`, `specializations`, `subjects`, `activities` and `combines`, in
   the forms of 0017; the first two are required.
@@ -114,6 +114,12 @@ everyone and without `if`, has a year, and the date is not over. The student can
 
 Programs that are taught fully in English, from the list collected on 2026-12-31. A program goes in when its page, teaching
 language, tuition for EU students and deadline are known, or when the missing one is clearly shown as unknown.
+
+The file has 92 programs at 8 universities, with teaching language and yearly living costs for all of them. Unknown and shown so: the
+deadline of 5 programs, the EU tuition of 3, the length of 4, and the tuition for students from outside the EU for most programs in Amsterdam and Munich.
+Deadlines are those for EU and EEA students. The list had one program that no longer takes new students (Management and Technology in
+Heilbronn); its successor, Management and Data Science, is in the catalog instead.
+
 Before the first version opens, every deadline and tuition amount is compared with its page again. After that, at least before
 each application season.
 

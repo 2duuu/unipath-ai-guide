@@ -132,14 +132,15 @@ one already asked is replaced by the program's next one, because it would look l
 A new catalog table `program_details` holds one value per row: `program_id`, `name`, `value` (JSON),
 `basis` (`official` or `editorial`; a row with any other basis is ignored), `source_url`, `excerpt`, `retrieved_at`,
 `academic_year`. One row per program and name. **No row means unknown.** Existing tables stay as they
-are, so version 1 keeps working. `python -m scripts.tag_programs` writes the editorial tags.
+are, so version 1 keeps working. `python -m scripts.build_catalog` writes them
+from the reviewed file ([0037](0037-real-programs-in-the-catalog.md), which also adds more names).
 
 | `name` | `value` | `basis` when real |
 | --- | --- | --- |
 | `quiz_field` | one `fields` option | editorial |
 | `specializations`, `activities`, `career_goals`, `combines`, `industries`, `work_types`, `environments`, `markets`, `work_settings` | list of option IDs | editorial |
 | `analytical_creative`, `patient_contact` | one option ID | editorial |
-| `subjects` | list of `subjects` options | official |
+| `subjects` | list of `subjects` options | official, or editorial since 0037 |
 | `theory_practice` | one `theory_practice` option | official |
 | `teaching_formats` | list of `teaching_formats` options | official |
 | `class_size` | `small`, `medium`, `large` | official |
@@ -157,8 +158,8 @@ From the existing tables: `programs.language` may name several languages, separa
 Country and language names are translated to codes with a fixed list, and a name that is not in it is
 unknown. Degrees are compared without letter case, and `phd` is `doctorate`.
 
-- **Editorial tags** `quiz_field` and `specializations` are stored for the 37 catalog programs,
-  classified by us from the program's name. They are in the tracked catalog.
+- **Editorial tags** are classified by us and are in the tracked catalog. Those of the 37 invented programs are in the test
+  catalog; those of the real programs are in `backend/data/real_programs.json` (0037).
 - **Sample data** for everything else is invented, for trying the quiz before scraping. It is in
   `backend/data/sample_program_details.json`, is never in the catalog file, and is used only with
   `QUIZ_SAMPLE_DATA=true`. The backend does not start with that setting when `APP_ENV=production`.

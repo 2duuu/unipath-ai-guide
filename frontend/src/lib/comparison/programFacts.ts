@@ -33,6 +33,9 @@ export function suggestedDate(deadlines: KnownDeadline[], today: string): string
   return fitting.length === 1 && only.date >= today ? only.date : '';
 }
 
+/** The profiles' names in Romania, in both languages. */
+const PROFILES = { real: 'Real', uman: 'Uman' };
+
 type Details = Exclude<FactValue, string | number | boolean | KnownDeadline[]>;
 
 /** Facts with several details, by name. */
@@ -40,7 +43,11 @@ const TEXTS: Record<string, (copy: Copy, details: Details) => string> = {
   semester_fee_eur: (copy, { amount, includes_ticket }) =>
     copy.comparison.semesterFee(copy.format.price(amount), includes_ticket === true),
   places: (copy, { count, selection }) => copy.comparison.places(count ?? null, selection ?? null),
-  bac_profiles: (copy, { accepted, theoretical_only }) => copy.comparison.bacProfiles(accepted, theoretical_only === true),
+  bac_profiles: (copy, { accepted, theoretical_only }) => {
+    const { or, theoreticalOnly } = copy.comparison.bacProfiles;
+    const profiles = accepted.map((profile) => PROFILES[profile]).reduce(or);
+    return theoretical_only ? theoreticalOnly(profiles) : profiles;
+  },
   extra_language: (copy, { language, level }) =>
     copy.comparison.extraLanguage(new Intl.DisplayNames(copy.meta.locale, { type: 'language' }).of(language), level ?? null),
 };

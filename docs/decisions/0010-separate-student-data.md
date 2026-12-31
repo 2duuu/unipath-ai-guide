@@ -38,7 +38,8 @@ At startup, after creating missing tables:
 - The copy uses SQLAlchemy, with no SQLite-only statements for the working database, so a
   hosted PostgreSQL can be used later. Only SQLite is tested for now.
 
-Changing the catalog means editing `catalog.db` and committing it. Edits made directly in a
+Changing the catalog means editing `backend/data/real_programs.json`, running `python -m scripts.build_catalog` and committing both
+(since [0037](0037-real-programs-in-the-catalog.md)). Edits made directly in a
 working database are replaced the next time the file changes.
 
 ## Protection

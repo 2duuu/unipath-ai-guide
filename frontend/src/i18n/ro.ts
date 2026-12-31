@@ -989,8 +989,10 @@ export const ro: Copy = {
       const limit = n === null ? "Limitate" : count(n, "loc", "locuri");
       return hasSelection === null ? limit : `${limit}, ${hasSelection ? "cu" : "fără"} selecție`;
     },
-    bacProfiles: (accepted, isTheoreticalOnly) =>
-      accepted.map((profile) => ({ real: "Real", uman: "Uman" })[profile]).join(" sau ") + (isTheoreticalOnly ? ", doar filiera teoretică" : ""),
+    bacProfiles: {
+      or: (first, second) => `${first} sau ${second}`,
+      theoreticalOnly: (profiles) => `${profiles}, doar filiera teoretică`,
+    },
     extraLanguage: (language, level) => (level ? `${language}, nivel ${level}` : `${language}, nivelul nu este precizat`),
     countries: { Netherlands: "Țările de Jos", Germany: "Germania", Romania: "România" },
     notVerified: "Neverificat",

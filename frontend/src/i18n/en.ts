@@ -986,9 +986,10 @@ export const en = {
       const limit = n === null ? "Limited" : `${n} ${n === 1 ? "place" : "places"}`;
       return hasSelection === null ? limit : `${limit}, ${hasSelection ? "with" : "without"} a selection`;
     },
-    /** "Real" and "Uman" are the names of the profiles in Romania. */
-    bacProfiles: (accepted: ("real" | "uman")[], isTheoreticalOnly: boolean) =>
-      accepted.map((profile) => ({ real: "Real", uman: "Uman" })[profile]).join(" or ") + (isTheoreticalOnly ? ", theoretical track only" : ""),
+    bacProfiles: {
+      or: (first: string, second: string) => `${first} or ${second}`,
+      theoreticalOnly: (profiles: string) => `${profiles}, theoretical track only`,
+    },
     extraLanguage: (language: string, level: string | null) => (level ? `${language}, level ${level}` : `${language}, level not stated`),
     /** By the catalog's name. */
     countries: { Netherlands: "Netherlands", Germany: "Germany", Romania: "Romania" } as Record<string, string>,
