@@ -30,6 +30,12 @@ export function momentOf(date: string, time: string, timeZone: string): number |
   }
 }
 
+/** The student's own date as YYYY-MM-DD. */
+export function today(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 /** Noon of a calendar day for the student, which exists on every day. */
 export function dayOf(date: string): Date {
   const [year, month, day] = date.split('-').map(Number);

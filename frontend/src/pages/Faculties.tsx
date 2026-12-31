@@ -10,6 +10,7 @@ import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
 import { TrackDeadline } from "@/components/applications/TrackDeadline";
 import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from "@/components/comparison/controls";
+import { countryText } from "@/lib/comparison/programFacts";
 import { universitySelection, useSelection } from "@/lib/comparison/selection";
 import { getUniversities, type University } from "@/services/universities";
 import { useCopy, useLanguage } from "@/i18n";
@@ -361,7 +362,7 @@ const Faculties = () => {
                 <h2 className="font-display text-2xl font-bold text-foreground mb-2">
                   {selectedUniversity.name}
                 </h2>
-                <p className="text-muted-foreground">{selectedUniversity.city}, {selectedUniversity.country}</p>
+                <p className="text-muted-foreground">{selectedUniversity.city}, {countryText(en, selectedUniversity.country)}</p>
               </div>
               <button
                 onClick={() => setSelectedUniversity(null)}
@@ -443,10 +444,10 @@ const Faculties = () => {
                 <div>
                   <h3 className="font-semibold text-foreground mb-3">{t.studyPrograms}</h3>
                   <ul className="track-programs">
-                    {selectedUniversity.programs.map(({ id, name }) => (
+                    {selectedUniversity.programs.map(({ id, name, application_deadlines }) => (
                       <li key={id}>
                         <span>{name}</span>
-                        <TrackDeadline programId={id} program={name} university={selectedUniversity.name} />
+                        <TrackDeadline programId={id} program={name} university={selectedUniversity.name} deadlines={application_deadlines} />
                       </li>
                     ))}
                   </ul>

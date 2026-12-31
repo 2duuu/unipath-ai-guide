@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { addFinishedQuiz, dropFinishedQuizzes } from '@/lib/finishedQuizzes';
 import { deleteComparison, keepComparison, useComparison } from '@/lib/keptComparison';
 import { clearQuizResults, keepResults, keptResults, programChoice, resultsGeneration, setSignInReason } from '@/lib/keptResults';
+import { placeText } from '@/lib/comparison/programFacts';
 import { programSelection, universitySelection } from '@/lib/comparison/selection';
 import { CompareButton, CompareControls } from '@/components/comparison/controls';
 import { finishedAnswers, isAnswered, isCriteriaQuestion, lacksGradeRange } from '@/lib/criteriaQuiz';
@@ -543,7 +544,7 @@ export default function Quiz() {
           {isProgram ? (
             <>
               <p><strong>{q.fields.university}</strong> {(match as ProgramMatch).university_name}</p>
-              <p><strong>{q.fields.location}</strong> {(match as ProgramMatch).university_location}</p>
+              <p><strong>{q.fields.location}</strong> {placeText(en, (match as ProgramMatch).university_location)}</p>
               <p><strong>{q.fields.degree}</strong> {(match as ProgramMatch).degree_level.toUpperCase()} {(match as ProgramMatch).duration_years ? q.years((match as ProgramMatch).duration_years) : `(${en.comparison.unknown})`}</p>
               <p><strong>{q.fields.language}</strong> {(match as ProgramMatch).language || en.comparison.unknown}</p>
               <p><strong>{q.fields.tuition}</strong> {match.tuition_annual === null ? en.comparison.tuitionUnknown : q.perYear(en.format.number(match.tuition_annual))}</p>
@@ -553,7 +554,7 @@ export default function Quiz() {
             </>
           ) : (
             <>
-              <p><strong>{q.fields.location}</strong> {(match as UniversityMatch).location}</p>
+              <p><strong>{q.fields.location}</strong> {placeText(en, (match as UniversityMatch).location)}</p>
               <p><strong>{q.fields.tuition}</strong> {q.perYear(en.format.number(match.tuition_annual))}</p>
               <p><strong>{q.fields.acceptanceRate}</strong> {((match as UniversityMatch).acceptance_rate * 100).toFixed(0)}%</p>
               <p><strong>{q.fields.size}</strong> {(match as UniversityMatch).size}</p>

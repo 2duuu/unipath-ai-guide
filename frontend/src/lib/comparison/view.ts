@@ -5,7 +5,8 @@
 import type { Copy } from '@/i18n';
 import { sortParts } from '@/lib/criteriaQuiz';
 import type { ComparisonData, ComparisonProgram } from '@/types/quiz';
-import { careTexts, closenessText, componentName, componentScore, FACTS, noteText, pointTexts } from './text';
+import { DEADLINES } from './programFacts';
+import { careTexts, closenessText, componentName, componentScore, FACTS, isKnown, noteText, pointTexts } from './text';
 
 /** A part of the index. */
 export interface Part {
@@ -107,6 +108,7 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
   const number = (value: number) => value.toLocaleString(copy.meta.locale, { maximumFractionDigits: 1 });
   const asked = new Set(data.programs.flatMap(({ components }) =>
     components.filter(({ status }) => status !== 'not_asked').map(({ id }) => id)));
+  const hasDeadline = data.programs.some(({ facts }) => isKnown(facts[DEADLINES]));
   const hasSample = data.programs.some((program) => program.sample_data);
   return {
     isCriteria: true,
@@ -149,7 +151,7 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
     pdfNotes: [c.about.unknown, c.about.unverified, own.tuitionNote, own.listsNote, own.indexNote],
     excelNotes: [
       own.ranking(data.total), c.about.unknown, c.about.unverified, own.tuitionNote, own.listsNote, own.colors,
-      ...(data.total ? [c.about.gold] : []), own.indexNote,
+      ...(data.total ? [c.about.gold] : []), own.indexNote, ...(hasDeadline ? [c.deadlines.check] : []),
     ],
   };
 }
@@ -157,6 +159,7 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
 /** The facts of version 2, in the order of its contract. */
 const CRITERIA_FACTS = [
   'city', 'degree_level', 'duration_years', 'teaching_language', 'language_level', 'tuition_annual_eur',
+  DEADLINES, 'semester_fee_eur', 'places', 'bac_profiles', 'extra_language',
   'living_costs_annual_eur', 'entrance_exam', 'state_funded', 'scholarship', 'dorm', 'theory_practice', 'class_size', 'ownership',
 ];
 

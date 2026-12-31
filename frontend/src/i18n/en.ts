@@ -947,6 +947,11 @@ export const en = {
       duration_years: "Duration (years)",
       teaching_language: "Teaching language",
       tuition_annual_eur: "Tuition per year (EUR)",
+      application_deadlines: "Application deadlines",
+      semester_fee_eur: "Fee per semester",
+      places: "Places",
+      bac_profiles: "Romanian Bac profiles accepted",
+      extra_language: "Another language you need",
       accommodation_monthly_eur: "Accommodation per month (EUR)",
       faculty: "Faculty",
       ownership: "Public or private",
@@ -965,6 +970,28 @@ export const en = {
       teaching_languages: "Teaching languages",
     } as Record<string, string>,
     unknown: "Unknown",
+    readOn: (date: string) => `read on ${date}`,
+    deadlines: {
+      check: "Check the date on the university's page before you apply.",
+      february: "February start",
+      early: "Early round",
+      housing: "If you want university housing",
+      period: (first: string, last: string) => `${first} to ${last}`,
+      noYear: (day: string) => `${day}, year not stated`,
+      who: { eu_eea: "EU and EEA students", other: "students from other countries", everyone: "all students" },
+    },
+    semesterFee: (amount: string, hasTicket: boolean) => (hasTicket ? `${amount}, with a public transport ticket` : amount),
+    /** null: the university does not say. */
+    places: (n: number | null, hasSelection: boolean | null) => {
+      const limit = n === null ? "Limited" : `${n} ${n === 1 ? "place" : "places"}`;
+      return hasSelection === null ? limit : `${limit}, ${hasSelection ? "with" : "without"} a selection`;
+    },
+    /** "Real" and "Uman" are the names of the profiles in Romania. */
+    bacProfiles: (accepted: ("real" | "uman")[], isTheoreticalOnly: boolean) =>
+      accepted.map((profile) => ({ real: "Real", uman: "Uman" })[profile]).join(" or ") + (isTheoreticalOnly ? ", theoretical track only" : ""),
+    extraLanguage: (language: string, level: string | null) => (level ? `${language}, level ${level}` : `${language}, level not stated`),
+    /** By the catalog's name. */
+    countries: { Netherlands: "Netherlands", Germany: "Germany", Romania: "Romania" } as Record<string, string>,
     notVerified: "Not verified",
     verified: "Verified",
     website: "University website",
@@ -1225,6 +1252,7 @@ export const en = {
       date: "Application deadline (optional)",
       dateTitle: "Application deadline",
       confirm: "Add to my applications",
+      known: "Deadlines we know:",
       dateFailed: "The program was added, but the date was not saved. Please try again.",
     },
     google: "Add to Google Calendar",

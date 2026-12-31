@@ -1,5 +1,6 @@
 /** Comparison data as words, shared by the page, the PDF and the Excel file. */
 import type { Copy } from '@/i18n';
+import { detailsText } from './programFacts';
 import type { ComparisonComponent, ComparisonFact, ComparisonPoint, ComparisonProgram } from '@/types/quiz';
 
 export const FACTS = [
@@ -43,6 +44,7 @@ export const factText = (copy: Copy, key: string, fact?: ComparisonFact): string
   if (!isKnown(fact)) return copy.comparison.unknown;
   if (key === 'founded_year') return String(fact.value);
   if (typeof fact.value === 'boolean') return fact.value ? copy.comparison.criteria.yes : copy.comparison.criteria.no;
+  if (typeof fact.value === 'object') return detailsText(copy, key, fact.value);
   return typeof fact.value === 'number' ? copy.format.number(fact.value) : valueLabel(copy, key, fact.value);
 };
 

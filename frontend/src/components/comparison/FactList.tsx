@@ -1,6 +1,8 @@
 /** Catalog facts with their verification status and a link to the official website. */
 import { useCopy } from '@/i18n';
+import { DEADLINES } from '@/lib/comparison/programFacts';
 import { factText, isKnown, statusText } from '@/lib/comparison/text';
+import { dayOf } from '@/lib/deadlines';
 import type { ComparisonFact } from '@/types/quiz';
 
 export function FactList({ title, keys, facts, website }: {
@@ -23,14 +25,16 @@ export function FactList({ title, keys, facts, website }: {
               {isKnown(facts[key]) && (
                 <> <span className={`fact-status ${facts[key].status}`}>{statusText(copy, facts[key])}</span></>
               )}
-              {facts[key].source_url && (
+              {facts[key]?.source_url && (
                 <span className="fact-source">
                   {facts[key].academic_year}{' '}
+                  {facts[key].retrieved_at && `(${c.readOn(copy.format.date(dayOf(facts[key].retrieved_at)))}) `}
                   <a href={facts[key].source_url} target="_blank" rel="noopener noreferrer" aria-label={c.criteria.sourceOf(c.facts[key])}>
                     {c.criteria.source}
                   </a>
                 </span>
               )}
+              {key === DEADLINES && isKnown(facts[key]) && <span className="fact-source">{c.deadlines.check}</span>}
             </dd>
           </div>
         ))}

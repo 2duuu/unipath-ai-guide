@@ -1,5 +1,5 @@
 /** The university catalog. Contract: docs/contracts.md */
-import type { ComparisonFact } from '@/types/quiz';
+import type { ComparisonFact, KnownDeadline } from '@/types/quiz';
 
 export interface University {
   id: number;
@@ -18,7 +18,7 @@ export interface University {
   programs_count: number;
   program_fields: string[];
   /** By name. Contract: docs/decisions/0023-track-deadline.md */
-  programs: { id: number; name: string }[];
+  programs: { id: number; name: string; application_deadlines?: KnownDeadline[] | null }[];
   website: string;
   national_rank: number | null;
   comparison: { facts: Record<string, ComparisonFact>; official_url: string | null };
