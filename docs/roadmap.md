@@ -7,19 +7,37 @@ The status below is from 2026-12-25. Check the open pull requests and `main` for
 
 ## Working order from January 2027
 
-The owner agreed on 2026-12-31 to collect real data earlier, so that a free launch is possible around the Bac results on 23 June 2027.
+The owner decided on 2026-12-31 to open a small free version first, and to keep 23 June 2027 (the Bac results) for the big launch.
+The goal for now is to become known. Making money comes when the final product is done.
 The step numbers below stay the same, because other documents use them. This order wins over the order of the tables.
 
 | When | What |
 | --- | --- |
-| January | Finish the cost calculator (step 5), then the reminders by e-mail (step 7). Collect 5 real programs as a trial, 2 in the Netherlands, 2 in Germany and 1 in Romania, to see how long one takes. The owner talks to 15 students or parents who applied abroad |
-| From 1 February | Real university data (step 11). Small features can continue alongside it |
-| Before the launch | Admin and packages (step 12) and launch preparation (step 13). Dates and costs collected early are checked again |
-| After the launch | "Book a session" (step 6), the PDF report (step 9) and the AI chat (step 10) |
+| Until the first version, about mid-February (an estimate) | The list "The first version" below |
+| After the first version | Reminders by e-mail (step 7), more countries and Romania (step 11), "Book a session" (step 6), the PDF report (step 9), the AI chat (step 10) |
+| Before 23 June | Admin and packages (step 12), the rest of launch preparation (step 13). Dates and costs collected early are checked again |
 
-Not placed yet: the rest of step 4 and step 8. A step still starts only when the owner asks for it.
+Not placed yet: the rest of step 4 and step 8. The owner also talks to 15 students or parents who applied abroad.
 
-The data to collect, decided by the owner on 2026-12-31: for the launch, all programs in Romania and 5 universities in each of 5 countries, starting with the Netherlands and Germany, which students look for most. After the launch, country by country, up to the top 5 to 15 universities of each European country.
+### The first version
+
+Free, for students who want to study in English in the Netherlands or Germany. It needs:
+
+1. The cost calculator (step 5). Done on 2026-12-31.
+2. Real programs in place of the invented ones (part of step 11): the English bachelor's programs collected on 2026-12-31, checked again, with their gaps filled or shown as unknown. Plan: [0037](decisions/0037-real-programs-in-the-catalog.md).
+3. Hosting and a hosted database (part of step 13). Free plans first; no money is spent without the owner's word.
+4. Password reset, a privacy policy and terms (part of step 13). Someone with legal knowledge checks the texts, because some students are under 18.
+5. Pages that tell the truth: what does not work yet is hidden or says "coming soon", and the homepage does not claim 5,000 students or a trained AI.
+
+Not in it: payments, the admin panel, e-mail reminders, the PDF report, the AI chat and Romania. The AI that works with students' own texts stays off.
+
+### The data to collect
+
+Decided by the owner on 2026-12-31:
+
+- For 23 June: all programs in Romania and 5 universities in each of 5 countries, starting with the Netherlands and Germany. After that, country by country, up to the top 5 to 15 universities of each European country.
+- Outside Romania, universities are chosen in the order of the QS ranking, and only programs taught in English. In Germany, universities of applied sciences are added too, because the QS list gives few such programs. The ranking itself is not shown on the website without permission from QS.
+- Romania waits for the data that the owner of studiu.ai offered. It is used only after a written permission that also covers paid services.
 
 ## Build the features
 
@@ -40,9 +58,9 @@ The data to collect, decided by the owner on 2026-12-31: for the launch, all pro
 
 | # | Step | Notes |
 | --- | --- | --- |
-| 11 | Real university data, from February 2027 (see the working order above): programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data. Also open the sources of the country costs in the cost calculator and check their amounts, which were confirmed only through search results ([0036](decisions/0036-cost-calculator.md)) |
+| 11 | Real university data, started on 2026-12-31 (see the working order above): programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data. Also open the sources of the country costs in the cost calculator and check their amounts, which were confirmed only through search results ([0036](decisions/0036-cost-calculator.md)) |
 | 12 | Admin panel, part 1: admin and packages | Added by the owner on 2026-12-30. Needed once packages can no longer be claimed for free. See "Admin panel and consultants" below |
-| 13 | Launch preparation: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
+| 13 | Launch preparation, partly needed for the first version: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
 
 ## Later, without a date
 
