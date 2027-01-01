@@ -6,6 +6,7 @@ All project documentation lives in this folder. Start with
 ## Architecture and planning
 
 - [`roadmap.md`](roadmap.md): **what comes next, in the owner's order**
+- [`hosting.md`](hosting.md): putting the website online, step by step, and backups
 - [`project-structure.md`](project-structure.md): folder layout, where new code goes, commands
 - [`contracts.md`](contracts.md): API contracts
 - [`decisions/`](decisions/): design decisions

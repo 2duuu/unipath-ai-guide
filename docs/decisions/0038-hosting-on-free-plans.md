@@ -36,7 +36,7 @@ A copy holds students' data: keep it private, never in the repository or in a CI
 ## The website
 
 - All API clients, the universities page included, use `VITE_API_BASE_URL`.
-- Requests wait up to 90 seconds instead of 30, because Render needs about a minute to wake.
+- Requests wait up to 90 seconds instead of 30, because Render needs about a minute to wake. The AI interviews keep their own limit of 60 (0032).
 - `ServerStatus` (`frontend/src/components/layout/ServerStatus.tsx`), on every page, only when `VITE_API_BASE_URL` is set:
   - It asks `GET /api/health` when the site opens. It asks again when the page changes or the tab becomes visible, if the last good answer is 10 minutes old or more. One check runs at a time.
   - No good answer after 3 seconds: a message (`role="status"`, no focus change) says that the server is starting, that it can take about a minute, and that the student can keep reading. It disappears at the first good answer.

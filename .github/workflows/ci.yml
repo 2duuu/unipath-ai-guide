@@ -124,7 +124,7 @@ jobs:
     services:
       # An empty server for the second test step. It is reached only from this job, so it has no password.
       postgres:
-        image: postgres:17
+        image: postgres:18
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:

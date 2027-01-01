@@ -100,7 +100,7 @@ whole Backend job took 206 s with it, against 217 to 235 s before.
 ## Backend tests on PostgreSQL
 
 The website's database is PostgreSQL ([0038](decisions/0038-hosting-on-free-plans.md)), so the tests that use a database run twice in
-the Backend job: on SQLite, and then on an empty PostgreSQL 17 in a service container.
+the Backend job: on SQLite, and then on an empty PostgreSQL 18, the version at Neon, in a service container.
 `TEST_POSTGRES_URL` is the address of that server, for a user who may create databases. Without it everything runs on SQLite, and the tests
 that need PostgreSQL (`test_postgres.py`, and some of `test_copy_database.py`) are skipped.
 
@@ -119,7 +119,7 @@ university or the account and before what belongs to it.
 To run them locally, start an empty server and name it:
 
 ```bash
-docker run --rm -d -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+docker run --rm -d -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18
 cd backend
 TEST_POSTGRES_URL=postgresql://postgres@localhost:5432/postgres python -m pytest -n auto -m database --no-cov
 ```
