@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 import pytest
+from sqlalchemy import event
 
 from app.core import packages
 from tests.core.quiz_profile_tokens import signed_token
@@ -202,3 +203,34 @@ assert response.status_code == 200, response.status_code
 """)
     assert backend.start_ok(READ)["exports_used"] == 1
     assert _earlier_data(backend.database, tables) == before
+
+
+# --- Two requests at once ---
+
+
+@pytest.mark.parametrize("kind", ["estimates", "exports"])
+def test_the_limit_holds_when_the_second_request_comes_before_the_first_is_stored(site, kind):
+    """The first has written its row but not committed it. SQLite lets the second wait; PostgreSQL does not by itself
+    (docs/decisions/0038-hosting-on-free-plans.md: every endpoint behaves the same)."""
+    site.owner.set_package("decision_clarity")
+
+    def add(name):
+        return _send(site.owner, _key(name)) if kind == "exports" else site.owner.send("POST", ESTIMATES, {"content": content(program=f"{name}")})
+
+    assert [add(number).status_code for number in range(2)] == [200 if kind == "exports" else 201] * 2
+    others = []
+    with ThreadPoolExecutor(1) as pool:
+        def interrupt(_connection):
+            if not others:
+                others.append(None)
+                others[0] = pool.submit(add, "second")
+                wait(others, timeout=1)  # a server that locks first lets it wait
+
+        event.listen(site.database.engine, "commit", interrupt)
+        first = add("first")
+        event.remove(site.database.engine, "commit", interrupt)
+        assert others, "the first request stored nothing"
+        found = [first.status_code, others[0].result(timeout=30).status_code]
+    assert sorted(found)[1] == 409, found
+    costs = _costs(site.owner)
+    assert (len(costs["estimates"]) if kind == "estimates" else costs["exports_used"]) == 3

@@ -82,6 +82,21 @@ def test_no_value_is_an_internal_error(site, name, replace):  # noqa: F811
     assert failed == {}
 
 
+# --- Numbers that JSON texts can hold and PostgreSQL's JSON cannot ---
+
+
+@pytest.mark.parametrize("number", ["1e400", "NaN"])
+@pytest.mark.parametrize("name, answers", [("save-attempt", "quiz_answers"), ("quick-quiz", "answers"), ("quick-quiz-signed-in", "answers")])
+def test_an_answer_that_is_no_finite_number_is_not_an_internal_error(site, name, answers, number):  # noqa: F811
+    """Python reads 1e400 as infinity. SQLite stores it in a JSON text, and PostgreSQL refuses the text."""
+    method, path, sender, body = ENDPOINTS[name]
+    body = {**body, answers: {"program_duration": "PLACE"} if answers == "quiz_answers" else [
+        *body["answers"], {"question_id": "academic_level", "answer": "PLACE"}]}
+    response = site.client.request(method, path, content=json.dumps(body).replace('"PLACE"', number), headers={
+        "Content-Type": "application/json", **site.headers[sender]})
+    assert response.status_code < 500, response.text
+
+
 @pytest.mark.parametrize("parameter", ["city", "field", "search"])
 def test_a_filter_of_the_universities_with_a_nul_finds_nothing_or_is_refused(site, parameter):  # noqa: F811
     response = site.client.get(f"/api/universities?{parameter}={quote(NUL)}")
