@@ -41,7 +41,7 @@ Packages are no longer on the homepage, only in the menu. The two notes of their
 The old title, subtitle and five steps, and a picture of a sphere of points and lines that shows the step that is on.
 
 - The steps play by themselves, 6 seconds each, again and again, while the picture is on the screen.
-- Each step is a button. Pressing it shows that step, and playing goes on from there. The step that is on has `aria-current="step"`.
+- The icon of each step is a button, named by the step's title. It turns blue under the mouse. The title and the text are not clickable (the owner, 2027-01-01, 22:34). Pressing it shows that step, and playing goes on from there. The step that is on has `aria-current="step"`.
 - The picture is hidden from screen readers, because the steps say the same.
 - Last: "Ready to try it?" and a link to the quiz.
 
@@ -54,7 +54,7 @@ New colours, cards and spacing. Nothing else changes: search, filters, compariso
 
 With the setting "reduce motion", nothing moves: the robot and the floating things stand still, the path is complete, the example shows its
 last state, and "How does our AI work?" stays on the last step until a button is pressed.
-What is off the screen does not move. Without `IntersectionObserver` or a canvas, every text is still there.
+What is off the screen does not move. Without `IntersectionObserver` or a canvas, every text is still there. What has appeared stays visible after a change of language.
 
 ### Invented numbers
 
@@ -91,6 +91,7 @@ In `en.ts` and `ro.ts`. The old texts of the title, part 3, part 8, the footer a
 | | Netherlands / Germany | Țările de Jos / Germania |
 | | Up to €9,000 | Până la 9.000 € |
 | | Within your budget / €2,900 over your limit | În bugetul tău / 2.900 € peste limita ta |
+| | Taught in English | Predare în engleză |
 | | An example with invented numbers. | Un exemplu cu numere inventate. |
 | Parents | Parents can check every number | Părinții pot verifica fiecare sumă |
 | Last | Start with the first question | Începe cu prima întrebare |

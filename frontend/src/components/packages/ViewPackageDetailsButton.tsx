@@ -84,6 +84,8 @@ export function ViewPackageDetailsButton({
               <PackageLines lines={packageLines(en, packageTier)} />
             </div>
 
+            {t.notes[packageTier] && <p className="mt-4 text-sm">{t.notes[packageTier]}</p>}
+
             {/* Info Box */}
             <div className="mt-4 bg-blue-50 dark:bg-blue-950 p-3 rounded border border-blue-200 dark:border-blue-800">
               <p className="text-sm text-blue-800 dark:text-blue-200">

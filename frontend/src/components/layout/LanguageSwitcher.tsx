@@ -18,7 +18,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
     <div
       role="group"
       aria-label={copy.language.label}
-      className={cn("inline-flex h-9 items-stretch rounded-lg border border-border p-0.5", className)}
+      className={cn("inline-flex h-9 items-stretch rounded-lg border border-border bg-white p-0.5", className)}
     >
       {LANGUAGES.map((code) => {
         const active = code === language;
@@ -33,7 +33,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
             className={cn(
               "rounded-md px-2.5 text-xs font-semibold transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              active ? "bg-[#1261b0] text-white" : "text-[#536071] hover:text-foreground",
             )}
           >
             {dictionaries[code].language.short}

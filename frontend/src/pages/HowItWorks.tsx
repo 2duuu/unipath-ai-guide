@@ -1,119 +1,78 @@
-import { motion } from "framer-motion";
-import { FileText, Brain, Database, Target, Gift, ArrowRight } from "lucide-react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Brain, Database, FileText, Gift, Target } from "lucide-react";
+import { AiSphere } from "@/components/landing/AiSphere";
+import { PublicPage } from "@/components/layout/PublicPage";
+import { useOnScreen } from "@/hooks/use-on-screen";
 import { useCopy } from "@/i18n";
+import { prefersStill } from "@/lib/motion";
 import { ROUTES } from "@/lib/routes";
+import "@/components/landing/ai-page.css";
 
-const stepVisuals = [
-  { icon: FileText, color: "primary" },
-  { icon: Brain, color: "accent" },
-  { icon: Database, color: "primary" },
-  { icon: Target, color: "accent" },
-  { icon: Gift, color: "primary" },
-];
+const ICONS = [FileText, Brain, Database, Target, Gift];
+/** How long each step plays. The line to the next step in ai-page.css takes as long. */
+const STEP_TIME = 6000;
 
 const HowItWorks = () => {
-  const en = useCopy();
-  const steps = en.howItWorks.steps.map((step, i) => ({
-    ...step,
-    ...stepVisuals[i],
-    number: String(i + 1).padStart(2, "0"),
-  }));
+  const t = useCopy().howItWorks;
+  // `presses` starts the time again, also when the step that is on is pressed.
+  const [{ step, presses }, setState] = useState(() => ({ step: prefersStill() ? ICONS.length - 1 : 0, presses: 0 }));
+  const [picture, isOnScreen] = useOnScreen<HTMLDivElement>(0.3);
+
+  useEffect(() => {
+    if (!isOnScreen || prefersStill()) return;
+    const timer = setTimeout(() => setState((now) => ({ ...now, step: (now.step + 1) % ICONS.length })), STEP_TIME);
+    return () => clearTimeout(timer);
+  }, [step, presses, isOnScreen]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      
-      {/* Hero */}
-      <section className="pt-32 pb-16 bg-hero-gradient">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center max-w-3xl mx-auto"
-          >
-            <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-6">
-              {en.howItWorks.titleBefore} <span className="text-primary">{en.howItWorks.titleHighlight}</span> {en.howItWorks.titleAfter}
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              {en.howItWorks.subtitle}
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Steps */}
-      <section className="py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            {steps.map((step, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: index % 2 === 0 ? -50 : 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="relative flex gap-6 md:gap-10 mb-12 last:mb-0"
-              >
-                {/* Timeline line */}
-                {index < steps.length - 1 && (
-                  <div className="absolute left-6 md:left-10 top-20 w-0.5 h-full bg-border" />
-                )}
-
-                {/* Icon */}
-                <div
-                  className={`flex-shrink-0 w-12 h-12 md:w-20 md:h-20 rounded-2xl flex items-center justify-center ${
-                    step.color === "primary"
-                      ? "bg-primary/10"
-                      : "bg-accent/20"
-                  }`}
-                >
-                  <step.icon
-                    className={`w-6 h-6 md:w-10 md:h-10 ${
-                      step.color === "primary" ? "text-primary" : "text-accent"
-                    }`}
-                  />
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 pt-1">
-                  <div className="text-sm font-bold text-muted-foreground mb-1">
-                    {en.howItWorks.step(step.number)}
-                  </div>
-                  <h3 className="font-display text-xl md:text-2xl font-bold text-foreground mb-3">
-                    {step.title}
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
+    <PublicPage>
+      <div className="ai-page">
+        <section className="aihead">
+          <div className="in">
+            <h1>{t.titleBefore} {t.titleHighlight} {t.titleAfter}</h1>
+            <p className="under">{t.subtitle}</p>
           </div>
-
-          {/* CTA */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mt-16"
-          >
-            <Button variant="accent" size="xl" className="group" asChild>
-              <Link to={ROUTES.quiz}>
-              {en.howItWorks.cta}
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </Button>
-          </motion.div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+        </section>
+        <section className="aisteps">
+          <div className="in">
+            <div className="side" aria-hidden="true" ref={picture}>
+              <AiSphere step={step} faculty={t.picture.faculty} score={t.picture.score} />
+            </div>
+            <ol>
+              {t.steps.map(({ title, description }, index) => {
+                const Icon = ICONS[index];
+                return (
+                  <li key={index} className={index === step ? "now" : index < step ? "done" : undefined}>
+                    <button
+                      type="button"
+                      className="ic"
+                      aria-labelledby={`step-${index + 1}`}
+                      aria-current={index === step ? "step" : undefined}
+                      onClick={() => setState((now) => ({ step: index, presses: now.presses + 1 }))}
+                    >
+                      <Icon aria-hidden="true" />
+                    </button>
+                    <div>
+                      <p className="nr">{t.step(String(index + 1))}</p>
+                      <h2 id={`step-${index + 1}`}>{title}</h2>
+                      <p>{description}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+        <section className="end">
+          <div className="in">
+            <h2>{t.ready}</h2>
+            <p>{t.readyText}</p>
+            <Link className="btn go" to={ROUTES.quiz}>{t.cta}</Link>
+          </div>
+        </section>
+      </div>
+    </PublicPage>
   );
 };
 

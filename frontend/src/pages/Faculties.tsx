@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Search, Filter, MapPin, Users, Award, ArrowRight, Loader2, X, Lock, Sparkles } from "lucide-react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Award, Loader2, Lock, MapPin, Percent, Search, Sparkles, Users, Wallet, X } from "lucide-react";
+import { PublicPage } from "@/components/layout/PublicPage";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { getPackageInfo } from "@/services/packages";
 import { PackageInfo, PackageTier } from "@/lib/packages";
 import { useNavigate } from "react-router-dom";
@@ -27,6 +24,18 @@ import {
 /** Filter value meaning "no filter". Kept separate from the visible label. */
 const ALL = "__all__";
 
+/** Public or private, and the national rank, if they are known. */
+const UniversityTags = ({ university: { type, national_rank } }: { university: University }) => {
+  const t = useCopy().universities;
+  if (!type && !national_rank) return null;
+  return (
+    <div className="tags">
+      {type && <span>{type === "public" ? t.public : t.private}</span>}
+      {national_rank && <span className="rk">{t.nationalRank(national_rank)}</span>}
+    </div>
+  );
+};
+
 const Faculties = () => {
   const en = useCopy();
   const language = useLanguage();
@@ -34,6 +43,10 @@ const Faculties = () => {
     university.description_translations?.[language] ?? university.description;
   const fieldTranslations = en.universities.fields;
   const t = en.universities;
+
+  /** The tuition for a year, or null if it is unknown. */
+  const tuitionOf = ({ tuition_annual_ron: ron, tuition_annual_eur: eur }: University) =>
+    ron ? t.amount(en.format.number(ron), "RON") : eur ? t.amount(en.format.number(eur), "EUR") : null;
 
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
@@ -132,208 +145,83 @@ const Faculties = () => {
   });
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <PublicPage>
+      <section className="aihead">
+        <div className="in">
+          <h1>{t.titleBefore} <span className="hl">{t.titleHighlight}</span> {t.titleAfter}</h1>
+          <p className="under">{t.subtitle}</p>
 
-      {/* Hero */}
-      <section className="pt-32 pb-12 bg-hero-gradient">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center max-w-3xl mx-auto mb-10"
-          >
-            <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-6">
-              {t.titleBefore} <span className="text-primary">{t.titleHighlight}</span> {t.titleAfter}
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              {t.subtitle}
-            </p>
-          </motion.div>
-
-          {/* Search & Filters */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="max-w-4xl mx-auto"
-          >
-            <div className="bg-card rounded-2xl border border-border p-4 shadow-lg">
-              <div className="flex flex-col md:flex-row gap-4">
-                {/* Search */}
-                <div className="flex-1 relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                  <Input
-                    placeholder={t.searchPlaceholder}
-                    aria-label={t.searchLabel}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 h-12"
-                  />
-                </div>
-
-                {/* City Filter */}
-                <div className="flex gap-2 items-center">
-                  <Filter className="w-5 h-5 text-muted-foreground" />
-                  <select
-                    value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value)}
-                    aria-label={t.cityFilterLabel}
-                    className="h-12 px-4 rounded-lg border border-border bg-background text-foreground"
-                  >
-                    {cities.map((city) => (
-                      <option key={city} value={city}>{city === ALL ? t.all : city}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Domain Filter */}
-                <select
-                  value={selectedDomain}
-                  onChange={(e) => setSelectedDomain(e.target.value)}
-                  aria-label={t.fieldFilterLabel}
-                  className="h-12 px-4 rounded-lg border border-border bg-background text-foreground"
-                >
-                  {domains.map((domain) => (
-                    <option key={domain} value={domain}>{domain === ALL ? t.all : domain}</option>
-                  ))}
-                </select>
-              </div>
+          <div className="finder">
+            <div className="find">
+              <Search aria-hidden="true" />
+              <input
+                type="text"
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchLabel}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
-          </motion.div>
+            <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)} aria-label={t.cityFilterLabel}>
+              {cities.map((city) => (
+                <option key={city} value={city}>{city === ALL ? t.all : city}</option>
+              ))}
+            </select>
+            <select value={selectedDomain} onChange={(e) => setSelectedDomain(e.target.value)} aria-label={t.fieldFilterLabel}>
+              {domains.map((domain) => (
+                <option key={domain} value={domain}>{domain === ALL ? t.all : domain}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </section>
 
-      {/* Universities Grid */}
-      <section className="py-16">
-        <div className="container mx-auto px-4">
+      <section className="list">
+        <div className="in">
           {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <span className="ml-3 text-muted-foreground">{t.loading}</span>
-            </div>
+            <p className="none"><Loader2 className="inline w-6 h-6 mr-3 animate-spin" aria-hidden="true" />{t.loading}</p>
           ) : loadFailed ? (
-            <div className="text-center py-20">
-              <p className="text-destructive mb-4">{t.loadError}</p>
-              <Button onClick={() => window.location.reload()}>
-                {en.common.tryAgain}
-              </Button>
+            <div className="none">
+              <p className="mb-4 text-red-700">{t.loadError}</p>
+              <button type="button" className="btn blue" onClick={() => window.location.reload()}>{en.common.tryAgain}</button>
             </div>
           ) : (
             <>
-              <div className="flex justify-between items-center mb-8">
-                <p className="text-muted-foreground">
-                  {t.found(filteredUniversities.length)}
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredUniversities.map((university, index) => (
-                  <motion.div
-                    key={university.id}
-                    initial={{ opacity: 0, y: 30 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.4, delay: index * 0.05 }}
-                    className="bg-card rounded-2xl border border-border p-6 hover:shadow-lg hover:border-primary/30 transition-all duration-300 group"
-                  >
-                    <div className="flex gap-2 mb-4 flex-wrap">
-                      {university.type && (
-                        <span className="inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                          {university.type === 'public' ? t.public : t.private}
-                        </span>
-                      )}
-                      {university.national_rank && (
-                        <span className="inline-flex px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs font-medium">
-                          {t.nationalRank(university.national_rank)}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="font-display text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
-                      {university.name}
-                    </h3>
-                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                      {describe(university) || countryText(en, university.country)}
-                    </p>
-
+              <p className="found">{t.found(filteredUniversities.length)}</p>
+              <ul className="unis">
+                {filteredUniversities.map((university) => (
+                  <li key={university.id}>
+                    <UniversityTags university={university} />
+                    <h3 className="font-display">{university.name}</h3>
+                    <p className="line-clamp-3">{describe(university) || countryText(en, university.country)}</p>
                     {foundPrograms(university).length > 0 && (
-                      <p className="text-sm text-foreground mb-4">
-                        <span className="font-semibold">{t.matchingPrograms}</span>{" "}
-                        {foundPrograms(university).map(({ name }) => name).join(", ")}
-                      </p>
+                      <p><b>{t.matchingPrograms}</b> {foundPrograms(university).map(({ name }) => name).join(", ")}</p>
                     )}
-
-                    <div className="flex flex-wrap gap-4 mb-6">
-                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <MapPin className="w-4 h-4" />
-                        {university.city}
-                      </div>
-                      {university.student_count && (
-                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <Users className="w-4 h-4" />
-                          {t.students(en.format.number(university.student_count))}
-                        </div>
-                      )}
-                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <Award className="w-4 h-4" />
-                        {t.programs(university.programs_count)}
-                      </div>
+                    <div className="meta">
+                      <span><MapPin aria-hidden="true" />{university.city}</span>
+                      {university.student_count && <span><Users aria-hidden="true" />{t.students(en.format.number(university.student_count))}</span>}
+                      <span><Award aria-hidden="true" />{t.programs(university.programs_count)}</span>
+                      {tuitionOf(university) && <span><Wallet aria-hidden="true" />{t.tuition} {tuitionOf(university)}{t.perYear}</span>}
                     </div>
-
-                    {(university.tuition_annual_ron || university.tuition_annual_eur) && (
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {t.tuition} {university.tuition_annual_ron 
-                          ? t.amount(en.format.number(university.tuition_annual_ron), "RON") + t.perYear
-                          : t.amount(en.format.number(university.tuition_annual_eur ?? 0), "EUR") + t.perYear}
-                      </p>
-                    )}
-
-                    <div className="flex flex-col gap-2">
+                    <div className="acts">
                       <CompareButton
                         selection={universitySelection}
                         choice={{ id: university.id, name: university.name, label: university.name }}
                       />
-                      <Button 
-                        variant="outline" 
-                        className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                        onClick={() => setSelectedUniversity(university)}
-                      >
-                        {t.viewDetails}
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </Button>
-                      
-                      <Button 
-                        variant={hasActivePackage ? "default" : "secondary"}
-                        className={`w-full relative ${!hasActivePackage ? 'opacity-60' : ''}`}
-                        onClick={() => handleAICompatibility(university)}
-                        disabled={packageLoading}
-                      >
-                        {!hasActivePackage && (
-                          <Lock className="w-4 h-4 mr-2" />
-                        )}
-                        {hasActivePackage && (
-                          <Sparkles className="w-4 h-4 mr-2" />
-                        )}
-                        {t.aiCompatibility}
-                        {!hasActivePackage && (
-                          <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
-                        )}
-                      </Button>
+                      <button type="button" className="btn blue" onClick={() => setSelectedUniversity(university)}>{t.viewDetails}</button>
+                      <button type="button" className="btn ai" onClick={() => handleAICompatibility(university)} disabled={packageLoading}>
+                        {hasActivePackage ? <Sparkles aria-hidden="true" /> : <Lock aria-hidden="true" />}
+                        {t.aiCompatibility}{!hasActivePackage && ` ${en.common.premium}`}
+                      </button>
                     </div>
-                  </motion.div>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
-              {filteredUniversities.length === 0 && !loading && (
-                <div className="text-center py-20">
-                  <p className="text-muted-foreground text-lg mb-2">
-                    {t.noResults}
-                  </p>
-                  <p className="text-muted-foreground text-sm">
-                    {t.noResultsHint}
-                  </p>
+              {filteredUniversities.length === 0 && (
+                <div className="none">
+                  <p>{t.noResults}</p>
+                  <p>{t.noResultsHint}</p>
                 </div>
               )}
             </>
@@ -349,100 +237,39 @@ const Faculties = () => {
 
       {/* University Details Modal */}
       {selectedUniversity && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2 }}
-            className="bg-background rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-          >
-            {/* Modal Header */}
-            <div className="sticky top-0 bg-background border-b border-border p-6 flex justify-between items-start">
+        <div className="fixed inset-0 bg-[#0f1c2c99] z-50 flex items-center justify-center p-4">
+          <div className="details">
+            <button type="button" className="close" onClick={() => setSelectedUniversity(null)} aria-label={t.closeDetails}>
+              <X aria-hidden="true" />
+            </button>
+            <div className="dl">
               <div>
-                <h2 className="font-display text-2xl font-bold text-foreground mb-2">
-                  {selectedUniversity.name}
-                </h2>
-                <p className="text-muted-foreground">{selectedUniversity.city}, {countryText(en, selectedUniversity.country)}</p>
-              </div>
-              <button
-                onClick={() => setSelectedUniversity(null)}
-                aria-label={t.closeDetails}
-                className="p-2 hover:bg-secondary rounded-lg transition-colors"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6 space-y-6">
-              {/* Tags */}
-              <div className="flex gap-2 flex-wrap">
-                {selectedUniversity.type && (
-                  <span className="inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                    {selectedUniversity.type === 'public' ? t.public : t.private}
-                  </span>
-                )}
-                {selectedUniversity.national_rank && (
-                  <span className="inline-flex px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs font-medium">
-                    {t.nationalRank(selectedUniversity.national_rank)}
-                  </span>
-                )}
+                <h2>{selectedUniversity.name}</h2>
+                <p>{selectedUniversity.city}, {countryText(en, selectedUniversity.country)}</p>
+                <UniversityTags university={selectedUniversity} />
               </div>
 
-              {/* Description */}
               <div>
-                <h3 className="font-semibold text-foreground mb-2">{t.description}</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  {describe(selectedUniversity) || t.noDetails}
-                </p>
+                <h3>{t.description}</h3>
+                <p>{describe(selectedUniversity) || t.noDetails}</p>
               </div>
 
-              {/* Key Information */}
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="kv">
                 {selectedUniversity.student_count && (
-                  <div className="bg-secondary/50 rounded-lg p-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Users className="w-5 h-5 text-primary" />
-                      <span className="font-semibold text-foreground">{t.studentCount}</span>
-                    </div>
-                    <p className="text-muted-foreground">{en.format.number(selectedUniversity.student_count)}</p>
-                  </div>
+                  <div><Users aria-hidden="true" />{t.studentCount} <b>{en.format.number(selectedUniversity.student_count)}</b></div>
                 )}
-                
-                <div className="bg-secondary/50 rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Award className="w-5 h-5 text-primary" />
-                    <span className="font-semibold text-foreground">{t.studyPrograms}</span>
-                  </div>
-                  <p className="text-muted-foreground">{selectedUniversity.programs_count}</p>
-                </div>
-
+                <div><Award aria-hidden="true" />{t.studyPrograms} <b>{selectedUniversity.programs_count}</b></div>
                 {selectedUniversity.acceptance_rate && (
-                  <div className="bg-secondary/50 rounded-lg p-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-semibold text-foreground">{t.acceptanceRate}</span>
-                    </div>
-                    <p className="text-muted-foreground">{(selectedUniversity.acceptance_rate * 100).toFixed(1)}%</p>
-                  </div>
+                  <div><Percent aria-hidden="true" />{t.acceptanceRate} <b>{(selectedUniversity.acceptance_rate * 100).toFixed(1)}%</b></div>
                 )}
-
-                {(selectedUniversity.tuition_annual_ron || selectedUniversity.tuition_annual_eur) && (
-                  <div className="bg-secondary/50 rounded-lg p-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-semibold text-foreground">{t.annualTuition}</span>
-                    </div>
-                    <p className="text-muted-foreground">
-                      {selectedUniversity.tuition_annual_ron 
-                        ? t.amount(en.format.number(selectedUniversity.tuition_annual_ron), "RON")
-                        : t.amount(en.format.number(selectedUniversity.tuition_annual_eur ?? 0), "EUR")}
-                    </p>
-                  </div>
+                {tuitionOf(selectedUniversity) && (
+                  <div><Wallet aria-hidden="true" />{t.annualTuition} <b>{tuitionOf(selectedUniversity)}</b></div>
                 )}
               </div>
 
               {selectedUniversity.programs.length > 0 && (
                 <div>
-                  <h3 className="font-semibold text-foreground mb-3">{t.studyPrograms}</h3>
+                  <h3>{t.studyPrograms}</h3>
                   <ul className="track-programs">
                     {selectedUniversity.programs.map(({ id, name, application_deadlines }) => (
                       <li key={id}>
@@ -454,47 +281,22 @@ const Faculties = () => {
                 </div>
               )}
 
-              {/* Program Fields */}
               {selectedUniversity.program_fields.length > 0 && (
                 <div>
-                  <h3 className="font-semibold text-foreground mb-3">{t.fieldsOfStudy}</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedUniversity.program_fields.map((field) => (
-                      <span
-                        key={field}
-                        className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm"
-                      >
-                        {fieldTranslations[field] || field}
-                      </span>
-                    ))}
+                  <h3>{t.fieldsOfStudy}</h3>
+                  <div className="tags">
+                    {selectedUniversity.program_fields.map((field) => <span key={field}>{fieldTranslations[field] || field}</span>)}
                   </div>
                 </div>
               )}
 
-              {/* Website Link */}
               {selectedUniversity.website && (
-                <div>
-                  <a
-                    href={selectedUniversity.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center text-primary hover:underline"
-                  >
-                    {t.visitWebsite}
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </a>
-                </div>
+                <a className="site" href={selectedUniversity.website} target="_blank" rel="noopener noreferrer">{t.visitWebsite}</a>
               )}
 
-              {/* Close Button */}
-              <Button
-                onClick={() => setSelectedUniversity(null)}
-                className="w-full"
-              >
-                {en.common.close}
-              </Button>
+              <button type="button" className="btn blue" onClick={() => setSelectedUniversity(null)}>{en.common.close}</button>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
 
@@ -520,7 +322,7 @@ const Faculties = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PublicPage>
   );
 };
 
