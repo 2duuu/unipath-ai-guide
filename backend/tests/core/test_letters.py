@@ -6,12 +6,12 @@ Older databases: test_application_tables.py. Failures of the database: test_inte
 """
 import logging
 import re
-import sqlite3
-from contextlib import closing
 from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy import select, update
 
+from app.db.database import Base, SessionLocal
 from tests.core.test_applications import (  # noqa: F401
     APPLICATIONS, CONTROL, NOT_INCLUDED, NOT_TEXT, SECRET, SHORT, _assert_now, _result, site,
 )
@@ -118,17 +118,19 @@ class Letter:
 def _pass_time(site, minutes):
     """Moves every moment in the database back, as if this time had passed since."""
     moment = re.compile(r"\d{4}-\d\d-\d\d([T ])\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:00)?")
-    with closing(sqlite3.connect(site.database.path)) as connection:
-        tables = [name for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
-        for table in tables:
-            for _, column, *_ in connection.execute(f'PRAGMA table_info("{table}")').fetchall():
-                for rowid, value in connection.execute(f'SELECT rowid, "{column}" FROM "{table}"').fetchall():
+    with SessionLocal() as db:
+        for table in Base.metadata.sorted_tables:
+            for row in db.execute(select(table)).mappings().all():
+                earlier = {}
+                for column, value in row.items():
                     found = moment.fullmatch(value) if isinstance(value, str) else None
                     if found:
                         zone = found[3] or ""
-                        earlier = datetime.fromisoformat(value.removesuffix(zone)) - timedelta(minutes=minutes)
-                        connection.execute(f'UPDATE "{table}" SET "{column}" = ? WHERE rowid = ?', (earlier.isoformat(found[1]) + zone, rowid))
-        connection.commit()
+                        before = datetime.fromisoformat(value.removesuffix(zone)) - timedelta(minutes=minutes)
+                        earlier[column] = before.isoformat(found[1]) + zone
+                if earlier:
+                    db.execute(update(table).where(*(column == row[column.name] for column in table.primary_key)).values(earlier))
+        db.commit()
 
 
 # --- Saving and reading ---

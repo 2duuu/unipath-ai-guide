@@ -161,10 +161,9 @@ def _saved_before(site, missing):
         del (old if name in old else old["costs"])[name]
     if "currency" in missing:
         old["rates"] = TYPED_RATES
-    with closing(sqlite3.connect(site.database.path)) as connection, connection:
-        connection.execute(
-            "INSERT INTO student_cost_estimates (student_profile_id, content, revision, saved_at) VALUES (?, ?, 'old-revision', '2026-12-30T10:00:00Z')",
-            (site.owner.id, json.dumps(old)))
+    site.database.execute(
+        "INSERT INTO student_cost_estimates (student_profile_id, content, revision, saved_at) VALUES (:owner, :content, 'old-revision', '2026-12-30T10:00:00Z')",
+        owner=site.owner.id, content=json.dumps(old))
 
 
 BEFORE_PERIOD = ("years", "scholarship")

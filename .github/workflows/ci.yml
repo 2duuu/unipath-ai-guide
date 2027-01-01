@@ -121,6 +121,19 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      # An empty server for the second test step. It is reached only from this job, so it has no password.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -134,6 +147,11 @@ jobs:
       - run: python -m pytest -n auto
         env:
           COVERAGE_CORE: sysmon
+      # Only the tests that use a database of their own run again, without coverage (docs/ci.md).
+      - name: The database tests on PostgreSQL, as on the website
+        run: python -m pytest -n auto -m database --no-cov
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres@localhost:5432/postgres
       - name: Tests left the tracked catalog databases unchanged
         run: git ls-files --error-unmatch data/catalog.db tests/data/test_catalog.db && git diff --exit-code -- data/catalog.db tests/data/test_catalog.db
       - name: Upload coverage report

@@ -1,8 +1,6 @@
 """Calls the rephrasing of the CV as a signed-in student, with a chosen provider and settings. All texts are synthetic."""
 import json
 
-from sqlalchemy import text as sql
-
 from app.db.database import LLMUsageDB, SessionLocal
 from app.llm.config import get_llm_settings
 from app.llm.provider import FakeProvider
@@ -94,9 +92,7 @@ class Rephrasing:
 
     def refuse_usage(self):
         """The database refuses every new usage row, whatever code writes it."""
-        with SessionLocal() as db:
-            db.execute(sql("CREATE TRIGGER refuse_usage BEFORE INSERT ON llm_usage BEGIN SELECT RAISE(ABORT, 'synthetic'); END"))
-            db.commit()
+        self.database.refuse_inserts("llm_usage")
 
 
 def strings_in(value):

@@ -33,3 +33,15 @@ for _name in ("test_unihub.db", "test_initial_quiz.db"):
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
 os.environ["EXCHANGE_RATES_URL"] = ""
 os.environ.pop("CATALOG_FILE", None)
+
+
+def pytest_collection_modifyitems(items):
+    """Mark the tests that use `temporary_database` or `empty_postgres`, themselves or in a fixture,
+    with `database`. Only these use PostgreSQL when TEST_POSTGRES_URL is set: `python -m pytest -m database`.
+    A helper that opens one for a test is not noticed, so open it in the test or a fixture."""
+    for item in items:
+        definitions = item._fixtureinfo.name2fixturedefs.values() if hasattr(item, "_fixtureinfo") else ()
+        functions = [item.function, *(definition.func for group in definitions for definition in group)]
+        if any({"temporary_database", "empty_postgres"} & set(function.__code__.co_names)
+               for function in functions if hasattr(function, "__code__")):
+            item.add_marker("database")

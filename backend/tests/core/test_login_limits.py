@@ -7,7 +7,6 @@ import hashlib
 import json
 import os
 import secrets
-import sqlite3
 import subprocess
 import sys
 import time
@@ -382,15 +381,7 @@ def test_database_is_not_locked_while_the_password_is_checked(
     writes = []
 
     def verify_while_another_worker_writes(*args, **kwargs):
-        other = sqlite3.connect(site.database.path, timeout=0, isolation_level=None)
-        try:
-            other.execute("BEGIN IMMEDIATE")  # takes the write lock, or fails at once
-            other.execute("ROLLBACK")
-            writes.append("possible")
-        except sqlite3.OperationalError as error:
-            writes.append(str(error))
-        finally:
-            other.close()
+        writes.append(site.database.write_elsewhere())
         return verify(*args, **kwargs)
 
     monkeypatch.setattr(security.pwd_context, "verify", verify_while_another_worker_writes)

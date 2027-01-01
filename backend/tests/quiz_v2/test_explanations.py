@@ -184,6 +184,7 @@ def test_a_university_that_cannot_be_explained_keeps_its_place(student, explaine
     assert [match["university_id"] for match in quick["matches"]] == [1, 2, 3, 4, 5]
     replace_details(1, {**EXAMPLE_DETAILS, "quiz_field": "law"})  # ruled out by the answers
     with SessionLocal() as db:
+        db.query(ProgramDetailDB).filter(ProgramDetailDB.program_id.in_([2, 3])).delete()
         db.query(ProgramDB).filter_by(id=2).delete()
         db.query(ProgramDB).filter_by(id=3).delete()
         db.query(UniversityDB).filter_by(id=3).delete()
