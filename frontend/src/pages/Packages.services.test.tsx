@@ -1,12 +1,13 @@
 /**
  * What each package includes is the same in every place, and "Apply with Support" cannot be chosen
- * (docs/decisions/0026-one-list-of-services.md). Everything is real except HTTP. Checkout: PackageCheckout.services.test.tsx.
+ * (docs/decisions/0026-one-list-of-services.md). The homepage has no packages any more (0039). Everything is real except HTTP. Checkout: PackageCheckout.services.test.tsx.
  */
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { dictionaries } from "@/i18n";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { PACKAGE_INFO, address, openSite, server, textOf, type Copy } from "@/test/quizResults";
+import { lookText } from "@/test/look";
 import {
   OLD_NAMES, OLD_PROMISES, PAID, PLACES, PRICES, SERVICE_NAMES, SOON, TIERS, cardOf, contentsOf, expectNoCheckForSoon, linesOf, listsIn, openAccountPackage, openWindow, packageName, readList,
   student, type Tier,
@@ -56,14 +57,11 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
   });
 
   it("keeps the notes about admission and about the student's own writing", async () => {
-    const [admission, writing] = {
-      en: [/never predicts/i, /written by the student|students? writes?|you write/i],
-      ro: [/nu prezice niciodată/iu, /scrise de elev|elev\S* (își )?scri|le scrii/iu],
-    }[language];
-    const { open } = PLACES.find(({ place }) => place === "the window on the home page")!;
-    expect(textOf(await open(language, "decision_clarity"))).toMatch(admission);
+    const { notes } = lookText(language);
+    const { open } = PLACES.find(({ place }) => place === "the details window")!;
+    expect(textOf(await open(language, "decision_clarity"))).toContain(notes.decision_clarity);
     cleanup();
-    expect(textOf(await open(language, "application_prep"))).toMatch(writing);
+    expect(textOf(await open(language, "application_prep"))).toContain(notes.application_prep);
   });
 
   it("promises nothing else in the window that asks before going back to the free package", async () => {
@@ -85,12 +83,9 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
     expect(lists.map((list) => short(readList(language, list)))).toEqual([short(lost)]);
   });
 
-  it.each(["/packages", "/"])("has a card for each package but none for the free one on %s", async (path) => {
-    const copy = await openSite(path, language);
-    for (const tier of PAID) {
-      const buttons = usable(await cardOf(language, tier));
-      if (path === "/") expect(buttons, "the choice is in the window").toEqual([copy.pricing.viewDetails]);
-    }
+  it("has a card for each package but none for the free one on the packages page", async () => {
+    await openSite("/packages", language);
+    for (const tier of PAID) await cardOf(language, tier);
     expect(screen.queryAllByRole("heading", { name: packageName(language, "free") })).toEqual([]);
   });
 
@@ -135,28 +130,18 @@ describe.each(LANGUAGES)("Apply with Support in %s", (language) => {
     expectNotOffered(await openWindow(card, view), [copy.common.close]);
   });
 
-  it.each(VISITORS)("cannot be chosen on the home page by $visitor", async ({ arrive }) => {
-    arrive();
-    const copy = await openSite("/", language);
-    const card = await cardOf(language, "guided_support");
-    const { viewDetails } = copy.pricing;
-    expect(usable(card)).toEqual([viewDetails]);
-    expectNotOffered(await openWindow(card, viewDetails), [copy.common.close]);
-  });
-
   // Regression guard: the other two stay as they are.
   it.each(["decision_clarity", "application_prep"] as const)("does not close %s, which can still be chosen", async (tier) => {
     student("free");
     const copy = await openSite("/packages", language);
     const card = await cardOf(language, tier);
     await waitFor(() => expect(usable(card)).toEqual([copy.packages.claim.upgrade, copy.packages.details.view]));
+    const dialog = await openWindow(card, copy.packages.details.view);
+    expect(disabled(dialog)).toEqual([]);
+    fireEvent.click(within(dialog).getAllByRole("button", { name: copy.common.close })[0]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(within(card).getByRole("button", { name: copy.packages.claim.upgrade }));
     await waitFor(() => expect(address()).toBe(`/packages/checkout?package=${tier}&from=free`));
-    cleanup();
-    await openSite("/", language);
-    const home = await openWindow(await cardOf(language, tier), copy.pricing.viewDetails);
-    expect(disabled(home)).toEqual([]);
-    expect(usable(home).filter((name) => name !== copy.common.close)).toHaveLength(1);
   });
 
   describe("for a student who already has it", () => {
@@ -177,11 +162,10 @@ describe.each(LANGUAGES)("Apply with Support in %s", (language) => {
       expect(claims()).toEqual([]);
     });
 
-    it.each(["/packages", "/"])("is theirs in the window on %s too", async (path) => {
+    it("is theirs in the window on the packages page too", async () => {
       student("guided_support");
-      const copy = await openSite(path, language);
-      const name = path === "/" ? copy.pricing.viewDetails : copy.packages.details.view;
-      const dialog = await openWindow(await cardOf(language, "guided_support"), name);
+      const copy = await openSite("/packages", language);
+      const dialog = await openWindow(await cardOf(language, "guided_support"), copy.packages.details.view);
       await waitFor(() => expect(disabled(dialog)).toEqual([copy.packages.claim.currentPackage]));
       expect(new Set(usable(dialog))).toEqual(new Set([copy.common.close]));
     });

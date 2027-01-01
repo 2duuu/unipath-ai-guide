@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Menu, X, GraduationCap, Package, Crown, Lock, Check, ChevronDown, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -121,7 +121,13 @@ const Navbar = () => {
     }
   };
 
+  const isOpenPage = (href: string) => (href === location.pathname ? ("page" as const) : undefined);
+  const openPage = "aria-[current=page]:bg-[#e3f0fd] aria-[current=page]:text-[#1261b0]";
+  const quizColors = "bg-[#f9c423] text-[#352700] hover:bg-[#ffd34a] shadow-none";
+  const logInColors = "border-[#a9cdf1] text-[#1261b0] hover:bg-[#e3f0fd] hover:text-[#1261b0]";
+
   return (
+    <MotionConfig reducedMotion="user">
     <motion.nav
       onClick={scrollOnSamePage}
       initial={{ y: -100 }}
@@ -129,7 +135,7 @@ const Navbar = () => {
       transition={{ duration: 0.5, ease: "easeOut" }}
       className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50"
     >
-      <div className="container mx-auto px-4">
+      <div className="mx-auto max-w-[1312px] px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
           <Link to={ROUTES.home} className="flex items-center gap-2 group">
@@ -151,7 +157,8 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 to={link.href}
-                className="px-2 2xl:px-4 py-2 whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-primary transition-colors rounded-lg hover:bg-primary/5"
+                aria-current={isOpenPage(link.href)}
+                className={`${isAuthenticated ? "px-2" : "px-2 xl:px-3.5"} py-2 whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-[#1261b0] transition-colors rounded-lg hover:bg-[#e3f0fd] ${openPage}`}
               >
                 {link.label}
               </Link>
@@ -160,8 +167,8 @@ const Navbar = () => {
 
           <div className="flex items-center gap-1 xl:gap-2">
           {/* CTA Buttons */}
-          <div className={`${wideOnly} items-center gap-2 2xl:gap-3`}>
-            <Button asChild size="sm">
+          <div className={`${wideOnly} items-center gap-2`}>
+            <Button asChild size="sm" className={quizColors}>
               <Link to={ROUTES.quiz}>{en.nav.startQuiz}</Link>
             </Button>
             <LanguageSwitcher />
@@ -208,7 +215,7 @@ const Navbar = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className={logInColors}>
                 <Link to={ROUTES.login}>{en.nav.logIn}</Link>
               </Button>
             )}
@@ -246,13 +253,14 @@ const Navbar = () => {
                   key={link.href}
                   to={link.href}
                   onClick={() => setIsOpen(false)}
-                  className="block px-4 py-3 text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                  aria-current={isOpenPage(link.href)}
+                  className={`block px-4 py-3 text-foreground/80 hover:text-[#1261b0] hover:bg-[#e3f0fd] rounded-lg transition-colors ${openPage}`}
                 >
                   {link.label}
                 </Link>
               ))}
               <div className="flex flex-col gap-2 pt-4 border-t border-border/50">
-                <Button asChild>
+                <Button asChild className={quizColors}>
                   <Link to={ROUTES.quiz} onClick={() => setIsOpen(false)}>{en.nav.startQuiz}</Link>
                 </Button>
                 <div className="px-4 py-1">
@@ -291,7 +299,7 @@ const Navbar = () => {
                     )}
                   </>
                 ) : (
-                  <Button asChild variant="outline">
+                  <Button asChild variant="outline" className={logInColors}>
                     <Link to={ROUTES.login} onClick={() => setIsOpen(false)}>{en.nav.logIn}</Link>
                   </Button>
                 )}
@@ -301,6 +309,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
     </motion.nav>
+    </MotionConfig>
   );
 };
 

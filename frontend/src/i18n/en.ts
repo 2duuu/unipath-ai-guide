@@ -113,44 +113,82 @@ export const en = {
       "Personalised guidance for your academic future. Our AI looks at your interests, skills and goals to recommend the options that suit you best.",
     startQuiz: "Start the career quiz",
     restartQuiz: "Restart the quiz",
-    seePackages: "See the packages",
+    seeExample: "See an example result",
+    free: "Free. 11 questions. No account needed.",
+    yearly: (amount: string) => `${amount} a year`,
     stats: [
       { value: "5000+", label: "Students guided" },
       { value: "150+", label: "Faculties analysed" },
       { value: "95%", label: "Satisfaction" },
     ],
-    imageAlt: "UniHub AI education platform",
+    robotAlt: "A friendly white robot that waves and holds a chart",
   },
 
   features: {
     title: "What do we do for you?",
-    subtitle: "A complete approach to help you make the best decision for your academic future.",
-    items: [
-      {
-        title: "We look at your interests",
-        description: "Advanced psychometric tests to discover what motivates you and what you would enjoy doing.",
-      },
-      {
-        title: "We compare faculties",
-        description: "A database of more than 150 faculties in Romania, kept up to date.",
-      },
-      {
-        title: "AI recommendations",
-        description: "Machine learning algorithms that find the best match for your profile.",
-      },
-      {
-        title: "Personalised insights",
-        description: "Detailed reports covering strengths, weaknesses and areas to develop.",
-      },
-      {
-        title: "1:1 mentoring",
-        description: "Education counsellors available for questions and extra guidance.",
-      },
-      {
-        title: "Proven results",
-        description: "95% of our users are happy with their choice of university.",
-      },
-    ],
+    subtitle: "Tools for choosing a program and applying, in one place.",
+    services: {
+      quiz: { title: "Find your matches", description: "A quiz with 11 questions about what you like, where you'd go and what you can spend." },
+      compare: { title: "Compare programs", description: "Put your favourites side by side and see where each one is stronger." },
+      cost_calculator: { title: "Count the real cost", description: "Room, food, travel and fees together, for a month, a year or the whole degree." },
+      applications: { title: "Keep every deadline", description: "All your applications in one place, with a countdown and reminders on the site." },
+      documents: { title: "Tick off your documents", description: "A checklist for each application, so nothing is missing on the last day." },
+      cv_letters: { title: "Write your CV and letters", description: "Step by step, with questions that help you find your own words." },
+      ai_chat: { title: "Ask the AI chat", description: "Ask your questions about programs and applying." },
+      counselling: { title: "1:1 counselling", description: "Talk by video with a person who also reviews your CV, letters and documents." },
+    },
+  },
+
+  path: {
+    title: "One path, from the first question to the last document",
+    subtitle: "Five steps, and UniHub helps you at each one.",
+    quiz: { title: "Quiz", description: "11 questions about what you like" },
+    compare: { title: "Compare", description: "Your favourites side by side" },
+    costs: { title: "Costs", description: "What a year really costs" },
+    letters: { title: "CV and letters", description: "Written in your own words" },
+    apply: { title: "Apply", description: "Every date and document ready" },
+  },
+
+  /** The example on the homepage. Everything in it is invented. */
+  example: {
+    title: "See what a result looks like",
+    subtitle: "Change an answer and watch the result change. A tick means it fits. An orange mark means it doesn't.",
+    questions: { field: "What would you like to study?", country: "Where?", budget: "How much can you spend in a year?" },
+    fields: { computing: "Computer science", business: "Business", psychology: "Psychology" },
+    countries: { netherlands: "Netherlands", germany: "Germany" },
+    upTo: (amount: string) => `Up to ${amount}`,
+    university: "Example University",
+    taught: "Taught in English",
+    within: "Within your budget",
+    over: (amount: string) => `${amount} over your limit`,
+    limit: (amount: string) => `Your limit: ${amount}`,
+    perYear: "a year, in total",
+    invented: "An example with invented numbers.",
+  },
+
+  parents: {
+    title: "Parents can check every number",
+    subtitle: "Your child sees the whole cost of a year before choosing. So do you.",
+    points: {
+      source: "Facts link to the university's own page.",
+      unknown: "What we don't know is marked as unknown.",
+      promise: "A match score is never a promise of admission.",
+      deletion: "Saved answers can be deleted at any time.",
+    },
+    bill: {
+      title: "One year in the Netherlands",
+      tuition: "Tuition",
+      room: "Room",
+      food: "Food and the rest",
+      deposit: "Room deposit",
+      unknown: "not known yet",
+      total: "Total",
+    },
+  },
+
+  last: {
+    title: "Start with the first question",
+    subtitle: "You can skip questions and change your answers later.",
   },
 
   ai: {
@@ -164,7 +202,8 @@ export const en = {
       { title: "Compatibility prediction", description: "A match score for every faculty in our database." },
     ],
     badges: ["Data security", "GDPR compliant", "Your data is never sold"],
-    imageAlt: "UniHub AI assistant",
+    seeHow: "See how the AI works",
+    imageAlt: "A student talks with the UniHub robot about universities",
   },
 
   cta: {
@@ -174,46 +213,6 @@ export const en = {
     book: "Book now",
     contactUs: "Contact us",
     trust: ["Reply within 24 hours", "No obligation", "First session 100% free"],
-  },
-
-  testimonials: {
-    title: "What our students say",
-    subtitle: "More than 5000 students have found the right path with our help.",
-    items: [
-      {
-        name: "Maria Popescu",
-        role: "Computer Science student, UB",
-        content:
-          "It helped me choose the right university! I was torn between several fields, but the AI test and the counsellor guided me perfectly.",
-        avatar: "MP",
-      },
-      {
-        name: "Andrei Ionescu",
-        role: "Automatic Control student, UPB",
-        content:
-          "The 92% compatibility score turned out to be right! I'm really happy with my choice and I'm doing great at university.",
-        avatar: "AI",
-      },
-      {
-        name: "Elena Dumitrescu",
-        role: "Economics student, ASE",
-        content:
-          "The personalised report helped me understand which university suits me. I recommend it to every high-school student!",
-        avatar: "ED",
-      },
-    ],
-  },
-
-  pricing: {
-    viewDetails: "View details",
-    includes: "Includes:",
-    price: "Price",
-    noHiddenFees: "VAT included • No hidden fees",
-    choose: "Choose this package",
-    notes: {
-      [PackageTier.DECISION_CLARITY]: "UniHub never predicts admission chances.",
-      [PackageTier.APPLICATION_PREP]: "All application materials are written by the student.",
-    } as Partial<Record<PackageTier, string>>,
   },
 
   howItWorks: {
@@ -245,6 +244,9 @@ export const en = {
         description: "You receive a detailed report with the faculties that suit you and personalised advice.",
       },
     ],
+    picture: { faculty: "Faculty", score: "match score" },
+    ready: "Ready to try it?",
+    readyText: "The test is free and needs no account.",
     cta: "Take the free test",
   },
 
@@ -271,6 +273,10 @@ export const en = {
       whatsIncluded: "What's included:",
       noteLabel: "Note:",
       noteText: "All packages are free during our testing period. A real payment gateway will be added soon.",
+      notes: {
+        [PackageTier.DECISION_CLARITY]: "UniHub never predicts admission chances.",
+        [PackageTier.APPLICATION_PREP]: "All application materials are written by the student.",
+      } as Partial<Record<PackageTier, string>>,
     },
     info: {
       title: "Your package",
