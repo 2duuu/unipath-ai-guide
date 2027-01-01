@@ -209,29 +209,27 @@ for (const language of LANGUAGES) {
     });
   }
 
-  for (const [where, path] of [["the packages page", "/packages"], ["the home page", "/"]]) {
-    test(`the windows of the packages fit a phone, from ${where} in ${language}`, async ({ page }) => {
-      await openSignedIn(page, "guided_support", language);
-      for (const [width, height] of [[390, 844], [320, 480]]) {
-        await page.setViewportSize({ width, height });
-        await page.goto(path);
-        const open = page.getByRole("button", { name: language === "en" ? "View details" : "Vezi detalii" });
-        await expect(open).toHaveCount(3);
-        for (const index of [0, 1, 2]) {
-          await open.nth(index).click();
-          const dialog = page.getByRole("dialog");
-          await page.waitForTimeout(400); // it opens with a short animation
-          await expect(dialog).toBeInViewport({ ratio: 0.99 });
-          for (const button of await dialog.getByRole("button").all()) {
-            await button.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
-            await expect(button).toBeInViewport({ ratio: 0.99 });
-          }
-          const sideways = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
-          expect.soft(sideways, `scrolls sideways, package ${index + 1} at ${width} px`).toBeLessThanOrEqual(0);
-          await page.keyboard.press("Escape");
-          await expect(dialog).toHaveCount(0);
+  test(`the windows of the packages fit a phone, in ${language}`, async ({ page }) => {
+    await openSignedIn(page, "guided_support", language);
+    for (const [width, height] of [[390, 844], [320, 480]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/packages");
+      const open = page.getByRole("button", { name: language === "en" ? "View details" : "Vezi detalii" });
+      await expect(open).toHaveCount(3);
+      for (const index of [0, 1, 2]) {
+        await open.nth(index).click();
+        const dialog = page.getByRole("dialog");
+        await page.waitForTimeout(400); // it opens with a short animation
+        await expect(dialog).toBeInViewport({ ratio: 0.99 });
+        for (const button of await dialog.getByRole("button").all()) {
+          await button.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
+          await expect(button).toBeInViewport({ ratio: 0.99 });
         }
+        const sideways = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
+        expect.soft(sideways, `scrolls sideways, package ${index + 1} at ${width} px`).toBeLessThanOrEqual(0);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
       }
-    });
-  }
+    }
+  });
 }

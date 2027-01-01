@@ -1,0 +1,78 @@
+{
+  "en": {
+    "exampleLink": "See an example result",
+    "free": "Free. 11 questions. No account needed.",
+    "servicesIntro": "Tools for choosing a program and applying, in one place.",
+    "services": {
+      "quiz": "Find your matches",
+      "compare": "Compare programs",
+      "cost_calculator": "Count the real cost",
+      "applications": "Keep every deadline",
+      "documents": "Tick off your documents",
+      "cv_letters": "Write your CV and letters",
+      "ai_chat": "Ask the AI chat",
+      "counselling": "1:1 counselling"
+    },
+    "aiLink": "See how the AI works",
+    "path": "One path, from the first question to the last document",
+    "pathSteps": ["Quiz", "Compare", "Costs", "CV and letters", "Apply"],
+    "example": "See what a result looks like",
+    "questions": ["What would you like to study?", "Where?", "How much can you spend in a year?"],
+    "choices": [
+      ["Computer science", "Business", "Psychology"],
+      ["Netherlands", "Germany"],
+      ["Up to €9,000", "Up to €12,000", "Up to €15,000"]
+    ],
+    "costs": { "Netherlands": "€11,900", "Germany": "€8,900" },
+    "taught": "Taught in English",
+    "within": "Within your budget",
+    "over": "€2,900 over your limit",
+    "invented": "An example with invented numbers.",
+    "parents": "Parents can check every number",
+    "last": "Start with the first question",
+    "ready": "Ready to try it?",
+    "notes": {
+      "decision_clarity": "UniHub never predicts admission chances.",
+      "application_prep": "All application materials are written by the student."
+    },
+    "gone": ["What our students say", "Maria Popescu", "Andrei Ionescu", "Elena Dumitrescu", "See the packages"]
+  },
+  "ro": {
+    "exampleLink": "Vezi un exemplu de rezultat",
+    "free": "Gratuit. 11 întrebări. Nu ai nevoie de cont.",
+    "servicesIntro": "Instrumente pentru alegerea programului și pentru înscriere, într-un singur loc.",
+    "services": {
+      "quiz": "Găsești ce ți se potrivește",
+      "compare": "Compari programe",
+      "cost_calculator": "Calculezi costul real",
+      "applications": "Ții evidența termenelor",
+      "documents": "Bifezi documentele",
+      "cv_letters": "Îți scrii CV-ul și scrisorile",
+      "ai_chat": "Întrebi chatul AI",
+      "counselling": "Consiliere 1:1"
+    },
+    "aiLink": "Vezi cum funcționează AI-ul",
+    "path": "Un singur drum, de la prima întrebare la ultimul document",
+    "pathSteps": ["Test", "Comparație", "Costuri", "CV și scrisori", "Înscriere"],
+    "example": "Vezi cum arată un rezultat",
+    "questions": ["Ce ai vrea să studiezi?", "Unde?", "Cât poți cheltui într-un an?"],
+    "choices": [
+      ["Informatică", "Afaceri", "Psihologie"],
+      ["Țările de Jos", "Germania"],
+      ["Până la 9.000 €", "Până la 12.000 €", "Până la 15.000 €"]
+    ],
+    "costs": { "Țările de Jos": "11.900 €", "Germania": "8.900 €" },
+    "taught": null,
+    "within": "În bugetul tău",
+    "over": "2.900 € peste limita ta",
+    "invented": "Un exemplu cu numere inventate.",
+    "parents": "Părinții pot verifica fiecare sumă",
+    "last": "Începe cu prima întrebare",
+    "ready": "Vrei să încerci?",
+    "notes": {
+      "decision_clarity": "UniHub nu prezice niciodată șansele de admitere.",
+      "application_prep": "Toate materialele de aplicare sunt scrise de elev."
+    },
+    "gone": ["Ce spun elevii noștri", "Maria Popescu", "Andrei Ionescu", "Elena Dumitrescu", "Vezi pachetele"]
+  }
+}
