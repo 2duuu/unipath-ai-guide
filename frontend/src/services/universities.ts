@@ -1,6 +1,9 @@
 /** The university catalog. Contract: docs/contracts.md */
 import type { ComparisonFact, KnownDeadline } from '@/types/quiz';
 
+// Same rule as api.ts: relative URLs (and the proxy) when VITE_API_BASE_URL is unset.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
 export interface University {
   id: number;
   name: string;
@@ -25,7 +28,7 @@ export interface University {
 }
 
 export async function getUniversities(): Promise<University[]> {
-  const response = await fetch('/api/universities');
+  const response = await fetch(`${API_BASE_URL}/api/universities`);
   if (!response.ok) throw new Error('Failed to fetch universities');
   const data = await response.json();
   return data.universities || [];

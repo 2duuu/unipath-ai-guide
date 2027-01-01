@@ -53,6 +53,10 @@ export const ro: Copy = {
     warning: "Atenție",
   },
 
+  serverStatus: {
+    starting: "Serverul pornește. Poate dura cam un minut. Între timp poți citi mai departe.",
+    unavailable: "Serverul nu poate fi contactat acum.",
+  },
   nav: {
     home: "Acasă",
     howItWorks: "Cum funcționează AI-ul",

@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import ScrollToTop from "@/components/layout/ScrollToTop";
+import ServerStatus from "@/components/layout/ServerStatus";
 import Index from "./pages/Index";
 import HowItWorks from "./pages/HowItWorks";
 import Quiz from "./pages/Quiz";
@@ -62,6 +63,7 @@ const App = () => (
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <ServerStatus />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
