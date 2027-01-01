@@ -29,7 +29,7 @@ async def get_universities(
         
         # Filter by search term in university name
         if search:
-            query = query.filter(UniversityDB.name.ilike(f"%{search}%"))
+            query = query.filter(UniversityDB.name.icontains(search, autoescape=True))
         
         universities = query.order_by(UniversityDB.id).all()
         

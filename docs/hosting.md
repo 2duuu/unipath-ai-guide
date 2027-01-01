@@ -56,13 +56,27 @@ Do this in English and in Romanian, on a computer and on a phone, with an invent
 
 ## Backup
 
-Neon can go back 6 hours. For anything older, make a copy, for example every week and before a big change. In `backend/`, on your own computer:
+Neon can go back 6 hours. For anything older, make a copy, for example every week and before a big change. It runs on your own computer, in `backend/`, with the
+Python packages installed (see the README). The address is typed in, so that it does not stay in the list of old commands.
 
-```bash
-COPY_FROM="<the Neon address>" COPY_TO="sqlite:////home/you/unihub-backup.db" python -m scripts.copy_database
+Windows PowerShell:
+
+```powershell
+$env:COPY_FROM = Read-Host "Neon address"
+$env:COPY_TO = "sqlite:///unihub-backup.db"
+python -m scripts.copy_database
+Remove-Item Env:COPY_FROM
 ```
 
-The file holds students' data. Keep it where only you can open it, and delete old copies.
+macOS or Linux:
+
+```bash
+read -rs COPY_FROM && export COPY_FROM
+COPY_TO="sqlite:///unihub-backup.db" python -m scripts.copy_database
+unset COPY_FROM
+```
+
+Then move `unihub-backup.db` out of the repository's folder. The file holds students' data. Keep it where only you can open it, and delete old copies.
 To put a copy back, make a new, empty database in Neon, swap the two addresses, and then change `DATABASE_URL` in Render to the new database.
 
 ## If something is wrong

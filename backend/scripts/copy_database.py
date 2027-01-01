@@ -63,6 +63,7 @@ def copy_database(source_url: URL, target_url: URL) -> dict:
 
 
 def main() -> None:
+    os.umask(0o077)  # a file that this makes is for its owner only
     try:
         source, target = _address("COPY_FROM"), _address("COPY_TO")
         _check_source(source)

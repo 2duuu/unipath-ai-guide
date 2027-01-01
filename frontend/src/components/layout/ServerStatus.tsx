@@ -19,6 +19,7 @@ const Status = () => {
   const { pathname } = useLocation();
   const [state, setState] = useState<'hidden' | 'starting' | 'unavailable'>('hidden');
   const lastAnswer = useRef(-Infinity);
+  const box = useRef<HTMLDivElement>(null);
   const stop = useRef<(() => void) | null>(null); // while a check runs
 
   const check = useCallback(() => {
@@ -63,13 +64,19 @@ const Status = () => {
   }, [check]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-center">
+    // Sticky, not fixed: at the end of the page it has its own room, so it never hides the last controls.
+    <div className={state === 'hidden' ? undefined : 'pointer-events-none sticky bottom-0 z-40 flex justify-center p-4'}>
       <div
+        ref={box}
+        tabIndex={-1}
         role="status"
-        className={state === 'hidden' ? 'sr-only' : 'pointer-events-auto flex max-w-md flex-wrap items-center gap-3 rounded-lg border bg-background px-4 py-3 text-sm text-foreground shadow-lg'}
+        className={state === 'hidden' ? 'sr-only' : 'pointer-events-auto flex max-w-md flex-wrap items-center gap-3 rounded-lg outline-none border bg-background px-4 py-3 text-sm text-foreground shadow-lg'}
       >
         {state !== 'hidden' && <p>{t.serverStatus[state]}</p>}
-        {state === 'unavailable' && <Button size="sm" variant="outline" onClick={check}>{t.common.tryAgain}</Button>}
+        {state === 'unavailable' && <Button size="sm" variant="outline" onClick={() => {
+          check();
+          box.current?.focus(); // the button goes away
+        }}>{t.common.tryAgain}</Button>}
       </div>
     </div>
   );

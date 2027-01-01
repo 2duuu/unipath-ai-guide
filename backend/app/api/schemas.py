@@ -1,8 +1,9 @@
 """Request and response models for the HTTP API."""
+import math
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import (
-    AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StrictInt, model_validator, validator,
+    AfterValidator, BaseModel, ConfigDict, EmailStr, Field, FiniteFloat, StrictInt, model_validator, validator,
 )
 
 from app.quiz.versions import is_available
@@ -18,9 +19,23 @@ def _available_quiz_version(version: int) -> int:
 AvailableQuizVersion = Annotated[StrictInt, AfterValidator(_available_quiz_version)]
 
 
+def _finite(value: Any) -> Any:
+    """JSON such as 1e400 is read as infinity, which PostgreSQL cannot store and no response can hold."""
+    parts = [value]
+    while parts:
+        part = parts.pop()
+        if isinstance(part, float) and not math.isfinite(part):
+            raise ValueError("Numbers must be finite")
+        parts.extend(part.values() if isinstance(part, dict) else part if isinstance(part, list) else ())
+    return value
+
+
+Answer = Annotated[Any, AfterValidator(_finite)]
+
+
 class AnswerRequest(BaseModel):
     question_id: str
-    answer: Any
+    answer: Answer
 
 
 class InitialQuizSubmission(BaseModel):
@@ -42,9 +57,9 @@ class SaveQuizAttemptRequest(BaseModel):
     quiz_type: str  # "initial" or "extended"
     num_questions: int = Field(ge=-(2**63), lt=2**63)  # what the database can store
     main_match: str
-    score_percentage: float
+    score_percentage: FiniteFloat
     matched_universities: List[str]
-    quiz_answers: Dict[str, Any]
+    quiz_answers: Dict[str, Answer]
     quiz_version: AvailableQuizVersion = 1
 
 
@@ -55,9 +70,9 @@ class ClaimPackageRequest(BaseModel):
 class UpgradePackageRequest(BaseModel):
     new_package_tier: str
     payment_method: Optional[str] = None
-    score_percentage: float
+    score_percentage: FiniteFloat
     matched_universities: List[str]
-    quiz_answers: Dict[str, Any]
+    quiz_answers: Dict[str, Answer]
 
 
 class QuestionResponse(BaseModel):

@@ -13,7 +13,7 @@ from app.api.routes.training import Database, new_version
 from app.core.packages import COST_LIMITS, PackageFeature, has_feature_access
 from app.costs.rates import latest_rates
 from app.costs.records import sample_costs
-from app.db.database import CostEstimateDB, CostExportDB
+from app.db.database import CostEstimateDB, CostExportDB, StudentProfileDB
 
 router = APIRouter()
 ESTIMATES = "/api/costs/estimates"
@@ -49,6 +49,12 @@ def _answer(estimate: CostEstimateDB) -> dict:
     return {
         "id": estimate.id, "content": _content(estimate), "revision": estimate.revision, "saved_at": estimate.saved_at,
     }
+
+
+def _wait_for_others(db: Database, account_id: int) -> None:
+    """Until the commit, the account's other requests wait here, so that two at once cannot pass a limit.
+    SQLite, which has no lock of rows, lets every write wait for the one before."""
+    db.execute(select(StudentProfileDB.id).where(StudentProfileDB.id == account_id).with_for_update(key_share=True))
 
 
 def _of(db: Database, account_id: int):
@@ -98,7 +104,8 @@ def create_estimate(request: NewEstimate, db: Database, account_id: int = Depend
     values = {"student_profile_id": account_id, **new}
     row = select(*(literal(value, getattr(CostEstimateDB, name).type) for name, value in values.items()))
     if limit is not None:
-        # Counted in the statement that adds it, so that two requests at once cannot pass the limit.
+        # Counted in the statement that adds it, for SQLite
+        _wait_for_others(db, account_id)
         mine = CostEstimateDB.student_profile_id == account_id
         row = row.where(select(func.count()).select_from(CostEstimateDB).where(mine).scalar_subquery() < limit)
     estimate_id = db.execute(
@@ -152,7 +159,8 @@ def count_export(request: NewExport, db: Database, account_id: int = Depends(get
     mine = CostExportDB.student_profile_id == account_id
     row = select(*map(literal, (account_id, request.format, request.key, f"{datetime.utcnow().isoformat()}Z")))
     if limit is not None:
-        # Counted in the statement that adds it, so that two requests at once cannot pass the limit.
+        # Counted in the statement that adds it, for SQLite
+        _wait_for_others(db, account_id)
         row = row.where(select(func.count()).select_from(CostExportDB).where(mine).scalar_subquery() < limit)
     try:
         is_counted = db.execute(
