@@ -138,8 +138,7 @@ describe.each(LANGUAGES)("the homepage in %s", (language) => {
       }
       await waitFor(() => expectExample(language, START), { timeout: 3000 });
       const { result } = readExample(language);
-      if (text.taught) expect(result).toContain(text.taught);
-      else expect(result).not.toMatch(/Taught/);
+      expect(result).toContain(text.taught);
     });
 
     it("follows every choice of the visitor", async () => {

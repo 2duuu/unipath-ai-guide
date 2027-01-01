@@ -156,11 +156,12 @@ function leaves(node: Node, path = "copy"): Leaf[] {
 // brand names, people's names, universal terms, words spelled alike, and numbers.
 const SAME_IN_BOTH = new Set([
   "Email", "Quiz", "Total", "Contact", "Blog", "FAQ", "STEM", "Upgrade", "Downgrade",
-  "Upgrade:", "Premium", "(Premium)", "⭐ Popular", "N/A", "Student", "Maria Popescu",
-  "Andrei Ionescu", "Elena Dumitrescu", "MP", "AI", "ED", "5000+", "150+", "95%",
+  "Upgrade:", "Premium", "(Premium)", "⭐ Popular", "N/A", "Student",
+  "AI", "5000+", "150+", "95%",
   "14:00", "10:00", "Uni", "Hub", "UniHub", "English", "EN", "RO", "en-GB", "ro-RO",
   "Choose Confidently", "Prepare to Apply", "Apply with Support", "Program", "Personal",
   "Document", "Document: {name}", "Document: 3", // 0024: a function gets 3 as its name here
+  "Example University", // 0039: the invented university of the example
   "Modern", "Compact", // 0029: names of designs
   "Transport", "Austria", "1 EUR = ? {currency}", "1 EUR = ? 3", // 0036: the last one is a function with 3 as the currency
 ]);

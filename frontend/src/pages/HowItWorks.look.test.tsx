@@ -34,6 +34,11 @@ describe.each(LANGUAGES)("the page about the AI in %s", (language) => {
     expect(on()).toEqual([1]);
     fireEvent.click(button(3));
     expect(on()).toEqual([3]);
+    // The icon is the button; the title beside it only names it.
+    const titles = screen.getAllByText(steps[1].title).filter((each) => !each.closest("button"));
+    expect(titles, "the title beside the button").not.toEqual([]);
+    titles.forEach((each) => fireEvent.click(each));
+    expect(on()).toEqual([3]);
     // A screen reader does not hear of the picture.
     expect(screen.queryAllByRole("img").filter((each) => !each.closest("nav, footer"))).toEqual([]);
     for (const canvas of document.querySelectorAll("canvas")) expect(canvas.closest("[aria-hidden=true]")).not.toBeNull();
