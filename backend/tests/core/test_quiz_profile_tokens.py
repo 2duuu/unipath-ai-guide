@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import func, select
 
 from app.core import security
 from app.db.database import (
@@ -19,10 +19,10 @@ from app.db.database import (
     SessionLocal,
     StudentProfileDB,
     UniversityDB,
-    engine,
 )
 from app.main import app
 from tests.core.quiz_profile_tokens import HEADER, profile_headers, signed_token
+from tests.core.synthetic_backend import temporary_database
 
 QUESTIONS, SUBMIT, FEEDBACK = "/api/questions/extended", "/api/submit/extended", "/api/feedback"
 BODIES = {
@@ -91,10 +91,7 @@ def _feedback_owners():
 
 @pytest.fixture
 def client(tmp_path):
-    test_engine = create_engine(f"sqlite:///{tmp_path / 'profiles.db'}")
-    Base.metadata.create_all(bind=test_engine)
-    SessionLocal.configure(bind=test_engine)
-    try:
+    with temporary_database(tmp_path / "profiles.db"):
         for field in ("stem", "business"):
             name = f"Synthetic {field}"
             _add(UniversityDB(
@@ -106,9 +103,6 @@ def client(tmp_path):
                 )],
             ))
         yield TestClient(app, raise_server_exceptions=False)
-    finally:
-        SessionLocal.configure(bind=engine)
-        test_engine.dispose()
 
 
 @pytest.fixture

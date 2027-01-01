@@ -46,6 +46,10 @@ export const en = {
     warning: "Warning",
   },
 
+  serverStatus: {
+    starting: "The server is starting. This can take about a minute. You can keep reading in the meantime.",
+    unavailable: "The server cannot be reached right now.",
+  },
   nav: {
     home: "Home",
     howItWorks: "How the AI works",

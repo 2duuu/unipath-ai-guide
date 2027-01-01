@@ -10,3 +10,9 @@
 
 # Reviewed false positive: the synthetic marker "synthetic-private-7c41", for the same purpose.
 cdb94407476983fecaadc78d7c7162e5f056a187:backend/tests/core/test_applications.py:generic-api-key:25
+
+# Reviewed false positives: invented passwords ("synthetic-..."), with which the tests prove that an
+# address is never printed and that wrong sign-ins are limited (docs/decisions/0038-hosting-on-free-plans.md).
+3d8b28111c905709f3b7ae4e9755164bc1956263:backend/tests/core/test_copy_database.py:generic-api-key:23
+3d8b28111c905709f3b7ae4e9755164bc1956263:backend/tests/core/test_hosting_settings.py:generic-api-key:16
+3d8b28111c905709f3b7ae4e9755164bc1956263:backend/tests/core/test_hosting_settings.py:generic-api-key:176

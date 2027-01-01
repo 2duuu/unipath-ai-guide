@@ -11,12 +11,10 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 import jwt
-from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
 
 from app.core import security
-from app.db.database import Base, SessionLocal, engine
 from app.main import app
+from tests.core.synthetic_backend import temporary_database
 
 PROTECTED_ENDPOINTS = ["/api/auth/me", "/api/quiz/results", "/api/user/package-info"]
 USERNAME = "synthetic_student"
@@ -25,17 +23,9 @@ NO_TYPE = object()
 
 
 @pytest.fixture
-def client():
-    memory_engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
-    Base.metadata.create_all(bind=memory_engine)
-    SessionLocal.configure(bind=memory_engine)
-    try:
+def client(tmp_path):
+    with temporary_database(tmp_path / "token_type.db"):
         yield TestClient(app)
-    finally:
-        SessionLocal.configure(bind=engine)
-        memory_engine.dispose()
 
 
 @pytest.fixture

@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import HideUnexpectedErrors, invalid_request
 from app.api.routes import applications, auth, costs, exports, latest_results, letters, llm, packages, quiz, recommendations, system, training, universities
+from app.core.hosting import allowed_origins
 from app.costs.records import sample_costs
 from app.db.database import init_db
 from app.llm.config import warn_if_rephrasing_is_blocked
@@ -25,7 +26,7 @@ app.add_middleware(HideUnexpectedErrors)
 # Enable CORS for frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173", "http://localhost:8080", "http://localhost:8081", "http://localhost:8082", "http://localhost:8083", "http://localhost:8084"],  # React/Vite defaults
+    allow_origins=allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

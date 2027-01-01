@@ -6,11 +6,9 @@ The source is a small server on this computer that answers like the European Cen
 """
 import itertools
 import logging
-import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -185,8 +183,7 @@ def test_the_rates_are_kept_in_the_database(site, bank, clock, monkeypatch):
     assert SECRET not in str(_rows(site))
     monkeypatch.setenv("EXCHANGE_RATES_URL", "")
     assert latest() == answer(FIRST)
-    with closing(sqlite3.connect(site.database.path)) as connection, connection:
-        connection.execute("DELETE FROM exchange_rates")
+    site.database.execute("DELETE FROM exchange_rates")
     assert latest() == {}
 
 

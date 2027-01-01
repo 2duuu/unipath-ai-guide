@@ -1,0 +1,28 @@
+# The API on Render's free plan. Contract: docs/decisions/0038-hosting-on-free-plans.md. Steps: docs/hosting.md
+services:
+  - type: web
+    name: unihub-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: checksPass
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Forwarded headers can be written by a visitor, so only CLIENT_ADDRESS_HEADER is read.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: APP_ENV
+        value: production
+      - key: CLIENT_ADDRESS_HEADER
+        value: CF-Connecting-IP
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Entered by the owner in Render, never written here
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

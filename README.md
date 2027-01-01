@@ -8,7 +8,7 @@ saved quiz attempts, package selection, feedback, and downloadable results.
 The project is a full-stack application:
 
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, and React Router
-- **Backend:** FastAPI, Pydantic, SQLAlchemy, and SQLite
+- **Backend:** FastAPI, Pydantic, SQLAlchemy, and SQLite (PostgreSQL on the website)
 - **Matching:** initial university matching followed by an extended
   program-specific assessment
 
@@ -244,12 +244,11 @@ For production deployments:
 
 - Export `APP_ENV=production` and a private `JWT_SECRET_KEY` of at least 32 characters in the
   backend's environment. It refuses to start without the key, and does not load `.env` files.
-- Configure the database location with `DATABASE_URL` when using a managed
-  database.
+- Set `DATABASE_URL` to the hosted PostgreSQL database. In production the backend refuses to start without it.
 - Set `VITE_API_BASE_URL` to the public API URL when the frontend and backend
   are deployed separately.
-- Update the backend CORS allowlist in `backend/app/main.py` to include only trusted
-  frontend origins.
+- Set `ALLOWED_ORIGINS` to the website's address. In production no website may call the API without it.
+- The steps for Render, Cloudflare and Neon are in [docs/hosting.md](docs/hosting.md).
 - Do not commit `.env` files, credentials, API keys, or production database
   files.
 

@@ -6,8 +6,6 @@ The checks 1 to 7 have their near misses in test_rephrase_checks.py, and those o
 """
 import json
 import logging
-import sqlite3
-from contextlib import closing
 
 import pytest
 
@@ -371,9 +369,7 @@ def test_the_student_gets_the_paragraph_when_it_cannot_be_stored(letter):
     letter.configure(writing("I repaired three radios."))
     letter.ask(WRITE)
     [table] = [name for name, rows in letter.rephrasing.database.rows().items() if "I repaired three radios." in str(rows)]
-    with closing(sqlite3.connect(letter.rephrasing.database.path)) as connection:
-        connection.execute(f"CREATE TRIGGER refuse_drafts BEFORE INSERT ON \"{table}\" BEGIN SELECT RAISE(ABORT, 'synthetic'); END")
-        connection.commit()
+    letter.rephrasing.database.refuse_inserts(table)
     letter.configure(writing(GOOD))
     assert letter.ask(WRITE) == paragraph(GOOD)
     assert len(letter.history()) == 1

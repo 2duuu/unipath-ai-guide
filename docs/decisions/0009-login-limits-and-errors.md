@@ -13,6 +13,7 @@ Status: accepted.
 - After 50 failed attempts from one client address within 15 minutes, every attempt from it
   gets 429. The limit is high because a whole school can share one address. The address is
   the one the server reports for the connection; the app does not read `X-Forwarded-For`.
+  A host can name its own header for the address ([0038](0038-hosting-on-free-plans.md)).
 - The 429 body is `{"detail": "Too many sign-in attempts. Please try again later."}` for both
   limits, with a `Retry-After` header: whole seconds, at least 1, until an attempt is allowed.
 - While limited, the password is not checked, so a correct one also gets 429. Limited

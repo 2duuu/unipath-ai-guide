@@ -200,6 +200,9 @@ class Site:
                     id=PROFILE_ID, name="Anonymous", gpa=3.4, fields_of_interest=["stem"],
                     program_duration="bachelor", location_preference="romania",
                 ),
+            ])
+            db.flush()  # PostgreSQL wants the account before its results
+            db.add_all([
                 QuizResultDB(
                     id=RESULT_ID, student_profile_id=ACCOUNT_ID, quiz_type="initial",
                     matched_universities=["Synthetic STEM"], quiz_answers={"fields_of_interest": ["stem"]},
@@ -283,13 +286,9 @@ def test_every_endpoint_is_covered():
 @every_endpoint
 def test_database_error_is_hidden(site, name):
     """A real SQLAlchemy error, whose text holds the SQL and its parameters."""
-    with sqlite3.connect(site.database.path) as connection:
-        tables = connection.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall()
-        for (table,) in tables:
-            connection.execute(f'DROP TABLE "{table}"')
+    site.database.drop_tables()
     # Changing a package fails before its first SQL statement: the request has no `package_tier`.
-    error_type = "AttributeError" if name == "upgrade-package" else "OperationalError"
+    error_type = "AttributeError" if name == "upgrade-package" else site.database.missing_table_error
     method, path, *_ = ENDPOINTS[name]
     site.assert_hidden(site.send(name), method, _template(path), error_type)
 
@@ -298,12 +297,11 @@ def test_database_error_is_hidden(site, name):
 def test_failure_at_any_statement_is_hidden_and_leaves_no_partial_data(site, name):
     database = site.database
     sent = []
-    snapshot = Path(database.path).read_bytes()
+    put_back = database.snapshot()
 
     def restore():
         database.fail_on = None
-        database.engine.dispose()
-        Path(database.path).write_bytes(snapshot)
+        put_back()
 
     database.fail_on = sent.append
     site.send(name)

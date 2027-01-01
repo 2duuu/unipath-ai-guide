@@ -20,13 +20,13 @@ import copy
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
 
-from app.db.database import Base, SessionLocal, StudentProfileDB
+from app.db.database import SessionLocal, StudentProfileDB
 from app.domain.models import FieldOfInterest, UserProfile
 from app.quiz.extended import ExtendedInterviewSystem
 from app.quiz.initial import InterviewSystem
 from tests.core.quiz_profile_tokens import profile_headers
+from tests.core.synthetic_backend import temporary_database
 
 def _translations():
     # Imported inside each test so a missing module fails the tests that need
@@ -280,10 +280,13 @@ def test_language_query_parameter_is_ignored(client):
     assert response.headers["content-language"] == "en"
 
 
-def test_extended_questions_follow_the_header(client, tmp_path, monkeypatch):
-    test_engine = create_engine(f"sqlite:///{tmp_path / 'questions.db'}")
-    Base.metadata.create_all(bind=test_engine)
-    monkeypatch.setitem(SessionLocal.kw, "bind", test_engine)
+@pytest.fixture
+def database(tmp_path):
+    with temporary_database(tmp_path / "questions.db"):
+        yield
+
+
+def test_extended_questions_follow_the_header(client, database, monkeypatch):
     with SessionLocal() as db:
         profile = StudentProfileDB(
             program_duration="bachelor", language_preference="either", fields_of_interest=["engineering"]

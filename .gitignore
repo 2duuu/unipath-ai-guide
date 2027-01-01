@@ -47,3 +47,6 @@ backend/data/*.sqlite*
 # Playwright output
 frontend/test-results/
 frontend/playwright-report/
+
+# Copies of the database (docs/hosting.md)
+backend/*.db

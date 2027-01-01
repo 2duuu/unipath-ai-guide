@@ -4,6 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.api.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
+from app.core.hosting import client_address
 from app.core.login_limits import (
     clear_account_failures,
     limit_keys,
@@ -93,8 +94,7 @@ async def login(request: LoginRequest, http_request: Request):
         ).first()
         password_hash = user.password_hash if user else None
         
-        address = http_request.client.host if http_request.client else None
-        keys = limit_keys(name, user, address)
+        keys = limit_keys(name, user, client_address(http_request))
         wait = seconds_until_allowed(db, keys)
         # Hashing is slow on purpose, so do not hold the database's write lock meanwhile.
         db.commit()

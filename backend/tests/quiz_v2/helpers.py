@@ -23,10 +23,12 @@ def add_university(id, *programs, **columns):
     values = {"name": f"University {id}", "city": "Iasi", "country": "Romania", **columns}
     with SessionLocal() as db:
         db.add(UniversityDB(id=id, **values))
+        db.flush()  # PostgreSQL wants the university before its programs, and a program before its details
         for given in programs:
             given = dict(given)
             details, courses = given.pop("details"), given.pop("courses")
             db.add(ProgramDB(university_id=id, **given))
+            db.flush()
             db.add_all(CourseDB(id=number, program_id=given["id"], name=f"Course {number}") for number in courses)
             db.add_all(
                 ProgramDetailDB(program_id=given["id"], name=name, value=value, basis="official")

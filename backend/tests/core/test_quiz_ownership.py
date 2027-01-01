@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 import jwt
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import func, select
 
 from app.core import security
 from app.db.database import (
@@ -20,9 +20,9 @@ from app.db.database import (
     SessionLocal,
     StudentProfileDB,
     UniversityDB,
-    engine,
 )
 from app.main import app
+from tests.core.synthetic_backend import POSTGRES_URL, temporary_database
 
 SAVE = "/api/quiz/save-attempt"
 SUBMIT = "/api/submit/initial"
@@ -49,10 +49,7 @@ BODIES = {
 
 @pytest.fixture
 def client(tmp_path):
-    test_engine = create_engine(f"sqlite:///{tmp_path / 'ownership.db'}")
-    Base.metadata.create_all(bind=test_engine)
-    SessionLocal.configure(bind=test_engine)
-    try:
+    with temporary_database(tmp_path / "ownership.db"):
         with SessionLocal() as db:
             db.add(
                 UniversityDB(
@@ -69,9 +66,6 @@ def client(tmp_path):
             )
             db.commit()
         yield TestClient(app, raise_server_exceptions=False)
-    finally:
-        SessionLocal.configure(bind=engine)
-        test_engine.dispose()
 
 
 def _create_account(username):
@@ -230,6 +224,8 @@ def test_token_of_a_deleted_account_is_rejected_and_stores_nothing(client, owner
 
 def test_deleted_accounts_token_stays_invalid_when_an_anonymous_quiz_reuses_its_id(client, owner):
     """Accounts and anonymous quiz profiles share a table, and SQLite reuses the highest id."""
+    if POSTGRES_URL:
+        pytest.skip("PostgreSQL never gives an ID again")
     token = _token(owner)
     _delete_account(owner)
     assert _post(client, SUBMIT).json()["profile_id"] == owner, "precondition: the id is reused"

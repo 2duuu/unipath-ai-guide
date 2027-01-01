@@ -9,7 +9,7 @@ in progress; runs on `main` are never cancelled.
 | Job | Runs | Required check |
 | --- | --- | --- |
 | Frontend | `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (vitest), `npm run build` | yes |
-| Backend | `pip install -r requirements-dev.txt`, `python -m pytest -n auto`, then a check that `data/catalog.db` and `tests/data/test_catalog.db` are tracked and unchanged | yes |
+| Backend | `pip install -r requirements-dev.txt`, `python -m pytest -n auto`, `python -m pytest -n auto -m database --no-cov` on PostgreSQL, then a check that `data/catalog.db` and `tests/data/test_catalog.db` are tracked and unchanged | yes |
 | Journeys 1/8, 2/8, ... | Playwright on desktop and mobile (Pixel 7): the built site (`vite preview`) against the real API, split into up to 8 parallel jobs | no, see End-to-end |
 | End-to-end | the result of all Journeys jobs, and the tests of the journey selection (`node --test .github/scripts/*.test.mjs`) | yes |
 | Security | gitleaks secret scan, `npm audit` (production, high and critical), `pip-audit` (backend runtime) | yes |
@@ -96,6 +96,35 @@ keeps the plain names. These files are ignored by `.gitignore`
 `COVERAGE_CORE=sysmon` makes Python measure coverage in a faster way. On 1,167 of the tests
 (locally, 4 cores) it took 39 s instead of 47 s, with the same coverage. On GitHub the
 whole Backend job took 206 s with it, against 217 to 235 s before.
+
+## Backend tests on PostgreSQL
+
+The website's database is PostgreSQL ([0038](decisions/0038-hosting-on-free-plans.md)), so the tests that use a database run twice in
+the Backend job: on SQLite, and then on an empty PostgreSQL 18, the version at Neon, in a service container.
+`TEST_POSTGRES_URL` is the address of that server, for a user who may create databases. Without it everything runs on SQLite, and the tests
+that need PostgreSQL (`test_postgres.py`, and some of `test_copy_database.py`) are skipped.
+
+- **Which tests:** those marked `database`. `tests/conftest.py` marks every test that uses `temporary_database` or `empty_postgres`
+  (`tests/core/synthetic_backend.py`), itself or in a fixture. In a new test, use `temporary_database` instead of an engine of your own.
+- **How it stays short:** about 4,600 of the 5,900 tests run again, without coverage. Each worker has one database, whose tables are made
+  once and emptied before each test; making them for each test took about 0.3 s. Locally, with 4 cores, this step took
+  a little over 3 minutes, half the time of all tests on SQLite. Its time on GitHub is not measured yet.
+- **Only on SQLite:** the one test about SQLite giving a deleted ID again is skipped on PostgreSQL. Tests that start the app on a
+  file of their own (`BackendCopy`) and the older suites `initial_quiz`, `extended_quiz` and part of `llm`, which share the database in `DATABASE_URL`, are not marked.
+  `test_postgres.py` repeats the rules of the start and the catalog for PostgreSQL.
+
+PostgreSQL is stricter: it checks that a row exists before another one refers to it. In fixtures, call `db.flush()` after the
+university or the account and before what belongs to it.
+
+To run them locally, start an empty server and name it:
+
+```bash
+docker run --rm -d -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18
+cd backend
+TEST_POSTGRES_URL=postgresql://postgres@localhost:5432/postgres python -m pytest -n auto -m database --no-cov
+```
+
+The tests make databases named `unihub_test_...` and `unihub_start_...` there and remove them at the end. Never name a server with real data.
 
 ## Merging with auto-merge
 

@@ -30,14 +30,14 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   ├── package.json              # npm scripts: dev, build, lint, test
 │   └── vite.config.ts            # Dev server (port 3000) and /api proxy to :8084
 │
-├── backend/                      # FastAPI + SQLAlchemy + SQLite API
+├── backend/                      # FastAPI + SQLAlchemy API; SQLite here, PostgreSQL on the website
 │   ├── app/
 │   │   ├── main.py               # FastAPI app, CORS, startup, router registration
 │   │   ├── api/
 │   │   │   ├── schemas.py        # Request/response models
 │   │   │   ├── serializers.py    # Engine results -> JSON
 │   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm, applications, training, letters, recommendations, costs
-│   │   ├── core/                 # security.py (JWT, hashing), packages.py (tiers and features)
+│   │   ├── core/                 # security.py (JWT, hashing), hosting.py (settings of the host), packages.py (tiers and features)
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
 │   │   ├── costs/                # records.py: the invented costs of the test universities
 │   │   ├── domain/               # models.py: Pydantic domain models and enums
@@ -46,7 +46,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── llm/                  # Optional LLM: explanations, rephrasing and interviews; prompts, checks, budget, switching between services
 │   │   └── matching/             # engine.py (initial), refined_engine.py (program-level), comparison.py
 │   ├── data/                     # real_programs.json (the real programs with their sources) and catalog.db, which is built from it, sample_program_details.json and sample_costs.json (invented); app.db and test DBs are generated
-│   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py, build_catalog.py (makes catalog.db), try_rephrase.py and try_letter.py (the real AI, by hand)
+│   ├── scripts/                  # run_mvp.py (CLI flow), manual_test_scenarios.py, build_catalog.py (makes catalog.db), copy_database.py (backup), try_rephrase.py and try_letter.py (the real AI, by hand)
 │   ├── tests/
 │   │   ├── initial_quiz/         # Initial quiz + basic matching engine
 │   │   ├── extended_quiz/        # Extended quiz, refined matching, DB queries

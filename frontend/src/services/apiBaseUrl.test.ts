@@ -1,5 +1,5 @@
 /**
- * The package and invoice clients follow the same rule as api.ts: VITE_API_BASE_URL when
+ * The package, invoice and university clients follow the same rule as api.ts: VITE_API_BASE_URL when
  * it is set, otherwise relative URLs that the proxy handles (API-BASE-1).
  *
  * The variable is stubbed in every case, so a developer's local .env has no effect.
@@ -11,8 +11,8 @@ const ORIGIN = "https://api.example.test";
 
 async function loadClients() {
   vi.resetModules();
-  const [packages, invoices] = await Promise.all([import("./packages"), import("./invoices")]);
-  return { ...packages, ...invoices };
+  const [packages, invoices, universities] = await Promise.all([import("./packages"), import("./invoices"), import("./universities")]);
+  return { ...packages, ...invoices, ...universities };
 }
 
 type Clients = Awaited<ReturnType<typeof loadClients>>;
@@ -23,6 +23,7 @@ const REQUESTS: [name: string, path: string, call: (clients: Clients) => Promise
   ["upgradePackage", "/api/user/upgrade-package", (c) => c.upgradePackage(PackageTier.FREE)],
   ["downloadRecommendationsPDF", "/api/download/recommendations-pdf", (c) => c.downloadRecommendationsPDF()],
   ["getUserInvoices", "/api/user/invoices", (c) => c.getUserInvoices()],
+  ["getUniversities", "/api/universities", (c) => c.getUniversities()],
 ];
 
 /** The URLs a call requests when the site was built with this VITE_API_BASE_URL. */
@@ -52,7 +53,7 @@ it.each(REQUESTS)("%s requests the relative URL %s when the variable is empty", 
   expect(await requestedUrls("", call)).toEqual([path]);
 });
 
-// Regression guard: passed before API-BASE-1.
+// Regression guard, except for the universities (0038): passed before API-BASE-1.
 it.each(REQUESTS)("%s requests %s on the configured origin", async (_name, path, call) => {
   expect(await requestedUrls(ORIGIN, call)).toEqual([ORIGIN + path]);
 });

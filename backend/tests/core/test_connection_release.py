@@ -4,29 +4,26 @@ A leaked connection normally comes back whenever Python's garbage collector runs
 leak would show up only sometimes. These tests keep a reference to every connection that
 is checked out: only an explicit release can return it, and each leak fails every time.
 
-The database is a temporary file with a small, real QueuePool. An in-memory database
+The temporary database has a small, real QueuePool (tests/core/synthetic_backend.py). An in-memory database
 with a StaticPool shares one connection and would hide the leak.
 """
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
-from sqlalchemy.pool import QueuePool
 
 from app.core.security import create_access_token, hash_password
 from app.db.database import (
-    Base,
     CourseDB,
     ProgramDB,
     QuizResultDB,
     SessionLocal,
     StudentProfileDB,
     UniversityDB,
-    engine,
 )
 from app.llm.config import LLMSettings, get_llm_settings
 from app.main import app
 from app.matching.refined_engine import RefinedMatchingEngine
 from tests.core.quiz_profile_tokens import profile_headers
+from tests.core.synthetic_backend import temporary_database
 
 POOL_SIZE = 3
 PASSWORD = "synthetic-password-1"
@@ -141,29 +138,16 @@ class Api:
 
 @pytest.fixture
 def api(tmp_path):
-    test_engine = create_engine(
-        f"sqlite:///{tmp_path / 'connections.db'}",
-        poolclass=QueuePool, pool_size=POOL_SIZE, max_overflow=0, pool_timeout=0.1,
-    )
-    checked_out = []
-
-    @event.listens_for(test_engine, "checkout")
-    def keep_alive(_dbapi_connection, _record, connection):
-        checked_out.append(connection)
-
-    Base.metadata.create_all(bind=test_engine)
-    SessionLocal.configure(bind=test_engine)
     app.dependency_overrides[get_llm_settings] = lambda: LLMSettings()  # disabled: no provider calls
     try:
-        api = Api(test_engine.pool)
-        assert test_engine.pool.checkedout() == 0, "the fixture itself holds a connection"
-        yield api
-        assert checked_out, "the test never used the temporary database"
+        with temporary_database(tmp_path / "connections.db") as database:
+            api = Api(database.engine.pool)
+            assert database.engine.pool.checkedout() == 0, "the fixture itself holds a connection"
+            used = len(database.connections)
+            yield api
+            assert len(database.connections) > used, "the test never used the temporary database"
     finally:
         app.dependency_overrides.pop(get_llm_settings, None)
-        SessionLocal.configure(bind=engine)
-        checked_out.clear()
-        test_engine.dispose()
 
 
 # --- 1. Successful requests ---

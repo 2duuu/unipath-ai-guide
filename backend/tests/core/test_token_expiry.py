@@ -16,12 +16,10 @@ from datetime import datetime, timedelta
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
 
 from app.core import security
-from app.db.database import Base, SessionLocal, engine
 from app.main import app
+from tests.core.synthetic_backend import temporary_database
 
 PROTECTED_GET_ENDPOINTS = ["/api/auth/me", "/api/quiz/results", "/api/user/package-info"]
 EXPLAIN_ENDPOINT = "/api/llm/explain-results"
@@ -32,17 +30,9 @@ MISSING = object()
 
 
 @pytest.fixture
-def client():
-    memory_engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
-    Base.metadata.create_all(bind=memory_engine)
-    SessionLocal.configure(bind=memory_engine)
-    try:
+def client(tmp_path):
+    with temporary_database(tmp_path / "expiry.db"):
         yield TestClient(app)
-    finally:
-        SessionLocal.configure(bind=engine)
-        memory_engine.dispose()
 
 
 @pytest.fixture

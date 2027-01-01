@@ -1,0 +1,12 @@
+// The website on Cloudflare's free plan: only static files.
+// Contract: docs/decisions/0038-hosting-on-free-plans.md. Steps: docs/hosting.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "unihub",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // A link to a page such as /quiz opens the site, which then shows that page.
+    "not_found_handling": "single-page-application"
+  }
+}
