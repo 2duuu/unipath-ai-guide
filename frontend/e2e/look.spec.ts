@@ -31,6 +31,19 @@ async function everyScreen(page: Page, look: (at: string) => Promise<void>) {
   }
 }
 
+/** Visible text that does not fit between the sides of the screen. The pages cut it off there, so it does not make them wider. */
+const cutOff = (page: Page) => page.evaluate(() => {
+  const found: string[] = [];
+  const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    const isOutside = Array.from(range.getClientRects()).some(({ left, right, width }) => width > 1 && (left < -1 || right > document.documentElement.clientWidth + 1));
+    if (isOutside && !walker.currentNode.parentElement!.closest("[aria-hidden=true]")) found.push(walker.currentNode.textContent!.trim());
+  }
+  return found;
+});
+
 for (const language of LANGUAGES) {
   test(`no page scrolls sideways at any width, in ${language}`, async ({ page, isMobile }) => {
     test.skip(isMobile, "the widths are the same");
@@ -42,6 +55,7 @@ for (const language of LANGUAGES) {
         await everyScreen(page, async (at) => {
           expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}, ${at}`).toBeLessThanOrEqual(width);
         });
+        expect.soft(await cutOff(page), `cut off on ${path} at ${width}`).toEqual([]);
       }
     }
   });
@@ -90,6 +104,40 @@ test("nothing moves with reduced motion", async ({ page }) => {
   await expect(last).toHaveAttribute("aria-current", "step");
   await expect(page.locator("[aria-current=step]")).toHaveCount(1);
 });
+
+// A phone held upright and sideways, and a small laptop.
+for (const [width, height] of [[390, 844], [844, 390], [1024, 768]]) {
+  test(`the picture of the page about the AI does not hide the steps at ${width} x ${height}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sizes are the same");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    await open(page, "/how-it-works");
+    const buttons = page.getByRole("main").getByRole("button");
+    await expect(buttons).toHaveCount(5);
+    // With the keyboard, down and up again: the button with the focus can be seen.
+    const isSeen = () => page.evaluate(() => {
+      const { left, top, width, height } = document.activeElement!.getBoundingClientRect();
+      return document.activeElement!.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    });
+    await buttons.first().focus();
+    for (const [step, key] of [[1, "Tab"], [2, "Tab"], [3, "Tab"], [4, "Tab"], [5, "Shift+Tab"], [4, "Shift+Tab"], [3, "Shift+Tab"], [2, "Shift+Tab"], [1, "Tab"]] as const) {
+      await expect(buttons.nth(step - 1)).toBeFocused();
+      expect.soft(await isSeen(), `the button of step ${step}, before ${key}`).toBe(true);
+      await page.keyboard.press(key);
+    }
+    // While scrolling: each step's text can be read somewhere.
+    const readable = await page.evaluate(() => Array.from(document.querySelectorAll("main ol li")).map((step) => {
+      const text = Array.from(step.querySelectorAll("p")).at(-1)!;
+      for (let top = 0; top < document.documentElement.scrollHeight; top += 20) {
+        window.scrollTo({ top, behavior: "instant" });
+        const box = text.getBoundingClientRect();
+        if ([box.top + 4, box.bottom - 4].every((y) => text.contains(document.elementFromPoint(box.left + 20, y)))) return true;
+      }
+      return false;
+    }));
+    expect.soft(readable, "the texts of the steps").toEqual([true, true, true, true, true]);
+  });
+}
 
 /** Visible text with too little contrast. Text over a linear gradient is measured against the worst colour behind it.
  * Text over a picture or another gradient, and text that is part of a picture, is left out. */
