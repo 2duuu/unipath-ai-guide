@@ -66,6 +66,8 @@ Decided by the owner on 2026-12-31:
 
 - Storing students' documents, with an AI check
 - Admin panel, parts 2 and 3: consultants with their students, then meetings. When the owner is close to hiring the first consultant; see "Admin panel and consultants" below
+- A results page for parents: the student sends a link, and the parent sees the ranked programs with the reasons, tuition, yearly living costs and sources, without an account. The owner's wish of 2027-01-02. Nothing is
+  shared until the student chooses to; the contract decides what the page shows, how long the link works and how the student stops it
 - Counselling sessions: consultants employed by the owner will do them. "Apply with Support" stays "coming soon" until then
 
 ## Admin panel and consultants
