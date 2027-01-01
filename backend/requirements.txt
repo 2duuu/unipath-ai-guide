@@ -10,7 +10,7 @@ sqlalchemy>=2.0.0
 psycopg[binary]>=3.2
 python-dotenv>=1.0.0
 # Auth: JWT tokens and argon2 password hashing (used by app/core/security.py)
-PyJWT>=2.10.1
+PyJWT>=2.15.1
 passlib>=1.9.6
 # Encrypted quiz results (docs/decisions/0027-free-and-full-comparison.md)
 cryptography>=45
