@@ -6,6 +6,13 @@ from sqlalchemy import or_, and_
 from app.db.database import SessionLocal, UniversityDB, ProgramDB, AdmissionCriteriaDB, CourseDB
 from app.domain.models import University, FieldOfInterest, LocationPreference, UserProfile
 
+LANGUAGE_FILTERS = {
+    "english_only": lambda offered: "english" in offered,
+    "romanian_only": lambda offered: "romanian" in offered,
+    "either": lambda offered: bool(offered & {"romanian", "english"}),
+    "multilingual": lambda offered: len(offered) > 1,
+}
+
 
 class UniversityDatabaseQuery:
     """Query interface for university database."""
@@ -19,37 +26,11 @@ class UniversityDatabaseQuery:
         Args:
             language_preference: Filter by language preference (english_only, romanian_only, either, multilingual)
         """
-        query = self.db.query(UniversityDB)
-        
-        # Apply language filtering at SQL level
-        if language_preference:
-            if language_preference == "english_only":
-                # Check if "English" exists in JSON array (case-insensitive)
-                query = query.filter(
-                    UniversityDB.languages_offered.contains('"English"')
-                )
-            elif language_preference == "romanian_only":
-                # Check if "Romanian" exists in JSON array (case-insensitive)
-                query = query.filter(
-                    UniversityDB.languages_offered.contains('"Romanian"')
-                )
-            elif language_preference == "either":
-                # Accept universities offering Romanian OR English
-                query = query.filter(
-                    or_(
-                        UniversityDB.languages_offered.contains('"Romanian"'),
-                        UniversityDB.languages_offered.contains('"English"')
-                    )
-                )
-            elif language_preference == "multilingual":
-                # Accept universities with more than 1 language
-                # SQLite json_array_length function
-                from sqlalchemy import func
-                query = query.filter(
-                    func.json_array_length(UniversityDB.languages_offered) > 1
-                )
-        
-        db_unis = query.all()
+        db_unis = self.db.query(UniversityDB).order_by(UniversityDB.id).all()
+        # In Python, because each database has its own functions for JSON
+        fits = LANGUAGE_FILTERS.get(language_preference)
+        if fits:
+            db_unis = [uni for uni in db_unis if fits({name.lower() for name in uni.languages_offered or []})]
         return [self._convert_to_model(uni) for uni in db_unis]
     
     def search_by_city(self, city: str) -> List[University]:
@@ -249,11 +230,8 @@ class UniversityDatabaseQuery:
                     )
                 )
             elif language == "multilingual":
-                # Accept programs from universities with > 1 language
-                from sqlalchemy import func
-                query = query.filter(
-                    func.json_array_length(UniversityDB.languages_offered) > 1
-                )
+                # Programs from universities with > 1 language, chosen below
+                pass
             else:
                 # Fallback for backwards compatibility (if raw language like "English" is passed)
                 query = query.filter(ProgramDB.language.ilike(f"%{language}%"))
@@ -281,7 +259,10 @@ class UniversityDatabaseQuery:
         if duration_years:
             query = query.filter(ProgramDB.duration_years == duration_years)
         
-        return query.all()
+        found = query.order_by(ProgramDB.id).all()
+        if language == "multilingual":
+            found = [(program, uni) for program, uni in found if len(uni.languages_offered or []) > 1]
+        return found
     
     def get_programs_for_extended_quiz(
         self,
@@ -328,7 +309,7 @@ class UniversityDatabaseQuery:
             query = query.filter(or_(*keyword_filters))
         
         # Order by strength rating (highest first)
-        query = query.order_by(ProgramDB.strength_rating.desc())
+        query = query.order_by(ProgramDB.strength_rating.desc().nulls_last(), ProgramDB.id)
         
         return query.limit(limit).all()
     
@@ -379,7 +360,7 @@ class UniversityDatabaseQuery:
             query = query.filter(or_(*keyword_filters))
         
         # Order by program strength rating (highest first), then by course name
-        query = query.order_by(ProgramDB.strength_rating.desc(), CourseDB.name.asc())
+        query = query.order_by(ProgramDB.strength_rating.desc().nulls_last(), CourseDB.name.asc(), CourseDB.id)
         
         return query.limit(limit).all()
     

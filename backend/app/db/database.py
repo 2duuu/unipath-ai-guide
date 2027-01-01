@@ -1,22 +1,42 @@
 """
 Database configuration and models for UniHub with SQLite/SQLAlchemy.
 """
-from sqlalchemy import create_engine, inspect, text, Column, DateTime, Integer, String, Float, Boolean, JSON, ForeignKey, Text, UniqueConstraint
+import sqlalchemy
+from sqlalchemy import create_engine, inspect, text, BigInteger, Column, DateTime, Float, Boolean, JSON, ForeignKey, TypeDecorator, UniqueConstraint
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 from typing import List, Optional
-import os
 from pathlib import Path
+
+from app.core.hosting import working_database_url
 
 # The working database. It holds student data, so it is never tracked by Git.
 # The university catalog is copied into it from data/catalog.db (see app/db/catalog.py).
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend directory
 DB_PATH = BASE_DIR / "data" / "app.db"
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DB_PATH}")
-engine = create_engine(DATABASE_URL, echo=False)
+# A hosted database closes unused connections, so each one is checked before use (docs/decisions/0038).
+engine = create_engine(working_database_url(f"sqlite:///{DB_PATH}"), echo=False, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+# The column types make PostgreSQL accept the same values as SQLite (docs/decisions/0038).
+Integer = sqlalchemy.Integer().with_variant(BigInteger(), "postgresql")
+
+
+class String(TypeDecorator):
+    """PostgreSQL cannot store the NUL character, so it becomes the sign for an unreadable one."""
+    impl = sqlalchemy.String
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return value.replace("\0", "\ufffd") if isinstance(value, str) else value
+
+
+class Text(String):
+    impl = sqlalchemy.Text
+    cache_ok = True
 
 
 class UniversityDB(Base):

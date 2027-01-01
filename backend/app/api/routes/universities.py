@@ -31,7 +31,7 @@ async def get_universities(
         if search:
             query = query.filter(UniversityDB.name.ilike(f"%{search}%"))
         
-        universities = query.all()
+        universities = query.order_by(UniversityDB.id).all()
         
         # If field filter is provided, filter by programs
         if field:
@@ -56,7 +56,7 @@ async def get_universities(
             # Get program fields
             programs = db.query(ProgramDB).filter(
                 ProgramDB.university_id == uni.id
-            ).all()
+            ).order_by(ProgramDB.id).all()
             program_fields = list(set([p.field for p in programs if p.field]))
             
             description = uni.description_en or uni.description or ""

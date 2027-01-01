@@ -40,7 +40,7 @@ class FeedbackRequest(BaseModel):
 
 class SaveQuizAttemptRequest(BaseModel):
     quiz_type: str  # "initial" or "extended"
-    num_questions: int
+    num_questions: int = Field(ge=-(2**63), lt=2**63)  # what the database can store
     main_match: str
     score_percentage: float
     matched_universities: List[str]
