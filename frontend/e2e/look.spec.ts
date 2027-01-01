@@ -91,12 +91,33 @@ test("nothing moves with reduced motion", async ({ page }) => {
   await expect(page.locator("[aria-current=step]")).toHaveCount(1);
 });
 
-/** Visible text with too little contrast. Text over a picture or a gradient, and text that is part of a picture, is left out. */
+/** Visible text with too little contrast. Text over a linear gradient is measured against the worst colour behind it.
+ * Text over a picture or another gradient, and text that is part of a picture, is left out. */
 const hardToRead = (page: Page) => page.evaluate(() => {
   const rgba = (color: string) => { const [r, g, b, a = 1] = color.match(/[\d.]+/g)!.map(Number); return [r, g, b, a]; };
   const over = (front: number[], back: number[]) => [0, 1, 2].map((each) => front[each] * front[3] + back[each] * (1 - front[3]));
   const light = (rgb: number[]) => rgb.map((each) => each / 255).map((each) => (each <= 0.04045 ? each / 12.92 : ((each + 0.055) / 1.055) ** 2.4))
     .reduce((sum, each, index) => sum + each * [0.2126, 0.7152, 0.0722][index], 0);
+  /** The colours of a linear gradient of solid colours behind this text, or null for another background. */
+  const colorsBehind = (element: Element, text: DOMRect) => {
+    const [, angle, rest] = getComputedStyle(element).backgroundImage.match(/^linear-gradient\((?:([\d.]+)deg, )?(rgb\((?:(?!gradient|rgba|url).)*)\)$/) ?? [];
+    if (!rest) return null;
+    const stops = [...rest.matchAll(/(rgb\([^)]*\))(?: ([\d.]+)%)?/g)]
+      .map(([, color, at], index, all) => ({ color: rgba(color), at: at ? Number(at) / 100 : index / (all.length - 1) }));
+    const box = element.getBoundingClientRect();
+    const turn = (Number(angle ?? 180) * Math.PI) / 180;
+    const length = Math.abs(box.width * Math.sin(turn)) + Math.abs(box.height * Math.cos(turn));
+    const places = [[text.left, text.top], [text.right, text.top], [text.left, text.bottom], [text.right, text.bottom]].map(([x, y]) =>
+      Math.min(1, Math.max(0, 0.5 + ((x - box.left - box.width / 2) * Math.sin(turn) - (y - box.top - box.height / 2) * Math.cos(turn)) / length)));
+    const colorAt = (place: number) => {
+      const next = stops.findIndex(({ at }) => at >= place);
+      if (next <= 0) return (next ? stops.at(-1)! : stops[0]).color;
+      const [from, to] = [stops[next - 1], stops[next]];
+      return over([...to.color.slice(0, 3), (place - from.at) / (to.at - from.at)], from.color);
+    };
+    const [first, last] = [Math.min(...places), Math.max(...places)];
+    return [colorAt(first), colorAt(last), ...stops.filter(({ at }) => at > first && at < last).map(({ color }) => color)];
+  };
   const found: string[] = [];
   let checked = 0;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -114,21 +135,33 @@ const hardToRead = (page: Page) => page.evaluate(() => {
     const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     if (!stack.includes(element)) continue;
     const layers: number[][] = [];
+    let ends: number[][] = [[255, 255, 255]];
     let isPlain = true;
     for (const each of stack.slice(stack.indexOf(element))) {
       const style = getComputedStyle(each);
-      if (style.backgroundImage !== "none" || each.matches("img, canvas, svg, svg *")) isPlain = false;
+      if (style.backgroundImage !== "none") {
+        const colors = colorsBehind(each, box);
+        if (colors) {
+          ends = colors;
+          break;
+        }
+        isPlain = false;
+      }
+      if (each.matches("img, canvas, svg, svg *")) isPlain = false;
       const color = rgba(style.backgroundColor);
       if (color[3] > 0) layers.push(color);
       if (!isPlain || color[3] === 1) break;
     }
     if (!isPlain) continue;
-    const back = layers.reverse().reduce((below, each) => over(each, below), [255, 255, 255]);
+    layers.reverse();
     const style = getComputedStyle(element);
     const size = parseFloat(style.fontSize);
     const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-    const [one, two] = [light(over(rgba(style.color), back)), light(back)];
-    const ratio = (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+    const ratio = Math.min(...ends.map((end) => {
+      const back = layers.reduce((below, each) => over(each, below), end.slice(0, 3));
+      const [one, two] = [light(over(rgba(style.color), back)), light(back)];
+      return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+    }));
     checked++;
     if (ratio < (isLarge ? 3 : 4.5)) found.push(`${ratio.toFixed(2)} "${text}"`);
   }
