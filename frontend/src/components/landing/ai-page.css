@@ -244,6 +244,16 @@
 }
 
 @media (max-width: 1100px) {
+  /* The picture stays below the header, and leaves room for a step under it. */
+  .look .aisteps {
+    --picture: min(520px, 62vh, 100vw);
+  }
+
+  /* So that a button with the keyboard focus is not behind the picture. */
+  .look .aisteps .ic {
+    scroll-margin-top: calc(var(--header) + var(--picture) * 0.9 + 32px);
+  }
+
   .look .side {
     top: var(--header);
     z-index: 2;
@@ -254,7 +264,7 @@
   }
 
   .look .net {
-    max-width: 520px;
+    max-width: var(--picture);
     margin: auto;
     aspect-ratio: 10/9;
   }
@@ -272,6 +282,17 @@
 .look .aisteps li.now:not(:last-child)::before {
   background: linear-gradient(var(--deep), var(--deep)) no-repeat #cfe0f1;
   animation: look-fillx 6s linear both;
+}
+
+/* On a low screen, such as a phone held sideways, there is no room for both. */
+@media (max-width: 1100px) and (max-height: 599px) {
+  .look .side {
+    position: static;
+  }
+
+  .look .aisteps .ic {
+    scroll-margin-top: calc(var(--header) + 32px);
+  }
 }
 
 @keyframes look-fillx {
@@ -296,6 +317,12 @@
   .look .aisteps li.now:not(:last-child)::before {
     animation-name: look-filly;
   }
+}
+
+/* Off the screen the steps do not play. When the picture is back, the step starts again, and the line with it. */
+.look .aisteps.off li.now:not(:last-child)::before {
+  animation: none;
+  background: #cfe0f1;
 }
 
 @media (prefers-reduced-motion: reduce) {

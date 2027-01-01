@@ -779,9 +779,10 @@
 }
 
 .look .details .close {
-  position: absolute;
-  right: 18px;
+  position: sticky;
+  z-index: 1;
   top: 18px;
+  margin: 18px 18px -62px auto;
   display: grid;
   place-items: center;
   width: 44px;

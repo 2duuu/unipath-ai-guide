@@ -34,7 +34,7 @@ const HowItWorks = () => {
             <p className="under">{t.subtitle}</p>
           </div>
         </section>
-        <section className="aisteps">
+        <section className={`aisteps ${isOnScreen ? "" : "off"}`}>
           <div className="in">
             <div className="side" aria-hidden="true" ref={picture}>
               <AiSphere step={step} faculty={t.picture.faculty} score={t.picture.score} />

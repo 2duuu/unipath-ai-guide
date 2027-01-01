@@ -40,6 +40,7 @@ Packages are no longer on the homepage, only in the menu. The two notes of their
 
 The old title, subtitle and five steps, and a picture of a sphere of points and lines that shows the step that is on.
 
+- The steps are numbered "Step 1" and "Pasul 1", as in the preview, instead of "Step 01".
 - The steps play by themselves, 6 seconds each, again and again, while the picture is on the screen.
 - The icon of each step is a button, named by the step's title. It turns blue under the mouse. The title and the text are not clickable (the owner, 2027-01-01, 22:34). Pressing it shows that step, and playing goes on from there. The step that is on has `aria-current="step"`.
 - The picture is hidden from screen readers, because the steps say the same.
