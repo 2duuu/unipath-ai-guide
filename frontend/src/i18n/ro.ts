@@ -116,44 +116,81 @@ export const ro: Copy = {
       "Îndrumare personalizată pentru viitorul tău academic. AI-ul nostru analizează interesele, abilitățile și obiectivele tale pentru a-ți recomanda opțiunile care ți se potrivesc cel mai bine.",
     startQuiz: "Începe testul de carieră",
     restartQuiz: "Reia testul",
-    seePackages: "Vezi pachetele",
+    seeExample: "Vezi un exemplu de rezultat",
+    free: "Gratuit. 11 întrebări. Nu ai nevoie de cont.",
+    yearly: (amount: string) => `${amount} pe an`,
     stats: [
       { value: "5000+", label: "Elevi îndrumați" },
       { value: "150+", label: "Facultăți analizate" },
       { value: "95%", label: "Satisfacție" },
     ],
-    imageAlt: "Platforma educațională UniHub cu AI",
+    robotAlt: "Un robot alb și prietenos care face cu mâna și ține un grafic",
   },
 
   features: {
     title: "Ce facem pentru tine?",
-    subtitle: "O abordare completă care te ajută să iei cea mai bună decizie pentru viitorul tău academic.",
-    items: [
-      {
-        title: "Îți analizăm interesele",
-        description: "Teste psihometrice avansate care descoperă ce te motivează și ce ți-ar plăcea să faci.",
-      },
-      {
-        title: "Comparăm facultățile",
-        description: "O bază de date cu peste 150 de facultăți din România, actualizată constant.",
-      },
-      {
-        title: "Recomandări AI",
-        description: "Algoritmi de învățare automată care găsesc cea mai bună potrivire pentru profilul tău.",
-      },
-      {
-        title: "Analize personalizate",
-        description: "Rapoarte detaliate despre punctele tari, punctele slabe și zonele de dezvoltat.",
-      },
-      {
-        title: "Mentorat 1:1",
-        description: "Consilieri educaționali disponibili pentru întrebări și îndrumare suplimentară.",
-      },
-      {
-        title: "Rezultate dovedite",
-        description: "95% dintre utilizatorii noștri sunt mulțumiți de universitatea aleasă.",
-      },
-    ],
+    subtitle: "Instrumente pentru alegerea programului și pentru înscriere, într-un singur loc.",
+    services: {
+      quiz: { title: "Găsești ce ți se potrivește", description: "Un test cu 11 întrebări despre ce îți place, unde ai merge și cât poți cheltui." },
+      compare: { title: "Compari programe", description: "Pui programele preferate unul lângă altul și vezi unde e fiecare mai bun." },
+      cost_calculator: { title: "Calculezi costul real", description: "Cameră, mâncare, transport și taxe la un loc, pe o lună, un an sau toată facultatea." },
+      applications: { title: "Ții evidența termenelor", description: "Toate înscrierile într-un singur loc, cu numărătoare inversă și mementouri pe site." },
+      documents: { title: "Bifezi documentele", description: "O listă pentru fiecare înscriere, ca să nu lipsească nimic în ultima zi." },
+      cv_letters: { title: "Îți scrii CV-ul și scrisorile", description: "Pas cu pas, cu întrebări care te ajută să găsești propriile cuvinte." },
+      ai_chat: { title: "Întrebi chatul AI", description: "Pui întrebări despre programe și înscriere." },
+      counselling: { title: "Consiliere 1:1", description: "Vorbești video cu un om, care îți verifică și CV-ul, scrisorile și documentele." },
+    },
+  },
+
+  path: {
+    title: "Un singur drum, de la prima întrebare la ultimul document",
+    subtitle: "Cinci pași, iar UniHub te ajută la fiecare.",
+    quiz: { title: "Test", description: "11 întrebări despre ce îți place" },
+    compare: { title: "Comparație", description: "Programele preferate, unul lângă altul" },
+    costs: { title: "Costuri", description: "Cât costă de fapt un an" },
+    letters: { title: "CV și scrisori", description: "Scrise cu propriile tale cuvinte" },
+    apply: { title: "Înscriere", description: "Toate termenele și documentele, pregătite" },
+  },
+
+  example: {
+    title: "Vezi cum arată un rezultat",
+    subtitle: "Schimbă un răspuns și vezi cum se schimbă rezultatul. Bifa înseamnă că ți se potrivește. Semnul portocaliu înseamnă că nu.",
+    questions: { field: "Ce ai vrea să studiezi?", country: "Unde?", budget: "Cât poți cheltui într-un an?" },
+    fields: { computing: "Informatică", business: "Afaceri", psychology: "Psihologie" },
+    countries: { netherlands: "Țările de Jos", germany: "Germania" },
+    upTo: (amount: string) => `Până la ${amount}`,
+    university: "Example University",
+    taught: "Predare în engleză",
+    within: "În bugetul tău",
+    over: (amount: string) => `${amount} peste limita ta`,
+    limit: (amount: string) => `Limita ta: ${amount}`,
+    perYear: "pe an, în total",
+    invented: "Un exemplu cu numere inventate.",
+  },
+
+  parents: {
+    title: "Părinții pot verifica fiecare sumă",
+    subtitle: "Copilul vede costul întreg al unui an înainte să aleagă. Și voi la fel.",
+    points: {
+      source: "Informațiile au link către pagina universității.",
+      unknown: "Ce nu știm este marcat ca necunoscut.",
+      promise: "Scorul de potrivire nu este o promisiune de admitere.",
+      deletion: "Răspunsurile salvate pot fi șterse oricând.",
+    },
+    bill: {
+      title: "Un an în Țările de Jos",
+      tuition: "Taxa de studiu",
+      room: "Cameră",
+      food: "Mâncare și restul",
+      deposit: "Garanția pentru cameră",
+      unknown: "încă necunoscută",
+      total: "Total",
+    },
+  },
+
+  last: {
+    title: "Începe cu prima întrebare",
+    subtitle: "Poți sări peste întrebări și poți schimba răspunsurile mai târziu.",
   },
 
   ai: {
@@ -167,7 +204,8 @@ export const ro: Copy = {
       { title: "Predicția compatibilității", description: "Un scor de potrivire pentru fiecare facultate din baza noastră de date." },
     ],
     badges: ["Securitatea datelor", "Conform GDPR", "Datele tale nu sunt vândute niciodată"],
-    imageAlt: "Asistentul AI UniHub",
+    seeHow: "Vezi cum funcționează AI-ul",
+    imageAlt: "Un elev vorbește cu robotul UniHub despre universități",
   },
 
   cta: {
@@ -177,46 +215,6 @@ export const ro: Copy = {
     book: "Programează-te acum",
     contactUs: "Contactează-ne",
     trust: ["Răspuns în 24 de ore", "Fără obligații", "Prima sesiune 100% gratuită"],
-  },
-
-  testimonials: {
-    title: "Ce spun elevii noștri",
-    subtitle: "Peste 5000 de elevi și-au găsit drumul potrivit cu ajutorul nostru.",
-    items: [
-      {
-        name: "Maria Popescu",
-        role: "Studentă la Informatică, UB",
-        content:
-          "M-a ajutat să aleg universitatea potrivită! Eram nehotărâtă între mai multe domenii, dar testul AI și consilierul m-au îndrumat perfect.",
-        avatar: "MP",
-      },
-      {
-        name: "Andrei Ionescu",
-        role: "Student la Automatică, UPB",
-        content:
-          "Scorul de compatibilitate de 92% s-a dovedit corect! Sunt foarte mulțumit de alegerea mea și îmi merge foarte bine la facultate.",
-        avatar: "AI",
-      },
-      {
-        name: "Elena Dumitrescu",
-        role: "Studentă la Economie, ASE",
-        content:
-          "Raportul personalizat m-a ajutat să înțeleg ce universitate mi se potrivește. Îl recomand tuturor liceenilor!",
-        avatar: "ED",
-      },
-    ],
-  },
-
-  pricing: {
-    viewDetails: "Vezi detalii",
-    includes: "Include:",
-    price: "Preț",
-    noHiddenFees: "TVA inclus • Fără costuri ascunse",
-    choose: "Alege acest pachet",
-    notes: {
-      [PackageTier.DECISION_CLARITY]: "UniHub nu prezice niciodată șansele de admitere.",
-      [PackageTier.APPLICATION_PREP]: "Toate materialele de aplicare sunt scrise de elev.",
-    } as Partial<Record<PackageTier, string>>,
   },
 
   howItWorks: {
@@ -248,6 +246,9 @@ export const ro: Copy = {
         description: "Primești un raport detaliat cu facultățile care ți se potrivesc și sfaturi personalizate.",
       },
     ],
+    picture: { faculty: "Facultatea", score: "scor de potrivire" },
+    ready: "Vrei să încerci?",
+    readyText: "Testul este gratuit și nu ai nevoie de cont.",
     cta: "Fă testul gratuit",
   },
 
@@ -274,6 +275,10 @@ export const ro: Copy = {
       whatsIncluded: "Ce include:",
       noteLabel: "Notă:",
       noteText: "Toate pachetele sunt gratuite în perioada de testare. În curând vom adăuga o modalitate reală de plată.",
+      notes: {
+        [PackageTier.DECISION_CLARITY]: "UniHub nu prezice niciodată șansele de admitere.",
+        [PackageTier.APPLICATION_PREP]: "Toate materialele de aplicare sunt scrise de elev.",
+      } as Partial<Record<PackageTier, string>>,
     },
     info: {
       title: "Pachetul tău",

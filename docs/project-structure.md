@@ -10,8 +10,8 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── App.tsx, main.tsx     # Router and app bootstrap
 │   │   ├── pages/                # One component per route (Quiz, Packages, Account, ...)
 │   │   ├── components/
-│   │   │   ├── layout/           # Navbar, Footer, ScrollToTop: used on every page
-│   │   │   ├── landing/          # Homepage sections (Hero, Features, AI, Pricing, ...)
+│   │   │   ├── layout/           # Navbar, Footer, ScrollToTop: used on every page; PublicPage and look.css: the look of the public pages
+│   │   │   ├── landing/          # Homepage sections (Hero, Services, AI, Path, Example, Parents, ...) and the sphere of "How the AI works"
 │   │   │   ├── comparison/       # Comparing programs and universities, and the downloads
 │   │   │   ├── llm/              # "Explain these results" panel
 │   │   │   ├── costs/            # Cost calculator: the form, the totals, the split and the files

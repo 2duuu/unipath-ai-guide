@@ -241,14 +241,6 @@ export const PLACES: { place: string; tiers: readonly Tier[]; open: (language: L
     const copy = await openSite("/packages", language);
     return openWindow(await cardOf(language, tier), copy.packages.details.view);
   } },
-  { place: "the card on the home page", tiers: PAID, open: async (language, tier) => {
-    await openSite("/", language);
-    return cardOf(language, tier);
-  } },
-  { place: "the window on the home page", tiers: PAID, open: async (language, tier) => {
-    const copy = await openSite("/", language);
-    return openWindow(await cardOf(language, tier), copy.pricing.viewDetails);
-  } },
   { place: "the account page", tiers: TIERS, open: openAccountPackage },
   { place: "checkout", tiers: TIERS, open: async (language, tier) => {
     await openCheckout(language, tier);
