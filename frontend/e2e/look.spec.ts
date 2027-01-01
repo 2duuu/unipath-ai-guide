@@ -1,0 +1,148 @@
+/**
+ * The public pages in a real browser (docs/decisions/0039-new-look.md): nothing scrolls sideways, the link to the form for a session, contrast,
+ * and nothing moves with reduced motion. What the pages say and do: Index.look.test.tsx, HowItWorks.look.test.tsx and Navbar.current.test.tsx.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import texts from "../src/test/lookText.json" with { type: "json" };
+
+const LANGUAGES = ["en", "ro"] as const;
+const PAGES = ["/", "/how-it-works", "/packages", "/universities", "/contact"];
+const BOOK = { en: "Book now", ro: "Programează-te acum" };
+
+const errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (error) => errors.push(error.message));
+});
+test.afterEach(() => expect(errors, "errors on the page").toEqual([]));
+
+const speak = (page: Page, language: string) => page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+/** Goes down the page one screen at a time. */
+async function everyScreen(page: Page, look: (at: string) => Promise<void>) {
+  const { height, screen } = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, screen: window.innerHeight }));
+  for (let top = 0; top < height; top += screen) {
+    await page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), top);
+    await look(`${top} px down`);
+  }
+}
+
+for (const language of LANGUAGES) {
+  test(`no page scrolls sideways at any width, in ${language}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the widths are the same");
+    await speak(page, language);
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of PAGES) {
+        await open(page, path);
+        await everyScreen(page, async (at) => {
+          expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}, ${at}`).toBeLessThanOrEqual(width);
+        });
+      }
+    }
+  });
+
+  test(`"Book now" and its address show the form for a session below the header, in ${language}`, async ({ page }) => {
+    await speak(page, language);
+    const expectForm = async () => {
+      await expect(page).toHaveURL(/\/contact#session$/);
+      await expect(page.locator("#session")).toBeVisible();
+      // From the bottom of the header, which slides in, to the top of the form.
+      const distance = () => page.evaluate(() =>
+        document.getElementById("session")!.getBoundingClientRect().top - document.querySelector("nav")!.getBoundingClientRect().bottom);
+      await page.waitForTimeout(1500); // the page may scroll there smoothly
+      expect(await distance()).toBeGreaterThanOrEqual(0);
+      expect(await distance()).toBeLessThan(page.viewportSize()!.height / 3);
+    };
+    await page.goto("/contact#session");
+    await expectForm();
+    await open(page, "/");
+    await page.getByRole("link", { name: BOOK[language], exact: true }).click();
+    await expectForm();
+  });
+}
+
+test("nothing moves with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const expectStill = async (path: string) => {
+    await open(page, path);
+    await page.waitForLoadState("networkidle");
+    await everyScreen(page, async (at) => {
+      await page.waitForTimeout(300);
+      const running = await page.evaluate(() => document.getAnimations().filter(({ playState }) => playState === "running").length);
+      expect.soft(running, `animations on ${path}, ${at}`).toBe(0);
+      // Also what a script or a canvas moves.
+      const before = await page.screenshot();
+      await page.waitForTimeout(400);
+      expect.soft(before.equals(await page.screenshot()), `${path} looks the same a moment later, ${at}`).toBe(true);
+    });
+  };
+  await expectStill("/");
+  await expect(page.getByRole("radio", { name: texts.en.choices[0][0] })).toBeChecked();
+  await expectStill("/how-it-works");
+  const last = page.getByRole("button", { name: "Personalised recommendations" });
+  await last.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(7000); // longer than a step takes when they play
+  await expect(last).toHaveAttribute("aria-current", "step");
+  await expect(page.locator("[aria-current=step]")).toHaveCount(1);
+});
+
+/** Visible text with too little contrast. Text over a picture or a gradient, and text that is part of a picture, is left out. */
+const hardToRead = (page: Page) => page.evaluate(() => {
+  const rgba = (color: string) => { const [r, g, b, a = 1] = color.match(/[\d.]+/g)!.map(Number); return [r, g, b, a]; };
+  const over = (front: number[], back: number[]) => [0, 1, 2].map((each) => front[each] * front[3] + back[each] * (1 - front[3]));
+  const light = (rgb: number[]) => rgb.map((each) => each / 255).map((each) => (each <= 0.04045 ? each / 12.92 : ((each + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, each, index) => sum + each * [0.2126, 0.7152, 0.0722][index], 0);
+  const found: string[] = [];
+  let checked = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent!.trim();
+    const element = walker.currentNode.parentElement!;
+    // The footer and the logo stay as they are.
+    if (element.closest("a")?.textContent!.trim() === "UniHub") continue;
+    if (!text || element.closest("[aria-hidden=true], svg, footer") || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    const box = range.getClientRects()[0];
+    if (!box || box.width <= 1) continue; // only for a screen reader
+    const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (!stack.includes(element)) continue;
+    const layers: number[][] = [];
+    let isPlain = true;
+    for (const each of stack.slice(stack.indexOf(element))) {
+      const style = getComputedStyle(each);
+      if (style.backgroundImage !== "none" || each.matches("img, canvas, svg, svg *")) isPlain = false;
+      const color = rgba(style.backgroundColor);
+      if (color[3] > 0) layers.push(color);
+      if (!isPlain || color[3] === 1) break;
+    }
+    if (!isPlain) continue;
+    const back = layers.reverse().reduce((below, each) => over(each, below), [255, 255, 255]);
+    const style = getComputedStyle(element);
+    const size = parseFloat(style.fontSize);
+    const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+    const [one, two] = [light(over(rgba(style.color), back)), light(back)];
+    const ratio = (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+    checked++;
+    if (ratio < (isLarge ? 3 : 4.5)) found.push(`${ratio.toFixed(2)} "${text}"`);
+  }
+  return { checked, found };
+});
+
+test("the texts of the homepage and of the page about the AI can be read", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // nothing is on its way while it is measured
+  for (const path of ["/", "/how-it-works"]) {
+    await open(page, path);
+    await everyScreen(page, () => page.waitForTimeout(100));
+    await page.waitForTimeout(700);
+    const { checked, found } = await hardToRead(page);
+    expect.soft(checked, `texts measured on ${path}`).toBeGreaterThan(10);
+    expect.soft(found, path).toEqual([]);
+  }
+});

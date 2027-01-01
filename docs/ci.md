@@ -178,6 +178,8 @@ website's own, `backend/data/catalog.db`, without invented values ([decision 003
   the link to Google Calendar has the date filled in (Google itself is never reached), in English and Romanian, with the keyboard on desktop and 360 px wide on mobile.
 - Header: nothing wraps, is cut off, overlaps or scrolls sideways at nine widths from 320 to 1440 px, signed in and out, in English and
   Romanian, also in the open mobile menu; and the profile panel with the keyboard alone.
+- Public pages: no sideways scrolling at 320, 768 and 1440 px, "Book now" shows the form for a session below the header, in English and Romanian;
+  on the homepage and the page about the AI, nothing moves with reduced motion and the texts have enough contrast (text over pictures and gradients is not measured).
 - Services: the package menu fits without scrolling in a window 720 px high, the mobile menu has no sideways overflow at 320 px, in English and
   Romanian, and both work with the keyboard alone, without a stop at what is coming soon.
 - CV training: from the document checklist to the CV, sections written, a reload, the preview, the PDF file and deleting, in English and Romanian, with the
