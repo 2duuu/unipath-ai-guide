@@ -1,5 +1,5 @@
 /**
- * The motivation letter against the real API, without AI, in both languages (docs/decisions/0033-motivation-letter.md). On desktop the journey uses only
+ * The motivation letter against the real API, without AI, in both languages (docs/decisions/0033-motivation-letter.md and 0041). On desktop the journey uses only
  * the keyboard; on mobile the screen is 320 px wide. Also every step at other widths, and the picture with and without motion. All texts are invented.
  */
 import { readFile } from "node:fs/promises";
@@ -123,6 +123,16 @@ for (const language of ["en", "ro"] as const) {
     await page.goto(LETTERS);
     await press(main.getByRole("link", { name: NAME, exact: true }));
     await expect(title(own.parts.field)).toBeVisible();
+
+    // The whole letter in one place, to be written without AI.
+    await press(stepOf(page, language, "letter"));
+    await expect(title(own.parts.letter)).toBeFocused();
+    await expect(main.getByText(own.whole.off, { exact: true })).toBeVisible();
+    await expect(input(own.parts.opening)).toHaveValue(TEXT);
+    await expect(input(own.parts.field)).toHaveValue("");
+    await expect(button(own.whole.write)).toHaveCount(0);
+    await noOverflow(page);
+    await goBack(page.getByRole("heading", { level: 1 }));
     await press(stepOf(page, language, "details"));
     await expect(title(own.parts.details)).toBeFocused();
     await typeInto(input(own.fields.greeting), GREETING);

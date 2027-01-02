@@ -1,6 +1,6 @@
 /**
- * One section of a motivation letter: "Your answers" with and without AI, and "Your text" with the draft and "Make it your own"
- * (docs/decisions/0033-motivation-letter.md, "The page"). Everything is real except HTTP and the clock, so no AI is ever called. All texts are invented.
+ * One section of a motivation letter: "Your answers" with and without AI, and "Your text" with the draft and the tips
+ * (docs/decisions/0033-motivation-letter.md, "The page", and "In a section" in 0041-the-whole-letter-from-the-answers.md). Everything is real except HTTP and the clock, so no AI is ever called. All texts are invented.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
@@ -10,7 +10,7 @@ import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { CV_TEXT, answering, button, canPress, cvAccount, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
 import {
-  LETTER_TEXT, SECTIONS, addProgram, answered, choose, goTo, interviewerOf, letterPuts, openLetter, press, questionOf, savedLetter, savedPartOf, textField, topicsOf, typeText,
+  LETTER_TEXT, SECTIONS, addProgram, answered, choose, goTo, inOrder, interviewerOf, letterPuts, openLetter, press, questionOf, savedLetter, savedPartOf, textField, topicsOf, typeText,
   type LetterApplication,
 } from "@/test/letters";
 
@@ -66,6 +66,8 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
       else await reply(question, `Answer ${index}`, language);
     }
     await waitFor(() => expect(pageText()).toContain(text.ownWords));
+    inOrder(pageText(), [text.writingOff, text.ownWords]);
+    expect(pageText()).not.toContain(text.sectionDone);
     await settled();
     expect(saved()).toEqual({
       text: "", draft: null, answers: topics.map((about, index) => ({ about, question: questionOf(language, "opening", about), answer: about === "done" ? "" : `Answer ${index}` })),
@@ -76,7 +78,7 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
     expect(ai.asked()).toEqual([]);
   });
 
-  it("with AI start after what is sent and the note about rules, and end with a draft that is not put in by itself", async () => {
+  it("with AI start after what is sent and the note about rules, and \"Write it now\" gives a draft that is not put in by itself", async () => {
     await openLetter(letter, "opening", language);
     const start = button(own.interview.start);
     for (const before of [text.notice, text.rules]) {
@@ -108,6 +110,33 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
     expect(textField(language)).toHaveValue(DRAFT);
     await waitFor(() => expect(saved()).toMatchObject({ text: DRAFT, draft: DRAFT }));
     expect(pageText()).toContain(text.unchanged);
+  });
+
+  it("with AI lead on to the next section after the fourth, without a paragraph or a request", async () => {
+    savedLetter(letter, "opening", { answers: answered("opening", ANSWER, MORE, "") });
+    await openLetter(letter, "opening", language);
+    ai.says({ question: QUESTION, about: "remember" }, { paragraph: DRAFT });
+    await press(text.goOn);
+    await reply(QUESTION, "I look for causes", language);
+    expect(pageText()).toContain(text.sectionDone);
+    expect(ai.asked()).toHaveLength(1);
+    expect(pageText()).not.toContain(DRAFT);
+    await press(text.writeFrom);
+    expect(ai.asked()).toHaveLength(2);
+    expect(ai.asked()[1]).toMatchObject({ section: "opening", write: true, answers: [{ answer: ANSWER }, { answer: MORE }, { answer: "" }, { answer: "I look for causes" }] });
+    for (const shown of [text.draft, DRAFT]) expect(pageText()).toContain(shown);
+    expect(textField(language)).toHaveValue("");
+  });
+
+  it("with AI lead on too when it has nothing left to ask", async () => {
+    await openLetter(letter, "opening", language);
+    ai.says({ question: QUESTION, about: "moment" }, {});
+    await press(own.interview.start);
+    await reply(QUESTION, ANSWER, language);
+    expect(pageText()).toContain(text.sectionDone);
+    expect(canPress(text.writeFrom)).toBe(true);
+    expect(ai.asked().map(({ write: isWriting }) => isWriting)).toEqual([false, false]);
+    expect(saved()).toMatchObject({ text: "", draft: null, answers: [{ answer: ANSWER }] });
   });
 
   it.each(["budget_exceeded", "disabled", "invalid_output", "provider_unavailable"] as const)("say when there is no answer, and keep the student's: %s", async (reason) => {
@@ -225,10 +254,12 @@ describe("the answers", () => {
 
   it("can all be skipped, and then there is nothing to write from", async () => {
     await openLetter(letter, "opening");
-    ai.says(...["moment", "interest", "done", "remember"].map((about) => ({ question: null, about })), { fallback_reason: "no_facts" });
+    ai.says(...topicsOf("opening").map((about) => ({ question: null, about })));
     await press(own.interview.start);
     for (let turn = 0; turn < 4; turn++) await press(own.skip);
-    await waitFor(() => expect(pageText()).toContain(own.failures.no_facts));
+    await waitFor(() => expect(pageText()).toContain(LETTER_TEXT.en.sectionDone));
+    expect(ai.asked(), "nothing is asked after the fourth").toHaveLength(4);
+    for (const name of [LETTER_TEXT.en.writeFrom, own.interview.write]) expect(queryButton(name)).toBeNull();
     expect(textField()).toHaveValue("");
   });
 
@@ -279,8 +310,10 @@ describe("the answers", () => {
 describe("the text", () => {
   const text = LETTER_TEXT.en, own = cv("en");
 
-  it("can be written alone, with its number of words", async () => {
+  it.each([true, false])("can be written alone, with its number of words and the tips, with AI: %s", async (hasAi) => {
+    cvAccount.rephrase = hasAi;
     await openLetter(letter, "opening");
+    expect(page().queryByText(text.own), "nothing to rephrase yet").toBeNull();
     for (const [words, shown] of [["Radio", text.words[1]], ["I like radios", text.words[3]]]) {
       typeText(words);
       await waitFor(() => expect(pageText()).toContain(shown));
@@ -288,7 +321,9 @@ describe("the text", () => {
     await settled();
     expect(letterPuts(letter, "opening").at(-1).content).toEqual({ answers: [], text: "I like radios", draft: null });
     expect(ai.asked()).toEqual([]);
-    for (const absent of [text.unchanged, text.changed, text.own]) expect(pageText()).not.toContain(absent);
+    expect(page().getByText(text.own)).toBeInTheDocument();
+    expect(pageText()).toContain(text.ideas[0]);
+    for (const absent of [text.unchanged, text.changed]) expect(pageText()).not.toContain(absent);
     expect(textField()).toHaveAttribute("maxlength", "5000");
   });
 
