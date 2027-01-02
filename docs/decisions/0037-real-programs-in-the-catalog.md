@@ -1,6 +1,7 @@
 # 0037: Real programs in the catalog
 
 Status: accepted by the owner on 2026-12-31, for the first version in [the roadmap](../roadmap.md). Built on 2026-12-31. The owner's review of the labels is still open.
+Extended on 2027-01-02 by [0042](0042-recommendation-data-of-real-programs.md): more tags, our readings with their source, and courses.
 
 ## Problem
 
