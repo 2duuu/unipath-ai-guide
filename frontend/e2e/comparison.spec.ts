@@ -609,6 +609,47 @@ test("comparing and exporting work in Romanian", async ({ page }) => {
   expect(readXlsx(excel.bytes).map((sheet) => sheet.name)).toEqual(["Programe", "Date și surse", "Despre acest fișier"]);
 });
 
+test("the download buttons line up, in English and in Romanian", async ({ page, isMobile }) => {
+  test.slow();
+  await openProgramResults(page);
+  for (const index of [0, 1]) await addButton(page, index).click();
+  await openCompare(page);
+
+  for (const language of ["en", "ro"]) {
+    if (language === "ro") {
+      // The results stay in this tab after a reload.
+      await page.evaluate(() => localStorage.setItem("unihub.language", "ro"));
+      await page.reload();
+    }
+    const [pdfName, excelName, hintText] = language === "en"
+      ? ["Download PDF", "Download Excel", /^The Excel file has /]
+      : ["Descarcă PDF", "Descarcă Excel", /^Fișierul Excel conține /];
+    const box = async (target: Locator) => {
+      await expect(target).toBeVisible();
+      return (await target.boundingBox())!;
+    };
+    const pdf = await box(page.getByRole("button", { name: pdfName, exact: true }));
+    const excel = await box(page.getByRole("button", { name: excelName, exact: true }));
+    const hint = await box(page.getByRole("tabpanel").getByText(hintText));
+    /** At most 1 pixel apart. */
+    const expectSame = (actual: number, expected: number, what: string) =>
+      expect.soft(Math.abs(actual - expected), `${language}: ${what}, pixels apart`).toBeLessThanOrEqual(1);
+
+    if (isMobile) {
+      expect.soft(excel.y, `${language}: Excel is below PDF`).toBeGreaterThanOrEqual(pdf.y + pdf.height);
+      expectSame(excel.x, pdf.x, "left edges");
+      expectSame(excel.width, pdf.width, "widths");
+    } else {
+      expect.soft(pdf.x + pdf.width, `${language}: PDF is left of Excel`).toBeLessThanOrEqual(excel.x);
+      expectSame(excel.y, pdf.y, "tops");
+      expectSame(excel.y + excel.height, pdf.y + pdf.height, "bottoms");
+    }
+    const gap = excel.y - (hint.y + hint.height);
+    expect.soft(gap, `${language}: gap between the hint and Excel`).toBeGreaterThanOrEqual(0);
+    expect.soft(gap, `${language}: gap between the hint and Excel`).toBeLessThan(24);
+  }
+});
+
 test("a student with a package compares three universities from the list without taking the quiz", async ({ page, isMobile }) => {
   await startWithPackage(page);
   await page.goto("/universities");
