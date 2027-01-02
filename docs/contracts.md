@@ -332,10 +332,11 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 | 200 | Allowed | below |
 | 401 | Missing or invalid access token, or the account is gone | `{"detail": "..."}` |
 | 422 | Invalid body | FastAPI validation error |
+| 403 | A PDF of more than 2 programs, without a package ([0040](decisions/0040-two-packages.md)) | `{"detail": "Your package does not include this many programs"}` |
 | 400 | The snapshot is malformed, expired, changed or of another type | `{"detail": "These results are invalid or have expired"}` |
 | 404 | A `program_ids` entry is not in the snapshot | `{"detail": "Program not found in these results"}` |
 
-Checks run in that order. 200, 400 and 404 have `Cache-Control: no-store`. The body, and so the
+Checks run in that order. 200, 400, 403 and 404 have `Cache-Control: no-store`. The body, and so the
 snapshot, is never logged.
 
 ```json
@@ -371,7 +372,7 @@ snapshot, is never logged.
 | Unknown value | Unknown | Necunoscut |
 | Unverified value | Not verified | Neverificat |
 | Ranking | {rank} of {total} | {rank} din {total} |
-| Limit message (`alert`) | You can compare up to 3 programs. | Poți compara cel mult 3 programe. |
+| Limit message (`alert`) | You can compare up to {2, or 3 with a package} programs. | Poți compara cel mult {2, sau 3 cu un pachet} programe. |
 | Replace button in it | Replace {program}, {university} | Înlocuiește {program}, {university} |
 | Close button in it | Keep my selection | Păstrează selecția |
 | Edit | Edit answers | Modifică răspunsurile |
@@ -748,10 +749,10 @@ link "Compare programs" / "Compară programe" to `/compare`.
 ### Universities
 
 - Each card in the universities list has "Add to comparison: {university}" / "Adaugă la comparație:
-  {university}", and "Remove from comparison: ..." once added. A fourth shows an `alert` "You can compare up to 3
-  universities." / "Poți compara cel mult 3 universități." with "Replace {university}" buttons and
-  "Keep my selection". With at least one selected, a link "Compare universities ({n} of 3)" /
-  "Compară universități ({n} din 3)" opens `/compare?tab=universities`.
+  {university}", and "Remove from comparison: ..." once added. One more than the limit (2, or 3 with a package, [0040](decisions/0040-two-packages.md)) shows an `alert` "You can compare up to {max}
+  universities." / "Poți compara cel mult {max} universități." with "Replace {university}" buttons and
+  "Keep my selection". With at least one selected, a link "Compare universities ({n} of {max})" /
+  "Compară universități ({n} din {max})" opens `/compare?tab=universities`.
 - `GET /api/universities` adds to each university, keeping all existing fields:
 
 ```json

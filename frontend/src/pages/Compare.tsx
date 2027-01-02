@@ -24,7 +24,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   const quizResults = useKeptResults();
   const { kept, loading, deleting, failed } = useComparison();
   const { user, loading: signingIn } = useAuth();
-  const { selected } = useSelection(programSelection);
+  const { selected, max } = useSelection(programSelection);
   const data = kept?.comparison;
 
   // Until the sign-in is checked, the results in the tab could be another student's.
@@ -67,7 +67,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   return (
     <>
       {quizResults && <p className="comparison-back"><Link to={ROUTES.quiz}>{c.page.toResults}</Link></p>}
-      <p>{c.intro.programs(MAX_COMPARED)} {view.scoreMeaning} <strong>{c.notAdmission}</strong></p>
+      <p>{c.intro.programs(max)} {view.scoreMeaning} <strong>{c.notAdmission}</strong></p>
       <div className="comparison-kept">
         <p className="comparison-small">
           {kept.savedAt ? c.kept.saved(copy.format.date(kept.savedAt)) : failed === 'save' ? c.kept.notSaved : user && failed !== 'signIn' && failed !== 'deleteSignIn' ? '' : c.kept.inTab}
@@ -91,6 +91,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
         data={data}
         excelHint={view.excelHint}
         selected={selected.map(({ id }) => id)}
+        limit={max < MAX_COMPARED ? max : null}
         snapshot={kept.snapshot}
         onSignIn={() => setSignInReason('downloads')}
       />
@@ -103,7 +104,7 @@ function Universities() {
   const c = copy.comparison;
   const { kept } = useComparison();
   const { loading: signingIn } = useAuth();
-  const { selected } = useSelection(universitySelection);
+  const { selected, max } = useSelection(universitySelection);
   const [universities, setUniversities] = useState<University[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -133,7 +134,7 @@ function Universities() {
         </div>
       ) : (
         <>
-          <p>{c.intro.universities(MAX_COMPARED)}</p>
+          <p>{c.intro.universities(max)}</p>
           <SelectionStatus selection={universitySelection} />
           <Slots selection={universitySelection} choices={choices} />
           {!universities && <p>{copy.universities.loading}</p>}

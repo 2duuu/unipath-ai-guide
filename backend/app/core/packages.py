@@ -97,6 +97,14 @@ COST_LIMITS: dict[PackageTier, dict[str, Optional[int]]] = {
 }
 
 
+# How many programs are compared side by side. The site takes them from frontend/src/lib/comparisonLimits.json.
+COMPARED_AT_ONCE: dict[PackageTier, int] = {
+    PackageTier.FREE: 2,
+    PackageTier.APPLICATION_PREP: 3,
+    PackageTier.GUIDED_SUPPORT: 3,
+}
+
+
 def tier_of(stored: Optional[str]) -> PackageTier:
     """The package in an account's row. One that is not sold any more, or not known, counts as free."""
     try:

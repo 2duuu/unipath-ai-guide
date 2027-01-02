@@ -1,6 +1,7 @@
 /** PDF and Excel downloads. They need a signed-in account. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { useCopy } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
@@ -23,10 +24,12 @@ function download(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function ComparisonExports({ data, excelHint, selected, snapshot, onSignIn }: {
+export function ComparisonExports({ data, excelHint, selected, limit, snapshot, onSignIn }: {
   data: ComparisonData;
   excelHint: string;
   selected: number[];
+  /** The most programs in the PDF. null: no limit. */
+  limit: number | null;
   snapshot: string;
   onSignIn: () => void;
 }) {
@@ -37,8 +40,12 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
   const [progress, setProgress] = useState<'idle' | 'busy' | 'done'>('idle');
   const [failure, setFailure] = useState<Failure | null>(null);
 
-  const isChecked = (id: number) => changed[id] ?? selected.includes(id);
-  const chosen = data.programs.map((program) => program.program_id).filter(isChecked);
+  const wanted = data.programs.map((program) => program.program_id).filter((id) => changed[id] ?? selected.includes(id));
+  // With a limit, what is compared comes before what was only ticked here.
+  const fits = [...wanted].sort((a, b) => Number(selected.includes(b)) - Number(selected.includes(a))).slice(0, limit ?? undefined);
+  const chosen = wanted.filter((id) => fits.includes(id));
+  const isChecked = (id: number) => chosen.includes(id);
+  const isFull = limit !== null && chosen.length >= limit;
   const busy = progress === 'busy';
 
   const exportFile = async (format: 'pdf' | 'xlsx') => {
@@ -74,12 +81,14 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
             <input
               type="checkbox"
               checked={isChecked(id)}
+              disabled={isFull && !isChecked(id)}
               onChange={(event) => setChanged({ ...changed, [id]: event.target.checked })}
             />
             <span>{c.program(name, university)}</span>
           </label>
         ))}
       </fieldset>
+        {isFull && <p>{e.pdfLimit(limit)} <MoreAtOnceLink className="underline" /></p>}
         <button type="button" className="action-button primary" disabled={busy || !chosen.length} onClick={() => exportFile('pdf')}>
           {e.pdf}
         </button>

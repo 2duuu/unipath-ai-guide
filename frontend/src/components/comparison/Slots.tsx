@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Plus, X } from 'lucide-react';
+import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, useSelection, type Choice, type Selection } from '@/lib/comparison/selection';
 
@@ -17,7 +18,7 @@ export function Slots({ selection, choices }: {
 }) {
   const copy = useCopy();
   const c = copy.comparison;
-  const { selected } = useSelection(selection);
+  const { selected, max } = useSelection(selection);
   /** The slot being filled. */
   const [slot, setSlot] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -30,10 +31,10 @@ export function Slots({ selection, choices }: {
   useEffect(() => {
     if (removed.current === null) return;
     // To the first empty slot, or to what moved up into this one.
-    const index = selected.length < MAX_COMPARED ? selected.length : removed.current;
+    const index = selected.length < max ? selected.length : removed.current;
     removed.current = null;
     document.getElementById(slotId(selection, index))?.focus();
-  }, [selection, selected]);
+  }, [selection, selected, max]);
   const open = (index: number) => {
     setSlot(index);
     setSearch('');
@@ -57,6 +58,13 @@ export function Slots({ selection, choices }: {
     <>
       <ul className="comparison-slots" aria-label={c.slots.label}>
         {Array.from({ length: MAX_COMPARED }, (_, index) => {
+          if (index >= max) {
+            return (
+              <li key="locked" className="comparison-slot">
+                <MoreAtOnceLink className="comparison-slot-locked" />
+              </li>
+            );
+          }
           const choice = selected[index];
           return choice ? (
             <li key={choice.id} className="comparison-slot filled">

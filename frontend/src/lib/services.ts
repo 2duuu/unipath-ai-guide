@@ -1,5 +1,6 @@
 /** The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md). */
 import type { Copy } from "@/i18n";
+import compared from "@/lib/comparisonLimits.json";
 import limits from "@/lib/costLimits.json";
 import { PACKAGE_DETAILS, PackageTier, isUpgrade } from "@/lib/packages";
 import list from "@/lib/services.json";
@@ -44,10 +45,11 @@ function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
   return [
     ...SERVICES.filter((service) => service.package === tier).map(({ id, status }) => ({
       text: serviceName(copy, id),
-      about: (copy.services.about as Partial<Record<ServiceId, string>>)[id],
+      about: id === "compare" ? copy.services.compareAbout(compared.free) : (copy.services.about as Partial<Record<ServiceId, string>>)[id],
       soon: status === "coming_soon",
     })),
     ...(tier === PackageTier.FREE ? [plain(copy.services.explanations)] : []),
+    ...(tier === PackageTier.APPLICATION_PREP ? [plain(copy.services.comparedAtOnce(compared[tier]))] : []),
     plain(costLimits(copy, tier)),
   ];
 }

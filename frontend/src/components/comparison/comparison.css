@@ -347,6 +347,26 @@
   background: var(--compare-tint);
 }
 
+/* Leads to the packages. */
+.comparison .comparison-slot-locked {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border: 2px dashed #b9c6d8;
+  border-radius: 12px;
+  color: var(--muted-text);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.comparison .comparison-slot-locked:hover {
+  background: var(--compare-tint);
+}
+
 /* The rows of the columns line up through subgrid, so each line can be read across. */
 .compared-programs {
   margin: 0 0 1.5rem;
@@ -673,7 +693,7 @@
     flex: 1;
   }
 
-  .comparison-slots:has(~ .compared-programs) .comparison-slot-add {
+  .comparison-slots:has(~ .compared-programs) :is(.comparison-slot-add, .comparison-slot-locked) {
     margin-bottom: 0.75rem;
   }
 
@@ -740,6 +760,10 @@
 
   .compared-programs > .compared-program:only-child {
     grid-column: 1;
+  }
+
+  .comparison .comparison-slot-locked {
+    border: 0;
   }
 
   .comparison-exports {
