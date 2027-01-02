@@ -6,7 +6,8 @@ services:
     plan: free
     region: frankfurt
     branch: main
-    autoDeployTrigger: checksPass
+    # Not checksPass: a failing check of another service would hold back the API. A change is merged only when its tests pass.
+    autoDeployTrigger: commit
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     # Forwarded headers can be written by a visitor, so only CLIENT_ADDRESS_HEADER is read.

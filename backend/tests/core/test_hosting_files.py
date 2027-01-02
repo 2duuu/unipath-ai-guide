@@ -37,9 +37,10 @@ def test_one_free_web_service_in_frankfurt(service):
     assert "disk" not in service and service.get("numInstances", 1) == 1 and "scaling" not in service, "these cost money"
 
 
-def test_main_is_deployed_only_after_ci_passes(service):
-    assert (service["branch"], service["autoDeployTrigger"]) == ("main", "checksPass")
-    assert "autoDeploy" not in service, "the older setting deploys every commit"
+def test_every_change_of_main_is_deployed(service):
+    """CI passes before a merge; a check of another service does not hold back the API (0038)."""
+    assert (service["branch"], service["autoDeployTrigger"]) == ("main", "commit")
+    assert "autoDeploy" not in service, "the older setting"
 
 
 def test_the_server_gets_the_hosts_port_and_reads_no_forwarded_address(service):
