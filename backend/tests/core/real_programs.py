@@ -1,15 +1,20 @@
 """A synthetic source file for the website's catalog, with the right and wrong forms of each fact.
 
-Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "Details for the build". Copied by hand
-from the document, never from the code. Every name, address, date and amount is invented.
+Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "Details for the build", and 0042, "Three kinds of values".
+Copied by hand from the documents, never from the code. Every name, address, date and amount is invented.
 """
 import copy
 
 UNIVERSITY_KEYS = {"id", "name", "country", "city", "website", "type"}
 PROGRAM_KEYS = {"id", "university_id", "name", "degree_level", "field", "facts", "tags"}
+OPTIONAL_PROGRAM_KEYS = {"readings", "courses"}
 FACT_KEYS = {"value", "source_url", "excerpt", "retrieved_at", "academic_year"}
 REQUIRED_TAGS = {"quiz_field", "specializations"}
-TAGS = REQUIRED_TAGS | {"subjects", "activities", "combines"}
+TAGS = REQUIRED_TAGS | {
+    "subjects", "activities", "combines", "analytical_creative", "work_settings", "work_types", "industries", "environments", "markets",
+    "patient_contact"}
+READINGS = {"theory_practice", "teaching_formats", "class_size", "career_goals"}
+COURSES_KEYS = (FACT_KEYS - {"value"}) | {"names"}
 
 
 def fact(value, **changed):
@@ -17,6 +22,12 @@ def fact(value, **changed):
         "value": value, "source_url": "https://example.test/program", "excerpt": "Synthetic words on the page",
         "retrieved_at": "2026-12-31", "academic_year": "2027-2028", **changed,
     }
+
+
+def courses(*names, **changed):
+    entry = {**fact(None), "names": list(names), **changed}
+    del entry["value"]
+    return entry
 
 
 def deadline(**changed):
@@ -88,12 +99,43 @@ RIGHT_TAGS = {
     "subjects": [["mathematics"], ["physics", "economics", "technology"]],
     "activities": [["solving_problems"], ["writing", "working_with_data"]],
     "combines": [["with_business"], ["with_technology", "with_sciences", "with_humanities_social"]],
+    "analytical_creative": ["highly_analytical", "balanced"],
+    "work_settings": [["office"], ["laboratory", "field_outdoors", "with_people", "studio_workshop"]],
+    "work_types": [["design_innovation"], ["analysis_optimization", "research_development"]],
+    "industries": [["finance_insurance"], ["technology_software", "public_services"]],
+    "environments": [["corporate"], ["startup", "consulting"]],
+    "markets": [["global"], ["regional", "local"]],
+    "patient_contact": ["high", "variable"],
 }
 WRONG_TAGS = {
     "subjects": ["mathematics", ["astrology"], ["mathematics", 3], {"mathematics": True}, None],
     "activities": ["writing", ["astrology"], ["writing", 3], {"writing": True}, None],
     "combines": ["with_business", ["business"], ["with_business", 3], {"with_business": True}, None],
+    "analytical_creative": ["creative", ["balanced"], "not_sure", None],
+    "work_settings": ["office", ["astrology"], ["office", 3], None],
+    "work_types": ["design_innovation", ["astrology"], ["design_innovation", 3], None],
+    "industries": ["finance_insurance", ["undecided"], ["finance_insurance", 3], None],
+    "environments": ["corporate", ["astrology"], ["corporate", 3], None],
+    "markets": ["global", ["astrology"], ["global", 3], None],
+    "patient_contact": ["always", ["high"], None],
 }
+# Values that we chose from words on a page (0042)
+RIGHT_READINGS = {
+    "theory_practice": ["pure_theory", "mostly_theory", "balanced", "applied_science", "industry_applications"],
+    "teaching_formats": [["laboratory"], ["traditional_lectures", "interactive_seminars", "project_based"]],
+    "class_size": ["small", "medium", "large"],
+    "career_goals": [["industry"], ["research_academia", "entrepreneurship", "public_sector"]],
+}
+WRONG_READINGS = {
+    "theory_practice": ["mix", ["balanced"], "not_sure", 3],
+    "teaching_formats": ["laboratory", ["astrology"], ["laboratory", 3]],
+    "class_size": ["tiny", ["small"], 25],
+    "career_goals": ["industry", ["astrology"], ["industry", 3]],
+}
+WRONG_COURSE_NAMES = [
+    None, [], "Algebra", {"1": "Algebra"}, [f"Course {number}" for number in range(11)], ["Algebra", "Logic", "Algebra"],
+    ["Algebra", ""], ["Algebra", " "], [" Algebra"], ["Algebra "], ["Algebra", 3], ["Algebra", None], [["Algebra"]],
+]
 
 SOURCE = {
     "universities": [

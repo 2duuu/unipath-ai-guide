@@ -3,9 +3,10 @@
  * The site's proxy leads to version 1 with the test catalog, so this file sends the page's API requests to the third one.
  *
  * A quiz with a country, two compared programs, and a deadline with its source. The programs are whatever the catalog holds, so
- * nothing here names one. Contract: docs/decisions/0037-real-programs-in-the-catalog.md
+ * nothing here names one. Contract: docs/decisions/0037-real-programs-in-the-catalog.md and 0042
  */
 import { expect, test, type Page } from "@playwright/test";
+import comparisonText from "../src/test/comparisonV2Text.json" with { type: "json" };
 import countedText from "../src/test/countedText.json" with { type: "json" };
 import realFacts from "../src/test/realFactsText.json" with { type: "json" };
 
@@ -94,9 +95,10 @@ for (const { language, code, country, shown } of STUDENTS) {
     const full = await take("extended", {}, () => button(quiz.takeExtended).click());
     await expectResults();
 
-    // Two programs with a known deadline, from those that the page shows.
-    const compared = (full.comparison.programs as Program[]).filter(({ facts }) => facts.application_deadlines.value).slice(0, 2);
-    expect(compared, "two recommended programs have a known deadline").toHaveLength(2);
+    // Two programs with a known deadline and our reading of theory and practice, from those that the page shows.
+    const compared = (full.comparison.programs as Program[])
+      .filter(({ facts }) => facts.application_deadlines.value && facts.theory_practice.status === "our_reading").slice(0, 2);
+    expect(compared, "two recommended programs have a known deadline and our reading").toHaveLength(2);
     for (const { program_name, university_name } of compared) {
       await button(`${comparison.add}: ${program_name}, ${university_name}`).click();
     }
@@ -109,8 +111,9 @@ for (const { language, code, country, shown } of STUDENTS) {
     for (const [position, { program_name, facts }] of compared.entries()) {
       const article = articles.nth(position);
       await expect(article).toContainText(program_name);
-      const deadline = article.locator("dl > div").filter({ has: page.locator("dt").getByText(comparison.facts.application_deadlines, { exact: true }) });
-      const value = deadline.locator("dd");
+      const valueOf = (key: string) =>
+        article.locator("dl > div").filter({ has: page.locator("dt").getByText(comparison.facts[key], { exact: true }) }).locator("dd");
+      const value = valueOf("application_deadlines");
       await value.scrollIntoViewIfNeeded();
       await expect(value).toBeVisible();
       await expect(value).toContainText(/\d/);
@@ -118,6 +121,8 @@ for (const { language, code, country, shown } of STUDENTS) {
       const source = value.getByRole("link");
       await expect(source).toBeVisible();
       await expect(source).toHaveAttribute("href", facts.application_deadlines.source_url!);
+      await expect(valueOf("theory_practice")).toContainText(comparisonText[language].ourReading);
+      await expect(valueOf("theory_practice").getByRole("link")).toHaveAttribute("href", facts.theory_practice.source_url!);
       await expect(article.getByText(real.check)).toBeVisible();
       await expect(article).not.toContainText(/undefined|null|NaN|\[object|[a-z]_[a-z]/);
     }

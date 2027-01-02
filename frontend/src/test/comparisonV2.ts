@@ -23,7 +23,7 @@ export type FactKey = (typeof FACTS_V2)[number];
 export type FactValue = string | number | boolean | object | null;
 export interface FactV2 {
   value: FactValue;
-  status: "verified" | "not_verified" | "sample" | "unknown";
+  status: "verified" | "our_reading" | "not_verified" | "sample" | "unknown";
   source_url: string | null;
   retrieved_at: string | null;
   academic_year: string | null;

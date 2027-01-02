@@ -1,6 +1,6 @@
 /**
  * The facts of real programs in the real PDF and Excel files, read back.
- * Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "On the page, in the PDF and in the Excel file".
+ * Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "On the page, in the PDF and in the Excel file", and 0042.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { FACTS_V2, PROGRAMS_V2, RAW_CODE, TEXT_V2, exportV2, type FactKey, type FactV2, type ProgramV2 } from "@/test/comparisonV2";
 import {
   DEADLINE_FORMS, EVERY_FORM, FORM_NAMES, NEW_FACTS, OPENING_WITH_YEAR, OPEN_WORDS, REAL_TEXT, REGULAR, SOURCE_URL, UNKNOWN_FACT,
-  verifiedFact, wrongTexts,
+  ourReading, verifiedFact, wrongTexts,
 } from "@/test/realFacts";
 import { count, pdfText, pdfWords, readPdf, readXlsx, squash, type Sheet } from "@/test/readFiles";
 
@@ -51,7 +51,7 @@ const everything = (sheets: Sheet[]) => sheets.flatMap(({ rows }) => rows.flat()
 
 describe.each(LANGUAGES)("the facts of real programs in the files in %s", (language) => {
   const text = REAL_TEXT[language];
-  const { unknown, verified } = TEXT_V2[language];
+  const { unknown, verified, notVerified, ourReading: ours } = TEXT_V2[language];
 
   it("say each form of a deadline as agreed", async () => {
     for (const name of FORM_NAMES) {
@@ -79,6 +79,22 @@ describe.each(LANGUAGES)("the facts of real programs in the files in %s", (langu
     const [, status, year, retrieved, source] = sourceRow(sheets, "application_deadlines");
     expect([status, year, source]).toEqual([verified, "2027-2028", SOURCE_URL]);
     expect(String(retrieved)).toMatch(/29.*2026|2026.*29/);
+  });
+
+  it("say that a value is our reading of the page, with its source like a verified one", async () => {
+    const program = having({ theory_practice: ourReading("balanced"), dorm: verifiedFact(true) });
+    const sheets = await excel(language, [program]);
+    const [value, status, year, retrieved, source] = sourceRow(sheets, "theory_practice");
+    expect([status, year, source]).toEqual([ours, "2027-2028", SOURCE_URL]);
+    expect(value).toMatch(/\p{L}{3}/u);
+    expect(String(retrieved)).toMatch(/29.*2026|2026.*29/);
+    expect(sourceRow(sheets, "dorm")[1]).toBe(verified);
+
+    const [read, checked] = [
+      pdfText(await pdf(language, [program])), pdfText(await pdf(language, [having({ theory_practice: verifiedFact("balanced"), dorm: verifiedFact(true) })]))];
+    expect(read).toContain(squash(ours));
+    expect(checked).not.toContain(squash(ours));
+    for (const words of [SOURCE_URL, "2027-2028", squash(notVerified)]) expect(count(read, words), words).toBe(count(checked, words));
   });
 
   it("ask to check the date only if a deadline is known", async () => {

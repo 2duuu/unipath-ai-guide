@@ -29,6 +29,8 @@ export const OPENING_WITH_YEAR: Deadline = { ...EU, date: "2027-07-15", opens: "
 export const SOURCE_URL = "https://example.org/program";
 export const verifiedFact = (value: FactValue): FactV2 =>
   ({ value, status: "verified", source_url: SOURCE_URL, retrieved_at: "2026-12-29", academic_year: "2027-2028" });
+/** A value that we chose from words on the page (docs/decisions/0042). */
+export const ourReading = (value: FactValue): FactV2 => ({ ...verifiedFact(value), status: "our_reading" });
 export const UNKNOWN_FACT: FactV2 = { value: null, status: "unknown", source_url: null, retrieved_at: null, academic_year: null };
 export const NEW_FACTS = ["application_deadlines", "semester_fee_eur", "places", "bac_profiles", "extra_language"] as const satisfies readonly FactKey[];
 

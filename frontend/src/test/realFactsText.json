@@ -1,6 +1,7 @@
 {
   "en": {
     "check": "Check the date on the university's page before you apply.",
+    "notEveryStudent": "Not every student gets one.",
     "deadlines": {
       "with a year": "1 May 2027 (EU and EEA students)",
       "without a year": "1 May, year not stated (EU and EEA students)",
@@ -22,6 +23,7 @@
   },
   "ro": {
     "check": "Verifică data pe pagina universității înainte să aplici.",
+    "notEveryStudent": "Nu primește fiecare student.",
     "deadlines": {
       "with a year": "1 mai 2027 (studenți din UE și SEE)",
       "without a year": "1 mai, anul nu este precizat (studenți din UE și SEE)",

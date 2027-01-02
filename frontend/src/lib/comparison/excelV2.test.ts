@@ -130,7 +130,8 @@ describe.each(LANGUAGES)("version 2's Excel file in %s", (language) => {
       const { value, status, source_url, retrieved_at, academic_year } = program.facts[key];
       expect(row.slice(0, 4), where).toEqual([program.rank ?? text.notRanked, program.program_name, program.university_name, labels[offset]]);
       expect(row[4], where).toEqual(rows[position][FIRST_FACT + offset]); // the same value as in the first sheet
-      expect(row[5], where).toBe({ verified: text.verified, not_verified: text.notVerified, sample: text.invented, unknown: text.unknown }[status]);
+      const statuses = { verified: text.verified, our_reading: text.ourReading, not_verified: text.notVerified, sample: text.invented, unknown: text.unknown };
+      expect(row[5], where).toBe(statuses[status]);
       expect(row[6], where).toBe(academic_year ?? text.unknown);
       if (retrieved_at) expect(String(row[7]), where).toMatch(/15.*2026|2026.*15/);
       else expect(row[7], where).toBe(text.unknown);

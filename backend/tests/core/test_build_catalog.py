@@ -1,6 +1,6 @@
 """The website's catalog is built from a file that people can review.
 
-Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "The build" and "The values". The
+Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "The build" and "The values", and 0042. The
 sources here are synthetic. What the tracked files hold is in test_website_catalog.py.
 """
 import json
@@ -13,7 +13,10 @@ import pytest
 
 from app.db.database import Base
 from tests.core.catalog_backend import BACKEND, OLD_CATALOG, BackendCopy, catalog_rows, write_catalog
-from tests.core.real_programs import FACT_KEYS, REQUIRED_TAGS, RIGHT, RIGHT_TAGS, WRONG, WRONG_TAGS, deadline, fact, source
+from tests.core.real_programs import (
+    FACT_KEYS, REQUIRED_TAGS, RIGHT, RIGHT_READINGS, RIGHT_TAGS, WRONG, WRONG_COURSE_NAMES, WRONG_READINGS, WRONG_TAGS, courses, deadline,
+    fact, source,
+)
 
 
 @pytest.fixture
@@ -106,11 +109,36 @@ def test_every_form_of_the_contract_is_accepted_and_stored_unchanged(build, name
 
 
 @pytest.mark.parametrize("name, value", [(name, value) for name, values in RIGHT_TAGS.items() for value in values], ids=json.dumps)
-def test_our_reading_of_the_subjects_activities_and_combined_fields_is_a_tag(build, name, value):
+def test_our_reading_of_the_whole_page_is_a_tag(build, name, value):
     data = source()
     data["programs"][2]["tags"][name] = value
     [found] = [row for row in catalog_rows(build(data))["program_details"] if (row["program_id"], row["name"]) == (1003, name)]
     assert found == {"program_id": 1003, "name": name, "value": value, "basis": "editorial", **dict.fromkeys(FACT_KEYS - {"value"})}
+
+
+@pytest.mark.parametrize("name, value", [(name, value) for name, values in RIGHT_READINGS.items() for value in values], ids=json.dumps)
+def test_a_reading_is_ours_and_keeps_its_source(build, name, value):
+    data = source()
+    data["programs"][2]["readings"] = {name: fact(value, academic_year="2026-2027")}
+    [found] = [row for row in catalog_rows(build(data))["program_details"] if (row["program_id"], row["name"]) == (1003, name)]
+    assert found == {"program_id": 1003, "name": name, "basis": "editorial", **fact(value, academic_year="2026-2027")}
+
+
+def test_courses_are_stored_in_their_order_with_an_id_made_from_the_programs(build, tmp_path):
+    data = source()
+    ten = [f"Course {number}" for number in range(10, 0, -1)]
+    data["programs"][0]["courses"] = courses("Statics", "Algebra", "Mecanică și Design")
+    data["programs"][2]["courses"] = courses(*ten)
+    data["programs"].reverse()  # the place in the file does not change an ID
+    data["programs"][0]["readings"] = {"class_size": fact("small")}
+    first = build(data, tmp_path / "one" / "catalog.db")
+    rows = [
+        *[(100001 + place, 1000, name) for place, name in enumerate(["Statics", "Algebra", "Mecanică și Design"])],
+        *[(100301 + place, 1003, name) for place, name in enumerate(ten)],
+    ]
+    assert catalog_rows(first)["courses"] == [
+        {"id": id, "program_id": program, "name": name, "year_of_study": None} for id, program, name in rows]
+    assert build(data, tmp_path / "two" / "catalog.db").read_bytes() == first.read_bytes()
 
 
 @pytest.mark.parametrize("semesters, years", [(1, None), (2, 1), (5, None), (8, 4), (14, 7)])
@@ -155,22 +183,80 @@ def test_a_build_replaces_everything_in_an_earlier_catalog(build, tmp_path):
 # --- What the build refuses ---
 
 
-@pytest.mark.parametrize("change", [
-    *[lambda fact, key=key: fact.pop(key) for key in sorted(FACT_KEYS)],
+# Of a fact, a reading or the courses
+INCOMPLETE_SOURCE = [
+    *[lambda fact, key=key: fact.pop(key) for key in sorted(FACT_KEYS - {"value"})],
     *[lambda fact, key=key, value=value: fact.update({key: value})
       for key in sorted(FACT_KEYS - {"value"}) for value in (None, "", "  ", 2027)],
-    lambda fact: fact.update(value=None),
     *[lambda fact, url=url: fact.update(source_url=url)
       for url in ("www.example.test/fees", "ftp://example.test/fees", "javascript:alert(1)", "https://")],
     *[lambda fact, day=day: fact.update(retrieved_at=day)
       for day in ("2026-02-30", "2026-13-01", "31.12.2026", "2026-12", "20261231", "yesterday")],
     lambda fact: fact.update(note="Synthetic"),
-])
+]
+WITHOUT_A_VALUE = [lambda fact: fact.pop("value"), lambda fact: fact.update(value=None)]
+
+
+@pytest.mark.parametrize("change", [*INCOMPLETE_SOURCE, *WITHOUT_A_VALUE])
 def test_a_fact_without_a_complete_source_is_refused(build, tmp_path, change):
     data = source()
     program = data["programs"][0]
     change(program["facts"]["tuition_eur"])
     assert_names(refused(build, tmp_path, data), program, "tuition_eur")
+
+
+@pytest.mark.parametrize("change", [*INCOMPLETE_SOURCE, *WITHOUT_A_VALUE])
+def test_a_reading_without_a_complete_source_is_refused(build, tmp_path, change):
+    data = source()
+    program = data["programs"][0]
+    program["readings"] = {"class_size": fact("small"), "theory_practice": fact("balanced")}
+    change(program["readings"]["theory_practice"])
+    assert_names(refused(build, tmp_path, data), program, "theory_practice")
+
+
+@pytest.mark.parametrize("name, value", [(name, value) for name, values in WRONG_READINGS.items() for value in values], ids=json.dumps)
+def test_a_reading_of_the_wrong_form_is_refused(build, tmp_path, name, value):
+    data = source()
+    program = data["programs"][2]
+    program["readings"] = {name: fact(value)}
+    assert_names(refused(build, tmp_path, data), program, name)
+
+
+@pytest.mark.parametrize("name, value", [
+    ("colour", "blue"), ("dorm", True), ("living_costs_eur", 12000), ("teaching_language", "English"),
+    ("quiz_field", "engineering"), *[(name, values[0]) for name, values in RIGHT_TAGS.items()],
+])
+def test_an_unknown_reading_and_a_fact_or_a_tag_as_a_reading_are_refused(build, tmp_path, name, value):
+    data = source()
+    program = data["programs"][2]
+    program["readings"] = {name: fact(value)}
+    assert_names(refused(build, tmp_path, data), program, name)
+
+
+@pytest.mark.parametrize("change", [
+    *INCOMPLETE_SOURCE, lambda given: given.pop("names"), lambda given: given.update(value=["Algebra"]),
+    *[lambda given, names=names: given.update(names=names) for names in WRONG_COURSE_NAMES],
+])
+def test_wrong_courses_are_refused(build, tmp_path, change):
+    data = source()
+    program = data["programs"][2]
+    program["courses"] = courses("Algebra", "Logic")
+    build(data)  # right before the change, so that the change is the reason
+    change(program["courses"])
+    assert_names(refused(build, tmp_path, data), program, "courses")
+
+
+@pytest.mark.parametrize("key, right, wrong", [
+    *[("courses", courses("Algebra"), value) for value in (None, [], ["Algebra"], "Algebra")],
+    *[("readings", {"class_size": fact("small")}, value) for value in (None, [], "small")],
+])
+def test_courses_and_readings_of_another_form_are_refused(build, tmp_path, key, right, wrong):
+    data = source()
+    program = data["programs"][2]
+    program[key] = right
+    build(data)
+    program[key] = wrong
+    assert_names(refused(build, tmp_path, data), program, key)
 
 
 @pytest.mark.parametrize("name, value", [(name, value) for name, values in WRONG.items() for value in values],
@@ -192,9 +278,9 @@ def test_a_program_without_a_teaching_language_is_refused(build, tmp_path):
 @pytest.mark.parametrize("name, value", [
     ("tuition", {"eu_eea": 1}), ("deadline", "2027-05-01"), ("Tuition_eur", {"eu_eea": 1}),
     ("quiz_field", "engineering"), ("specializations", ["software"]),  # tags
-    *[(name, values[0]) for name, values in RIGHT_TAGS.items()],
+    *[(name, values[0]) for name, values in [*RIGHT_TAGS.items(), *RIGHT_READINGS.items()]],
 ])
-def test_an_unknown_fact_and_a_tag_as_a_fact_are_refused(build, tmp_path, name, value):
+def test_an_unknown_fact_and_a_tag_or_reading_as_a_fact_are_refused(build, tmp_path, name, value):
     data = source()
     program = data["programs"][2]
     program["facts"][name] = fact(value)
@@ -204,15 +290,14 @@ def test_an_unknown_fact_and_a_tag_as_a_fact_are_refused(build, tmp_path, name, 
 @pytest.mark.parametrize("name, value", [
     ("colour", "blue"), ("tuition_eur", {"eu_eea": 1}), ("teaching_language", "English"), ("city", "Othertown"),
     ("living_costs_eur", 12000), ("city_population", 250000),
-    ("theory_practice", "balanced"), ("career_goals", ["industry"]), ("work_types", ["design_innovation"]),  # these stay unknown
-    ("teaching_formats", ["laboratory"]), ("class_size", "small"),
+    *[(name, value) for name, values in RIGHT_READINGS.items() for value in (values[0], fact(values[0]))],  # these need a source
     *[(name, value) for name, values in WRONG_TAGS.items() for value in values],
     ("subjects", fact(["mathematics"])),
     ("quiz_field", "astrology"), ("quiz_field", ["engineering"]), ("quiz_field", None),
     ("specializations", "software"), ("specializations", ["astrology"]),
     ("quiz_field", fact("engineering")),
 ])
-def test_a_wrong_or_unknown_tag_and_a_fact_as_a_tag_are_refused(build, tmp_path, name, value):
+def test_a_wrong_or_unknown_tag_and_a_fact_or_reading_as_a_tag_are_refused(build, tmp_path, name, value):
     data = source()
     program = data["programs"][2]
     program["tags"][name] = value

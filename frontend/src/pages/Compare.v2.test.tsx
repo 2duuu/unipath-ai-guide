@@ -230,7 +230,7 @@ describe.each(LANGUAGES)("version 2's programs on the comparison page in %s", (l
           const { value, status } = program.facts[key];
           const shown = textOf(values[position]);
           if (status === "unknown") return expect(shown, where).toBe(texts.unknown);
-          const label = { verified: texts.verified, not_verified: texts.notVerified, sample: texts.invented }[status];
+          const label = { verified: texts.verified, our_reading: texts.ourReading, not_verified: texts.notVerified, sample: texts.invented }[status];
           expect(shown, where).toContain(label);
           expect(shown.slice(0, shown.indexOf(label)).trim(), where).toMatch(valuePattern(key, value, language)); // 0 and "No" are values
         });

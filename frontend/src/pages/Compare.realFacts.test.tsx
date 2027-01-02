@@ -1,6 +1,6 @@
 /**
  * The facts of real programs on the comparison page and in the results
- * (docs/decisions/0037-real-programs-in-the-catalog.md, "On the page, in the PDF and in the Excel file"). Only HTTP is fake.
+ * (docs/decisions/0037-real-programs-in-the-catalog.md, "On the page, in the PDF and in the Excel file", and 0042). Only HTTP is fake.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -13,7 +13,7 @@ import { LATEST, UNIVERSITIES_URL, comparison, openSite, reload, savedResults, s
 import { card, openResultsV2, type V2Response } from "@/test/quizV2";
 import {
   DEADLINE_FORMS, EVERY_FORM, FORM_NAMES, NEW_FACTS, OPENING_WITH_YEAR, OPEN_WORDS, REAL_TEXT, REGULAR, SOURCE_URL, UNKNOWN_FACT,
-  verifiedFact, wrongTexts,
+  ourReading, verifiedFact, wrongTexts,
 } from "@/test/realFacts";
 import { student } from "@/test/services";
 import { signedIn } from "@/test/applications";
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe.each(LANGUAGES)("the facts of real programs on the page in %s", (language: Language) => {
   const text = REAL_TEXT[language];
-  const { unknown, verified } = TEXT_V2[language];
+  const { unknown, verified, ourReading: ours } = TEXT_V2[language];
   const { ui, slotButton, dialog, choose, article } = comparison(language);
   const ofProgram = (program: ProgramV2) => article(program as unknown as Item);
 
@@ -94,6 +94,25 @@ describe.each(LANGUAGES)("the facts of real programs on the page in %s", (langua
       expect(within(fact(A, key)).getByRole("link")).toHaveAttribute("href", SOURCE_URL);
       expect(textOf(fact(A, key)), key).toMatch(/29.*2026|2026.*29/);
     }
+  });
+
+  it("say that a value is our reading of the page, with its source like a verified one", async () => {
+    await compare({ theory_practice: ourReading("balanced"), class_size: verifiedFact("small") });
+    const shown = fact(A, "theory_practice");
+    expect(textOf(shown)).toMatch(new RegExp(`^\\p{L}{3}.*${ours}.*2027-2028.*`, "u"));
+    expect(textOf(shown)).toMatch(/29.*2026|2026.*29/);
+    expect(within(shown).getByRole("link")).toHaveAttribute("href", SOURCE_URL);
+    expect(textOf(shown)).not.toContain(verified);
+    expect(textOf(fact(A, "class_size"))).not.toContain(ours);
+  });
+
+  it("say under a dorm and a scholarship that not every student gets one, only where there is one", async () => {
+    await compare(
+      { dorm: verifiedFact(true), scholarship: verifiedFact(true), entrance_exam: verifiedFact(true) },
+      { dorm: verifiedFact(false), scholarship: UNKNOWN_FACT },
+      { dorm: UNKNOWN_FACT, scholarship: verifiedFact(true) });
+    const withNote = [A, B, C].map((program) => FACTS_V2.filter((key) => textOf(fact(program, key)).includes(text.notEveryStudent)));
+    expect(withNote).toEqual([["scholarship", "dorm"], [], ["scholarship"]]);
   });
 
   it("show 7 semesters as three and a half years, also in the results", async () => {
