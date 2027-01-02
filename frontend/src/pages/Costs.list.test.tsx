@@ -130,6 +130,23 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     expect(costAccount.estimates).toHaveLength(3);
   });
 
+  it("says it once, and no longer after an estimate is deleted, when another tab took the last place", async () => {
+    signedIn("free");
+    saved();
+    saved();
+    await openCalculator(language);
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    saved();
+    await press(text.new);
+    const why = say(text.freeLimit, { free: 3, n: 10 });
+    await waitFor(() => expect(listed()).toHaveLength(3));
+    expect.soft(textOf(main()).split(why).length - 1, "times").toBe(1);
+    await openFromList(say(text.numbered, { n: 1 }));
+    await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text.deleteOne })));
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    expect(textOf(main()), "there is room again").not.toContain(why);
+  });
+
   it("deletes one estimate after a question", async () => {
     signedIn();
     const kept = saved(content({ program: "Kept" }));
