@@ -27,7 +27,7 @@ Free, for students who want to study in English in the Netherlands or Germany. I
 2. Real programs in place of the invented ones (part of step 11). Built on 2026-12-31: 92 English bachelor's programs in the Netherlands and Germany, with a source for every fact and gaps shown as unknown; the Romanian universities are hidden until their data is real. Still to do: the owner reviews our labels, and every deadline and tuition amount is compared with its page again before the opening. [0037](decisions/0037-real-programs-in-the-catalog.md).
 3. Hosting and a hosted database (part of step 13). Free plans first; no money is spent without the owner's word. Chosen on 2027-01-01: Cloudflare, Render and Neon. The code is ready ([0038](decisions/0038-hosting-on-free-plans.md)); still to do: the steps in [hosting.md](hosting.md), then a check of the whole journey online.
 4. Password reset, a privacy policy and terms (part of step 13). Someone with legal knowledge checks the texts, because some students are under 18.
-5. Pages that tell the truth: what does not work yet is hidden or says "coming soon", and the homepage does not claim 5,000 students or a trained AI. The new look of the public pages was built on 2027-01-01 and keeps these texts for now; what has to change is listed in [0039](decisions/0039-new-look.md).
+5. Pages that tell the truth: what does not work yet is hidden or says "coming soon". The new look of the public pages was built on 2027-01-01 and keeps some old texts, listed in [0039](decisions/0039-new-look.md).
 
 Not in it: payments, the admin panel, e-mail reminders, the PDF report, the AI chat and Romania. The AI that works with students' own texts stays off.
 
