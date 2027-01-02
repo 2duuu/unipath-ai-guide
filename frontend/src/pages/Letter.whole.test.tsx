@@ -5,10 +5,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
-import { HOME_ZONE, clock, pageText, resetClock } from "@/test/applications";
+import { HOME_ZONE, account, clock, hold, pageText, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { server, signOut, textOf, visit } from "@/test/quizResults";
-import { CV_TEXT, alerts, button, canPress, cvAccount, everything, findAlert, heading, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
+import { CV_TEXT, alerts, answering, button, canPress, cvAccount, everything, findAlert, heading, main, page, queryButton, screenOf, seconds, signedIn } from "@/test/training";
 import {
   LETTER_TEXT, SECTIONS, addProgram, answered, backToLetters, expectStep, goTo, inOrder, interviewerOf, letterApi, letterPuts, openLetter, press, questionOf, savedLetter,
   savedPartOf, textField, topicsOf, type Interviewed, type LetterApplication, type Section,
@@ -250,6 +250,31 @@ describe("the whole letter", () => {
     expect(saved("field")?.text).toBe("");
     expect(letterPuts(letter, "field")).toEqual([]);
     expect(everything()).not.toContain(paragraphOf("field"));
+  });
+
+  it("does not come back when a paragraph arrives while the letter is being deleted", async () => {
+    answer(...SECTIONS);
+    savedLetter(letter, "next", { text: MINE });
+    await openLetter(letter, "letter");
+    const arrive = ai.holds({ paragraph: paragraphOf("opening") });
+    await press(whole.write);
+    await goTo("preview");
+    const finish = hold(`DELETE ${letterApi(letter)}`);
+    await answering("yes", () => fireEvent.click(button(LETTER_TEXT.en.delete)));
+    await arrive();
+    await finish();
+    await seconds(10);
+    expect(account.letters[letter.id]).toBeUndefined();
+  });
+
+  it.each(["disabled", "budget_exceeded"])("keeps the keyboard on the page when the button goes away: %s", async (reason) => {
+    answer(...SECTIONS);
+    await openLetter(letter, "letter");
+    ai.says({ fallback_reason: reason });
+    await press(whole.write);
+    await waitFor(() => expect(alerts()).not.toBe(""));
+    expect(queryButton(whole.write)).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it("is where a letter opens when every section has a text or an answer, and one has no text", async () => {

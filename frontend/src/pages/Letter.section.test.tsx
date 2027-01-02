@@ -134,6 +134,8 @@ describe.each(LANGUAGES)("the questions in %s", (language) => {
     await press(own.interview.start);
     await reply(QUESTION, ANSWER, language);
     expect(pageText()).toContain(text.sectionDone);
+    const told = [...main().querySelectorAll("[role=status], [aria-live=polite]"), document.activeElement!].map(textOf).join(" ");
+    expect(told, "announced, or where the focus goes").toContain(text.sectionDone);
     expect(canPress(text.writeFrom)).toBe(true);
     expect(ai.asked().map(({ write: isWriting }) => isWriting)).toEqual([false, false]);
     expect(saved()).toMatchObject({ text: "", draft: null, answers: [{ answer: ANSWER }] });
