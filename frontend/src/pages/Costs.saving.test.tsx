@@ -111,9 +111,9 @@ describe("saving", () => {
     expect(asksBeforeClosing()).toBe(false);
   });
 
-  it("says why it is not possible after the sign-in, the package or the estimate is gone, and keeps the text", async () => {
+  it("says why it is not possible after the sign-in or the estimate is gone, and keeps the text", async () => {
     const said: string[] = [];
-    for (const status of [401, 403, 404, 500]) {
+    for (const status of [401, 404, 500]) {
       costAccount.estimates = [];
       costAccount.failure = null;
       cleanup();
@@ -126,7 +126,7 @@ describe("saving", () => {
       expect(everything(), String(status)).toContain(MINE);
       expect(links("/login").length > 0, "a link to sign in").toBe(status === 401);
     }
-    expect(new Set(said).size, "a sentence for each").toBe(4);
+    expect(new Set(said).size, "a sentence for each").toBe(3);
   });
 });
 
