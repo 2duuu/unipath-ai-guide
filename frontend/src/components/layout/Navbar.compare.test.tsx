@@ -5,8 +5,8 @@ import { PACKAGE_INFO, UI, address, openSite, packageInfo, server } from "@/test
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 
 const PACKAGES = [
-  { tier: "free", features: ["basic_quiz"] },
-  { tier: "decision_clarity", features: ["basic_quiz", "comparison_export"] },
+  { tier: "free", features: ["basic_quiz", "comparison_export"] },
+  { tier: "application_prep", features: ["basic_quiz", "comparison_export"] },
 ];
 
 beforeEach(() => localStorage.setItem("access_token", "synthetic-access"));

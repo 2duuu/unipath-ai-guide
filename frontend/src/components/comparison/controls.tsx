@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, useSelection, type Choice, type Selection } from '@/lib/comparison/selection';
-import { FULL_COMPARISON_PACKAGE } from '@/lib/packages';
+import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { ROUTES } from '@/lib/routes';
 import './comparison.css';
 
@@ -63,9 +63,7 @@ export function LimitMessage({ selection }: { selection: Selection }) {
     <div className="comparison-limit" role="alert" tabIndex={-1} ref={ref}>
       <p><strong>{c.limit.message[selection.kind](max)}</strong></p>
       <p>{c.limit.hint(choice.name)}</p>
-      {max < MAX_COMPARED && (
-        <p>{c.full.third(FULL_COMPARISON_PACKAGE)} <Link to={ROUTES.packages} className="underline">{c.full.see}</Link></p>
-      )}
+      {max < MAX_COMPARED && <p><MoreAtOnceLink className="underline" /></p>}
       <div className="comparison-limit-actions">
         {selected.map((current) => (
           <button

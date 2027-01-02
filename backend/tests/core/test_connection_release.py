@@ -80,7 +80,7 @@ class Api:
             ])
             account = StudentProfileDB(
                 username="synthetic_owner", email="owner@example.com", name="Synthetic",
-                password_hash=hash_password(PASSWORD), package_tier="decision_clarity",
+                password_hash=hash_password(PASSWORD), package_tier="free",
                 is_verified=False,
             )
             db.add(account)

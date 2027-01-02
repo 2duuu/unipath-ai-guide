@@ -55,8 +55,6 @@ export interface TestData {
   records: CostRecord[];
 }
 export interface CostsAnswer {
-  /** Whether the package has the calculator. */
-  can_edit: boolean;
   /** Of the package now. null: unlimited. */
   limits: Record<'estimates' | 'exports', number | null>;
   /** Files, over all packages. */

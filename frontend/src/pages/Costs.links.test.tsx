@@ -1,12 +1,13 @@
 /**
  * "Estimate the costs" on version 2's full results, on the comparison and in the list of applications, and the line on the packages
- * (docs/decisions/0036-cost-calculator.md, "Links from other pages" and "The service"). Everything is real except HTTP.
+ * (docs/decisions/0036-cost-calculator.md, "Links from other pages" and "The service", and 0040-two-packages.md). Everything is real except HTTP.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
+import countedText from "@/test/countedText.json";
 import { PROGRAMS_V2, UNIVERSITIES_V2, fullResponseV2, type ProgramV2 } from "@/test/comparisonV2";
-import { UNIVERSITIES_URL, address, comparison, expectPath, openSite, reload, server, textOf, visit } from "@/test/quizResults";
+import { PACKAGE_INFO, UNIVERSITIES_URL, address, comparison, expectPath, openSite, reload, server, textOf, visit } from "@/test/quizResults";
 import { openResultsV2 } from "@/test/quizV2";
 import { addApplication, onPage, pageHeading } from "@/test/applications";
 import { say } from "@/test/documents";
@@ -36,15 +37,17 @@ async function openComparison(language: Language) {
     await waitFor(() => choose(program as unknown as Named));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }
+  // Only a student with an account compares two, after pressing the button (docs/decisions/0040-two-packages.md).
+  if (localStorage.getItem("access_token") !== null) fireEvent.click(await screen.findByRole("button", { name: countedText[language].button }));
 }
 async function openApplications(language: Language) {
   await openSite("/applications", language);
   await pageHeading(language);
   await waitFor(() => expect(textOf(main())).toContain(TYPED.program_name));
 }
-const PLACES: { place: string; tier: "decision_clarity" | "application_prep"; open: (language: Language) => Promise<unknown>; programs: Program[] }[] = [
-  { place: "the full results", tier: "decision_clarity", open: (language) => openResultsV2("full", fullResponseV2(), language), programs: PROGRAMS_V2 as ProgramV2[] },
-  { place: "the comparison", tier: "decision_clarity", open: openComparison, programs: [A, B] },
+const PLACES: { place: string; tier: "free" | "application_prep"; open: (language: Language) => Promise<unknown>; programs: Program[] }[] = [
+  { place: "the full results", tier: "free", open: (language) => openResultsV2("full", fullResponseV2(), language), programs: PROGRAMS_V2 as ProgramV2[] },
+  { place: "the comparison", tier: "free", open: openComparison, programs: [A, B] },
   { place: "the applications", tier: "application_prep", open: openApplications, programs: [TYPED] },
 ];
 /** Links or buttons, in the order of the page. Their name may go on with the program, for a screen reader. */
@@ -68,14 +71,20 @@ describe.each(PLACES)("on $place", ({ place, tier, open, programs }) => {
     expect(address(), "no name in the address").toBe(CALCULATOR);
   });
 
-  it("nothing is there without the calculator in the package", async () => {
-    signedIn("free");
+  it("does not wait for the package, which can fail to load", async () => {
+    signedIn(tier);
+    server.failures[PACKAGE_INFO] = { status: 500 };
     if (place === "the applications") addApplication(TYPED);
     await open("en");
-    await waitFor(() => expect(textOf(document.body)).toContain(programs[0].program_name));
-    await flush();
-    expect(toCosts("en")).toEqual([]);
+    await ready("en", programs.length);
   });
+});
+
+it.each(PLACES.filter(({ place }) => place !== "the applications"))("on $place, nothing is there for a signed-out student", async ({ open, programs }) => {
+  await open("en");
+  await waitFor(() => expect(textOf(document.body)).toContain(programs[0].program_name));
+  await flush();
+  expect(toCosts("en")).toEqual([]);
 });
 
 describe("a new estimate from another page", () => {
@@ -113,6 +122,18 @@ describe("a new estimate from another page", () => {
     await waitFor(() => expect(costAccount.estimates).toHaveLength(2));
   });
 
+  it("is not made for a free student who has three, and the list says why", async () => {
+    signedIn("free");
+    for (let count = 0; count < 3; count++) saved();
+    await openResultsV2("full", fullResponseV2(), "en");
+    await ready("en", PROGRAMS_V2.length);
+    fireEvent.click(toCosts("en")[0]);
+    await expectPath(CALCULATOR);
+    await waitFor(() => expect(textOf(main())).toContain(say(COST_TEXT.en.freeLimit, { free: 3, n: 10 })));
+    expect(costAccount.estimates).toHaveLength(3);
+    expect(server.requests(ESTIMATES, "POST")).toEqual([]);
+  });
+
   it("is not made when the package has no room, and the list says why", async () => {
     signedIn("application_prep");
     addApplication(TYPED);
@@ -129,5 +150,5 @@ describe("a new estimate from another page", () => {
 
 it.each(LANGUAGES)("the package says what the calculator does, in %s", async (language) => {
   await openSite("/packages", language);
-  expect(textOf(await cardOf(language, "decision_clarity"))).toContain(COST_TEXT[language].line);
+  expect(textOf(await cardOf(language, "free"))).toContain(COST_TEXT[language].line);
 });

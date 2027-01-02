@@ -1,6 +1,6 @@
 """How many files a student can make of the cost calculator's estimates (COST-1).
 
-Contract: "Limits" in docs/decisions/0036-cost-calculator.md. Everything goes through the HTTP API. The files themselves are made in the browser
+Contract: "Limits" in docs/decisions/0036-cost-calculator.md, with the packages of 0040-two-packages.md. Everything goes through the HTTP API. The files themselves are made in the browser
 (frontend/src/pages/Costs.files.test.tsx). All keys are synthetic. Failures of the database: test_internal_errors.py.
 """
 import json
@@ -12,11 +12,12 @@ import pytest
 from sqlalchemy import event
 
 from app.core import packages
+from tests.core.access_contract import FREE_TIERS
 from tests.core.quiz_profile_tokens import signed_token
 from tests.core.test_application_tables import (  # noqa: F401
     APPLICATION_TABLES, DOCUMENT_TABLES, EARLIER_TABLES, SIGNED_IN, _earlier_data, _remove_later_parts, backend,
 )
-from tests.core.test_applications import NOT_INCLUDED, SECRET, SHORT, _assert_now, _result, site  # noqa: F401
+from tests.core.test_applications import SECRET, SHORT, _assert_now, _result, site  # noqa: F401
 from tests.core.test_cost_estimates import ESTIMATES, FULL, LIMITS, READ, WRITE, _costs, _create, _tables, content
 
 EXPORTS, TABLE = "/api/costs/exports", "student_cost_exports"
@@ -52,7 +53,7 @@ def test_the_limits_are_those_of_the_contract_and_the_same_for_the_texts():
 # --- Counting ---
 
 
-@pytest.mark.parametrize("package, limit", [("decision_clarity", 3), ("application_prep", 10)])
+@pytest.mark.parametrize("package, limit", [("free", 3), ("application_prep", 10)])
 def test_each_file_is_one_export_until_none_is_left(site, package, limit):
     site.owner.set_package(package)
     for used in range(1, limit + 1):
@@ -69,7 +70,7 @@ def test_the_highest_package_has_no_limit(site):
 
 
 def test_the_same_key_counts_once_also_when_nothing_is_left(site):
-    site.owner.set_package("decision_clarity")
+    site.owner.set_package("free")
     assert _export(site.owner, 1, 1) == {"used": 1, "limit": 3}
     _export(site.owner, 2, 3)
     assert _export(site.owner, 1) == {"used": 3, "limit": 3}
@@ -78,11 +79,11 @@ def test_the_same_key_counts_once_also_when_nothing_is_left(site):
 
 
 def test_exports_count_over_all_packages(site):
-    site.owner.set_package("decision_clarity")
+    site.owner.set_package("free")
     _export(site.owner, 1, 2, 3)
     site.owner.set_package("application_prep")
     assert _export(site.owner, 4, 5) == {"used": 5, "limit": 10}
-    site.owner.set_package("decision_clarity")
+    site.owner.set_package("free")
     assert _used(site.owner) == (5, 3)
     assert _send(site.owner, _key(6)).status_code == 409
     assert _export(site.owner, 5) == {"used": 5, "limit": 3}
@@ -99,7 +100,7 @@ def test_deleting_estimates_gives_no_export_back(site):
 @pytest.mark.parametrize("second, answers", [(3, [200, 200]), (4, [200, 409])], ids=["the same key", "another key"])
 def test_two_requests_at_once_never_pass_the_limit(site, second, answers):
     """The second request arrives just before the first one writes, after it may have counted the exports."""
-    site.owner.set_package("decision_clarity")
+    site.owner.set_package("free")
     _export(site.owner, 1, 2)
     with ThreadPoolExecutor(1) as pool:
         others = []
@@ -128,12 +129,12 @@ def test_exports_need_a_signed_in_account(site):
     assert _used(site.owner)[0] == 0
 
 
-def test_exports_need_the_package(site):
-    _export(site.owner, 1)
-    site.owner.set_package("free")
-    for number in (1, 2):
-        assert _result(_send(site.owner, _key(number))) == (403, NOT_INCLUDED)
-    assert _used(site.owner) == (1, 0)
+@pytest.mark.parametrize("package", FREE_TIERS)
+def test_an_account_without_a_package_has_three_exports(site, package):
+    site.owner.set_package(package)
+    assert _export(site.owner, 1, 2, 3) == {"used": 3, "limit": 3}
+    assert _send(site.owner, _key(4)).status_code == 409
+    assert _used(site.owner) == (3, 3)
 
 
 def test_a_key_has_8_to_64_letters_digits_and_hyphens(site):
@@ -164,11 +165,9 @@ def test_both_fields_must_be_there(site, body):
 
 
 def test_answers_are_not_cached(site):
-    site.owner.set_package("decision_clarity")
-    answers = [_send(site.owner, _key(number)) for number in range(4)]
     site.owner.set_package("free")
-    answers.append(_send(site.owner, _key(0)))
-    assert [answer.status_code for answer in answers] == [200, 200, 200, 409, 403]
+    answers = [_send(site.owner, _key(number)) for number in range(4)]
+    assert [answer.status_code for answer in answers] == [200, 200, 200, 409]
     assert [answer.headers.get("Cache-Control") for answer in answers] == ["no-store"] * len(answers)
 
 
@@ -212,7 +211,7 @@ assert response.status_code == 200, response.status_code
 def test_the_limit_holds_when_the_second_request_comes_before_the_first_is_stored(site, kind):
     """The first has written its row but not committed it. SQLite lets the second wait; PostgreSQL does not by itself
     (docs/decisions/0038-hosting-on-free-plans.md: every endpoint behaves the same)."""
-    site.owner.set_package("decision_clarity")
+    site.owner.set_package("free")
 
     def add(name):
         return _send(site.owner, _key(name)) if kind == "exports" else site.owner.send("POST", ESTIMATES, {"content": content(program=f"{name}")})

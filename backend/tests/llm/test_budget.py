@@ -11,7 +11,7 @@ from app.llm.provider import FakeProvider, LLMResult, OpenAICompatibleProvider, 
 from tests.llm.helpers import assert_deterministic, current_month, logged_text, model_reply
 
 LIMIT = 100_000
-LIMITS = {"decision_clarity": LIMIT}
+LIMITS = {"application_prep": LIMIT}
 
 
 @pytest.fixture
@@ -53,9 +53,9 @@ def test_other_students_and_other_months_do_not_count(api, data, scenario, provi
 
 
 def test_the_limit_of_the_students_own_package_applies(api, data, provider):
-    limits = {"decision_clarity": 0, "guided_support": LIMIT}
+    limits = {"application_prep": 0, "guided_support": LIMIT}
     api.configure(provider, monthly_token_limits=limits)
-    assert_deterministic(api.explain(data.scenario(tier="decision_clarity")), "budget_exceeded")
+    assert_deterministic(api.explain(data.scenario(tier="application_prep")), "budget_exceeded")
     assert provider.requests == []
     api.explain(data.scenario(tier="guided_support"))
     assert len(provider.requests) == 1

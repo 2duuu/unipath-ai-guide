@@ -1,7 +1,7 @@
 """Explanations of saved version 2 results: the same for every package, by rules only.
 
 Contract: docs/decisions/0028-free-explanations.md, "Version 2". Whole answers are compared with what the quick quiz
-gave a student with all points, so points, answers or anything else that is added to one fails.
+gave, so points, answers or anything else that is added to one fails.
 """
 import json
 import logging
@@ -13,7 +13,7 @@ from app.llm.config import LLMSettings, get_llm_settings
 from app.llm.provider import FakeProvider
 from app.llm.service import get_llm_provider
 from app.main import app
-from tests.core.access_contract import FREE_TIERS, FULL_TIERS, fit_of, set_tier, sign_in
+from tests.core.access_contract import FREE_TIERS, PAID_TIERS, fit_of, set_tier, sign_in
 from tests.quiz_v2.comparison_contract import add_details
 from tests.quiz_v2.helpers import add_university, ok, program
 from tests.quiz_v2.test_scoring import EXAMPLE_DETAILS, EXAMPLE_QUICK
@@ -28,7 +28,7 @@ PRIVATE = "synthetic-private-answer"
 def provider():
     """Enabled, with every limit far away, so only the version can prevent a call."""
     fake = FakeProvider(["unused"])
-    limits = dict.fromkeys(["free", *FULL_TIERS], 1_000_000)
+    limits = dict.fromkeys(["free", *PAID_TIERS], 1_000_000)
     app.dependency_overrides[get_llm_provider] = lambda: fake
     app.dependency_overrides[get_llm_settings] = lambda: LLMSettings(
         enabled=True, base_url="https://llm.example.test/v1", model="synthetic", api_key="synthetic",
@@ -117,7 +117,7 @@ def test_every_package_gets_exactly_what_the_quick_quiz_found(student, explain, 
 
     with SessionLocal() as db:
         id = db.query(QuizResultDB.id).scalar()
-    for tier in [*FREE_TIERS, *FULL_TIERS]:
+    for tier in [*FREE_TIERS, *PAID_TIERS]:
         set_tier(student.account, tier)
         assert ok(explain(student.account)) == {
             "schema_version": "2", "quiz_result_id": id, "method": "deterministic",
@@ -142,6 +142,47 @@ def test_the_yearly_cost_is_an_amount_or_unknown(student, explained, answers, de
     [university] = explained(account)
     assert university["yearly_cost_eur"] == expected
     assert (university["yearly_cost_eur"] is None) == (expected is None)
+
+
+# --- What matches and what does not (0018) ---
+
+
+@pytest.mark.parametrize("cost, expected", [
+    (5000, (["cost"], [])), (5500, (["cost"], [])), (5501, ([], ["cost"])), (6250, ([], ["cost"])), (6251, ([], ["cost"])),
+], ids=["100%", "exactly 70%", "below 70%", "exactly 40%", "0%"])
+def test_the_limits_of_what_matches_and_what_does_not(student, explained, cost, expected):
+    add_university(1, program(1, {"tuition_eur": {"eu_eea": 0}, "living_costs_eur": cost}))
+    student.quick({"budget": "up_to_5000"}, headers=student.account)
+    [found] = explained(student.account)
+    assert (found["matches"], found["mismatches"]) == expected
+
+
+def test_a_part_in_between_is_in_neither_list(student, explained):
+    add_university(1, program(1, {"subjects": ["art"]}))
+    student.quick({"subjects": ["art", "music"]}, headers=student.account)
+    [found] = explained(student.account)
+    assert (found["matches"], found["mismatches"]) == ([], [])
+
+
+def test_three_mismatches_are_named_those_with_most_missing_points_first(student, explained):
+    """Missing: subjects 8, activities 6, career goal 4, country 4, and none of the points."""
+    add_university(1, program(1, {"subjects": ["art"], "activities": ["writing"], "career_goals": ["industry"]}))
+    student.quick({
+        "subjects": ["music"], "activities": ["designing_creating"], "career_goal": "public_sector", "countries": ["DE"],
+    }, headers=student.account)
+    [found] = explained(student.account)
+    assert (found["matches"], found["mismatches"]) == ([], ["subjects", "activities", "career_goal"])
+
+
+def test_the_tests_own_rule_gives_the_documented_lists():
+    """`fit_of` is what the answers above are compared with, so it is checked by hand here."""
+    def scored(id, points, max_points):
+        return {"id": id, "status": "scored", "points": points, "max_points": max_points}
+
+    assert fit_of([
+        scored("a", 7, 10), scored("b", 4, 10), scored("c", 5, 10), scored("d", 7, 7), scored("e", 9, 9), scored("f", 7, 8),
+        scored("g", 0, 6), scored("h", 0, 9), scored("i", 1, 7), {"id": "j", "status": "unknown", "points": None, "max_points": 9},
+    ]) == {"matches": ["e", "a", "d"], "mismatches": ["h", "b", "g"]}
 
 
 def test_a_result_without_universities_has_an_empty_list(student, explained):

@@ -1,25 +1,12 @@
 import { useState, useEffect } from "react";
-import { Award, Loader2, Lock, MapPin, Percent, Search, Sparkles, Users, Wallet, X } from "lucide-react";
+import { Award, Loader2, MapPin, Percent, Search, Sparkles, Users, Wallet, X } from "lucide-react";
 import { PublicPage } from "@/components/layout/PublicPage";
-import { Button } from "@/components/ui/button";
-import { getPackageInfo } from "@/services/packages";
-import { PackageInfo, PackageTier } from "@/lib/packages";
-import { useNavigate } from "react-router-dom";
 import { TrackDeadline } from "@/components/applications/TrackDeadline";
 import { CompareButton, CompareLink, LimitMessage, SelectionStatus } from "@/components/comparison/controls";
 import { countryText } from "@/lib/comparison/programFacts";
 import { universitySelection, useSelection } from "@/lib/comparison/selection";
 import { getUniversities, type University } from "@/services/universities";
 import { useCopy, useLanguage } from "@/i18n";
-import { ROUTES } from "@/lib/routes";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 /** Filter value meaning "no filter". Kept separate from the visible label. */
 const ALL = "__all__";
@@ -48,7 +35,6 @@ const Faculties = () => {
   const tuitionOf = ({ tuition_annual_ron: ron, tuition_annual_eur: eur }: University) =>
     ron ? t.amount(en.format.number(ron), "RON") : eur ? t.amount(en.format.number(eur), "EUR") : null;
 
-  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCity, setSelectedCity] = useState(ALL);
   const [selectedDomain, setSelectedDomain] = useState(ALL);
@@ -56,9 +42,6 @@ const Faculties = () => {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedUniversity, setSelectedUniversity] = useState<University | null>(null);
-  const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
-  const [packageLoading, setPackageLoading] = useState(true);
-  const [showLockedDialog, setShowLockedDialog] = useState(false);
 
   const { selected: compared } = useSelection(universitySelection);
   useEffect(() => universitySelection.quiet(), []);
@@ -81,46 +64,8 @@ const Faculties = () => {
     fetchUniversities();
   }, []);
 
-  // Fetch package info
-  useEffect(() => {
-    const fetchPackageInfo = async () => {
-      try {
-        setPackageLoading(true);
-        const info = await getPackageInfo();
-        setPackageInfo(info);
-      } catch (err) {
-        console.error('Error fetching package info:', err);
-        // Set free tier as default if not logged in or error
-        setPackageInfo({
-          package_tier: PackageTier.FREE,
-          purchased_at: null,
-          expires_at: null,
-          features: []
-        });
-      } finally {
-        setPackageLoading(false);
-      }
-    };
-
-    fetchPackageInfo();
-  }, []);
-
-  const hasActivePackage = packageInfo && packageInfo.package_tier !== PackageTier.FREE;
-
-  const handleAICompatibility = (university: University) => {
-    if (!hasActivePackage) {
-      // Show locked dialog instead of direct redirect
-      setShowLockedDialog(true);
-    } else {
-      // TODO: Implement AI compatibility feature
-      alert(t.aiComingSoon(university.name));
-    }
-  };
-
-  const handleUpgradeClick = () => {
-    setShowLockedDialog(false);
-    navigate(ROUTES.packages);
-  };
+  // TODO: Implement AI compatibility feature
+  const handleAICompatibility = (university: University) => alert(t.aiComingSoon(university.name));
 
   // Get unique cities from universities
   const cities = [ALL, ...Array.from(new Set(universities.map(u => u.city).filter(Boolean))).sort()];
@@ -209,9 +154,9 @@ const Faculties = () => {
                         choice={{ id: university.id, name: university.name, label: university.name }}
                       />
                       <button type="button" className="btn blue" onClick={() => setSelectedUniversity(university)}>{t.viewDetails}</button>
-                      <button type="button" className="btn ai" onClick={() => handleAICompatibility(university)} disabled={packageLoading}>
-                        {hasActivePackage ? <Sparkles aria-hidden="true" /> : <Lock aria-hidden="true" />}
-                        {t.aiCompatibility}{!hasActivePackage && ` ${en.common.premium}`}
+                      <button type="button" className="btn ai" onClick={() => handleAICompatibility(university)}>
+                        <Sparkles aria-hidden="true" />
+                        {t.aiCompatibility}
                       </button>
                     </div>
                   </li>
@@ -299,29 +244,6 @@ const Faculties = () => {
           </div>
         </div>
       )}
-
-      {/* Locked Feature Dialog */}
-      <Dialog open={showLockedDialog} onOpenChange={setShowLockedDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-amber-500/10">
-              <Lock className="w-6 h-6 text-amber-600" />
-            </div>
-            <DialogTitle className="text-center">{t.lockedTitle}</DialogTitle>
-            <DialogDescription className="text-center pt-2">
-              {t.lockedText}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col sm:flex-col gap-2 sm:gap-2">
-            <Button onClick={handleUpgradeClick} className="w-full">
-              {en.common.upgradeToPremium}
-            </Button>
-            <Button variant="outline" onClick={() => setShowLockedDialog(false)} className="w-full">
-              {en.common.maybeLater}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </PublicPage>
   );
 };

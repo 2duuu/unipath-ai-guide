@@ -119,7 +119,7 @@ def other_profile(client):
 def account(client):
     return _add(StudentProfileDB(
         username="synthetic_owner", email="owner@example.com", password_hash="unused",
-        name="Synthetic", fields_of_interest=["stem"], package_tier="decision_clarity",
+        name="Synthetic", fields_of_interest=["stem"], package_tier="application_prep",
     ))
 
 

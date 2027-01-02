@@ -1,5 +1,7 @@
 # Package-Based Access Control System
 
+> **Out of date.** This describes the first version, with three packages. What is true now: [0040](../decisions/0040-two-packages.md).
+
 ## Overview
 
 UniPath AI Guide now has a complete package-based access control system that gates premium features behind different pricing tiers. Users start with a FREE package and can upgrade to access more features.

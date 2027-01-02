@@ -1,8 +1,8 @@
 [
   { "id": "quiz", "package": "free", "status": "available", "path": "/quiz" },
   { "id": "compare", "package": "free", "status": "available", "path": "/compare" },
-  { "id": "cost_calculator", "package": "decision_clarity", "status": "available", "path": "/cost-calculator" },
-  { "id": "ai_chat", "package": "decision_clarity", "status": "coming_soon", "path": null },
+  { "id": "cost_calculator", "package": "free", "status": "available", "path": "/cost-calculator" },
+  { "id": "ai_chat", "package": "application_prep", "status": "coming_soon", "path": null },
   { "id": "applications", "package": "application_prep", "status": "available", "path": "/applications" },
   { "id": "documents", "package": "application_prep", "status": "available", "path": "/documents" },
   { "id": "cv_letters", "package": "application_prep", "status": "available", "path": "/cv-and-letter-training" },

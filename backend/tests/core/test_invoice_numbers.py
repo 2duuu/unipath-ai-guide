@@ -117,9 +117,9 @@ def test_two_students_who_draw_the_same_number_both_get_their_package(shop):
 
 def test_one_student_who_draws_the_same_number_twice_gets_both_packages(shop):
     student = shop.student("synthetic_first")
-    numbers = [shop.claim(student, "decision_clarity"), shop.claim(student, "application_prep")]
+    numbers = [shop.claim(student, "application_prep"), shop.claim(student, "guided_support")]
     assert numbers[0] != numbers[1]
-    assert _stored_tier(student) == "application_prep"
+    assert _stored_tier(student) == "guided_support"
     assert [invoice["invoice_number"] for invoice in _stored_invoices(student)] == numbers
 
 

@@ -1,15 +1,19 @@
-/** PDF and Excel downloads. The server decides whether the student's package includes them. */
+/** PDF and Excel downloads. They need a signed-in account. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PdfCount } from '@/components/comparison/Counted';
+import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { useCopy } from '@/i18n';
+import { useAuth } from '@/contexts/AuthContext';
+import { isCounted, loadCounted, useCounted } from '@/lib/comparison/counted';
 import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
 import { requestComparisonExport } from '@/services/exports';
 import { today } from '@/lib/deadlines';
 import type { ComparisonData } from '@/types/quiz';
 
-type Failure = 'signIn' | 'notIncluded' | 'expired' | 'generic';
-const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn', 403: 'notIncluded' };
+type Failure = 'signIn' | 'expired' | 'generic';
+const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn' };
 
 function download(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -23,10 +27,12 @@ function download(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function ComparisonExports({ data, excelHint, selected, snapshot, onSignIn }: {
+export function ComparisonExports({ data, excelHint, selected, limit, snapshot, onSignIn }: {
   data: ComparisonData;
   excelHint: string;
   selected: number[];
+  /** The most programs in the PDF. null: no limit. */
+  limit: number | null;
   snapshot: string;
   onSignIn: () => void;
 }) {
@@ -37,8 +43,18 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
   const [progress, setProgress] = useState<'idle' | 'busy' | 'done'>('idle');
   const [failure, setFailure] = useState<Failure | null>(null);
 
-  const isChecked = (id: number) => changed[id] ?? selected.includes(id);
-  const chosen = data.programs.map((program) => program.program_id).filter(isChecked);
+  const wanted = data.programs.map((program) => program.program_id).filter((id) => changed[id] ?? selected.includes(id));
+  // With a limit, what is compared comes before what was only ticked here.
+  const fits = [...wanted].sort((a, b) => Number(selected.includes(b)) - Number(selected.includes(a))).slice(0, limit ?? undefined);
+  const chosen = wanted.filter((id) => fits.includes(id));
+  const isChecked = (id: number) => chosen.includes(id);
+  const isFull = limit !== null && chosen.length >= limit;
+  const { user } = useAuth();
+  const { counted } = useCounted();
+  /** The PDF counts as a comparison, as far as we know. */
+  const isNew = user && limit !== null && chosen.length > 1 && !(counted && isCounted(counted, chosen));
+  const counting = isNew ? counted : null;
+  const isNoneLeft = counting !== null && counting.pairs.length >= counting.limit;
   const busy = progress === 'busy';
 
   const exportFile = async (format: 'pdf' | 'xlsx') => {
@@ -48,6 +64,7 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
       const date = today();
       if (format === 'pdf') {
         const result = await requestComparisonExport({ format, snapshot, program_ids: chosen });
+        if (isNew) void loadCounted();
         const { createPdfBlob } = await import('@/lib/comparison/pdf');
         download(await createPdfBlob(result), e.pdfFile(date));
       } else {
@@ -58,6 +75,7 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
       setProgress('done');
     } catch (error) {
       setProgress('idle');
+      if (error instanceof ApiError && error.status === 409 && await loadCounted()) return; // another tab used the last one
       setFailure((error instanceof ApiError && FAILURES[error.status]) || 'generic');
     }
   };
@@ -65,7 +83,6 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
   return (
     <div className="comparison-exports">
       <h3>{e.title}</h3>
-      <p>{e.included}</p>
       <div className="comparison-files">
       <div>
       <fieldset>
@@ -75,13 +92,16 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
             <input
               type="checkbox"
               checked={isChecked(id)}
+              disabled={isFull && !isChecked(id)}
               onChange={(event) => setChanged({ ...changed, [id]: event.target.checked })}
             />
             <span>{c.program(name, university)}</span>
           </label>
         ))}
       </fieldset>
-        <button type="button" className="action-button primary" disabled={busy || !chosen.length} onClick={() => exportFile('pdf')}>
+        {isFull && <p>{e.pdfLimit(limit)} <MoreAtOnceLink className="underline" /></p>}
+        {counting && <PdfCount counted={counting} />}
+        <button type="button" className="action-button primary" disabled={busy || !chosen.length || isNoneLeft} onClick={() => exportFile('pdf')}>
           {e.pdf}
         </button>
       </div>
@@ -100,12 +120,6 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
             <p>
               <Link to={ROUTES.login} onClick={onSignIn}>{e.signIn}</Link>{' '}
               <span>{e.signInHint}</span>
-            </p>
-          )}
-          {failure === 'notIncluded' && (
-            <p>
-              <a href={ROUTES.packages} target="_blank" rel="noopener noreferrer">{e.seePackages}</a>{' '}
-              <span>{e.newTab}</span>
             </p>
           )}
         </div>

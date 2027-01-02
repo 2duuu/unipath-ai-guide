@@ -77,7 +77,7 @@ export function CostFiles({ content, position, costs }: { content: Content; posi
       <p role="status">{progress && t[progress === 'busy' ? 'preparing' : 'ready']}</p>
       {failed && (
         <div role="alert" className="applications-alert">
-          <p>{t.failures[failed.failure === 'signIn' || failed.failure === 'notIncluded' ? failed.failure : 'generic']}</p>
+          <p>{t.failures[failed.failure === 'signIn' ? 'signIn' : 'generic']}</p>
           {failed.failure === 'signIn'
             ? <p><SignInLink from="costs">{copy.nav.logIn}</SignInLink></p>
             : <button type="button" className="applications-button" onClick={() => void save(failed.format, failed.key)}>{copy.common.tryAgain}</button>}

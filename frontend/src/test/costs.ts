@@ -1,5 +1,5 @@
 /**
- * The cost calculator on the real site (docs/decisions/0036-cost-calculator.md, "Part 2"). Only HTTP is fake.
+ * The cost calculator on the real site (docs/decisions/0036-cost-calculator.md, "Part 2", and 0040-two-packages.md). Only HTTP is fake.
  * costsText.json holds the strings that the contract fixes. The markup is open in it, so everything is found by role, name and text.
  * All names and amounts are invented. The test universities are those of backend/data/sample_costs.json.
  */
@@ -90,19 +90,19 @@ export const DAILY_RATES: Record<string, { per_euro: number; date: string }> =
   Object.fromEntries(Object.entries({ RON: 5, CHF: 0.95, SEK: 10, HUF: 400 }).map(([currency, per_euro]) => [currency, { per_euro, date: "2027-01-08" }]));
 
 interface Estimate { id: number; content: Content; revision: string; saved_at: string }
-export type Tier = "free" | "decision_clarity" | "application_prep" | "guided_support";
+export type Tier = "free" | "application_prep" | "guided_support";
 /** How many estimates and exports each package has room for. null is no limit. */
 const LIMITS: Record<Tier, { estimates: number | null; exports: number | null }> = {
-  free: { estimates: 0, exports: 0 }, decision_clarity: { estimates: 3, exports: 3 }, application_prep: { estimates: 10, exports: 10 },
+  free: { estimates: 3, exports: 3 }, application_prep: { estimates: 10, exports: 10 },
   guided_support: { estimates: null, exports: null },
 };
 const isFull = (used: number, limit: number | null) => limit !== null && used >= limit;
 /** What the account holds, and how the next saves fail. The requests change it as the contract says. */
 export const costAccount = {
-  canEdit: true, estimates: [] as Estimate[], testData: NOTHING,
+  estimates: [] as Estimate[], testData: NOTHING,
   /** Every save fails like this; without a status the connection fails. */
   failure: null as { status?: number } | null,
-  limits: LIMITS.decision_clarity,
+  limits: LIMITS.free,
   /** The keys of the exports that count, and how the next ones fail. */
   exports: [] as string[], exportFailure: null as { status?: number } | null,
   /** The exchange rates that the server has, and how the request for them fails. */
@@ -147,15 +147,15 @@ export const changeElsewhere = (id: number, value: Content) => {
   costAccount.estimates = costAccount.estimates.map((each) => (each.id === id ? { id, ...version(value) } : each));
 };
 /** The account has no estimate, and the server answers. */
-export function emptyCosts(tier: Tier = "decision_clarity") {
+export function emptyCosts(tier: Tier = "free") {
   Object.assign(costAccount, {
-    canEdit: tier !== "free", estimates: [], testData: NOTHING, failure: null, limits: LIMITS[tier], exports: [], exportFailure: null,
+    estimates: [], testData: NOTHING, failure: null, limits: LIMITS[tier], exports: [], exportFailure: null,
     rates: DAILY_RATES, ratesFailure: null,
   });
   server.replies[`GET ${RATES}`] = () => structuredClone({ rates: costAccount.rates });
   server.failures[`GET ${RATES}`] = asStudent(() => costAccount.ratesFailure ?? undefined);
   server.replies[`GET ${COSTS}`] = () => structuredClone({
-    can_edit: costAccount.canEdit, limits: costAccount.limits, exports_used: costAccount.exports.length, estimates: costAccount.estimates, test_data: costAccount.canEdit ? costAccount.testData : NOTHING,
+    limits: costAccount.limits, exports_used: costAccount.exports.length, estimates: costAccount.estimates, test_data: costAccount.testData,
   });
   server.failures[`GET ${COSTS}`] = asStudent();
   server.failures[`DELETE ${ESTIMATES}`] = asStudent();
@@ -175,11 +175,11 @@ export function emptyCosts(tier: Tier = "decision_clarity") {
 /** What the page sent for each file. */
 export const exported = (): { format: string; key: string }[] => server.requests(EXPORTS, "POST").map(({ data }) => JSON.parse(data));
 /** Someone is signed in with this package and has no estimate yet. Call it before opening the site. */
-export function signedIn(tier: Tier = "decision_clarity", userId?: number) {
+export function signedIn(tier: Tier = "free", userId?: number) {
   const hasApplications = tier === "application_prep" || tier === "guided_support";
   signedInWithEntries({ canEdit: hasApplications, userId });
   server.replies[PACKAGE_INFO] = packageInfo(tier, [
-    "basic_quiz", ...(tier === "free" ? [] : ["comparison_export", "cost_calculator"]), ...(hasApplications ? ["deadline_timeline"] : []),
+    "basic_quiz", "comparison_export", "cost_calculator", ...(hasApplications ? ["deadline_timeline"] : []),
   ]);
   emptyCosts(tier);
 }

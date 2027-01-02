@@ -110,8 +110,6 @@ const Navbar = () => {
     switch (tier) {
       case PackageTier.FREE:
         return "bg-gray-500/10 text-gray-600 hover:bg-gray-500/20";
-      case PackageTier.DECISION_CLARITY:
-        return "bg-blue-500/10 text-blue-600 hover:bg-blue-500/20";
       case PackageTier.APPLICATION_PREP:
         return "bg-purple-500/10 text-purple-600 hover:bg-purple-500/20";
       case PackageTier.GUIDED_SUPPORT:

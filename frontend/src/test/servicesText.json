@@ -17,10 +17,17 @@
     "explained": "Your quiz results explained",
     "limits": "Cost calculator: {n} saved estimates and {n} exports to PDF or Excel",
     "noLimits": "Cost calculator: unlimited estimates and exports",
-    "extras": [
-      "The full comparison: points of every part, 3 programs, PDF and Excel"
-    ],
-    "oldPromises": "trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|(?<!CV and )letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
+    "threeAtOnce": "Compare programs: 3 side by side, as often as you like",
+    "pdfLimit": "The PDF is free for 2 programs.",
+    "thirdPlace": "3 at a time with Prepare to Apply",
+    "compareDoes": "2 programs side by side, up to 5 times, with the points of every part, PDF and Excel",
+    "descriptions": {
+      "free": "Take the quiz, compare programs and count the costs",
+      "application_prep": "Keep your applications, deadlines and documents organised",
+      "guided_support": "Everything for applying, with a person who guides you and checks your work"
+    },
+    "startQuiz": "Start the career quiz",
+    "oldPromises": "the full comparison|trade-?off|requirements? (&|and|check|timeline)|fit check|strategy|submission|(PDF|written) (summar|report)|AI comparisons|(?<!CV and )letter training|CV training|feedback|difficulty|uncertainty|1-(to|on)-1"
   },
   "ro": {
     "free": "Gratuit",
@@ -40,9 +47,16 @@
     "explained": "Explicații pentru rezultatele testului",
     "limits": "Calculator de costuri: {n} estimări salvate și {n} exporturi în PDF sau Excel",
     "noLimits": "Calculator de costuri: estimări și exporturi nelimitate",
-    "extras": [
-      "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel"
-    ],
-    "oldPromises": "compromis|verificarea (cerin|potriv)|strategi|depuner|(rezuma|raport)\\S* (PDF|scris)|comparații(le)? AI|pregătire pentru|feedback|dificult|incertitudin|1 la 1"
+    "threeAtOnce": "Compară programe: 3 alăturate, de câte ori vrei",
+    "pdfLimit": "PDF-ul este gratuit pentru 2 programe.",
+    "thirdPlace": "3 deodată, cu Prepare to Apply",
+    "compareDoes": "2 programe alăturate, de cel mult 5 ori, cu punctele fiecărei părți, PDF și Excel",
+    "descriptions": {
+      "free": "Fă testul, compară programe și calculează costurile",
+      "application_prep": "Ține în ordine candidaturile, termenele și documentele",
+      "guided_support": "Tot ce ai nevoie pentru candidatură, cu un om care te îndrumă și îți verifică munca"
+    },
+    "startQuiz": "Începe testul de carieră",
+    "oldPromises": "comparația completă|compromis|verificarea (cerin|potriv)|strategi|depuner|(rezuma|raport)\\S* (PDF|scris)|comparații(le)? AI|pregătire pentru|feedback|dificult|incertitudin|1 la 1"
   }
 }

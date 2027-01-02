@@ -4,7 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.exc import IntegrityError
 
-from app.api.dependencies import NO_STORE, get_account_id, has_full_comparison
+from app.api.dependencies import NO_STORE, get_account_id
 from app.api.routes.quiz import shown_comparison
 from app.api.schemas import SaveResultsRequest
 from app.core.security import create_results_snapshot, verify_results_snapshot
@@ -37,7 +37,7 @@ def save_latest_results(
     finally:
         db.close()
     response.headers.update(NO_STORE)
-    return {"saved_at": saved_at, "comparison": shown_comparison(results, has_full_comparison(account_id))}
+    return {"saved_at": saved_at, "comparison": shown_comparison(results)}
 
 
 @router.get(URL)
@@ -53,7 +53,7 @@ def load_latest_results(response: Response, account_id: int = Depends(get_accoun
         return {"saved_at": None, "comparison": None, "snapshot": None}
     return {
         "saved_at": saved.saved_at,
-        "comparison": shown_comparison(saved.results, has_full_comparison(account_id)),
+        "comparison": shown_comparison(saved.results),
         "snapshot": create_results_snapshot(saved.results),
     }
 

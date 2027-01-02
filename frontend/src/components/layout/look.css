@@ -466,11 +466,6 @@
   flex-direction: column;
 }
 
-.look .plan.popular {
-  border: 2px solid var(--blue);
-  box-shadow: 0 30px 60px -36px #1261b0;
-}
-
 .look .plan h3 {
   font-size: 23px;
   text-align: center;
@@ -713,20 +708,6 @@
 .look .allp {
   text-align: center;
   margin-bottom: 44px;
-}
-
-.look .star {
-  position: absolute;
-  top: -15px;
-  left: 50%;
-  translate: -50%;
-  background: var(--sun);
-  color: #352700;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 99px;
-  padding: 4px 16px;
-  white-space: nowrap;
 }
 
 .look .price {

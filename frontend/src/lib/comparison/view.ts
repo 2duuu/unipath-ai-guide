@@ -16,8 +16,6 @@ export interface Part {
   score: string;
   /** Only a scored part compares a real answer with real data. `neutral` is version 1's middle value. */
   status: 'scored' | 'neutral' | 'none';
-  /** The points are in a higher package. */
-  isLocked: boolean;
   /** null without points. */
   points: number | null;
   max: number | null;
@@ -28,8 +26,6 @@ export interface List { title: string; items: string[] }
 
 export interface View {
   isCriteria: boolean;
-  /** All points, three programs and the files. */
-  isFull: boolean;
   scoreMeaning: string;
   facts: string[];
   /** Those with their own column in the Excel file. */
@@ -62,7 +58,6 @@ function firstVersion(copy: Copy, data: ComparisonData): View {
   const c = copy.comparison;
   return {
     isCriteria: false,
-    isFull: data.access !== 'basic',
     scoreMeaning: c.scoreMeaning,
     facts: FACTS,
     factColumns: [
@@ -76,8 +71,7 @@ function firstVersion(copy: Copy, data: ComparisonData): View {
     parts: ({ components }) => components.map((component) => ({
       id: component.id,
       name: componentName(copy, component),
-      score: component.locked ? '' : componentScore(copy, component),
-      isLocked: component.locked === true,
+      score: componentScore(copy, component),
       status: component.status === 'scored' || component.status === 'neutral' ? component.status : 'none',
       points: component.status === 'not_scored' ? null : component.points,
       max: component.max_points,
@@ -112,7 +106,6 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
   const hasSample = data.programs.some((program) => program.sample_data);
   return {
     isCriteria: true,
-    isFull: data.access !== 'basic',
     scoreMeaning: own.scoreMeaning,
     facts: CRITERIA_FACTS,
     factColumns: CRITERIA_FACTS,
@@ -124,18 +117,17 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
       return program.coverage.answered ? own.tooLittle : '';
     },
     coverage: ({ coverage: { known, answered } }) => (answered ? texts.coverage(known, answered) : texts.coverageNone),
-    parts: ({ components }) => components.filter(({ id }) => asked.has(id)).map(({ id, status, points, max_points: max, locked }) => ({
+    parts: ({ components }) => components.filter(({ id }) => asked.has(id)).map(({ id, status, points, max_points: max }) => ({
       id,
       name: texts.parts[id],
-      isLocked: locked === true,
-      score: locked ? '' : status === 'scored' ? c.outOf(number(points), number(max)) : status === 'unknown' ? c.unknown : own.notAsked,
+      score: status === 'scored' ? c.outOf(number(points), number(max)) : status === 'unknown' ? c.unknown : own.notAsked,
       status: status === 'scored' ? 'scored' : 'none',
       points,
       max,
       note: '',
     })),
-    lists: ({ components, fit }) => {
-      const { matches, mismatches, unknowns } = sortParts(components, fit);
+    lists: ({ components }) => {
+      const { matches, mismatches, unknowns } = sortParts(components);
       return ([[texts.matches, matches], [texts.mismatches, mismatches], [texts.unknowns, unknowns]] as const)
         .map(([title, parts]) => ({ title, items: parts.map(({ id }) => texts.parts[id]) }));
     },

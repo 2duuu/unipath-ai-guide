@@ -9,11 +9,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response
 from app.api.dependencies import (
     NO_STORE,
     get_account_id,
-    get_account_id_if_valid,
     get_optional_account_id,
     get_quiz,
     get_quiz_profile_id,
-    has_full_comparison,
 )
 from app.api.schemas import (
     CriteriaMatchResponse,
@@ -50,7 +48,6 @@ from app.domain.models import (
     LocationPreference,
     UserProfile,
 )
-from app.matching.access import limit_comparison, limit_results
 from app.matching.comparison import SCHEMA_VERSION, SCORING_VERSION
 from app.quiz.translations import localize_questions, resolve_language
 from app.quiz.v2 import questions as v2_questions
@@ -63,16 +60,12 @@ router = APIRouter()
 
 QuizId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
-# Programs shown on the full quiz's results page; paid exports hold all of them.
+# Programs shown on the full quiz's results page; exports hold all of them.
 SHOWN_PROGRAMS = 10
 
 
-def shown_comparison(results: dict, is_full: bool) -> dict:
-    """The part of a snapshot's results that the site shows this student."""
-    return limit_comparison(_shown(results), is_full)
-
-
-def _shown(results: dict) -> dict:
+def shown_comparison(results: dict) -> dict:
+    """The part of a snapshot's results that the site shows."""
     if results["schema_version"] == V2_SCHEMA_VERSION:
         return v2.shown_comparison(results)
     programs = results["programs"]
@@ -277,7 +270,7 @@ async def submit_initial_quiz(
             db.commit()
         response.headers.update(NO_STORE)
         token = create_quiz_profile_token(body["profile_id"], submission.quiz_version)
-        return {**limit_results(body, has_full_comparison(account_id)), "profile_token": token}
+        return {**body, "profile_token": token}
 
     db = SessionLocal()
     try:
@@ -401,12 +394,11 @@ async def submit_extended_quiz(
     submission: ExtendedQuizSubmission,
     profile_id: int = Depends(get_quiz_profile_id),
     quiz: Union[QuizVersion, CriteriaQuiz] = Depends(get_quiz),
-    account_id: Optional[int] = Depends(get_account_id_if_valid),
 ):
     """
     Submit extended quiz answers and get refined program matches.
     Returns the best program matches, their comparison data and an encrypted snapshot of all
-    matches for exports (docs/contracts.md), with the points that the student's package includes.
+    matches for exports (docs/contracts.md).
     """
     # Load profile from database
     db = SessionLocal()
@@ -420,8 +412,7 @@ async def submit_extended_quiz(
             except InvalidAnswer as error:
                 raise _invalid_answer(error) from None
             db.commit()
-            is_full = has_full_comparison(account_id)
-            return {**limit_results(body, is_full), "comparison": limit_comparison(body["comparison"], is_full)}
+            return body
         
         # Reconstruct UserProfile
         profile = UserProfile()
@@ -478,7 +469,7 @@ async def submit_extended_quiz(
         "profile_id": profile_id,
         "match_type": "program",
         "matches": [serialize_program_match(m) for m in matches[:SHOWN_PROGRAMS]],
-        "comparison": shown_comparison({**versions, "programs": programs}, has_full_comparison(account_id)),
+        "comparison": shown_comparison({**versions, "programs": programs}),
         "snapshot": create_results_snapshot({**versions, "programs": programs}),
     }
 

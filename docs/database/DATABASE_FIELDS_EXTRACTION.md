@@ -113,7 +113,7 @@
 | 6 | reset_token_expiry | String | Yes | No | Token expiration timestamp |
 | 7 | last_login | String | Yes | No | Last login timestamp |
 | **Package & Subscription** | | | | |
-| 8 | package_tier | String | Yes | No | free, decision_clarity, application_prep, guided_support |
+| 8 | package_tier | String | Yes | No | free, application_prep, guided_support |
 | 9 | package_purchased_at | String | Yes | No | Purchase timestamp |
 | 10 | package_expires_at | String | Yes | No | Expiration timestamp |
 | **Personal Info** | | | | |
@@ -190,7 +190,7 @@
 | 1 | id | Integer | No | Yes | Primary key |
 | 2 | student_profile_id | Integer | No | Yes | Foreign key to StudentProfileDB |
 | 3 | invoice_number | String | No | Yes | Unique invoice number |
-| 4 | package_tier | String | No | No | decision_clarity, application_prep, guided_support |
+| 4 | package_tier | String | No | No | application_prep, guided_support, and decision_clarity on old invoices |
 | 5 | package_name | String | No | No | Display name |
 | 6 | amount | Float | No | No | Price in EUR |
 | 7 | currency | String | Yes | No | Currency (default: EUR) |

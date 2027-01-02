@@ -15,13 +15,16 @@ import {
   DEADLINE_FORMS, EVERY_FORM, FORM_NAMES, NEW_FACTS, OPENING_WITH_YEAR, OPEN_WORDS, REAL_TEXT, REGULAR, SOURCE_URL, UNKNOWN_FACT,
   verifiedFact, wrongTexts,
 } from "@/test/realFacts";
+import { student } from "@/test/services";
 import { signedIn } from "@/test/applications";
 
 const [A, B, C] = PROGRAMS_V2;
 type Item = Parameters<ReturnType<typeof comparison>["named"]>[1];
 type Facts = Partial<Record<FactKey, FactV2>>;
 
+/** With a package, because many of these compare three programs. */
 beforeEach(() => {
+  student("application_prep");
   server.replies[UNIVERSITIES_URL] = { universities: UNIVERSITIES_V2, total: UNIVERSITIES_V2.length };
 });
 

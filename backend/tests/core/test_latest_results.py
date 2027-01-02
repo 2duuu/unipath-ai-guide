@@ -41,7 +41,7 @@ class Student:
         self.client = client
         with SessionLocal() as db:
             account = StudentProfileDB(
-                username=username, email=f"{username}@example.com", package_tier="decision_clarity")
+                username=username, email=f"{username}@example.com", package_tier="application_prep")
             db.add(account)
             db.commit()
             self.id = account.id

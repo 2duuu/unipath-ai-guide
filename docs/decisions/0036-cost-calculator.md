@@ -4,6 +4,8 @@ Status: accepted. Step COST-1 of the [roadmap](../roadmap.md), with the invented
 Built in two parts: **part 1** is the test data and the calculation. **Part 2** is saving, the package lock, the page and the list of other costs by country.
 It adds to the [design](../applications/cost-calculator-design.md) and the [cost data](../applications/cost-data-and-estimates.md); where they differ, this page wins.
 
+**Changed by [0040](0040-two-packages.md):** the calculator is free for every signed-in student, with new limits by package. There is no locked box, no `can_edit` and no 403.
+
 Decided by the owner on 2026-12-30:
 
 - Package 1 (Choose Confidently) and higher, with its own page. "Coming soon" until it works.

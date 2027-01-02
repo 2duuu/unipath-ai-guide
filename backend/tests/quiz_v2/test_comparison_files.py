@@ -9,7 +9,7 @@ import pytest
 
 from app.core import security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
-from tests.core.access_contract import snapshot_of, without_access
+from tests.core.access_contract import snapshot_of
 from tests.core.real_programs import deadline
 from tests.core.test_program_comparison import _keys, submit_full_quiz
 from tests.quiz_v2.comparison_contract import SOURCE, add_details, comparison_of, results_in
@@ -23,7 +23,7 @@ MATHS = {"subjects": ["mathematics"]}
 
 
 class Account:
-    def __init__(self, client, id, username, tier="decision_clarity"):
+    def __init__(self, client, id, username, tier="application_prep"):
         self.client = client
         with SessionLocal() as db:
             db.add(StudentProfileDB(id=id, username=username, email=f"{username}@example.com", package_tier=tier))
@@ -106,7 +106,7 @@ def test_the_snapshot_holds_100_ranked_and_the_shown_unranked_programs(large):
     assert comparison["in_file"] == {"ranked": 100, "unranked": 10}
     assert _ids(comparison["programs"]) == [*RANKED_IDS[:10], *UNRANKED_IDS[:10]]
 
-    assert {**results, "programs": None} == {**without_access(comparison), "programs": None}
+    assert {**results, "programs": None} == {**comparison, "programs": None}
     assert _ids(results["programs"]) == [*RANKED_IDS[:100], *UNRANKED_IDS[:10]]
     assert [found["rank"] for found in results["programs"]] == [*range(1, 101), *[None] * 10]
     assert [*results["programs"][:10], *results["programs"][100:]] == comparison["programs"]
@@ -152,7 +152,7 @@ def test_a_pdf_has_the_chosen_programs_also_unranked_ones(small, owner, chosen, 
 
 def test_excel_has_every_program_of_the_file(small, owner):
     small = small()
-    assert owner.export(small["snapshot"]) == {**without_access(small["comparison"]), "format": "xlsx"}
+    assert owner.export(small["snapshot"]) == {**small["comparison"], "format": "xlsx"}
 
 
 def test_results_without_programs_can_be_exported_and_saved(student, owner):
@@ -166,14 +166,14 @@ def test_results_without_programs_can_be_exported_and_saved(student, owner):
     assert owner.saved()["comparison"] == comparison
 
 
-def test_packages_and_headers_are_as_in_version_1(small, client, owner):
+def test_accounts_and_headers_are_as_in_version_1(small, client, owner):
     small = small()
     free = Account(client, 5000, "synthetic_free", tier="free")
     responses = [
         owner.send(small["snapshot"]), owner.send(small["snapshot"], [999]), owner.send(small["snapshot"][:-9]),
-        free.send(small["snapshot"])]
-    assert [response.status_code for response in responses] == [200, 404, 400, 403]
-    assert [response.headers.get("Cache-Control") for response in responses] == ["no-store"] * 4
+        free.send(small["snapshot"]), client.post(EXPORT, json={"format": "xlsx", "snapshot": small["snapshot"]})]
+    assert [response.status_code for response in responses] == [200, 404, 400, 200, 401]
+    assert [response.headers.get("Cache-Control") for response in responses[:4]] == ["no-store"] * 4
 
 
 # --- Saved results ---
@@ -226,7 +226,7 @@ def test_version_1_keeps_its_comparison_and_export(client, owner):
     """Regression guard, with a catalog that has version 2's data."""
     add_university(1, program(1, {"dorm": True, "tuition_eur": {"eu_eea": 1000}, "class_size": "small"}))
     body = _version_1(client)
-    assert set(body["comparison"]) == {"access", "schema_version", "scoring_version", "total", "programs"}
+    assert set(body["comparison"]) == {"schema_version", "scoring_version", "total", "programs"}
     [found] = body["comparison"]["programs"]
     assert set(found) == {
         "rank", "program_id", "program_name", "university_id", "university_name", "field", "match_score", "components",
@@ -235,7 +235,7 @@ def test_version_1_keeps_its_comparison_and_export(client, owner):
         "city", "degree_level", "duration_years", "teaching_language", "tuition_annual_eur", "accommodation_monthly_eur",
         "faculty", "ownership", "university_type", "theory_practice_balance"]
     assert found["facts"]["tuition_annual_eur"]["status"] == "unknown"
-    assert owner.export(body["snapshot"]) == {**without_access(body["comparison"]), "format": "xlsx"}
+    assert owner.export(body["snapshot"]) == {**body["comparison"], "format": "xlsx"}
 
 
 # --- Privacy ---

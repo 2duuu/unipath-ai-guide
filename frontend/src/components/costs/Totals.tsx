@@ -39,13 +39,12 @@ function PeriodChoice({ period }: { period: Period }) {
   );
 }
 
-export function Totals({ content, testData, rates, areRatesKnown, period, isEditable }: {
+export function Totals({ content, testData, rates, areRatesKnown, period }: {
   content: Content;
   testData: TestData;
   rates: Rates;
   areRatesKnown: boolean;
   period: Period;
-  isEditable: boolean;
 }) {
   const copy = useCopy();
   const language = useLanguage();
@@ -116,7 +115,7 @@ export function Totals({ content, testData, rates, areRatesKnown, period, isEdit
           <ul>
             {missing.map((id) => (
               <li key={id}>
-                {isEditable ? <button type="button" className="applications-quiet" onClick={() => goTo(id, content, input)}>{nameOf(id)}</button> : nameOf(id)}
+                <button type="button" className="applications-quiet" onClick={() => goTo(id, content, input)}>{nameOf(id)}</button>
               </li>
             ))}
           </ul>

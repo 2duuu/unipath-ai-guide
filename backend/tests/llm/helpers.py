@@ -77,7 +77,7 @@ class SyntheticData:
         self.db.commit()
         return row.id
 
-    def student(self, tier="decision_clarity", **fields) -> int:
+    def student(self, tier="application_prep", **fields) -> int:
         # A large ID, so finding it in a payload cannot be a coincidence.
         student_id = self._add(
             StudentProfileDB(id=random.randint(10**8, 10**9), package_tier=tier, **fields)

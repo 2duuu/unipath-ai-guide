@@ -1,5 +1,7 @@
 # 🚀 Quick Reference: Package System
 
+> **Out of date.** This describes the first version, with three packages. What is true now: [0040](../decisions/0040-two-packages.md).
+
 ## API Endpoints
 
 ### Get Package Info

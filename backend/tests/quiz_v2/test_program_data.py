@@ -258,7 +258,7 @@ account = client.post("/api/auth/register", json={{
     "username": name, "email": name + "@example.com", "password": "synthetic-password-1"}})
 assert account.status_code in (200, 201), account.text
 sign_in = {{"Authorization": "Bearer " + account.json()["access_token"]}}
-claimed = client.post("/api/user/claim-package", headers=sign_in, json={{"package_tier": "decision_clarity"}})
+claimed = client.post("/api/user/claim-package", headers=sign_in, json={{"package_tier": "application_prep"}})
 assert claimed.status_code == 200, claimed.text
 full = client.post({SUBMIT_FULL!r}, headers={{**sign_in, "X-Quiz-Profile-Token": quick.json()["profile_token"]}},
                    json={{"answers": {answer_list({"support": ["dorm", "scholarship"]})!r}}})

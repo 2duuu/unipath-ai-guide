@@ -2,6 +2,7 @@
  * What a student can do with version 2's results (docs/decisions/0018-quiz-v2-pages.md, "Actions"):
  * edit the answers, save, come back, start over and recover from a refused answer, in private.
  */
+import { COST_TEXT } from "@/test/costs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES } from "@/test/comparisonFixtures";
@@ -421,7 +422,9 @@ describe.each(KINDS)("coming back to the %s quiz's results", (kind) => {
     await quizPageSays(UI.en.quizSaved);
     const signedOut = `${UI.en.quizSignedOut} ${UI.en.signIn}`;
     expect(before).toContain(signedOut);
-    expect(pageText()).toContain(before.replace(signedOut, UI.en.quizSaved)); // next to the message after signing in
+    // Every program can be taken to the cost calculator now (0040).
+    const after = pageText().split(` ${COST_TEXT.en.estimate}`).join("");
+    expect(after).toContain(before.replace(signedOut, UI.en.quizSaved)); // next to the message after signing in
   });
 });
 
