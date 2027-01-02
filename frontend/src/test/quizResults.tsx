@@ -425,7 +425,8 @@ export function comparison(language: Language = "en") {
         expect(within(slots()[index]).queryAllByRole("button")).toEqual([]);
         expect(within(slots()[index]).getByRole("link", { name: servicesText[language].thirdPlace })).toHaveAttribute("href", "/packages");
       }
-      expect(packageLinks(panel())).toHaveLength(3 - comparedAtOnce());
+      // Without a package, the boxes of the PDF can have one more (Compare.limit.test.tsx).
+      if (comparedAtOnce() === 3) expect(packageLinks(panel())).toEqual([]);
     },
     /** Works for tabs that react to pressing and for those that react to clicking. */
     openTab: (name: "programs" | "universities") => {

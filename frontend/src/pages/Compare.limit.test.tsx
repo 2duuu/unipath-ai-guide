@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { LANGUAGES, SHOWN, UNIVERSITIES, exportOf, type Language, type University } from "@/test/comparisonFixtures";
 import {
-  EXPORT, PACKAGE_INFO, click, comparison, openResults, openSite, packageInfo, packageLinks, server, statusText, textOf,
+  EXPORT, PACKAGE_INFO, UI, click, comparison, openResults, openSite, packageInfo, packageLinks, server, statusText, textOf,
 } from "@/test/quizResults";
 import { PAID, student, type Tier } from "@/test/services";
 import servicesText from "@/test/servicesText.json";
@@ -82,6 +82,35 @@ describe.each(ALL)("a student who is $who, in $language,", ({ language, who }) =
     expectSelected(A, C);
     expect(textOf(page.panel())).toMatch(/(up to|cel mult) 2 /);
     expect(textOf(page.panel())).not.toMatch(/(up to|cel mult) 3 /);
+  });
+
+  it("ticks at most two programs for the PDF, and reads why", async () => {
+    const { pdfLimit, thirdPlace } = servicesText[language];
+    await openResults(language);
+    add(A);
+    await openCompare();
+    const boxes = () => within(screen.getByRole("group", { name: ui.group })).getAllByRole<HTMLInputElement>("checkbox");
+    const [first, , third, ...others] = boxes(); // in the order of the results
+    expect(textOf(page.panel())).not.toContain(pdfLimit);
+    for (const each of boxes()) expect(each).toBeEnabled();
+
+    fireEvent.click(third);
+    for (const each of boxes()) {
+      if (each === first || each === third) {
+        expect(each).toBeChecked();
+        expect(each).toBeEnabled();
+      } else expect(each).toBeDisabled();
+    }
+    const last = others[others.length - 1];
+    const isBelow = (element: HTMLElement) => Boolean(last.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(textOf(page.panel()).split(pdfLimit)).toHaveLength(2);
+    expect(isBelow(screen.getByText((_, element) => element?.textContent?.includes(pdfLimit) === true
+      && ![...element.children].some((child) => child.textContent?.includes(pdfLimit))))).toBe(true);
+    expect(packageLinks(page.panel()).filter(isBelow).map(textOf)).toEqual([thirdPlace]);
+
+    fireEvent.click(first);
+    for (const each of boxes()) expect(each).toBeEnabled();
+    expect(textOf(page.panel())).not.toContain(pdfLimit);
   });
 
   it("compares two universities on their tab", async () => {
@@ -182,7 +211,40 @@ describe.each(KINDS)("when the package changes, of the chosen %s", (kind) => {
   });
 });
 
-describe("the PDF after the package ended", () => {
+describe("the card of a hidden third program", () => {
+  const page = site();
+  /** The package ends while the student is on the results. */
+  const hideThird = async () => {
+    student("application_prep");
+    await openResults();
+    page.add(A, B, C);
+    page.expectAdded(SHOWN, A, B, C);
+    await changePackage("free");
+    await waitFor(() => page.expectAdded(SHOWN, A, B));
+    page.add(C);
+    return screen.getByRole("alert");
+  };
+
+  it("offers to add it, and it comes back when the student keeps the two", async () => {
+    const alert = await hideThird();
+    expectOffer(alert, page.ui.limit.replace("{n}", "2"), C.program_name, "en");
+    fireEvent.click(within(alert).getByRole("button", { name: page.ui.keep }));
+    page.expectAdded(SHOWN, A, B);
+    await changePackage("application_prep");
+    await waitFor(() => page.expectAdded(SHOWN, A, B, C));
+  });
+
+  it("lets it replace another one, and has it only once after an upgrade", async () => {
+    fireEvent.click(within(await hideThird()).getByRole("button", { name: page.named("replace", B) }));
+    page.expectAdded(SHOWN, A, C);
+    await changePackage("application_prep");
+    await waitFor(() => page.expectAdded(SHOWN, A, C));
+    await page.openCompare();
+    page.expectSelected(A, C);
+  });
+});
+
+describe("the PDF and its two programs", () => {
   beforeEach(() => {
     builders.pdf.mockReset().mockResolvedValue(new Blob(["pdf"]));
     server.replies[EXPORT] = exportOf("pdf");
@@ -195,7 +257,34 @@ describe("the PDF after the package ended", () => {
     delete (URL as Partial<typeof URL>).revokeObjectURL;
   });
 
-  it("has the two programs that are shown, without the hidden one, which the server would refuse", async () => {
+  const ticked = () => within(screen.getByRole("group", { name: UI.en.group })).getAllByRole("checkbox", { checked: true }).length;
+
+  it("never has a third one, when another program is added to the comparison after ticking", async () => {
+    student("free");
+    const page = site();
+    await openResults();
+    page.add(A);
+    await page.openCompare();
+    fireEvent.click(within(screen.getByRole("group", { name: UI.en.group })).getAllByRole("checkbox")[2]);
+    await page.fill("programs", 1, B);
+    page.expectSelected(A, B);
+    expect(ticked()).toBe(2);
+  });
+
+  it("never has a third one, when the package ends after ticking more", async () => {
+    student("application_prep");
+    const page = site();
+    await openResults();
+    page.add(A, B);
+    await page.openCompare();
+    for (const index of [2, 3]) fireEvent.click(within(screen.getByRole("group", { name: UI.en.group })).getAllByRole("checkbox")[index]);
+    expect(ticked()).toBe(4);
+    await changePackage("free");
+    await waitFor(() => page.expectSelected(A, B));
+    expect(ticked()).toBe(2);
+  });
+
+  it("has the two programs that are shown after the package ended, without the hidden one, which the server would refuse", async () => {
     student("application_prep");
     const page = site();
     await openResults();

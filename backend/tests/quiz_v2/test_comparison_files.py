@@ -138,7 +138,7 @@ def test_a_program_that_is_not_in_the_file_cannot_be_exported(large, owner):
 
 
 @pytest.mark.parametrize("chosen, expected", [
-    ([4, 2, 3], [3, 2, 4]), ([1], [1]), ([4, 3], [3, 4])], ids=["three", "unranked", "both"])
+    ([4, 2, 1, 3], [3, 2, 1, 4]), ([1], [1]), ([4, 3], [3, 4])], ids=["all", "unranked", "both"])
 def test_a_pdf_has_the_chosen_programs_also_unranked_ones(small, owner, chosen, expected):
     small = small()
     data = owner.export(small["snapshot"], chosen)

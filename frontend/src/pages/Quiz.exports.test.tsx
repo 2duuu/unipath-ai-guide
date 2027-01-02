@@ -48,7 +48,7 @@ const box = (program: (typeof SHOWN)[number], language: Language = "en") =>
 const { add, openCompare, backToResults } = comparison();
 
 describe("choosing the programs in the PDF", () => {
-  it("offers every shown program, starts with the selection, and allows three with a package", async () => {
+  it("offers every shown program, starts with the selection, and allows more than three with a package", async () => {
     student("application_prep");
     await openResults();
     await openCompare();
@@ -63,16 +63,16 @@ describe("choosing the programs in the PDF", () => {
       if (program === A || program === C) expect(box(program)).toBeChecked();
       else expect(box(program)).not.toBeChecked();
     }
-    for (const program of [B, D]) fireEvent.click(box(program));
+    for (const program of [B, D, E]) fireEvent.click(box(program));
     fireEvent.click(box(C));
     click(UI.en.pdf);
 
     await waitFor(() => expect(downloads).toHaveLength(1));
     const body = JSON.parse(server.requests(EXPORT)[0].data);
     expect(Object.keys(body).sort()).toEqual(["format", "program_ids", "snapshot"]);
-    expect([...body.program_ids].sort()).toEqual([A, B, D].map(({ program_id }) => program_id).sort());
+    expect([...body.program_ids].sort()).toEqual([A, B, D, E].map(({ program_id }) => program_id).sort());
 
-    for (const program of [A, B, D]) fireEvent.click(box(program));
+    for (const program of [A, B, D, E]) fireEvent.click(box(program));
     expect(button("en", "pdf")).toBeDisabled();
     // The PDF choice does not change the comparison.
     comparison().expectSelected(A, C);
@@ -81,7 +81,7 @@ describe("choosing the programs in the PDF", () => {
 
 /** COMPARE-7: the file highlights the best of these. */
 it("gives the Excel file the programs in the comparison, not those ticked for the PDF", async () => {
-  signIn();
+  student("application_prep"); // without one, a third box cannot be ticked
   await openResults();
   add(C, B);
   await openCompare();

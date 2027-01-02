@@ -190,7 +190,9 @@ test("a signed-out student compares two programs with all points, signs in and e
     await expect(articles(page)).toHaveCount(2);
     for (const article of await articles(page).all()) expect(await partsWithPoints(article).count()).toBeGreaterThan(1);
     for (const button of [pdf, excel]) await expect(button).toBeVisible();
-    await expect(panel.locator("a[href^='/packages']")).toHaveCount(1);
+    await expect(panel.locator("a[href^='/packages']")).toHaveCount(2); // the third place, and the limit of the PDF
+    await expect(panel).toContainText("The PDF is free for 2 programs.");
+    await expect(page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox", { checked: false }).first()).toBeDisabled();
     await expect(slots(page).nth(2).getByRole("link", { name: THIRD_PLACE, exact: true })).toBeVisible();
     await expect(slots(page).nth(2).getByRole("button")).toHaveCount(0);
     await expect(panel).not.toContainText(/Choose Confidently|full comparison/);
@@ -348,7 +350,7 @@ test("the whole journey works with the keyboard alone, with a package", async ({
   await expect(page).toHaveURL(/\/compare$/);
 
   await expect(articles(page)).toHaveCount(3);
-  const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").nth(1); // one of the three: a fourth would be refused
+  const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").first();
   const checked = await box.isChecked();
   await tabTo(box);
   await page.keyboard.press("Space");

@@ -31,6 +31,7 @@ TOTAL = 12
 BAD_SNAPSHOT = {"detail": "These results are invalid or have expired"}
 NOT_FOUND = {"detail": "Program not found in these results"}
 TEXTS = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "comparisonLimits.json"
+TOO_MANY = {"detail": "Your package does not include this many programs"}
 SIDE_BY_SIDE = {"free": 2, "application_prep": 3, "guided_support": 3}
 
 
@@ -99,7 +100,7 @@ def test_excel_has_every_matched_program_by_rank(exporter):
     assert_nothing_hidden_is_shown(data)
 
 
-@pytest.mark.parametrize("ranks", [[12, 1, 7], [11]], ids=["three", "one"])
+@pytest.mark.parametrize("ranks", [[12, 1, 7, 3], [11], list(range(TOTAL, 0, -1))], ids=["four", "one", "all"])
 def test_pdf_has_the_chosen_programs_by_rank(exporter, ranks):
     exporter.set_tier("application_prep")
     by_rank = {program["rank"]: program for program in exporter.export()["programs"]}
@@ -150,17 +151,21 @@ def test_the_website_says_the_same_numbers_side_by_side():
     assert {packages.PackageTier(tier).value: count for tier, count in packages.COMPARED_AT_ONCE.items()} == SIDE_BY_SIDE
 
 
-@pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
-def test_a_pdf_has_no_more_programs_than_the_package_has_side_by_side(exporter, tier):
+@pytest.mark.parametrize("tier", FREE_TIERS)
+def test_a_pdf_without_a_package_has_at_most_two_programs(exporter, tier):
     exporter.set_tier(tier)
-    allowed = SIDE_BY_SIDE.get(tier, 2)
     ids = [program["program_id"] for program in compared(exporter.results)]
-    assert len(exporter.export(format="pdf", program_ids=ids[:allowed])["programs"]) == allowed
-    refused = exporter.send(format="pdf", program_ids=ids[:allowed + 1])
-    assert refused.status_code == 403
-    assert "programs" not in refused.json()
+    assert len(exporter.export(format="pdf", program_ids=ids[:2])["programs"]) == 2
+    assert _result(exporter.send(format="pdf", program_ids=ids[:3])) == (403, TOO_MANY)
     # Excel holds the whole list for everyone.
     assert len(exporter.export()["programs"]) == TOTAL
+
+
+@pytest.mark.parametrize("tier", PAID_TIERS)
+def test_a_pdf_with_a_package_has_more_programs_than_are_compared(exporter, tier):
+    exporter.set_tier(tier)
+    ids = [program["program_id"] for program in exporter.export()["programs"]]
+    assert len(exporter.export(format="pdf", program_ids=ids)["programs"]) == TOTAL
 
 
 @pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
@@ -203,6 +208,7 @@ STEPS = [
     # Each request also has every later problem in the list.
     ("signed out", 401, None),
     ("invalid body", 422, None),
+    ("too many programs", 403, TOO_MANY),
     ("bad snapshot", 400, BAD_SNAPSHOT),
     ("unknown program", 404, NOT_FOUND),
 ]
@@ -215,7 +221,7 @@ def test_checks_run_in_the_documented_order(exporter, step):
         headers={} if "signed out" in problems else None,
         format="docx" if "invalid body" in problems else "pdf",
         snapshot="not-a-jwt" if "bad snapshot" in problems else exporter.snapshot,
-        program_ids=[compared(exporter.results)[0]["program_id"], 999_999],
+        program_ids=[compared(exporter.results)[0]["program_id"], 999_999, *([999_998] if "too many programs" in problems else [])],
     )
     _, status, body = STEPS[step]
     assert response.status_code == status
@@ -239,8 +245,8 @@ def test_invalid_body(exporter, body):
 
 def test_the_limits_themselves_are_allowed(exporter):
     assert _result(exporter.send({**XLSX, "snapshot": "x" * 1_500_000})) == (400, BAD_SNAPSHOT)
-    # Valid, but more than any package has side by side. 0040 does not say which problem is reported first.
-    assert exporter.send({**PDF, "program_ids": list(range(1, 51))}).status_code in (400, 403)
+    exporter.set_tier("application_prep")
+    assert _result(exporter.send({**PDF, "program_ids": list(range(1, 51))})) == (400, BAD_SNAPSHOT)
 
 
 @pytest.mark.parametrize("kind", [
@@ -273,15 +279,16 @@ def _all_outcomes(exporter):
     responses = [
         exporter.send(), exporter.send(snapshot=exporter.snapshot[:-9]), exporter.send(headers={}),
         exporter.send(format="pdf", program_ids=[999_999]), exporter.send(format="pdf"),
+        exporter.send(format="pdf", program_ids=[1, 2, 3]),
     ]
     found = {response.status_code: response for response in responses}
-    assert set(found) == {200, 400, 401, 404, 422}
+    assert set(found) == {200, 400, 401, 403, 404, 422}
     return found
 
 
 def test_responses_are_not_cached(exporter):
     responses = _all_outcomes(exporter)
-    for status in (200, 400, 404):
+    for status in (200, 400, 403, 404):
         assert responses[status].headers.get("Cache-Control") == "no-store", status
 
 

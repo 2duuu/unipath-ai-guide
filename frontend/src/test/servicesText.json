@@ -18,6 +18,7 @@
     "limits": "Cost calculator: {n} saved estimates and {n} exports to PDF or Excel",
     "noLimits": "Cost calculator: unlimited estimates and exports",
     "threeAtOnce": "Compare programs: 3 side by side",
+    "pdfLimit": "The PDF is free for 2 programs.",
     "thirdPlace": "3 at a time with Prepare to Apply",
     "compareDoes": "2 programs side by side, with the points of every part, PDF and Excel",
     "descriptions": {
@@ -47,6 +48,7 @@
     "limits": "Calculator de costuri: {n} estimări salvate și {n} exporturi în PDF sau Excel",
     "noLimits": "Calculator de costuri: estimări și exporturi nelimitate",
     "threeAtOnce": "Compară programe: 3 alăturate",
+    "pdfLimit": "PDF-ul este gratuit pentru 2 programe.",
     "thirdPlace": "3 deodată, cu Prepare to Apply",
     "compareDoes": "2 programe alăturate, cu punctele fiecărei părți, PDF și Excel",
     "descriptions": {

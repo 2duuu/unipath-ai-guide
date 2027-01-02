@@ -28,12 +28,13 @@ const accountHas = (given: object) => {
   server.account = { saved_at: SAVED_AT, comparison: given, snapshot: FRESH_SNAPSHOT } as unknown as typeof server.account;
 };
 
-/** What the page itself, without the header and the footer, says or shows about packages and locks. Only the third place leads to them. */
-function expectNoLocks(thirdPlaces = 0) {
+/** What the page itself, without the header and the footer, says or shows about packages and locks. Only the third place and, with two
+ * programs in the PDF, its limit lead to them. */
+function expectNoLocks(links = 0) {
   const own = [...document.querySelectorAll<HTMLElement>("main, .quiz-container")];
   expect(own).not.toEqual([]);
   for (const part of own) {
-    expect(part.querySelectorAll("a[href^='/packages']"), "links to the packages").toHaveLength(thirdPlaces);
+    expect(part.querySelectorAll("a[href^='/packages']"), "links to the packages").toHaveLength(links);
     expect(part.querySelectorAll("svg.lucide-lock"), "locks").toHaveLength(0);
     expect(textOf(part)).not.toMatch(/Choose Confidently|Included in|Inclus în|full comparison|comparația completă/i);
     expect(textOf(part)).not.toMatch(/\bnull\b|undefined|\bNaN\b/);
@@ -67,7 +68,7 @@ describe.each(ALL)("for a student who is $who, in $language", ({ language, who }
     await waitFor(() => page.expectSelected(as(A), as(B)));
     for (const program of [A, B]) expectPoints(page.article(as(program)), program, language);
     for (const name of [ui.pdf, ui.excel]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
-    expectNoLocks(1);
+    expectNoLocks(2);
   });
 
   it("version 1's comparison has them too", async () => {
@@ -84,7 +85,7 @@ describe.each(ALL)("for a student who is $who, in $language", ({ language, who }
       expect(text, id).toContain(`${copy.comparison.components[id]} ${written} / ${max_points}`);
     }
     expect(screen.getByRole("button", { name: ui.pdf })).toBeInTheDocument();
-    expectNoLocks(1);
+    expectNoLocks(2);
   });
 });
 
