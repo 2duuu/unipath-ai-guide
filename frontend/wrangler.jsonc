@@ -2,7 +2,8 @@
 // Contract: docs/decisions/0038-hosting-on-free-plans.md. Steps: docs/hosting.md
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "unihub",
+  // Must be the name of the app in Cloudflare.
+  "name": "unipath-ai-guide",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
