@@ -14,7 +14,7 @@ The step numbers below stay the same, because other documents use them. This ord
 | When | What |
 | --- | --- |
 | Until the first version, about mid-February (an estimate) | The list "The first version" below |
-| After the first version | Reminders by e-mail (step 7), more countries and Romania (step 11), "Book a session" (step 6), the PDF report (step 9), the AI chat (step 10) |
+| After the first version | The results page for parents (see below), reminders by e-mail (step 7), more countries and Romania (step 11), "Book a session" (step 6), the PDF report (step 9), the AI chat (step 10) |
 | Before 23 June | Admin and packages (step 12), the rest of launch preparation (step 13). Dates and costs collected early are checked again |
 
 Not placed yet: the rest of step 4 and step 8. The owner also talks to 15 students or parents who applied abroad.
@@ -110,6 +110,14 @@ Decided by the owner on 2026-12-25:
 - The number also comes back by itself once, on the last day, even if no reminder was set, so that nobody misses the date.
 - E-mail comes first, phone notifications second. On an iPhone, a website can notify only after the student adds it to the home screen.
 - E-mails and phone notifications are off until the student turns them on, and show no notes.
+
+## Results page for parents
+
+The owner's wish of 2027-01-02, to build soon after the first version opens. It has no step number yet.
+
+- The student sends a link. The parent sees the ranked programs with the reasons, tuition, yearly living costs and sources, without an account.
+- Nothing is shared until the student chooses to.
+- The contract decides what the page shows, how long the link works and how the student stops it.
 
 ## Synthetic data
 
