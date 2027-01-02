@@ -7,7 +7,7 @@ Decided by the owner:
 
 - There are two packages instead of three: one for applying, and one for counselling, which includes applying and is supervised by people.
 - Everything of the old package "Choose Confidently" is free, and the package is gone.
-- Free students compare 2 programs at a time, and a limited number of times. The number is not decided, so nothing counts them yet.
+- Free students compare 2 programs at a time, and 5 times in total. For that they need a free account. The same 2 programs again do not count again. Both packages have no limit.
 - The cost calculator is free for at most 3 universities. For more, the student gets the package for applying or, later, pays for one single calculation.
 
 Chosen while building, because the owner left them open. Each is easy to change:
@@ -24,6 +24,7 @@ Chosen while building, because the owner left them open. Each is easy to change:
 | --- | --- | --- | --- |
 | Quiz, results and explanations | Yes | Yes | Yes |
 | Comparison with the points of every part, PDF and Excel: side by side | 2 | 3 | 3 |
+| Comparisons of programs in total | 5 | unlimited | unlimited |
 | Cost calculator: saved estimates / exports in total | 3 / 3 | 10 / 10 | unlimited |
 | AI chat (coming soon) | No | Yes | Yes |
 | My applications, Documents, CV and letter training | No | Yes | Yes |
@@ -39,8 +40,8 @@ Chosen while building, because the owner left them open. Each is easy to change:
 ## The comparison
 
 - Everyone, signed out included, gets the points and maximum of every part, in the results of both quizzes, `/compare` and the explanations of version 1. The answers have no `access`, `locked` or `fit` any more.
-- **Side by side:** 2 programs or 2 universities for free students and signed-out visitors, 3 with either package. `COMPARED_AT_ONCE` on the server and
-  `frontend/src/lib/comparisonLimits.json` (`{"free": 2, "application_prep": 3, "guided_support": 3}`) hold the same numbers, and the texts take them from there.
+- **Side by side:** 2 programs or 2 universities for free students and signed-out visitors, 3 with either package. `COMPARISON_LIMITS` on the server and
+  `frontend/src/lib/comparisonLimits.json` hold the same numbers, `{"free": {"at_once": 2, "in_total": 5}, "application_prep": {"at_once": 3, "in_total": null}, "guided_support": {"at_once": 3, "in_total": null}}` (null: unlimited), and the texts take them from there.
   - The site asks `GET /api/user/package-info` after a sign-in and when the package changes (`packageUpdated`). Until the answer, and without one, the limit is 2.
   - Every number in the texts follows the limit: "Compare programs (1 of 2)", "You can compare up to 2 programs.", "1 of 2 programs selected".
   - With a limit of 2, the comparison page still shows a third place, on both tabs. It cannot be filled: it is a link to the packages.
@@ -53,6 +54,34 @@ Chosen while building, because the owner left them open. Each is easy to change:
 - The files need a signed-in account (401 otherwise), not a package. A signed-out student sees the downloads, and after a click the link to sign in, which comes back to the comparison.
 - There is no lock, no box "See the full comparison" and, apart from the third place and the message about the limit, no link to the packages on these pages.
 - A comparison that a tab kept from before, with `access` "basic", is dropped: it has no points. Results saved in an account come back from there, complete.
+
+### How many times
+
+Chosen while building: one comparison is one pair of programs, in any order. It counts when the student presses a button, never by itself. Universities are not counted and need no account.
+
+- `student_comparisons` keeps for each account the two program IDs of each counted pair and when it was counted, once per pair. Nothing of the answers or results. Deleting results or taking the quiz again does not give comparisons back.
+- `GET /api/comparisons`: `{"limit": 5, "pairs": [[3, 14]]}`, each pair from the lower ID, the newest pair last. `limit` is null with a package. 401 without a sign-in; `no-store`.
+- `POST /api/comparisons` with `{"program_ids": [14, 3]}`, exactly 2 different IDs (422 otherwise), counts the pair and gives the same answer as GET. A pair that was counted is always allowed. With a package nothing is counted.
+  Without one, and none left: 409 "There are no comparisons left". Two requests at once cannot pass the limit.
+- The PDF of 2 programs of a free student counts the pair in the same way, after all other checks (409 if none is left). One program never counts.
+- **On `/compare`**, programs tab, without a package:
+  - One chosen program is shown as before.
+  - Two programs whose pair was not counted are not shown. In their place, signed in:
+
+| | English | Romanian |
+| --- | --- | --- |
+| Some left | This uses 1 of your 5 free comparisons. Left: 3. | Folosești 1 dintre cele 5 comparații gratuite. Rămase: 3. |
+| Button | Compare these 2 programs | Compară aceste 2 programe |
+| None left | You have used your 5 free comparisons. You can open them again below. | Ai folosit cele 5 comparații gratuite. Le poți deschide din nou mai jos. |
+| Link to the packages then | Unlimited comparisons with Prepare to Apply | Comparații nelimitate cu Prepare to Apply |
+| Could not count or load | We could not open this comparison. Please try again. (`alert`, with "Try again") | Nu am putut deschide comparația. Încearcă din nou. |
+
+  - Signed out: "To compare 2 programs, sign in or create a free account. You get 5 free comparisons." / "Ca să compari 2 programe, intră în cont sau creează un cont gratuit. Ai 5 comparații gratuite.", with the link "Sign in" of the downloads, which comes back to this page with the same programs chosen.
+  - After the button, both programs are shown and the focus is on them.
+  - Signed in, with pairs counted: a list "Your comparisons (2 of 5)" / "Comparațiile tale (2 din 5)" with a button for each pair whose programs are both in the results, "{program}, {university} + {program}, {university}". It chooses these two, without counting.
+  - Near the PDF, when the ticked pair was not counted: "This PDF uses 1 of your 5 free comparisons. Left: 3." / "Acest PDF folosește 1 dintre cele 5 comparații gratuite. Rămase: 3." With none left, the text "None left" is there instead and the PDF button is disabled. The list follows after the download.
+- With a package none of this is there, and a failing `GET /api/comparisons` does not stop the comparison.
+- Excel does not count: it is the list of results.
 
 ## The calculator
 
@@ -74,8 +103,8 @@ Chosen while building, because the owner left them open. Each is easy to change:
   - Free: Quiz and results; Compare programs; Cost calculator; "Your quiz results explained"; the line with the calculator's limits.
   - Prepare to Apply: "Everything in Free"; AI chat (coming soon); My applications; Documents; CV and letter training; the line with the calculator's limits.
   - Apply with Support: "Everything in Prepare to Apply"; Counselling (coming soon); the line with the calculator's limits.
-  - "The full comparison: ..." is not a line of its own any more. Compare programs, under Free, says what it does: "2 programs side by side, with the points of every part, PDF and Excel" /
-    "2 programe alăturate, cu punctele fiecărei părți, PDF și Excel". Prepare to Apply has the line "Compare programs: 3 side by side" / "Compară programe: 3 alăturate", before the calculator's. Apply with Support does not repeat it.
+  - "The full comparison: ..." is not a line of its own any more. Compare programs, under Free, says what it does: "2 programs side by side, up to 5 times, with the points of every part, PDF and Excel" /
+    "2 programe alăturate, de cel mult 5 ori, cu punctele fiecărei părți, PDF și Excel". Prepare to Apply has the line "Compare programs: 3 side by side, as often as you like" / "Compară programe: 3 alăturate, de câte ori vrei", before the calculator's. Apply with Support does not repeat it.
 - **The packages page** has three cards: Free, Prepare to Apply, Apply with Support. The card of Free shows €0. Signed out, its button is "Start the career quiz" and opens the quiz; signed in, it is the same button as on the other cards: "Current package", or "Downgrade" through checkout.
   This replaces "no card for Free" of 0026. No card is marked "Popular", because nothing shows that one is.
 - Short descriptions: Free "Take the quiz, compare programs and count the costs" / "Fă testul, compară programe și calculează costurile"; Apply with Support "Everything for applying, with a person who guides you and checks your work" / "Tot ce ai nevoie pentru candidatură, cu un om care te îndrumă și îți verifică munca". Prepare to Apply keeps its own.
