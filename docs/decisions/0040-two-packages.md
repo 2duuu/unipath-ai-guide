@@ -46,7 +46,10 @@ Chosen while building, because the owner left them open. Each is easy to change:
   - With a limit of 2, the comparison page still shows a third place, on both tabs. It cannot be filled: it is a link to the packages.
     "3 at a time with Prepare to Apply" / "3 deodată, cu Prepare to Apply". The message about the limit gets the same link below its text. With a package, neither is there.
   - A third choice from before the package ended, or from before a sign-out is known, is not shown, and comes back when the limit is 3 again. Removing one of the two shows it in the free place.
-  - The server answers 403 to a PDF of more programs than the package has side by side, for any account. Excel, which holds the whole list, does not change.
+  - On the card of a third choice that is not shown, the button says "Add to comparison". Choosing it again works as for any other program.
+  - A PDF of a free student holds at most 2 programs. With 2 ticked, the other boxes are disabled, and below them stands "The PDF is free for 2 programs." /
+    "PDF-ul este gratuit pentru 2 programe." with the link of the third place. The server answers 403 to more (after 401 and 422, before 400 and 404; `no-store`; detail "Your package does not include this many programs").
+    With a package the PDF holds as many as before. Excel, which holds the whole list, does not change.
 - The files need a signed-in account (401 otherwise), not a package. A signed-out student sees the downloads, and after a click the link to sign in, which comes back to the comparison.
 - There is no lock, no box "See the full comparison" and, apart from the third place and the message about the limit, no link to the packages on these pages.
 - A comparison that a tab kept from before, with `access` "basic", is dropped: it has no points. Results saved in an account come back from there, complete.
