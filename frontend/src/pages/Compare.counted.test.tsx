@@ -179,7 +179,8 @@ describe.each(LANGUAGES)("the comparison of a free student in %s", (language) =>
     await waitFor(() => expect(says()).toContain(page.listed(5)));
     expect(pdf()).toBeEnabled();
     fireEvent.click(page.box(C));
-    await waitFor(() => expect(says()).toContain(text.none));
+    await waitFor(() => expect(says()).toContain(text.noneHere));
+    expect(says(), "the list is above the downloads").not.toContain(text.none);
     expect(pdf()).toBeDisabled();
     expect(says()).not.toContain(text.pdfUses.split("{n}")[0]);
     expect(screen.getByRole("button", { name: ui.excel })).toBeEnabled();
@@ -187,7 +188,7 @@ describe.each(LANGUAGES)("the comparison of a free student in %s", (language) =>
     fireEvent.click(page.box(C));
     fireEvent.click(page.box(D)); // a counted pair
     expect(pdf()).toBeEnabled();
-    expect(says()).not.toContain(text.none);
+    expect(says()).not.toContain(text.noneHere);
   });
 
   it("says that none is left, and not below, when another tab used the last one", async () => {
@@ -438,7 +439,7 @@ describe("when the package ends", () => {
   });
 });
 
-it("an answer that arrives after another pair was chosen does not move the focus", async () => {
+it("the button says that it is working, and an answer after another choice does not move the focus", async () => {
   student("free");
   const page = site();
   await page.open(A, B);
@@ -447,6 +448,7 @@ it("an answer that arrives after another pair was chosen does not move the focus
   const waiting = new Promise<void>((resolve) => (answer = resolve));
   server.replies[`POST ${COMPARISONS}`] = () => waiting.then(() => ({ limit: 5, pairs: [pair(A, B)] }));
   fireEvent.click(page.button()!);
+  await waitFor(() => expect(within(page.panel()).getAllByRole("status").map(textOf)).toContain(page.ui.loadingResults));
   fireEvent.click(page.slotButton(1, page.named("remove", B)));
   const next = page.slotButton(1, page.ui.addProgram);
   await waitFor(() => expect(next).toHaveFocus());
