@@ -21,7 +21,7 @@ def test_the_shape_of_a_quick_quiz_response(student):
     add_university(8)
     body = student.quick(ART, student.account)
     assert set(body) == {
-        "access", "profile_id", "profile_token", "match_type", "scoring_version", "matches", "unranked", "total",
+        "profile_id", "profile_token", "match_type", "scoring_version", "matches", "unranked", "total",
         "without_programs", "filtered", "comparison", "snapshot"}
     assert (body["match_type"], body["scoring_version"]) == ("university", SCORING_VERSION)
     assert (body["comparison"], body["snapshot"]) == (None, None)

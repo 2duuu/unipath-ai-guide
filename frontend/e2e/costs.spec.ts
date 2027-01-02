@@ -1,5 +1,5 @@
 /**
- * The cost calculator against the real API, in both languages (docs/decisions/0036-cost-calculator.md): the package, the owner's example with
+ * The cost calculator against the real API, in both languages (docs/decisions/0036-cost-calculator.md, 0040-two-packages.md): a free account, the owner's example with
  * its totals, the whole degree, a scholarship, the same in lei, a file in both formats, a reload and deleting. On desktop only the keyboard is used; on mobile the screen is 320 px wide. Then a test university, with the API that
  * has the invented costs. All names, amounts and exchange rates are invented.
  */
@@ -52,10 +52,6 @@ async function signIn(page: Page, language: Language, api = "") {
   }, [token, language]);
   const headers = { Authorization: `Bearer ${token}` };
   return {
-    claim: async () => {
-      const claimed = await page.request.post(`${api}/api/user/claim-package`, { data: { package_tier: "decision_clarity" }, headers });
-      expect(claimed.ok(), `claim: ${claimed.status()}`).toBe(true);
-    },
     estimates: async () => (await (await page.request.get(`${api}/api/costs`, { headers })).json()).estimates,
   };
 }
@@ -120,17 +116,15 @@ for (const language of ["en", "ro"] as const) {
     page.on("dialog", (dialog) => dialog.accept());
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
     await page.route("**/api/costs/rates", (route) => route.fulfill({ json: { rates: RATES } }));
-    const { claim, estimates } = await signIn(page, language);
+    const { estimates } = await signIn(page, language);
 
-    // Locked without the package.
+    // Open without a package.
     await page.goto(CALCULATOR);
     await expect(page.getByRole("heading", { level: 1, name: text.title, exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", language);
-    await expect(main.getByText(text.locked)).toBeVisible();
-    await expect(control(text.new)).toHaveCount(0);
+    await expect(control(text.new)).toBeVisible();
+    await expect(main.locator("a[href='/packages']")).toHaveCount(0);
     await noOverflow(page);
-    await claim();
-    await page.reload();
 
     // The owner's example.
     await press(control(text.new));
@@ -236,8 +230,7 @@ test("a test university fills in invented costs, which are removed in one step",
     const { pathname, search } = new URL(route.request().url());
     await route.fulfill({ response: await route.fetch({ url: `${API_WITH_TEST_DATA}${pathname}${search}` }) });
   });
-  const { claim, estimates } = await signIn(page, "en", API_WITH_TEST_DATA);
-  await claim();
+  const { estimates } = await signIn(page, "en", API_WITH_TEST_DATA);
   await page.goto(CALCULATOR);
   await control(text.new).click();
   await field(text.fillIn).selectOption({ label: say(text.testUniversity, { n: 9 }) });
@@ -273,8 +266,7 @@ for (const language of ["en", "ro"] as const) {
     test.skip(!isMobile, "about a phone");
     await page.setViewportSize({ width: 320, height: 640 });
     const { text, main, total, cost, amount, field, control, period } = calculator(page, language);
-    const { claim } = await signIn(page, language);
-    await claim();
+    await signIn(page, language);
     await page.goto(CALCULATOR);
     await control(text.new).click();
     await expect(total).toBeVisible();
@@ -294,8 +286,7 @@ for (const language of ["en", "ro"] as const) {
     await page.setViewportSize({ width: 320, height: 640 });
     const { text, main, total, amount, field, control, period } = calculator(page, language);
     await page.route("**/api/costs/rates", (route) => route.fulfill({ json: { rates: { HUF: { per_euro: 400, date: "2026-12-30" } } } }));
-    const { claim } = await signIn(page, language);
-    await claim();
+    await signIn(page, language);
     await page.goto(CALCULATOR);
     await control(text.new).click();
     await expect(total).toBeVisible();
@@ -318,8 +309,7 @@ for (const language of ["en", "ro"] as const) {
     await page.setViewportSize({ width: 320, height: 640 });
     const { text, main, total, amount, field, control, period } = calculator(page, language);
     await page.route("**/api/costs/rates", (route) => route.fulfill({ json: { rates: { RON: { per_euro: 5, date: "2026-12-30" } } } }));
-    const { claim } = await signIn(page, language);
-    await claim();
+    await signIn(page, language);
     await page.goto(CALCULATOR);
     await control(text.new).click();
     await expect(total).toBeVisible();
@@ -340,8 +330,7 @@ for (const language of ["en", "ro"] as const) {
     test.skip(!isMobile, "the bar is only on narrow screens");
     await page.setViewportSize({ width: 320, height: 640 });
     const { total, control, text } = calculator(page, language);
-    const { claim } = await signIn(page, language);
-    await claim();
+    await signIn(page, language);
     await page.goto(CALCULATOR);
     await control(text.new).click();
     const how = total.locator("summary");
@@ -360,8 +349,7 @@ for (const language of ["en", "ro"] as const) {
     test.skip(isMobile, "about a width of 768 px");
     await page.setViewportSize({ width: 768, height: 1024 });
     const { main, amount, control, text } = calculator(page, language);
-    const { claim } = await signIn(page, language);
-    await claim();
+    await signIn(page, language);
     await page.goto(CALCULATOR);
     await control(text.new).click();
     await amount("rent").fill("650");
@@ -369,5 +357,32 @@ for (const language of ["en", "ro"] as const) {
     // Home has 76%. A bar of a few pixels says nothing.
     const bar = main.getByRole("table").first().getByRole("row").nth(1).locator('[aria-hidden="true"] > span');
     await expect.poll(async () => Math.round((await bar.boundingBox())?.width ?? 0)).toBeGreaterThanOrEqual(30);
+  });
+}
+
+for (const language of ["en", "ro"] as const) {
+  test(`a free student has room for three estimates and sees what comes after them, in ${language}`, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    const { text, main, total, control } = calculator(page, language);
+    page.on("dialog", (dialog) => dialog.accept());
+    const { estimates } = await signIn(page, language);
+    for (let count = 1; count <= 3; count++) {
+      await page.goto(CALCULATOR);
+      await control(text.new).click();
+      await expect(total).toBeVisible();
+    }
+    await page.goto(CALCULATOR);
+    await expect(main.getByText(say(text.freeLimit, { free: 3, n: 10 }))).toBeVisible();
+    await expect(main.getByText(text.payForOne)).toBeVisible();
+    await expect(main.locator("a[href='/packages']")).toHaveCount(1);
+    await expect(control(text.new)).toHaveCount(0);
+    await noOverflow(page);
+    expect(await estimates()).toHaveLength(3);
+
+    await main.getByRole("link", { name: say(text.numbered, { n: 1 }) }).click();
+    await main.getByRole("button", { name: text.deleteOne, exact: true }).click();
+    await expect(control(text.new)).toBeVisible();
+    await expect(main.getByText(text.payForOne)).toHaveCount(0);
+    expect(await estimates()).toHaveLength(2);
   });
 }

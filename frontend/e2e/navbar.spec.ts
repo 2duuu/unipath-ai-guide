@@ -21,8 +21,10 @@ async function signIn(page: Page, tier: string) {
     return response.json();
   };
   const { access_token: token } = await send("/api/auth/register", { username, email: `${username}@example.com`, password: "synthetic-pass-1" });
-  await send("/api/user/claim-package", { package_tier: tier }, token);
-  if (tier !== "decision_clarity") await send("/api/application-dates", { title: EXAM, date: "2026-01-10" }, token);
+  if (tier !== "free") {
+    await send("/api/user/claim-package", { package_tier: tier }, token);
+    await send("/api/application-dates", { title: EXAM, date: "2026-01-10" }, token);
+  }
   await page.addInitScript((value) => localStorage.setItem("access_token", value), token);
   return username;
 }
@@ -63,8 +65,8 @@ const look = (page: Page, username: string) => page.evaluate((shortened) => {
 }, username);
 
 for (const language of ["en", "ro"] as const) {
-  // The packages with the longest names, with and without reminders.
-  for (const tier of [null, "guided_support", "decision_clarity"]) {
+  // The package with the longest name, which has reminders, and a free account without them.
+  for (const tier of [null, "guided_support", "free"]) {
     test(`the header fits at every width, in ${language}, ${tier ?? "signed out"}`, async ({ page }) => {
       const username = tier ? await signIn(page, tier) : "";
       await page.addInitScript((code) => localStorage.setItem("unihub.language", code), language);

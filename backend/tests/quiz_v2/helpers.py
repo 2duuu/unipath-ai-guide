@@ -49,7 +49,7 @@ def ok(response):
 
 
 class Student:
-    """Answers are written as {question ID: answer}. The full quiz is taken with the full comparison."""
+    """Answers are written as {question ID: answer}."""
 
     def __init__(self, client):
         self.client = client

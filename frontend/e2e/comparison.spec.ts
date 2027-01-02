@@ -74,7 +74,7 @@ const articles = (page: Page) => page.getByRole("tabpanel").getByRole("article")
 
 /** From the results to the comparison page. */
 async function openCompare(page: Page, press = byPointer) {
-  await press(page.getByRole("link", { name: /^(Compare programs|Compară programe) \(\d (of|din) [23]\)$/ }));
+  await press(page.getByRole("link", { name: /^(Compare programs|Compară programe) \(\d (of|din) 3\)$/ }));
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Compare|Compară)$/);
 }
@@ -118,46 +118,30 @@ async function logIn(page: Page, username: string, press = byPointer) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-/** The link to sign in, in the box about the full comparison (docs/decisions/0027-free-and-full-comparison.md). */
-const signInLink = (page: Page) => page.getByRole("tabpanel").getByRole("link", { name: /^(Sign in|Autentifică-te)$/ });
+/** The link to sign in, which a signed-out student gets after a click on a download (docs/decisions/0040-two-packages.md). */
+const signInLink = (page: Page) => page.getByRole("tabpanel").getByRole("alert").getByRole("link", { name: /^(Sign in|Autentifică-te)$/ });
+const excelButton = (page: Page) => page.getByRole("button", { name: /^(Download|Descarcă) Excel$/ });
 
 /**
- * Creates an account and signs in on the comparison page, through the box about the full comparison. The
- * student is back there afterwards. A sign-in in another tab would not count in this one.
+ * Creates an account without a package and signs in on the comparison page, through a download. The student is back
+ * there afterwards. A sign-in in another tab would not count in this one.
  */
-async function signIn(page: Page, press = byPointer, hasPackage = true) {
-  const { username, access_token } = await createAccount(page);
-  if (hasPackage) await claimPackageWith(page, access_token);
+async function signIn(page: Page, press = byPointer) {
+  const { username } = await createAccount(page);
+  await press(excelButton(page));
   await press(signInLink(page));
   await logIn(page, username, press);
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 }
-/** Signs in a student with the package before the page opens. */
-async function startWithPackage(page: Page) {
+/** Signs in a student without a package before the page opens. */
+async function startSignedIn(page: Page) {
   const { access_token } = await createAccount(page);
-  await claimPackageWith(page, access_token);
   await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
 }
 
 /** The parts of the index in an article that have points. */
 const partsWithPoints = (article: Locator) => article.locator("li").filter({ hasText: /\d\s*\/\s*\d/ });
-/** Selects one more program from the results on the comparison page. */
-async function addProgram(page: Page, position: number, name: string) {
-  await slots(page).nth(position).getByRole("button", { name: "Add a program" }).click();
-  const picker = page.getByRole("dialog", { name: "Choose a program" });
-  await picker.getByLabel("Search by name").fill(name);
-  await picker.getByRole("button", { name }).or(picker.getByRole("option", { name })).first().click();
-}
-
-async function claimPackageWith(page: Page, accessToken: string) {
-  const claim = await page.request.post("/api/user/claim-package", {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    data: { package_tier: "decision_clarity" },
-  });
-  expect(claim.ok(), await claim.text()).toBe(true);
-}
-
 async function download(page: Page, button: Locator, press = byPointer) {
   const [file] = await Promise.all([page.waitForEvent("download"), press(button)]);
   return { name: file.suggestedFilename(), bytes: new Uint8Array(await readFile(await file.path())) };
@@ -174,7 +158,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("a student compares two programs, gets the package in checkout and exports the full comparison", async ({ page, isMobile }) => {
+test("a signed-out student compares three programs with all points, signs in and exports them without a package", async ({ page, isMobile }) => {
   test.slow();
   await openProgramResults(page);
   const names: string[] = [];
@@ -183,48 +167,29 @@ test("a student compares two programs, gets the package in checkout and exports 
     names.push(await programName(page, index));
     scores.push(await card(page, index).locator(".score-circle").innerText());
   }
-  for (const index of [0, 1, 2]) await addButton(page, index).click();
-  await expect(page.getByRole("alert")).toContainText("You can compare up to 2 programs.");
-  await expect(page.getByRole("alert").getByRole("link")).toHaveAttribute("href", "/packages");
+  for (const index of [0, 1, 2, 3]) await addButton(page, index).click();
+  await expect(page.getByRole("alert")).toContainText("You can compare up to 3 programs.");
+  await expect(page.getByRole("alert").getByRole("link")).toHaveCount(0);
   await page.getByRole("button", { name: "Keep my selection" }).click();
-  await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
+  await expect(page.locator(".quiz-container").locator("a[href='/packages']")).toHaveCount(0);
   await expectNoPageOverflow(page);
 
   await openCompare(page);
-  // The basic comparison, first signed out, then with a free account.
-  const box = page.getByRole("heading", { name: "See the full comparison" });
-  const seeIncluded = page.getByRole("tabpanel").getByRole("link", { name: /^See what['’]s included$/ });
+  const panel = page.getByRole("tabpanel");
   const pdf = page.getByRole("button", { name: "Download PDF" });
-  const excel = page.getByRole("button", { name: "Download Excel" });
-  const expectBasic = async () => {
-    await expect(box).toHaveCount(1);
-    await expect(articles(page)).toHaveCount(2);
-    for (const article of await articles(page).all()) await expect(partsWithPoints(article)).toHaveCount(1);
-    await expect(slots(page).nth(2).getByRole("link", { name: /Third program in the full comparison/ })).toBeVisible();
-    for (const button of [pdf, excel]) await expect(button).toHaveCount(0);
+  const excel = excelButton(page);
+  const expectComplete = async () => {
+    await expect(articles(page)).toHaveCount(3);
+    for (const article of await articles(page).all()) expect(await partsWithPoints(article).count()).toBeGreaterThan(1);
+    for (const button of [pdf, excel]) await expect(button).toBeVisible();
+    await expect(panel.locator("a[href^='/packages']")).toHaveCount(0);
+    await expect(panel).not.toContainText(/Choose Confidently|full comparison/);
     await expectNoPageOverflow(page);
   };
-  await expectBasic();
-  await slots(page).nth(2).getByRole("link").click();
-  await expect(seeIncluded).toBeInViewport();
-  await signIn(page, byPointer, false);
-  await expectBasic();
+  await expectComplete();
+  await signIn(page);
+  await expectComplete();
   await expect(signInLink(page)).toHaveCount(0);
-
-  // Checkout, and back with the browser's button: no new quiz, no reload.
-  await seeIncluded.click();
-  await expect(page).toHaveURL(/\/packages$/);
-  await page.getByRole("button", { name: /^Upgrade/ }).first().click(); // Choose Confidently is the first
-  await expect(page).toHaveURL(/\/packages\/checkout\?package=decision_clarity/);
-  await page.getByRole("button", { name: "Confirm upgrade" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Confirm payment" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Choose Confidently");
-  await page.goBack();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/compare$/);
-  await expect(box).toHaveCount(0);
-  await addProgram(page, 2, names[2]);
-  await expect(articles(page)).toHaveCount(3);
   for (const index of [0, 1, 2]) {
     expect(await partsWithPoints(articles(page).nth(index)).count()).toBeGreaterThan(1);
     await expect(articles(page).nth(index)).toContainText(names[index]);
@@ -280,6 +245,7 @@ test("a student who creates an account from the comparison keeps the quiz and th
   await addButton(page, 2).click();
   await addButton(page, 0).click();
   await openCompare(page);
+  await excelButton(page).click();
   await signInLink(page).click();
 
   await expect(page).toHaveURL(/\/login(\?|$)/);
@@ -314,8 +280,7 @@ test("a student who creates an account from the comparison keeps the quiz and th
   await backToResults(page);
   await expect(page.locator(".match-card")).toHaveCount(shown);
 
-  // The saved results are complete once the account has the package, also when the site is opened again.
-  await claimPackageWith(page, token!);
+  // The saved results are there when the site is opened again, and their files need no package.
   await page.goto("/compare");
   for (const name of names) await page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox", { name }).first().check();
   const pdf = await download(page, page.getByRole("button", { name: "Download PDF" }));
@@ -327,17 +292,17 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   test.slow();
   await openProgramResults(page, byKeyboard);
   const names = await Promise.all([0, 1, 2, 3].map((index) => programName(page, index)));
-  for (const index of [0, 1, 2]) await byKeyboard(addButton(page, index));
+  for (const index of [0, 1, 2, 3]) await byKeyboard(addButton(page, index));
 
   const alert = page.getByRole("alert");
   await expect(alert).toBeFocused();
   await byKeyboard(alert.getByRole("button", { name: /^Replace / }).nth(1));
   await openCompare(page, byKeyboard);
-  for (const [position, index] of [0, 2].entries()) await expect(articles(page).nth(position)).toContainText(names[index]);
+  for (const [position, index] of [0, 3, 2].entries()) await expect(articles(page).nth(position)).toContainText(names[index]);
 
   await byKeyboard(slots(page).first().getByRole("button", { name: /^Remove from comparison: / }));
-  await expect(articles(page)).toHaveCount(1);
-  const empty = slots(page).nth(1).getByRole("button", { name: "Add a program" });
+  await expect(articles(page)).toHaveCount(2);
+  const empty = slots(page).nth(2).getByRole("button", { name: "Add a program" });
   await expect(empty).toBeFocused();
   await page.keyboard.press("Enter");
   const picker = page.getByRole("dialog", { name: "Choose a program" });
@@ -352,8 +317,8 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   await tabTo(picker.getByLabel("Search by name"));
   await page.keyboard.type(names[1]);
   await pickByKeyboard(page, picker, names[1]);
-  await expect(slots(page).nth(1).getByRole("button", { name: `Change: ${names[1]}` })).toBeFocused();
-  await expect(articles(page).nth(1)).toContainText(names[1]);
+  await expect(slots(page).nth(2).getByRole("button", { name: `Change: ${names[1]}` })).toBeFocused();
+  await expect(articles(page).nth(2)).toContainText(names[1]);
 
   const tab = page.getByRole("tab", { name: "Programs" });
   await page.keyboard.press("Shift+Tab");
@@ -373,15 +338,8 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/compare$/);
 
-  // The third slot leads to the box, whose link to sign in is close after it.
-  await byKeyboard(slots(page).nth(2).getByRole("link"));
   await signIn(page, byKeyboard);
-  await byKeyboard(slots(page).nth(2).getByRole("button", { name: "Add a program" }));
-  await expect(picker).toBeVisible();
-  await tabTo(picker.getByLabel("Search by name"));
-  await page.keyboard.type(names[3]);
-  await pickByKeyboard(page, picker, names[3]);
-  await expect(articles(page).nth(2)).toContainText(names[3]);
+  await expect(articles(page)).toHaveCount(3);
   const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").first();
   const checked = await box.isChecked();
   await tabTo(box);
@@ -422,7 +380,7 @@ test("tabbing backwards never hides the focused control", async ({ page }) => {
     return hidden;
   };
 
-  await startWithPackage(page); // for the third program and the downloads
+  await startSignedIn(page);
   await openProgramResults(page);
   for (const index of [0, 1, 2]) await addButton(page, index).click();
   const firstOnCard = card(page, 0).getByRole("button", { name: /^Remove from comparison: / });
@@ -492,7 +450,6 @@ test("signed in, the comparison is there on another device without the quiz, unt
   await openCompare(page);
   await expect(page.getByRole("tabpanel")).toContainText("Saved in your account on");
 
-  await claimPackageWith(page, access_token);
   const context = await browser.newContext();
   const other = await context.newPage();
   await other.goto("/login");

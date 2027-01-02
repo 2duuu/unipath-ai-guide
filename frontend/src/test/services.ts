@@ -1,6 +1,6 @@
 /**
  * The one list of services and what each package includes (docs/decisions/0026-one-list-of-services.md, with
- * 0028-cv-and-letter-training.md for `cv_letters` and 0028-free-explanations.md for the line about explanations, and 0036-cost-calculator.md), written out
+ * 0028-cv-and-letter-training.md for `cv_letters`, 0028-free-explanations.md for the line about explanations, 0036-cost-calculator.md and 0040-two-packages.md), written out
  * from the contract; the texts are in servicesText.json. The tests never read the site's own list or texts for it. The markup is open, except that
  * what a package includes is a list; everything else is found by role, name and text.
  */
@@ -10,23 +10,23 @@ import type { Language } from "./comparisonFixtures";
 import texts from "./servicesText.json";
 import { PACKAGE_INFO, address, openSite, packageInfo, server, textOf, type Copy } from "./quizResults";
 
-export const TIERS = ["free", "decision_clarity", "application_prep", "guided_support"] as const;
+export const TIERS = ["free", "application_prep", "guided_support"] as const;
 export type Tier = (typeof TIERS)[number];
-export const PAID = ["decision_clarity", "application_prep", "guided_support"] as const;
+export const PAID = ["application_prep", "guided_support"] as const;
 
 export const packageName = (language: Language, tier: Tier) => ({
   free: texts[language].free,
-  decision_clarity: "Choose Confidently", application_prep: "Prepare to Apply", guided_support: "Apply with Support",
+  application_prep: "Prepare to Apply", guided_support: "Apply with Support",
 })[tier];
-export const PRICES = { free: "0", decision_clarity: "36.30", application_prep: "121", guided_support: "484" };
-export const OLD_NAMES = /Decision (&|and) Clarity|Application Prep|Guided (Application )?Support|Academic Orientation/;
+export const PRICES = { free: "0", application_prep: "121", guided_support: "484" };
+export const OLD_NAMES = /Choose Confidently|Decision (&|and) Clarity|Application Prep|Guided (Application )?Support|Academic Orientation/;
 
 export interface Service { id: string; package: Tier; status: "available" | "coming_soon"; path: string | null }
 export const SERVICES: Service[] = [
   { id: "quiz", package: "free", status: "available", path: "/quiz" },
   { id: "compare", package: "free", status: "available", path: "/compare" },
-  { id: "cost_calculator", package: "decision_clarity", status: "available", path: "/cost-calculator" },
-  { id: "ai_chat", package: "decision_clarity", status: "coming_soon", path: null },
+  { id: "cost_calculator", package: "free", status: "available", path: "/cost-calculator" },
+  { id: "ai_chat", package: "application_prep", status: "coming_soon", path: null },
   { id: "applications", package: "application_prep", status: "available", path: "/applications" },
   { id: "documents", package: "application_prep", status: "available", path: "/documents" },
   { id: "cv_letters", package: "application_prep", status: "available", path: "/cv-and-letter-training" },
@@ -146,13 +146,12 @@ export async function expectSoonIsNotClickable(menu: HTMLElement, language: Lang
 // --- What a package includes ---
 
 export interface Line { name: string; soon: boolean; /** One line that says what it does. */ explained: boolean }
-const EXPLAINED = ["cost_calculator", "applications", "documents", "cv_letters", "counselling"];
-/** Lines without a service of their own: first in Choose Confidently, last in Free. */
-const EXTRAS = { en: texts.en.extras, ro: texts.ro.extras };
+const EXPLAINED = ["compare", "cost_calculator", "applications", "documents", "cv_letters", "counselling"];
+/** The line of Free without a service of its own. */
 const EXPLANATIONS = { en: texts.en.explained, ro: texts.ro.explained };
-/** The last line of each paid package: how much of the cost calculator it has (0036). */
-const COST_LIMITS = { decision_clarity: "3", application_prep: "10", guided_support: null };
-const limitLine = (language: Language, tier: Exclude<Tier, "free">) =>
+/** The last line of each package: how much of the cost calculator it has (0036). */
+const COST_LIMITS = { free: "3", application_prep: "10", guided_support: null };
+const limitLine = (language: Language, tier: Tier) =>
   (COST_LIMITS[tier] === null ? texts[language].noLimits : texts[language].limits.replace(/\{n\}/g, COST_LIMITS[tier]));
 const everythingIn = (language: Language, tier: Tier) => `${texts[language].everythingIn} ${packageName(language, tier)}`;
 /** The lines that this package adds to the one below it. */
@@ -161,8 +160,7 @@ export function linesOf(language: Language, tier: Tier): Line[] {
     ({ name: SERVICE_NAMES[language][id], soon: status === "coming_soon", explained: EXPLAINED.includes(id) }));
   const plain = (name: string) => ({ name, soon: false, explained: false });
   return [
-    ...(tier === "decision_clarity" ? EXTRAS[language].map(plain) : []), ...services,
-    plain(tier === "free" ? EXPLANATIONS[language] : limitLine(language, tier)),
+    ...services, ...(tier === "free" ? [plain(EXPLANATIONS[language])] : []), plain(limitLine(language, tier)),
   ];
 }
 export function contentsOf(language: Language, tier: Tier): Line[] {
@@ -172,7 +170,7 @@ export function contentsOf(language: Language, tier: Tier): Line[] {
 
 const known = (language: Language) =>
   // The limits first, because they start with the name of a service.
-  [...PAID.map((tier) => limitLine(language, tier)), ...TIERS.map((tier) => everythingIn(language, tier)), ...EXTRAS[language], EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
+  [...TIERS.map((tier) => limitLine(language, tier)), ...TIERS.map((tier) => everythingIn(language, tier)), EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
 /** A line that the contract does not have keeps its whole text as its name. */
 function readLine(language: Language, item: Element): Line {
   const text = textOf(item);
@@ -233,7 +231,7 @@ export async function openCheckout(language: Language, tier: string, from?: stri
 
 /** Every place that shows what a package includes. Each opens the site and returns the part about this package. */
 export const PLACES: { place: string; tiers: readonly Tier[]; open: (language: Language, tier: Tier) => Promise<HTMLElement> }[] = [
-  { place: "the card on the packages page", tiers: PAID, open: async (language, tier) => {
+  { place: "the card on the packages page", tiers: TIERS, open: async (language, tier) => {
     await openSite("/packages", language);
     return cardOf(language, tier);
   } },

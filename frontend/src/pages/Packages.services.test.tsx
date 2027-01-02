@@ -1,10 +1,13 @@
 /**
  * What each package includes is the same in every place, and "Apply with Support" cannot be chosen
- * (docs/decisions/0026-one-list-of-services.md). The homepage has no packages any more (0039). Everything is real except HTTP. Checkout: PackageCheckout.services.test.tsx.
+ * (docs/decisions/0026-one-list-of-services.md, 0040-two-packages.md). The homepage has no packages any more (0039). Everything is real except HTTP. Checkout: PackageCheckout.services.test.tsx.
  */
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { dictionaries } from "@/i18n";
+import servicesText from "@/test/servicesText.json";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
 import { PACKAGE_INFO, address, openSite, server, textOf, type Copy } from "@/test/quizResults";
 import { lookText } from "@/test/look";
@@ -56,11 +59,9 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
     }
   });
 
-  it("keeps the notes about admission and about the student's own writing", async () => {
+  it("keeps the note about the student's own writing", async () => {
     const { notes } = lookText(language);
     const { open } = PLACES.find(({ place }) => place === "the details window")!;
-    expect(textOf(await open(language, "decision_clarity"))).toContain(notes.decision_clarity);
-    cleanup();
     expect(textOf(await open(language, "application_prep"))).toContain(notes.application_prep);
   });
 
@@ -83,29 +84,34 @@ describe.each(LANGUAGES)("what a package includes in %s", (language) => {
     expect(lists.map((list) => short(readList(language, list)))).toEqual([short(lost)]);
   });
 
-  it("has a card for each package but none for the free one on the packages page", async () => {
-    await openSite("/packages", language);
-    for (const tier of PAID) await cardOf(language, tier);
-    expect(screen.queryAllByRole("heading", { name: packageName(language, "free") })).toEqual([]);
+  it("says on the comparison's line what it does, in every place for the free package", async () => {
+    for (const { tiers, open } of PLACES.filter(({ tiers }) => tiers.includes("free"))) {
+      expect(tiers).toContain("free");
+      cleanup();
+      const [list] = listsIn(await open(language, "free"));
+      const [line, ...others] = within(list).getAllByRole("listitem").map(textOf).filter((each) => each.startsWith(SERVICE_NAMES[language].compare));
+      expect(others).toEqual([]);
+      expect(line).toContain(servicesText[language].compareDoes);
+    }
   });
 
   // Regression guard: this passes before the change too.
-  it("leaves the name on an earlier invoice as it is", async () => {
-    student("decision_clarity");
+  it.each(["Decision & Clarity", "Choose Confidently"])("leaves the name \"%s\" on an earlier invoice as it is", async (name) => {
+    student("free");
     server.replies["/api/user/invoices"] = { invoices: [{
-      id: "INV-1", invoice_number: "INV-1", date: "2026-01-02T03:04:05", package: "Decision & Clarity", package_tier: "decision_clarity",
+      id: "INV-1", invoice_number: "INV-1", date: "2026-01-02T03:04:05", package: name, package_tier: "decision_clarity",
       amount: 36.3, currency: "EUR", status: "paid",
     }] };
     const copy = await openSite("/account", language);
     fireEvent.click(await screen.findByRole("button", { name: copy.account.sidebar.payments }));
-    expect(await screen.findByText("Decision & Clarity")).toBeInTheDocument();
+    expect(await screen.findByText(name)).toBeInTheDocument();
   });
 });
 
 describe.each(LANGUAGES)("Apply with Support in %s", (language) => {
   const VISITORS: { visitor: string; arrive: () => void }[] = [
     { visitor: "a signed-out visitor", arrive: () => {} },
-    ...TIERS.slice(0, 3).map((tier) => ({ visitor: `a student with ${tier}`, arrive: () => student(tier) })),
+    ...TIERS.slice(0, 2).map((tier) => ({ visitor: `a student with ${tier}`, arrive: () => student(tier) })),
     { visitor: "a student whose package is still loading", arrive: () => {
       student("free");
       server.replies[PACKAGE_INFO] = new Promise(() => {});
@@ -130,8 +136,9 @@ describe.each(LANGUAGES)("Apply with Support in %s", (language) => {
     expectNotOffered(await openWindow(card, view), [copy.common.close]);
   });
 
-  // Regression guard: the other two stay as they are.
-  it.each(["decision_clarity", "application_prep"] as const)("does not close %s, which can still be chosen", async (tier) => {
+  // Regression guard: the other one stays as it is.
+  it("does not close Prepare to Apply, which can still be chosen", async () => {
+    const tier = "application_prep";
     student("free");
     const copy = await openSite("/packages", language);
     const card = await cardOf(language, tier);
@@ -181,4 +188,65 @@ describe.each(LANGUAGES)("Apply with Support in %s", (language) => {
       await waitFor(() => expect(claims()).toEqual([{ package_tier: "application_prep" }]), { timeout: 4000 });
     });
   });
+});
+
+describe.each(LANGUAGES)("the packages page in %s", (language) => {
+  const { descriptions, startQuiz } = servicesText[language];
+  /** The names of the button or link that chooses this package. Whether the card of Free has "View details" too is open. */
+  const choices = (card: HTMLElement, copy: Copy) => controls(card).map(nameOf).filter((name) => name !== copy.packages.details.view);
+
+  it("has three cards in order, each with its price and its short description, and none is called popular", async () => {
+    await openSite("/packages", language);
+    const names = TIERS.map((tier) => packageName(language, tier));
+    for (const tier of TIERS) {
+      const card = await cardOf(language, tier);
+      expect.soft(card.textContent, tier).toMatch(new RegExp(`€${PRICES[tier]}(?![\\d.,])`));
+      expect.soft(textOf(card), tier).toContain(descriptions[tier]);
+    }
+    const headings = screen.getAllByRole("heading").filter((each) => !each.closest("nav, footer")).map(textOf);
+    expect(headings.filter((each) => names.includes(each))).toEqual(names);
+    expect(screen.queryAllByRole("button", { name: dictionaries[language].packages.details.view }).length).toBeLessThanOrEqual(3);
+    expect(textOf(document.body)).not.toMatch(/\bpopular(?!\p{L})|Choose Confidently/iu);
+  });
+
+  it("sends a signed-out student from the card of Free to the quiz, and from Prepare to Apply to the sign-in", async () => {
+    const copy = await openSite("/packages", language);
+    expect(choices(await cardOf(language, "application_prep"), copy)).toEqual([copy.packagesPage.logInToGet]);
+    const free = await cardOf(language, "free");
+    expect(choices(free, copy)).toEqual([startQuiz]);
+    const start = controls(free).find((each) => nameOf(each) === startQuiz)!;
+    if (start.matches("a")) expect(start).toHaveAttribute("href", "/quiz"); // a link may load the page, which jsdom cannot
+    else {
+      fireEvent.click(start);
+      await waitFor(() => expect(address()).toBe("/quiz"));
+    }
+  });
+
+  it("says to a free student that Free is the current package", async () => {
+    student("free");
+    const copy = await openSite("/packages", language);
+    const free = await cardOf(language, "free");
+    await waitFor(() => expect(choices(free, copy)).toEqual([copy.packages.claim.currentPackage]));
+    expect(disabled(free)).toEqual([copy.packages.claim.currentPackage]);
+    expect(choices(await cardOf(language, "application_prep"), copy)).toEqual([copy.packages.claim.upgrade]);
+  });
+
+  it.each(PAID)("lets a student with %s go back to Free through checkout", async (tier) => {
+    student(tier);
+    const copy = await openSite("/packages", language);
+    const free = await cardOf(language, "free");
+    await waitFor(() => expect(choices(free, copy)).toEqual([copy.packages.claim.downgrade]));
+    fireEvent.click(within(free).getByRole("button", { name: copy.packages.claim.downgrade }));
+    await waitFor(() => expect(address()).toBe(`/packages/checkout?package=free&from=${tier}`));
+  });
+});
+
+/** Also in places that no test opens. Only an old invoice has the name, and that comes from the server. */
+it("the code of the site does not have the name or the code of the package that is gone", () => {
+  const source = path.resolve(__dirname, "..");
+  const files = readdirSync(source, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.(tsx?|json)$/.test(file) && !/\.test\.tsx?$/.test(file) && !/^test[\\/]/.test(file));
+  expect(files.length).toBeGreaterThan(50);
+  const found = files.filter((file) => /Choose Confidently|decision_clarity/i.test(readFileSync(path.join(source, file), "utf8")));
+  expect(found).toEqual([]);
 });

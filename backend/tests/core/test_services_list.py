@@ -1,5 +1,5 @@
 """The site's one list of services against the server's access rules, and the package names on invoices
-(docs/decisions/0026-one-list-of-services.md, with 0028-cv-and-letter-training.md and 0036-cost-calculator.md)."""
+(docs/decisions/0026-one-list-of-services.md, with 0028-cv-and-letter-training.md and 0036-cost-calculator.md and 0040-two-packages.md)."""
 import json
 from pathlib import Path
 
@@ -14,17 +14,17 @@ LIST = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "servi
 RECORDS = [
     ("quiz", "free", "available", "/quiz"),
     ("compare", "free", "available", "/compare"),
-    ("cost_calculator", "decision_clarity", "available", "/cost-calculator"),
-    ("ai_chat", "decision_clarity", "coming_soon", None),
+    ("cost_calculator", "free", "available", "/cost-calculator"),
+    ("ai_chat", "application_prep", "coming_soon", None),
     ("applications", "application_prep", "available", "/applications"),
     ("documents", "application_prep", "available", "/documents"),
     ("cv_letters", "application_prep", "available", "/cv-and-letter-training"),
     ("counselling", "guided_support", "coming_soon", None),
 ]
-# The features that already stand for a service. `compare` has no rule until SERV-3.
+# The features that stand for a service.
 # "document_checks" is a person's review, which is part of counselling, not the checklist of `documents`.
 RULES = [
-    ("quiz", "basic_quiz"), ("cost_calculator", "cost_calculator"), ("ai_chat", "unlimited_ai_chat"),
+    ("quiz", "basic_quiz"), ("compare", "advanced_ai_comparisons"), ("compare", "comparison_export"), ("cost_calculator", "cost_calculator"), ("ai_chat", "unlimited_ai_chat"),
     ("applications", "deadline_timeline"), ("documents", "deadline_timeline"),
     ("cv_letters", "cv_training"), ("cv_letters", "motivation_letter_training"),
     ("counselling", "video_counseling"), ("counselling", "human_guidance"), ("counselling", "document_checks"),
@@ -32,7 +32,6 @@ RULES = [
 ]
 NAMES = {
     "free": "Free",
-    "decision_clarity": "Choose Confidently",
     "application_prep": "Prepare to Apply",
     "guided_support": "Apply with Support",
 }
@@ -91,7 +90,7 @@ def test_the_api_opens_applications_and_documents_as_the_list_says(site, tier):
 @pytest.mark.parametrize("tier", NAMES)
 def test_a_new_invoice_has_the_name_of_the_package(site, tier):
     # The API accepts "Apply with Support" too, although the site does not offer it yet.
-    student, headers = _student("decision_clarity" if tier == "free" else "free")
+    student, headers = _student("application_prep" if tier == "free" else "free")
     claimed = site.post("/api/user/claim-package", json={"package_tier": tier}, headers=headers)
     assert claimed.status_code == 200, claimed.text
     assert claimed.json()["package_name"] == NAMES[tier]
@@ -102,19 +101,26 @@ def test_a_new_invoice_has_the_name_of_the_package(site, tier):
         assert [row.package_name for row in db.query(InvoiceDB).filter_by(student_profile_id=student)] == [NAMES[tier]]
 
 
-@pytest.mark.parametrize("tier, old_name", [
-    ("decision_clarity", "Decision & Clarity"), ("application_prep", "Application Prep"), ("guided_support", "Guided Support"),
+@pytest.mark.parametrize("old_tier, old_name, claimed", [
+    ("decision_clarity", "Decision & Clarity", "application_prep"), ("decision_clarity", "Choose Confidently", "application_prep"),
+    ("application_prep", "Application Prep", "application_prep"), ("guided_support", "Guided Support", "guided_support"),
 ])
-def test_an_earlier_invoice_keeps_its_name_after_a_new_claim(site, tier, old_name):
-    student, headers = _student()
+def test_an_earlier_invoice_keeps_its_name_after_a_new_claim(site, old_tier, old_name, claimed):
+    student, headers = _student("decision_clarity" if old_tier == "decision_clarity" else "free")
     with SessionLocal() as db:
         db.add(InvoiceDB(
-            student_profile_id=student, invoice_number="INV-20260102-1234", package_tier=tier, package_name=old_name,
+            student_profile_id=student, invoice_number="INV-20260102-1234", package_tier=old_tier, package_name=old_name,
             amount=1, currency="EUR", status="paid", created_at="2026-01-02T03:04:05"))
         db.commit()
-    assert site.post("/api/user/claim-package", json={"package_tier": tier}, headers=headers).status_code == 200
-    invoices = site.get("/api/user/invoices", headers=headers).json()["invoices"]
-    assert [invoice["package"] for invoice in invoices] == [NAMES[tier], old_name]
+
+    def invoices():
+        response = site.get("/api/user/invoices", headers=headers)
+        assert response.status_code == 200, response.text
+        return [(invoice["package"], invoice["package_tier"]) for invoice in response.json()["invoices"]]
+
+    assert invoices() == [(old_name, old_tier)]
+    assert site.post("/api/user/claim-package", json={"package_tier": claimed}, headers=headers).status_code == 200
+    assert invoices() == [(NAMES[claimed], claimed), (old_name, old_tier)]
 
 
 # --- The features of each package. Explanations are free since docs/decisions/0028-free-explanations.md ---
@@ -127,11 +133,11 @@ def test_what_each_package_adds_on_the_server():
         assert before <= features, "a package includes the lower ones"
         added[tier.value], before = features - before, features
     assert added == {
-        "free": {"basic_quiz", "university_recommendations", "ranked_recommendations"},
-        "decision_clarity": {
-            "advanced_ai_comparisons", "tradeoff_analysis", "requirements_fit_check", "pdf_summary",
-            "comparison_export", "unlimited_ai_chat", "cost_calculator"},
-        "application_prep": {"application_strategy", "deadline_timeline", "motivation_letter_training", "cv_training", "ai_feedback"},
+        "free": {
+            "basic_quiz", "university_recommendations", "ranked_recommendations", "advanced_ai_comparisons", "tradeoff_analysis",
+            "requirements_fit_check", "pdf_summary", "comparison_export", "cost_calculator"},
+        "application_prep": {
+            "unlimited_ai_chat", "application_strategy", "deadline_timeline", "motivation_letter_training", "cv_training", "ai_feedback"},
         "guided_support": {
             "video_counseling", "human_guidance", "document_checks", "submission_prep", "deadline_tracking", "peer_insights"},
     }

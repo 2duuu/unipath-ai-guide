@@ -190,7 +190,7 @@ class Site:
                 StudentProfileDB(
                     id=ACCOUNT_ID, username=USERNAME, email="owner@example.com", name="Synthetic",
                     password_hash=security.hash_password(PASSWORD), is_verified=False,
-                    package_tier="decision_clarity",
+                    package_tier="application_prep",
                 ),
                 StudentProfileDB(
                     id=APPLICANT_ID, username="synthetic_applicant", email="applicant@example.com",

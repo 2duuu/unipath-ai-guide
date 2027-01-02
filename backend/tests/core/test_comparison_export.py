@@ -1,6 +1,6 @@
-"""The paid export of the full quiz results.
+"""The export of the full quiz results, for every signed-in account.
 
-Contract: "Program comparison and exports" in docs/contracts.md. The snapshot comes from a real
+Contract: "Program comparison and exports" in docs/contracts.md, with docs/decisions/0040-two-packages.md. The snapshot comes from a real
 full quiz; altered ones hold the same results.
 """
 import json
@@ -11,11 +11,10 @@ import pytest
 
 from app.core import security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
-from tests.core.access_contract import changed, expired_snapshot, results_in, server_with_key, snapshot_of
+from tests.core.access_contract import FREE_TIERS, PAID_TIERS, changed, expired_snapshot, results_in, server_with_key, snapshot_of
 from tests.core.quiz_profile_tokens import signed_token
 from tests.core.synthetic_backend import ObservedApp, temporary_database
 from tests.core.test_full_quiz_style_location import _add
-from tests.core.test_packages import PAID_TIERS
 from tests.core.test_program_comparison import (
     ANSWERS,
     HIDDEN_PROGRAM,
@@ -28,7 +27,6 @@ from tests.core.test_program_comparison import (
 
 EXPORT = "/api/exports/comparison"
 TOTAL = 12
-NOT_INCLUDED = {"detail": "Your package does not include this feature"}
 BAD_SNAPSHOT = {"detail": "These results are invalid or have expired"}
 NOT_FOUND = {"detail": "Program not found in these results"}
 
@@ -45,7 +43,7 @@ class Exporter:
                  **HIDDEN_PROGRAM, theory_practice_balance=["pure_theory", "balanced", "applied_science"][number % 3])
         with SessionLocal() as db:
             account = StudentProfileDB(
-                username="synthetic_owner", email="owner@example.com", package_tier="decision_clarity")
+                username="synthetic_owner", email="owner@example.com", package_tier="free")
             db.add(account)
             db.commit()
             self.account_id = account.id
@@ -135,35 +133,20 @@ def test_no_matches_can_still_be_exported(exporter):
 # --- Who may export ---
 
 
-@pytest.mark.parametrize("tier", PAID_TIERS, ids=lambda tier: tier.value)
-def test_every_paid_package_can_export(exporter, tier):
-    exporter.set_tier(tier.value)
+@pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
+def test_every_account_can_export(exporter, tier):
+    exporter.set_tier(tier)
     assert exporter.export()["total"] == TOTAL
+    first = compared(exporter.results)[0]
+    assert exporter.export(format="pdf", program_ids=[first["program_id"]])["programs"] == [first]
 
 
-@pytest.mark.parametrize("tier", ["free", None, "", "synthetic_unknown", "DECISION_CLARITY"])
-@pytest.mark.parametrize("choice", [{}, {"format": "pdf", "program_ids": [1]}], ids=["xlsx", "pdf"])
-def test_other_packages_are_refused(exporter, tier, choice):
+@pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
+def test_package_info_lists_the_export(exporter, tier):
     exporter.set_tier(tier)
-    assert _result(exporter.send(**choice)) == (403, NOT_INCLUDED)
-
-
-def test_a_package_change_counts_from_the_next_request(exporter):
-    exporter.set_tier("free")
-    assert exporter.send().status_code == 403
-    claim = exporter.client.post(
-        "/api/user/claim-package", json={"package_tier": "decision_clarity"}, headers=exporter.headers)
-    assert claim.status_code == 200, claim.text
-    assert exporter.send().status_code == 200
-    exporter.set_tier("free")
-    assert exporter.send().status_code == 403
-
-
-@pytest.mark.parametrize("tier, included", [("free", False), *((tier.value, True) for tier in PAID_TIERS)])
-def test_package_info_lists_the_export(exporter, tier, included):
-    exporter.set_tier(tier)
-    info = exporter.client.get("/api/user/package-info", headers=exporter.headers).json()
-    assert ("comparison_export" in info["features"]) == included
+    response = exporter.client.get("/api/user/package-info", headers=exporter.headers)
+    assert response.status_code == 200, response.text
+    assert "comparison_export" in response.json()["features"]
 
 
 @pytest.mark.parametrize("kind", ["missing", "snapshot", "quiz profile", "refresh", "expired", "malformed"])
@@ -187,7 +170,7 @@ def test_a_deleted_account_is_signed_out(exporter, reused):
         db.delete(db.get(StudentProfileDB, exporter.account_id))
         db.commit()
         if reused:
-            db.add(StudentProfileDB(id=exporter.account_id, name="Anonymous", package_tier="decision_clarity"))
+            db.add(StudentProfileDB(id=exporter.account_id, name="Anonymous", package_tier="free"))
             db.commit()
     assert exporter.send().status_code == 401
 
@@ -198,7 +181,6 @@ STEPS = [
     # Each request also has every later problem in the list.
     ("signed out", 401, None),
     ("invalid body", 422, None),
-    ("free package", 403, NOT_INCLUDED),
     ("bad snapshot", 400, BAD_SNAPSHOT),
     ("unknown program", 404, NOT_FOUND),
 ]
@@ -207,8 +189,6 @@ STEPS = [
 @pytest.mark.parametrize("step", range(len(STEPS)), ids=[name for name, *_ in STEPS])
 def test_checks_run_in_the_documented_order(exporter, step):
     problems = {name for name, *_ in STEPS[step:]}
-    if "free package" in problems:
-        exporter.set_tier("free")
     response = exporter.send(
         headers={} if "signed out" in problems else None,
         format="docx" if "invalid body" in problems else "pdf",
@@ -274,27 +254,23 @@ def _all_outcomes(exporter):
         exporter.send(), exporter.send(snapshot=exporter.snapshot[:-9]), exporter.send(headers={}),
         exporter.send(format="pdf", program_ids=[999_999]), exporter.send(format="pdf"),
     ]
-    exporter.set_tier("free")
-    responses.append(exporter.send())
     found = {response.status_code: response for response in responses}
-    assert set(found) == {200, 400, 401, 403, 404, 422}
+    assert set(found) == {200, 400, 401, 404, 422}
     return found
 
 
 def test_responses_are_not_cached(exporter):
     responses = _all_outcomes(exporter)
-    for status in (200, 400, 403, 404):
+    for status in (200, 400, 404):
         assert responses[status].headers.get("Cache-Control") == "no-store", status
 
 
 def test_nothing_is_stored_logged_or_held(exporter, caplog, capfd):
-    exporter.set_tier("free")
     before = exporter.database.rows()
-    exporter.set_tier("decision_clarity")
     caplog.set_level(logging.DEBUG)
     caplog.clear()
 
-    _all_outcomes(exporter)  # ends with the free package
+    _all_outcomes(exporter)
 
     assert exporter.database.rows() == before
     assert set(exporter.app.held) == {0}, "a connection was still held as a response ended"

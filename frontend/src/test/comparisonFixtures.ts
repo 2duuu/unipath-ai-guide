@@ -199,12 +199,12 @@ export const matchOf = (entry: ComparisonProgram): ProgramMatch => ({
   field: entry.field,
 });
 
-/** Response of POST /api/submit/extended, for a student whose package has the full comparison. A free one's: freeComparison.ts */
+/** Response of POST /api/submit/extended, the same for everyone */
 export const fullQuizResponse = (programs = SHOWN, total = TOTAL, snapshot = SNAPSHOT) => ({
   profile_id: 1,
   match_type: "program",
   matches: programs.map(matchOf),
-  comparison: { access: "full", schema_version: "1", scoring_version: "full-quiz-3", total, programs },
+  comparison: { schema_version: "1", scoring_version: "full-quiz-3", total, programs },
   snapshot,
 });
 

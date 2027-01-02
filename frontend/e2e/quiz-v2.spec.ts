@@ -242,19 +242,12 @@ for (const language of ["en", "ro"] as const) {
       return route.continue({ url: API + pathname + search });
     });
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
-    // A student with the package, which three programs need (docs/decisions/0027-free-and-full-comparison.md).
+    // A signed-in student without a package.
     const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const account = await page.request.post(`${API}/api/auth/register`, {
       data: { username, email: `${username}@example.com`, password: "synthetic-pass-1" },
     });
     const { access_token: token } = await account.json();
-    const claimPackage = async (package_tier: string) => {
-      const claim = await page.request.post(`${API}/api/user/claim-package`, {
-        data: { package_tier }, headers: { Authorization: `Bearer ${token}` },
-      });
-      expect(claim.ok(), await claim.text()).toBe(true);
-    };
-    await claimPackage("decision_clarity");
     await page.addInitScript(([code, value]) => {
       localStorage.setItem("unihub.language", code);
       localStorage.setItem("access_token", value);
@@ -335,9 +328,8 @@ for (const language of ["en", "ro"] as const) {
     await expect(panel.getByRole("button", { name: comparison.slots.add.programs })).toHaveCount(3);
     await noOverflow(page);
 
-    // The quick quiz is saved in the account, and explained to a free student too. The other language is in the unit tests.
+    // The quick quiz is saved in the account, and explained. The other language is in the unit tests.
     if (language === "en") {
-      await claimPackage("free");
       await page.goto("/account");
       await page.getByRole("tab").nth(1).click();
       const explain = page.getByRole("button", { name: explanation.explain, exact: true });

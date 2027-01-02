@@ -16,13 +16,10 @@ const TITLES = {
   ro: { new: "Funcționalități noi pe care le vei primi", lost: "Funcționalități pe care le vei pierde" },
 };
 const CHANGES: { from: Tier; to: Tier; kind: "new" | "lost"; between: Tier[] }[] = [
-  { from: "free", to: "decision_clarity", kind: "new", between: ["decision_clarity"] },
-  { from: "free", to: "application_prep", kind: "new", between: ["decision_clarity", "application_prep"] },
-  { from: "decision_clarity", to: "application_prep", kind: "new", between: ["application_prep"] },
+  { from: "free", to: "application_prep", kind: "new", between: ["application_prep"] },
   { from: "guided_support", to: "application_prep", kind: "lost", between: ["guided_support"] },
-  { from: "guided_support", to: "free", kind: "lost", between: ["decision_clarity", "application_prep", "guided_support"] },
-  { from: "application_prep", to: "decision_clarity", kind: "lost", between: ["application_prep"] },
-  { from: "decision_clarity", to: "free", kind: "lost", between: ["decision_clarity"] },
+  { from: "guided_support", to: "free", kind: "lost", between: ["application_prep", "guided_support"] },
+  { from: "application_prep", to: "free", kind: "lost", between: ["application_prep"] },
 ];
 const claims = () => server.fetched.filter((url) => url.endsWith("/claim-package"));
 /** The buttons and links of the page itself that can be used. */
@@ -61,8 +58,19 @@ describe.each(LANGUAGES)("checkout in %s", (language) => {
     expect.soft(dialog).not.toMatch(OLD_NAMES);
   });
 
+  it("goes through the three packages with \"See the next package\"", async () => {
+    student("free");
+    const copy = await openCheckout(language, "free", "free");
+    for (const next of ["application_prep", "guided_support", "free"] as const) {
+      fireEvent.click(await screen.findByRole("button", { name: copy.checkout.nextPackage }));
+      await waitFor(() => expect(address()).toBe(`/packages/checkout?package=${next}&from=free`));
+      await settle();
+      expect(textOf(document.body)).toContain(packageName(language, next));
+    }
+  });
+
   describe("for Apply with Support", () => {
-    const ADDRESSES = ["", "&from=free", "&from=decision_clarity", "&from=application_prep", "&from=guided_support", "&from=unknown"];
+    const ADDRESSES = ["", "&from=free", "&from=application_prep", "&from=guided_support", "&from=unknown"];
     const expectNoWayToConfirm = async (address: string) => {
       const copy = await openSite(address, language);
       await screen.findByText(copy.checkout.total);
@@ -91,18 +99,18 @@ describe.each(LANGUAGES)("checkout in %s", (language) => {
       await expectNoWayToConfirm("/packages/checkout?package=guided_support&from=application_prep");
     });
 
-    /** A student with Choose Confidently goes from its checkout to the one for the free package. */
+    /** A student with Prepare to Apply goes from its checkout to the one for the free package. */
     const leaveIt = async () => {
-      student("decision_clarity");
-      const copy = await openSite("/packages/checkout?package=guided_support&from=decision_clarity", language);
+      student("application_prep");
+      const copy = await openSite("/packages/checkout?package=guided_support&from=application_prep", language);
       await settle(); // the package is known
       fireEvent.click(await screen.findByRole("button", { name: copy.checkout.nextPackage }));
-      await waitFor(() => expect(address()).toBe("/packages/checkout?package=free&from=decision_clarity"));
+      await waitFor(() => expect(address()).toBe("/packages/checkout?package=free&from=application_prep"));
       return copy;
     };
     const goBack = async () => {
       window.history.back();
-      await waitFor(() => expect(address()).toBe("/packages/checkout?package=guided_support&from=decision_clarity"));
+      await waitFor(() => expect(address()).toBe("/packages/checkout?package=guided_support&from=application_prep"));
       await settle();
     };
 

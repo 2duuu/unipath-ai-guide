@@ -263,7 +263,7 @@ for (const language of ["en", "ro"] as const) {
       quiz_type: "initial", quiz_version: 2, num_questions: 11, score_percentage: 80, quiz_answers: answers, matched_universities: names,
       main_match: names.sort((a, b) => b.length - a.length)[0],
     }, own);
-    await post("/api/user/claim-package", { package_tier: "decision_clarity" }, own); // also gives an invoice
+    await post("/api/user/claim-package", { package_tier: "application_prep" }, own); // also gives an invoice
 
     await page.route("**/api/**", (route) => {
       const { pathname, search } = new URL(route.request().url());

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.llm.provider import FakeProvider
 from app.main import app
-from tests.core.access_contract import FULL_TIERS
+from tests.core.access_contract import FREE_TIERS, PAID_TIERS
 from tests.llm.helpers import assert_deterministic, model_reply
 
 URL = "/api/llm/explain-results"
@@ -32,13 +32,13 @@ def test_missing_or_invalid_token_is_401_whatever_the_body(headers, body):
     assert isinstance(response.json()["detail"], str)
 
 
-@pytest.mark.parametrize("tier", ["decision_clarity", "free"])
+@pytest.mark.parametrize("tier", ["application_prep", "free"])
 @pytest.mark.parametrize("body", INVALID_BODIES)
 def test_invalid_body_is_422_whatever_the_package(disabled_api, data, tier, body):
     assert disabled_api.post(data.student(tier=tier), body).status_code == 422
 
 
-@pytest.mark.parametrize("tier", ["decision_clarity", "free"])
+@pytest.mark.parametrize("tier", ["application_prep", "free"])
 def test_missing_result_and_another_students_result_are_indistinguishable(disabled_api, data, tier):
     owner, stranger = data.scenario(), data.student(tier=tier)
     missing = disabled_api.post(stranger, MISSING_RESULT)
@@ -57,7 +57,7 @@ def test_an_id_below_the_database_minimum_is_a_client_error(disabled_api, data):
     assert response.status_code in (404, 422)
 
 
-@pytest.mark.parametrize("tier", ["free", *FULL_TIERS])
+@pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
 def test_every_package_gets_an_explanation(disabled_api, data, tier):
     assert_deterministic(disabled_api.explain(data.scenario(tier=tier)), "disabled")
 
