@@ -7,10 +7,12 @@ import { ComparedProgram } from '@/components/comparison/ComparedProgram';
 import { ComparedUniversity } from '@/components/comparison/ComparedUniversity';
 import { ComparisonExports } from '@/components/comparison/ComparisonExports';
 import { SelectionStatus } from '@/components/comparison/controls';
+import { CountedList, UncountedPair } from '@/components/comparison/Counted';
 import { Slots } from '@/components/comparison/Slots';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, programSelection, universitySelection, useSelection } from '@/lib/comparison/selection';
+import { isCounted, loadCounted, useCounted } from '@/lib/comparison/counted';
 import { comparisonView } from '@/lib/comparison/view';
 import { useAuth } from '@/contexts/AuthContext';
 import { deleteComparison, loadComparison, useComparison } from '@/lib/keptComparison';
@@ -25,7 +27,19 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   const { kept, loading, deleting, failed } = useComparison();
   const { user, loading: signingIn } = useAuth();
   const { selected, max } = useSelection(programSelection);
+  const { counted } = useCounted();
   const data = kept?.comparison;
+  const isLimited = max < MAX_COMPARED;
+  const account = user?.id;
+  const comparedRef = useRef<HTMLDivElement>(null);
+  /** What the student opened with a button, which is gone then, or is far from the programs. */
+  const [opened, setOpened] = useState(0);
+  useEffect(() => {
+    if (isLimited && account !== undefined) void loadCounted();
+  }, [isLimited, account]);
+  useEffect(() => {
+    if (opened) comparedRef.current?.focus();
+  }, [opened]);
 
   // Until the sign-in is checked, the results in the tab could be another student's.
   if (signingIn || loading) return <p role="status" className="comparison-empty">{c.kept.loading}</p>;
@@ -50,10 +64,16 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
     .map(({ id }) => data.programs.find((program) => program.program_id === id))
     .filter(Boolean);
   const view = comparisonView(copy, data);
+  const choices = data.programs.map(programChoice);
+  const pair = programs.map((program) => program.program_id);
+  const isOpen = !isLimited || pair.length < 2 || (user && counted && isCounted(counted, pair));
+  const open = () => setOpened((times) => times + 1);
   const compared = programs.length === 0 ? (
     <p className="comparison-empty">{c.empty}</p>
+  ) : !isOpen ? (
+    <UncountedPair pair={pair} choices={choices} onCounted={open} />
   ) : (
-    <div className="compared-programs" role="group" aria-label={c.listLabel.programs} tabIndex={0}>
+    <div ref={comparedRef} className="compared-programs" role="group" aria-label={c.listLabel.programs} tabIndex={0}>
       {programs.map((program) => <ComparedProgram key={program.program_id} program={program} view={view} />)}
     </div>
   );
@@ -83,9 +103,18 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
       )}
       {view.pageNotice && <p className="comparison-invented">{view.pageNotice}</p>}
       <SelectionStatus selection={programSelection} />
-      <Slots selection={programSelection} choices={data.programs.map(programChoice)} />
+      <Slots selection={programSelection} choices={choices} />
       {compared}
-      {programs.length > 0 && <p className="comparison-small">{view.pageNotes.join(' ')}</p>}
+      {programs.length > 0 && isOpen && <p className="comparison-small">{view.pageNotes.join(' ')}</p>}
+      {user && isLimited && (
+        <CountedList
+          choices={choices}
+          onOpen={(pairToOpen) => {
+            programSelection.choose(pairToOpen);
+            open();
+          }}
+        />
+      )}
       <ComparisonExports
         key={kept.snapshot}
         data={data}

@@ -1,8 +1,12 @@
 /** PDF and Excel downloads. They need a signed-in account. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PdfCount } from '@/components/comparison/Counted';
 import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { useCopy } from '@/i18n';
+import { useAuth } from '@/contexts/AuthContext';
+import { isCounted, loadCounted, useCounted } from '@/lib/comparison/counted';
+import { programChoice } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
 import { requestComparisonExport } from '@/services/exports';
@@ -46,6 +50,11 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
   const chosen = wanted.filter((id) => fits.includes(id));
   const isChecked = (id: number) => chosen.includes(id);
   const isFull = limit !== null && chosen.length >= limit;
+  const { user } = useAuth();
+  const { counted } = useCounted();
+  /** What the PDF would count, if anything. */
+  const counting = user && limit !== null && chosen.length > 1 && counted && !isCounted(counted, chosen) ? counted : null;
+  const isNoneLeft = counting !== null && counting.pairs.length >= counting.limit;
   const busy = progress === 'busy';
 
   const exportFile = async (format: 'pdf' | 'xlsx') => {
@@ -55,6 +64,7 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
       const date = today();
       if (format === 'pdf') {
         const result = await requestComparisonExport({ format, snapshot, program_ids: chosen });
+        if (counting) void loadCounted();
         const { createPdfBlob } = await import('@/lib/comparison/pdf');
         download(await createPdfBlob(result), e.pdfFile(date));
       } else {
@@ -65,6 +75,7 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
       setProgress('done');
     } catch (error) {
       setProgress('idle');
+      if (error instanceof ApiError && error.status === 409 && await loadCounted()) return; // another tab used the last one
       setFailure((error instanceof ApiError && FAILURES[error.status]) || 'generic');
     }
   };
@@ -89,7 +100,8 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
         ))}
       </fieldset>
         {isFull && <p>{e.pdfLimit(limit)} <MoreAtOnceLink className="underline" /></p>}
-        <button type="button" className="action-button primary" disabled={busy || !chosen.length} onClick={() => exportFile('pdf')}>
+        {counting && <PdfCount counted={counting} choices={data.programs.map(programChoice)} />}
+        <button type="button" className="action-button primary" disabled={busy || !chosen.length || isNoneLeft} onClick={() => exportFile('pdf')}>
           {e.pdf}
         </button>
       </div>

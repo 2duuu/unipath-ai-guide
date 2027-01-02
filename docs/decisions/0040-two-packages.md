@@ -73,6 +73,7 @@ Chosen while building: one comparison is one pair of programs, in any order. It 
 | Some left | This uses 1 of your 5 free comparisons. Left: 3. | Folosești 1 dintre cele 5 comparații gratuite. Rămase: 3. |
 | Button | Compare these 2 programs | Compară aceste 2 programe |
 | None left | You have used your 5 free comparisons. You can open them again below. | Ai folosit cele 5 comparații gratuite. Le poți deschide din nou mai jos. |
+| None left, and none of them is in these results | You have used your 5 free comparisons. | Ai folosit cele 5 comparații gratuite. |
 | Link to the packages then | Unlimited comparisons with Prepare to Apply | Comparații nelimitate cu Prepare to Apply |
 | Could not count or load | We could not open this comparison. Please try again. (`alert`, with "Try again") | Nu am putut deschide comparația. Încearcă din nou. |
 
@@ -80,6 +81,7 @@ Chosen while building: one comparison is one pair of programs, in any order. It 
   - After the button, both programs are shown and the focus is on them.
   - Signed in, with pairs counted: a list "Your comparisons (2 of 5)" / "Comparațiile tale (2 din 5)" with a button for each pair whose programs are both in the results, "{program}, {university} + {program}, {university}". It chooses these two, without counting.
   - Near the PDF, when the ticked pair was not counted: "This PDF uses 1 of your 5 free comparisons. Left: 3." / "Acest PDF folosește 1 dintre cele 5 comparații gratuite. Rămase: 3." With none left, the text "None left" is there instead and the PDF button is disabled. The list follows after the download.
+  - When another tab used the last one, the 409 loads the list again, and "None left" is there. While the list cannot be loaded, the PDF button stays enabled: the server decides.
 - With a package none of this is there, and a failing `GET /api/comparisons` does not stop the comparison.
 - Excel does not count: it is the list of results.
 

@@ -534,6 +534,18 @@ class CostExportDB(Base):
     created_at = Column(String, nullable=False)  # ISO 8601, UTC
 
 
+class ComparisonDB(Base):
+    """A pair of programs that a free student compared, for the limit. Contract: docs/decisions/0040-two-packages.md"""
+    __tablename__ = "student_comparisons"
+    __table_args__ = (UniqueConstraint("student_profile_id", "first_program_id", "second_program_id"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    first_program_id = Column(BigInteger, nullable=False)  # the lower of the two
+    second_program_id = Column(BigInteger, nullable=False)
+    created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
 class ExchangeRatesDB(Base):
     """The last rates that the source gave, in one row. Nothing about a student."""
     __tablename__ = "exchange_rates"

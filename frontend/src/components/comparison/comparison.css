@@ -367,6 +367,27 @@
   background: var(--compare-tint);
 }
 
+.comparison-counted {
+  margin: 0 0 1.5rem;
+}
+
+.comparison-counted h3 {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.comparison-counted ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.comparison-counted .compare-button {
+  height: auto;
+  text-align: left;
+}
+
 /* The rows of the columns line up through subgrid, so each line can be read across. */
 .compared-programs {
   margin: 0 0 1.5rem;

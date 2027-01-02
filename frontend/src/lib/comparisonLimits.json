@@ -1,1 +1,5 @@
-{ "free": 2, "application_prep": 3, "guided_support": 3 }
+{
+  "free": { "at_once": 2, "in_total": 5 },
+  "application_prep": { "at_once": 3, "in_total": null },
+  "guided_support": { "at_once": 3, "in_total": null }
+}

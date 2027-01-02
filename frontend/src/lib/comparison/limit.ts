@@ -1,5 +1,5 @@
 /** Keeps the number compared side by side equal to what the student's package has (docs/decisions/0040-two-packages.md). */
-import { COMPARED_AT_ONCE, programSelection, universitySelection } from '@/lib/comparison/selection';
+import { COMPARISON_LIMITS, programSelection, universitySelection } from '@/lib/comparison/selection';
 import { PackageTier } from '@/lib/packages';
 import { getPackageInfo } from '@/services/packages';
 
@@ -9,7 +9,7 @@ let isSignedIn = false;
 let latest = 0;
 
 const apply = (tier: PackageTier) => {
-  const max = COMPARED_AT_ONCE[tier] ?? COMPARED_AT_ONCE[PackageTier.FREE];
+  const max = (COMPARISON_LIMITS[tier] ?? COMPARISON_LIMITS[PackageTier.FREE]).at_once;
   programSelection.setMax(max);
   universitySelection.setMax(max);
 };

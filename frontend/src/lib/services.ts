@@ -45,11 +45,11 @@ function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
   return [
     ...SERVICES.filter((service) => service.package === tier).map(({ id, status }) => ({
       text: serviceName(copy, id),
-      about: id === "compare" ? copy.services.compareAbout(compared.free) : (copy.services.about as Partial<Record<ServiceId, string>>)[id],
+      about: id === "compare" ? copy.services.compareAbout(compared.free.at_once, compared.free.in_total) : (copy.services.about as Partial<Record<ServiceId, string>>)[id],
       soon: status === "coming_soon",
     })),
     ...(tier === PackageTier.FREE ? [plain(copy.services.explanations)] : []),
-    ...(tier === PackageTier.APPLICATION_PREP ? [plain(copy.services.comparedAtOnce(compared[tier]))] : []),
+    ...(tier === PackageTier.APPLICATION_PREP ? [plain(copy.services.comparedAtOnce(compared[tier].at_once))] : []),
     plain(costLimits(copy, tier)),
   ];
 }

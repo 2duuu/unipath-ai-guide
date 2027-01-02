@@ -4,6 +4,7 @@
  * Contract: "Results in memory" in docs/contracts.md
  */
 import { forgetApplications } from '@/lib/applications';
+import { forgetCounted } from '@/lib/comparison/counted';
 import { askComparisonLimit, resetComparisonLimit } from '@/lib/comparison/limit';
 import { programSelection, universitySelection, type Choice } from '@/lib/comparison/selection';
 import { dropFinishedQuizzes } from '@/lib/finishedQuizzes';
@@ -81,6 +82,7 @@ export function clearResults(): void {
   programSelection.clear();
   universitySelection.clear();
   resetComparisonLimit();
+  forgetCounted();
 }
 
 /** Someone is signed in. What another account left in this tab is not for them. */

@@ -138,6 +138,18 @@ class ComparisonExportRequest(BaseModel):
         return self
 
 
+class CompareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    program_ids: List[ProgramId] = Field(min_length=2, max_length=2)
+
+    @model_validator(mode="after")
+    def check_program_ids(self):
+        if len(set(self.program_ids)) != 2:
+            raise ValueError("program_ids must not repeat")
+        return self
+
+
 class ExplainResultsRequest(BaseModel):
     # Extra fields are rejected so a client cannot send its own scores.
     model_config = ConfigDict(extra="forbid")

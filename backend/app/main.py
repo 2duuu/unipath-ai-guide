@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import HideUnexpectedErrors, invalid_request
-from app.api.routes import applications, auth, costs, exports, latest_results, letters, llm, packages, quiz, recommendations, system, training, universities
+from app.api.routes import applications, auth, comparisons, costs, exports, latest_results, letters, llm, packages, quiz, recommendations, system, training, universities
 from app.core.hosting import allowed_origins
 from app.costs.records import sample_costs
 from app.db.database import init_db
@@ -50,6 +50,7 @@ app.include_router(universities.router)
 app.include_router(packages.router)
 app.include_router(llm.router)
 app.include_router(exports.router)
+app.include_router(comparisons.router)
 app.include_router(latest_results.router)
 app.include_router(applications.router)
 app.include_router(training.router)

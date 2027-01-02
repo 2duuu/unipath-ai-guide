@@ -335,8 +335,9 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 | 403 | A PDF of more than 2 programs, without a package ([0040](decisions/0040-two-packages.md)) | `{"detail": "Your package does not include this many programs"}` |
 | 400 | The snapshot is malformed, expired, changed or of another type | `{"detail": "These results are invalid or have expired"}` |
 | 404 | A `program_ids` entry is not in the snapshot | `{"detail": "Program not found in these results"}` |
+| 409 | Without a package: a PDF of 2 programs that were not compared yet, and none of the 5 comparisons is left. Otherwise it counts as one ([0040](decisions/0040-two-packages.md)) | `{"detail": "There are no comparisons left"}` |
 
-Checks run in that order. 200, 400, 403 and 404 have `Cache-Control: no-store`. The body, and so the
+Checks run in that order. 200, 400, 403, 404 and 409 have `Cache-Control: no-store`. The body, and so the
 snapshot, is never logged.
 
 ```json

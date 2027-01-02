@@ -43,7 +43,7 @@ Decided by the owner on 2026-12-31:
 
 | # | Step | Status and notes |
 | --- | --- | --- |
-| 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | Done. [Services plan](packages/services-plan.md). Since 2027-01-02 there are two packages, and the comparison is free for 2 programs at a time; how many comparisons are free is not decided ([0040](decisions/0040-two-packages.md)) |
+| 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | Done. [Services plan](packages/services-plan.md). Since 2027-01-02 there are two packages, and the comparison is free for 2 programs at a time, 5 times ([0040](decisions/0040-two-packages.md)) |
 | 2 | Free explanations of the results (SERV-2) | Done. [0028](decisions/0028-free-explanations.md) |
 | 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | Done, in three parts: the page and the CV ([0028](decisions/0028-cv-and-letter-training.md), [0029](decisions/0029-cv-for-high-school-students.md), [0030](decisions/0030-phrasing-help-in-the-cv.md)), the motivation letter ([0033](decisions/0033-motivation-letter.md)) and the recommendation letter ([0034](decisions/0034-recommendation-letter.md)). The name replaces "CV and letters". [Design](applications/applications-design.md) |
 | 4 | More synthetic data in the catalog, for testing | Started: the invented costs of 10 "Test Universities" ([0036](decisions/0036-cost-calculator.md)). The rest is not started. See "Synthetic data" below |

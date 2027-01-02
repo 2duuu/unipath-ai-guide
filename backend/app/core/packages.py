@@ -97,11 +97,12 @@ COST_LIMITS: dict[PackageTier, dict[str, Optional[int]]] = {
 }
 
 
-# How many programs are compared side by side. The site takes them from frontend/src/lib/comparisonLimits.json.
-COMPARED_AT_ONCE: dict[PackageTier, int] = {
-    PackageTier.FREE: 2,
-    PackageTier.APPLICATION_PREP: 3,
-    PackageTier.GUIDED_SUPPORT: 3,
+# How many programs are compared side by side, and how many pairs in total. None: unlimited.
+# The site takes them from frontend/src/lib/comparisonLimits.json (docs/decisions/0040-two-packages.md).
+COMPARISON_LIMITS: dict[PackageTier, dict[str, Optional[int]]] = {
+    PackageTier.FREE: {"at_once": 2, "in_total": 5},
+    PackageTier.APPLICATION_PREP: {"at_once": 3, "in_total": None},
+    PackageTier.GUIDED_SUPPORT: {"at_once": 3, "in_total": None},
 }
 
 

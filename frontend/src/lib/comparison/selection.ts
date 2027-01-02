@@ -7,10 +7,10 @@ import limits from '@/lib/comparisonLimits.json';
 import type { PackageTier } from '@/lib/packages';
 import { createStore, useStore } from '@/lib/store';
 
-/** How many are compared side by side, by package (docs/decisions/0040-two-packages.md). */
-export const COMPARED_AT_ONCE: Record<PackageTier, number> = limits;
+/** By package: how many are compared side by side, and how many pairs of programs in total. null: unlimited (docs/decisions/0040-two-packages.md). */
+export const COMPARISON_LIMITS: Record<PackageTier, { at_once: number; in_total: number | null }> = limits;
 /** The most that any package has. */
-export const MAX_COMPARED = Math.max(...Object.values(COMPARED_AT_ONCE));
+export const MAX_COMPARED = Math.max(...Object.values(COMPARISON_LIMITS).map(({ at_once }) => at_once));
 
 export type Kind = 'programs' | 'universities';
 
@@ -35,7 +35,7 @@ interface State {
   status: ((copy: Copy) => string) | null;
 }
 
-const EMPTY: State = { selected: [], hidden: [], max: limits.free, waiting: null, status: null };
+const EMPTY: State = { selected: [], hidden: [], max: limits.free.at_once, waiting: null, status: null };
 
 function createSelection(kind: Kind) {
   const store = createStore<State>(EMPTY);
@@ -75,6 +75,10 @@ function createSelection(kind: Kind) {
       (copy) => copy.comparison.status[kind].replaced(before.name, choice.name));
   };
 
+  /** Choose exactly these, as many as can be compared. */
+  const choose = (choices: Choice[]) =>
+    announce([...choices, ...store.get().hidden.filter(({ id }) => !choices.some((choice) => choice.id === id))], null);
+
   /** Drop what is no longer available, and say so. */
   const keepOnly = (ids: number[]) => {
     const all = chosen();
@@ -90,7 +94,7 @@ function createSelection(kind: Kind) {
   };
 
   return {
-    kind, store, add, remove, swap, keepOnly, setMax,
+    kind, store, add, remove, swap, choose, keepOnly, setMax,
     /** Close the message about the limit. */
     keep: () => store.set({ ...store.get(), waiting: null }),
     /** Forget messages from another page. */
