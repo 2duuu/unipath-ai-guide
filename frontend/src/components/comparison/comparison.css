@@ -638,6 +638,7 @@
 .comparison-files {
   display: grid;
   grid-template-columns: 2fr 1fr;
+  align-items: end; /* the two buttons are on one line, below the long list */
   gap: 1.5rem 3rem;
   margin-top: 1.25rem;
 }
