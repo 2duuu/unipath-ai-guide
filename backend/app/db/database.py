@@ -254,7 +254,7 @@ class StudentProfileDB(Base):
     last_login = Column(String, nullable=True)  # Last login timestamp
     
     # Package & Subscription
-    package_tier = Column(String, default="free")  # free, decision_clarity, application_prep, guided_support
+    package_tier = Column(String, default="free")  # free, application_prep, guided_support; read it with tier_of
     package_purchased_at = Column(String, nullable=True)  # When package was purchased
     package_expires_at = Column(String, nullable=True)  # Package expiration date (if applicable)
     
@@ -355,7 +355,7 @@ class InvoiceDB(Base):
     
     # Invoice details
     invoice_number = Column(String, unique=True, nullable=False, index=True)
-    package_tier = Column(String, nullable=False)  # decision_clarity, application_prep, guided_support
+    package_tier = Column(String, nullable=False)  # also of packages that are not sold any more
     package_name = Column(String, nullable=False)  # Display name
     amount = Column(Float, nullable=False)  # Price in EUR
     currency = Column(String, default="EUR")

@@ -37,7 +37,7 @@ async def claim_package(
     """
     from datetime import datetime
 
-    from app.core.packages import PACKAGE_NAMES, PackageTier
+    from app.core.packages import PACKAGE_NAMES, PackageTier, tier_of
 
     # Validate package tier
     try:
@@ -52,7 +52,7 @@ async def claim_package(
             raise HTTPException(status_code=404, detail="User not found")
         
         # Check if user already has this package
-        current_tier = PackageTier(profile.package_tier) if profile.package_tier else PackageTier.FREE
+        current_tier = tier_of(profile.package_tier)
         if current_tier == tier:
             raise HTTPException(
                 status_code=400, 
@@ -74,7 +74,6 @@ async def claim_package(
         
         # Get package details
         package_prices = {
-            PackageTier.DECISION_CLARITY: 36.30,
             PackageTier.APPLICATION_PREP: 121.00,
             PackageTier.GUIDED_SUPPORT: 484.00
         }
@@ -188,7 +187,7 @@ async def upgrade_package(
 @router.get("/api/user/package-info")
 async def get_package_info(user_id: int = Depends(get_current_user_id)):
     """Get current user's package information and available features."""
-    from app.core.packages import PackageTier, get_package_features
+    from app.core.packages import get_package_features, tier_of
     
     db = SessionLocal()
     try:
@@ -196,7 +195,7 @@ async def get_package_info(user_id: int = Depends(get_current_user_id)):
         if not profile:
             raise HTTPException(status_code=404, detail="User not found")
         
-        package_tier = PackageTier(profile.package_tier) if profile.package_tier else PackageTier.FREE
+        package_tier = tier_of(profile.package_tier)
         features = [f.value for f in get_package_features(package_tier)]
         
         return {

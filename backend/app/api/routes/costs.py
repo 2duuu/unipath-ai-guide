@@ -10,7 +10,7 @@ from app.api.application_schemas import MAX_ID
 from app.api.cost_schemas import ChangedEstimate, EstimateContent, NewEstimate, NewExport
 from app.api.dependencies import NO_STORE, get_account_id, package_of
 from app.api.routes.training import Database, new_version
-from app.core.packages import COST_LIMITS, PackageFeature, has_feature_access
+from app.core.packages import COST_LIMITS
 from app.costs.rates import latest_rates
 from app.costs.records import sample_costs
 from app.db.database import CostEstimateDB, CostExportDB, StudentProfileDB
@@ -18,17 +18,6 @@ from app.db.database import CostEstimateDB, CostExportDB, StudentProfileDB
 router = APIRouter()
 ESTIMATES = "/api/costs/estimates"
 EstimateId = Annotated[int, Path(ge=1, le=MAX_ID)]
-
-
-def _can_edit(account_id: int) -> bool:
-    return has_feature_access(package_of(account_id), PackageFeature.COST_CALCULATOR)
-
-
-def get_editor_id(account_id: int = Depends(get_account_id)) -> int:
-    """The signed-in account, if its package has the calculator."""
-    if not _can_edit(account_id):
-        raise HTTPException(403, "Your package does not include this feature", headers=NO_STORE)
-    return account_id
 
 
 _ONCE = {"amount": None, "currency": "EUR", "frequency": "once", "months": None, "refundable": None}
@@ -82,13 +71,11 @@ def _exports_used(db: Database, account_id: int) -> int:
 
 @router.get("/api/costs")
 def get_costs(db: Database, account_id: int = Depends(get_account_id)):
-    can_edit = _can_edit(account_id)
     return {
-        "can_edit": can_edit,
         "limits": _limits(account_id),
         "exports_used": _exports_used(db, account_id),
         "estimates": [_answer(estimate) for estimate in _of(db, account_id).order_by(CostEstimateDB.id)],
-        "test_data": sample_costs() if can_edit else {"universities": [], "records": []},
+        "test_data": sample_costs(),
     }
 
 
@@ -98,7 +85,7 @@ def get_rates(db: Database, account_id: int = Depends(get_account_id)):
 
 
 @router.post(ESTIMATES, status_code=201)
-def create_estimate(request: NewEstimate, db: Database, account_id: int = Depends(get_editor_id)):
+def create_estimate(request: NewEstimate, db: Database, account_id: int = Depends(get_account_id)):
     limit = _limits(account_id)["estimates"]
     new = new_version(_stored(request.content))
     values = {"student_profile_id": account_id, **new}
@@ -119,7 +106,7 @@ def create_estimate(request: NewEstimate, db: Database, account_id: int = Depend
 
 @router.put(f"{ESTIMATES}/{{estimate_id}}")
 def change_estimate(
-    estimate_id: EstimateId, request: ChangedEstimate, db: Database, account_id: int = Depends(get_editor_id),
+    estimate_id: EstimateId, request: ChangedEstimate, db: Database, account_id: int = Depends(get_account_id),
 ):
     """Saves only over the revision that the page knows, so that a second tab never overwrites silently."""
     estimate = _own(db, account_id, estimate_id)
@@ -153,7 +140,7 @@ def delete_estimates(db: Database, account_id: int = Depends(get_account_id)):
 
 
 @router.post("/api/costs/exports")
-def count_export(request: NewExport, db: Database, account_id: int = Depends(get_editor_id)):
+def count_export(request: NewExport, db: Database, account_id: int = Depends(get_account_id)):
     """Allows one more file, which the page has already made. A key that was counted before is allowed again."""
     limit = _limits(account_id)["exports"]
     mine = CostExportDB.student_profile_id == account_id
