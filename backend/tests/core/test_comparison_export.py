@@ -32,7 +32,10 @@ BAD_SNAPSHOT = {"detail": "These results are invalid or have expired"}
 NOT_FOUND = {"detail": "Program not found in these results"}
 TEXTS = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "comparisonLimits.json"
 TOO_MANY = {"detail": "Your package does not include this many programs"}
-SIDE_BY_SIDE = {"free": 2, "application_prep": 3, "guided_support": 3}
+LIMITS = {
+    "free": {"at_once": 2, "in_total": 5},
+    "application_prep": {"at_once": 3, "in_total": None}, "guided_support": {"at_once": 3, "in_total": None},
+}
 
 
 class Exporter:
@@ -146,9 +149,9 @@ def test_every_account_can_export(exporter, tier):
     assert exporter.export(format="pdf", program_ids=[first["program_id"]])["programs"] == [first]
 
 
-def test_the_website_says_the_same_numbers_side_by_side():
-    assert json.loads(TEXTS.read_text("utf-8")) == SIDE_BY_SIDE
-    assert {packages.PackageTier(tier).value: count for tier, count in packages.COMPARED_AT_ONCE.items()} == SIDE_BY_SIDE
+def test_the_website_has_the_same_limits():
+    assert json.loads(TEXTS.read_text("utf-8")) == LIMITS
+    assert {packages.PackageTier(tier).value: limits for tier, limits in packages.COMPARISON_LIMITS.items()} == LIMITS
 
 
 @pytest.mark.parametrize("tier", FREE_TIERS)

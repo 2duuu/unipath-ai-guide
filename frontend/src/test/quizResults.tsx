@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import type { ComparisonProgram } from "@/types/quiz";
 import { SHOWN, UNIVERSITIES, fullQuizResponse, type Language, type University } from "./comparisonFixtures";
+import countedText from "./countedText.json";
 import romanian from "./romanian.json";
 import servicesText from "./servicesText.json";
 
@@ -48,6 +49,8 @@ export const UI = {
 export const SUBMIT = "/api/submit/extended";
 export const EXPORT = "/api/exports/comparison";
 export const SAVE = "/api/quiz/save-attempt";
+/** The pairs of programs that a free student has compared (docs/decisions/0040-two-packages.md, "How many times"). */
+export const COMPARISONS = "/api/comparisons";
 /** The comparison that the account keeps (docs/contracts.md, "Results that stay"). */
 export const LATEST = "/api/quiz/latest-results";
 export const SAVED_AT = "2026-12-20T10:00:00Z";
@@ -76,6 +79,8 @@ export const server = {
   accepted: [] as InternalAxiosRequestConfig[],
   /** The comparison saved in the account, or null. PUT and DELETE change it. */
   account: null as ReturnType<typeof savedResults> | null,
+  /** The pairs counted for the account, each from the lower ID. POST and the PDF of two programs add to them. */
+  comparisons: [] as number[][],
   /** Addresses requested with fetch. */
   fetched: [] as string[],
   /** The Authorization headers of those requests. */
@@ -96,6 +101,21 @@ export const visited: string[] = [];
 /** Signs out as the account page does. */
 export let signOut: () => void;
 
+const hasPackage = () =>
+  ["application_prep", "guided_support"].includes((server.replies[PACKAGE_INFO] as Partial<ReturnType<typeof packageInfo>>).package_tier ?? "");
+const pairOf = (ids: number[]) => [...ids].sort((a, b) => a - b);
+const isCounted = (ids: number[]) => server.comparisons.some((pair) => String(pair) === String(pairOf(ids)));
+function count(ids: number[]) {
+  if (!hasPackage() && !isCounted(ids)) server.comparisons.push(pairOf(ids));
+}
+const comparisonsAnswer = () => ({ limit: hasPackage() ? null : 5, pairs: structuredClone(server.comparisons) });
+/** The two programs that this request would count: to compare them, or for their PDF. */
+function pairToCount({ url, method, data }: InternalAxiosRequestConfig): number[] | null {
+  if (method?.toUpperCase() !== "POST" || (url !== COMPARISONS && url !== EXPORT)) return null;
+  const { program_ids: ids } = JSON.parse(data);
+  return ids?.length === 2 ? ids : null;
+}
+
 class NoopObserver {
   observe() {}
   unobserve() {}
@@ -114,6 +134,7 @@ beforeEach(() => {
   server.sent = [];
   server.accepted = [];
   server.account = null;
+  server.comparisons = [];
   server.fetched = [];
   server.fetchedAs = [];
   server.failures = {};
@@ -138,6 +159,11 @@ beforeEach(() => {
     "GET /api/applications": { can_edit: false, applications: [], dates: [], documents: [], reminder_days: 7, letters: [], recommendations: [] },
     "GET /api/training": { can_edit: false, cv: {}, rephrase: false, letters: {}, recommendations: {} },
     "GET /api/costs": { can_edit: false, limits: { estimates: 0, exports: 0 }, exports_used: 0, estimates: [], test_data: { universities: [], records: [] } },
+    [`GET ${COMPARISONS}`]: comparisonsAnswer,
+    [`POST ${COMPARISONS}`]: () => {
+      count(JSON.parse(server.sent.at(-1)!.data).program_ids);
+      return comparisonsAnswer();
+    },
     "GET /api/costs/rates": { rates: {} },
     "/api/user/invoices": { invoices: [] },
     "/api/quiz/results": { quiz_results: [] },
@@ -197,7 +223,9 @@ export function fakeServer(api: AxiosInstance) {
     server.sent.push(config);
     const url = config.url ?? "";
     const key = `${config.method?.toUpperCase()} ${url}`;
-    const found = server.failures[key] ?? server.failures[url];
+    const pair = pairToCount(config);
+    const isRefused = pair && !hasPackage() && !isCounted(pair) && server.comparisons.length >= 5;
+    const found = server.failures[key] ?? server.failures[url] ?? (isRefused ? { status: 409, detail: "There are no comparisons left" } : undefined);
     const failure = typeof found === "function" ? found(config) : found;
     const answer = server.replies[key] ?? server.replies[url];
     // A failed request changes nothing in the account.
@@ -205,6 +233,7 @@ export function fakeServer(api: AxiosInstance) {
     const reply = { status: 200, data, statusText: "", headers: {}, config };
     if (!failure) {
       server.accepted.push(config);
+      if (pair) count(pair);
       return reply;
     }
     if (failure.status === undefined) throw new AxiosError("Network Error", "ERR_NETWORK", config);
@@ -338,9 +367,8 @@ export async function openResults(language: Language = "en") {
 
 /** How many the student compares side by side, by what the server answers about the account (docs/decisions/0040-two-packages.md). */
 export function comparedAtOnce() {
-  const { package_tier } = server.replies[PACKAGE_INFO] as Partial<ReturnType<typeof packageInfo>>;
   const isKnown = localStorage.getItem("access_token") !== null && !server.failures[PACKAGE_INFO];
-  return isKnown && ["application_prep", "guided_support"].includes(package_tier ?? "") ? 3 : 2;
+  return isKnown && hasPackage() ? 3 : 2;
 }
 /** The links to the packages, which a place or a message without a package has. */
 export const packageLinks = (inside: HTMLElement) =>
@@ -397,10 +425,18 @@ export function comparison(language: Language = "en") {
       }
       expect(compareLink(programs.length)).toHaveAttribute("href", "/compare");
     },
-    openCompare: async () => {
-      fireEvent.click(screen.getByRole("link", { name: new RegExp(`^${ui.comparePrograms} \\(\\d ${ui.of} ${comparedAtOnce()}\\)$`) }));
+    /** From the results. A free student who chose two programs then presses the button that counts them, unless `press` is false. */
+    openCompare: async ({ press = true } = {}) => {
+      const link = screen.getByRole("link", { name: new RegExp(`^${ui.comparePrograms} \\(\\d ${ui.of} ${comparedAtOnce()}\\)$`) });
+      const isPair = textOf(link).includes("(2 ") && comparedAtOnce() === 2;
+      fireEvent.click(link);
       await screen.findByRole("heading", { level: 1, name: ui.heading });
       expect(address()).toBe("/compare");
+      if (!press || !isPair || localStorage.getItem("access_token") === null) return;
+      const offer = () => within(panel()).queryByRole("button", { name: countedText[language].button });
+      await waitFor(() => expect(offer() ?? articles()[1], "the button to compare, or both programs").toBeTruthy());
+      if (offer()) fireEvent.click(offer()!);
+      await waitFor(() => expect(articles()).toHaveLength(2));
     },
     backToResults: async () => {
       fireEvent.click(await screen.findByRole("link", { name: ui.backToResults }));
@@ -409,14 +445,16 @@ export function comparison(language: Language = "en") {
     },
     choose: (item: Item) => fireEvent.click(choices([item])[0].element),
     article: (item: Item) => within(panel()).getByRole("article", { name: (name) => name.includes(title(item)) }),
-    /** On the comparison page: exactly these are compared, in this order. The other slots are empty, or lead to the packages. */
+    /** On the comparison page: exactly these are chosen, in this order, and shown unless they are two that still have to be counted. The other slots are empty, or lead to the packages. */
     expectSelected: (...items: Item[]) => {
       const kind = tab("programs").getAttribute("aria-selected") === "true" ? "addProgram" : "addUniversity";
       const shown = articles();
-      expect(shown).toHaveLength(items.length);
+      const isShown = kind === "addUniversity" || items.length !== 2 || comparedAtOnce() === 3
+        || (localStorage.getItem("access_token") !== null && isCounted(items.map((item) => ("program_id" in item ? item.program_id : item.id))));
+      expect(shown).toHaveLength(isShown ? items.length : 0);
       expect(slots()).toHaveLength(3);
       items.forEach((item, index) => {
-        expect(shown[index]).toHaveAccessibleName(expect.stringContaining(title(item)));
+        if (isShown) expect(shown[index]).toHaveAccessibleName(expect.stringContaining(title(item)));
         expect(slotButton(index, named("change", item))).toBeEnabled();
         expect(slotButton(index, named("remove", item))).toBeEnabled();
       });

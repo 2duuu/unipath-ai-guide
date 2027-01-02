@@ -130,9 +130,13 @@ const excelButton = (page: Page) => page.getByRole("button", { name: /^(Download
  * there afterwards. A sign-in in another tab would not count in this one.
  */
 async function signIn(page: Page, press = byPointer) {
-  const { username } = await createAccount(page);
   await press(excelButton(page));
-  await press(signInLink(page));
+  await signInWith(page, signInLink(page), press);
+}
+/** The same, with this link on the page. */
+async function signInWith(page: Page, link: Locator, press = byPointer) {
+  const { username } = await createAccount(page);
+  await press(link);
   await logIn(page, username, press);
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
@@ -145,6 +149,13 @@ async function startWithPackage(page: Page) {
   });
   expect(claimed.ok(), await claimed.text()).toBe(true);
   await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
+}
+
+/** Counts the two chosen programs as one of the free comparisons, and expects that it was not done before. */
+async function pressCompare(page: Page, press = byPointer) {
+  await expect(articles(page)).toHaveCount(0);
+  await press(page.getByRole("tabpanel").getByRole("button", { name: "Compare these 2 programs", exact: true }));
+  await expect(articles(page)).toHaveCount(2);
 }
 
 /** The parts of the index in an article that have points. */
@@ -165,7 +176,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("a signed-out student compares two programs with all points, signs in and exports them without a package", async ({ page, isMobile }) => {
+test("a student chooses two programs signed out, signs in, compares them with all points and exports them without a package", async ({ page, isMobile }) => {
   test.slow();
   await openProgramResults(page);
   const names: string[] = [];
@@ -198,9 +209,15 @@ test("a signed-out student compares two programs with all points, signs in and e
     await expect(panel).not.toContainText(/Choose Confidently|full comparison/);
     await expectNoPageOverflow(page);
   };
+  await expect(panel).toContainText("To compare 2 programs, sign in or create a free account. You get 5 free comparisons.");
+  await expect(articles(page)).toHaveCount(0);
+  await expectNoPageOverflow(page);
+  await signInWith(page, panel.getByRole("link", { name: "Sign in", exact: true }), byKeyboard);
+  await expect(panel).toContainText("This uses 1 of your 5 free comparisons. Left: 5.");
+  await expectNoPageOverflow(page);
+  await pressCompare(page, byKeyboard);
   await expectComplete();
-  await signIn(page, byKeyboard);
-  await expectComplete();
+  await expect(panel).toContainText("Your comparisons (1 of 5)");
   await expect(signInLink(page)).toHaveCount(0);
   for (const index of [0, 1]) {
     expect(await partsWithPoints(articles(page).nth(index)).count()).toBeGreaterThan(1);
@@ -219,6 +236,8 @@ test("a signed-out student compares two programs with all points, signs in and e
   const text = pdfText(pages);
   for (const name of names.slice(0, 2)) expect(text).toContain(squash(name));
   expect(pdfWords(pages).match(new RegExp(`\\b\\d+ of ${total}\\b`, "g"))?.length).toBeGreaterThanOrEqual(2);
+
+  await expect(panel).toContainText("Your comparisons (1 of 5)"); // the PDF of a counted pair does not count again
 
   const workbook = await download(page, excel);
   expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
@@ -271,11 +290,11 @@ test("a student who creates an account from the comparison keeps the quiz and th
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/compare$/);
-  await expect(articles(page)).toHaveCount(2);
-  for (const [position, name] of names.entries()) await expect(articles(page).nth(position)).toContainText(name);
   const heading = page.getByRole("heading", { level: 1, name: "Compare" });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
+  await pressCompare(page);
+  for (const [position, name] of names.entries()) await expect(articles(page).nth(position)).toContainText(name);
 
   const token = await page.evaluate(() => localStorage.getItem("access_token"));
   const saved = await page.request.get("/api/quiz/attempts", { headers: { Authorization: `Bearer ${token}` } });

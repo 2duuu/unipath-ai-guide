@@ -61,22 +61,25 @@ describe.each(ALL)("for a student who is $who, in $language", ({ language, who }
     expectNoLocks();
   });
 
-  it("the comparison has two programs, the points of every part and the files", async () => {
+  it("the comparison has the points of every part and the files", async () => {
     await openResultsV2("full", fullResponseV2(), language);
-    for (const program of [A, B]) fireEvent.click(screen.getByRole("button", { name: page.named("add", as(program)) }));
-    fireEvent.click(screen.getByRole("link", { name: `${ui.comparePrograms} (2 ${ui.of} 2)` }));
-    await waitFor(() => page.expectSelected(as(A), as(B)));
-    for (const program of [A, B]) expectPoints(page.article(as(program)), program, language);
+    // Two at once need an account (Compare.counted.test.tsx).
+    const programs = who === "free" ? [A, B] : [A];
+    for (const program of programs) fireEvent.click(screen.getByRole("button", { name: page.named("add", as(program)) }));
+    await page.openCompare();
+    await waitFor(() => page.expectSelected(...programs.map(as)));
+    for (const program of programs) expectPoints(page.article(as(program)), program, language);
     for (const name of [ui.pdf, ui.excel]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
-    expectNoLocks(2);
+    expectNoLocks(who === "free" ? 2 : 1);
   });
 
   it("version 1's comparison has them too", async () => {
     await openResults(language);
     const copy = dictionaries[language];
-    page.add(SHOWN[0], SHOWN[1]);
+    const programs = SHOWN.slice(0, who === "free" ? 2 : 1);
+    page.add(...programs);
     await page.openCompare();
-    page.expectSelected(SHOWN[0], SHOWN[1]);
+    page.expectSelected(...programs);
     const text = textOf(page.article(SHOWN[0]));
     const scored = SHOWN[0].components.filter(({ points, max_points }) => points !== null && max_points > 0);
     expect(scored.length).toBeGreaterThan(3);
@@ -85,7 +88,7 @@ describe.each(ALL)("for a student who is $who, in $language", ({ language, who }
       expect(text, id).toContain(`${copy.comparison.components[id]} ${written} / ${max_points}`);
     }
     expect(screen.getByRole("button", { name: ui.pdf })).toBeInTheDocument();
-    expectNoLocks(2);
+    expectNoLocks(who === "free" ? 2 : 1);
   });
 });
 

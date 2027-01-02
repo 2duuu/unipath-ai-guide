@@ -379,7 +379,7 @@ describe("keeping version 2's results", () => {
     await reload("/compare");
     await waitFor(() => expect(slots()).toHaveLength(3));
     expect(await offered()).toEqual(ALL);
-    await fill(U1, D);
+    await fill(U1); // two need an account
     expect(text(U1)).toContain(TEXT_V2.en.noScore);
     expect(server.requests(LATEST)).toEqual([]);
   });

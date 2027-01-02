@@ -1,0 +1,22 @@
+{
+  "en": {
+    "uses": "This uses 1 of your 5 free comparisons. Left: {n}.",
+    "button": "Compare these 2 programs",
+    "none": "You have used your 5 free comparisons. You can open them again below.",
+    "unlimited": "Unlimited comparisons with Prepare to Apply",
+    "failed": "We could not open this comparison. Please try again.",
+    "signedOut": "To compare 2 programs, sign in or create a free account. You get 5 free comparisons.",
+    "list": "Your comparisons ({n} of 5)",
+    "pdfUses": "This PDF uses 1 of your 5 free comparisons. Left: {n}."
+  },
+  "ro": {
+    "uses": "Folosești 1 dintre cele 5 comparații gratuite. Rămase: {n}.",
+    "button": "Compară aceste 2 programe",
+    "none": "Ai folosit cele 5 comparații gratuite. Le poți deschide din nou mai jos.",
+    "unlimited": "Comparații nelimitate cu Prepare to Apply",
+    "failed": "Nu am putut deschide comparația. Încearcă din nou.",
+    "signedOut": "Ca să compari 2 programe, intră în cont sau creează un cont gratuit. Ai 5 comparații gratuite.",
+    "list": "Comparațiile tale ({n} din 5)",
+    "pdfUses": "Acest PDF folosește 1 dintre cele 5 comparații gratuite. Rămase: {n}."
+  }
+}
