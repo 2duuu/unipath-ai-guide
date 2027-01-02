@@ -57,7 +57,8 @@ export function WholeLetter({ application, letter, hasAi, writing, onOpen }: {
 }) {
   const { letter: t, cv: { rephrase: ai } } = useCopy().training;
   const { whole } = t;
-  const { now, failure, notWritten, written, isReady: isFinished } = writing;
+  const { now, failure, written, isReady: isFinished } = writing;
+  const notWritten = writing.notWritten.filter((section) => isBlankText(letter[section]));
   const namesOf = (sections: LetterSection[]) => sections.map((section) => t.steps[section]).join(', ');
   const hasBlank = LETTER_SECTIONS.some((section) => isBlankText(letter[section]));
   const toAnswer = LETTER_SECTIONS.filter((section) => !isReady(letter[section]));
@@ -69,6 +70,11 @@ export function WholeLetter({ application, letter, hasAi, writing, onOpen }: {
   useEffect(() => {
     if (now) wasWorking.current = true;
   }, [now]);
+  // The pressed button goes away when the AI stops for good.
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (hasStopped && document.activeElement === document.body) alertRef.current?.focus();
+  }, [hasStopped]);
 
   return (
     <>
@@ -89,7 +95,7 @@ export function WholeLetter({ application, letter, hasAi, writing, onOpen }: {
           <button type="button" className="applications-button primary" aria-disabled={Boolean(now)} onClick={() => void writing.write()}>{whole.write}</button>
         </div>
       )}
-      {failure && <p role="alert" className="applications-alert">{ai.failures[failure]}</p>}
+      {failure && <p role="alert" ref={alertRef} tabIndex={-1} className="applications-alert">{ai.failures[failure]}</p>}
       {!failure && notWritten.length > 0 && <p role="alert" className="applications-alert">{whole.notWritten(namesOf(notWritten))}</p>}
       <p role="status" className="applications-status">{now ? whole.writing(t.steps[now.section], now.n, now.total) : isFinished && whole.ready}</p>
       <div className="letter-parts">

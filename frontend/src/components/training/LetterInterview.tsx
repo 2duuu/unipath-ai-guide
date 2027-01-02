@@ -132,6 +132,7 @@ export function LetterInterview({ application, section, language, answers, hasAi
   const titleRef = useRef<HTMLHeadingElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const draftRef = useRef<HTMLHeadingElement>(null);
+  const doneRef = useRef<HTMLParagraphElement>(null);
   const edits = useRef(new Map<string, string>());
   /** An answer by hand moves the focus to the next question. */
   const shouldFocus = useRef(false);
@@ -157,9 +158,12 @@ export function LetterInterview({ application, section, language, answers, hasAi
     if (talk.paragraph && !isElsewhere()) draftRef.current?.focus();
   }, [talk.paragraph]);
   useEffect(() => {
+    if (talk.isDone && !isElsewhere()) doneRef.current?.focus();
+  }, [talk.isDone]);
+  useEffect(() => {
     if (!shouldFocus.current) return;
     shouldFocus.current = false;
-    (answerRef.current ?? titleRef.current)?.focus();
+    (answerRef.current ?? doneRef.current ?? titleRef.current)?.focus();
   }, [answers.length]);
 
   const send = async (said: LetterAnswer[], write: boolean) => {
@@ -283,7 +287,7 @@ export function LetterInterview({ application, section, language, answers, hasAi
         CAN_TRY_AGAIN.includes(failure) && <button type="button" className="applications-button" onClick={again}>{ai.again}</button>
       ) : !isWorking && (isFull || talk.isDone) ? (
         <>
-          <p>{t.sectionDone}</p>
+          <p ref={doneRef} tabIndex={-1}>{t.sectionDone}</p>
           {hasFacts && <button type="button" className="applications-button" onClick={() => void send(answers, true)}>{t.write}</button>}
         </>
       ) : !isWorking && (

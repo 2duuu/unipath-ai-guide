@@ -45,7 +45,7 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shouldFocus = useRef(false);
   const pending = useRef<(() => void) | null>(null);
-  const writing = useLetterWriting(application.id, letter);
+  const writing = useLetterWriting(application.id, letter, state.isDeleting);
   const hasAi = state.canEdit === true && state.rephrase;
   const languageId = useId();
   const index = STEPS.indexOf(step);

@@ -21,24 +21,30 @@ interface State {
 export type LetterWriting = State & { write: () => Promise<void> };
 const IDLE: State = { now: null, failure: null, notWritten: [], written: [], isReady: false };
 
-/** It goes on while the student opens another step, and ends with the letter that it is used in. */
-export function useLetterWriting(application: number, letter: LetterContents): LetterWriting {
+/** It goes on while the student opens another step. It ends when the letter is closed or being deleted, and does not start again by itself. */
+export function useLetterWriting(application: number, letter: LetterContents, isDeleting: boolean): LetterWriting {
   const page = useLanguage();
   const [state, setState] = useState(IDLE);
   const newest = useRef(letter);
   newest.current = letter;
   const isBusy = useRef(false);
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
+  /** Goes up when a run must end. */
+  const run = useRef(0);
+  useEffect(() => () => {
+    run.current += 1;
   }, []);
+  useEffect(() => {
+    if (!isDeleting) return;
+    // A paragraph that came now would bring the letter back.
+    run.current += 1;
+    isBusy.current = false;
+    setState(IDLE);
+  }, [isDeleting]);
 
   const write = async () => {
-    if (isBusy.current) return;
+    if (isBusy.current || isDeleting) return;
     isBusy.current = true;
+    const own = run.current;
     const isSameVisit = thisVisit();
     const sections = LETTER_SECTIONS.filter((section) => canBeWritten(newest.current[section]));
     const notWritten: LetterSection[] = [], written: LetterSection[] = [];
@@ -49,7 +55,7 @@ export function useLetterWriting(application: number, letter: LetterContents): L
       setState({ ...IDLE, now: { section, n: index + 1, total: sections.length } });
       const { paragraph, fallback_reason: reason } = await interviewForLetter(application, { section, language, ask_in: page, answers, write: true }, authHeaders())
         .catch(() => ({ paragraph: null, fallback_reason: 'provider_unavailable' as const }));
-      if (!isOpen.current || !isSameVisit()) return;
+      if (run.current !== own || !isSameVisit()) return;
       if (paragraph) {
         const content = newest.current[section];
         if (!isBlankText(content)) continue; // never over the student's own words
