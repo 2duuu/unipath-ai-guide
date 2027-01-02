@@ -46,7 +46,7 @@ A copy holds students' data: keep it private, never in the repository or in a CI
 ## Files for the hosts
 
 - `render.yaml`: one free web service in Frankfurt, from `backend/`, with `/api/health` as its check. It deploys every change of `main` at once, so that the API and the website change together (the owner, 2027-01-02). Nothing else checks the tests then, so a change is merged only after CI passes. Render creates `JWT_SECRET_KEY`; the owner enters `DATABASE_URL` and `ALLOWED_ORIGINS`. The AI settings are not in it, so AI stays off.
-- `frontend/wrangler.jsonc`: the built website as static files. Unknown paths give `index.html`, so that links to a page work.
+- `frontend/wrangler.jsonc`: the built website as static files. Unknown paths give `index.html`, so that links to a page work. Its `name` is the app's name in Cloudflare, and the empty `previews` lets Cloudflare build a preview of each pull request.
 - The steps for the owner are in [docs/hosting.md](../hosting.md).
 
 ## Known limits

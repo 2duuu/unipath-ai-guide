@@ -25,5 +25,7 @@ it("the built website is served as static files, and every unknown path gives in
 });
 
 it("there is no program of our own, no database and no setting, so nothing secret can be in the file", () => {
-  expect(Object.keys(settings()).filter((key) => !["$schema", "name", "compatibility_date", "assets", "workers_dev", "preview_urls", "observability"].includes(key))).toEqual([]);
+  expect(Object.keys(settings()).filter((key) => !["$schema", "name", "compatibility_date", "assets", "workers_dev", "preview_urls", "observability", "previews"].includes(key))).toEqual([]);
+  // Cloudflare needs it for the builds of pull requests. It can hold settings, so it stays empty.
+  expect(settings().previews).toEqual({});
 });
