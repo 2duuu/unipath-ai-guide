@@ -7,6 +7,7 @@ Decided by the owner:
 
 - There are two packages instead of three: one for applying, and one for counselling, which includes applying and is supervised by people.
 - Everything of the old package "Choose Confidently" is free, and the package is gone.
+- Free students compare 2 programs at a time, and a limited number of times. The number is not decided, so nothing counts them yet.
 - The cost calculator is free for at most 3 universities. For more, the student gets the package for applying or, later, pays for one single calculation.
 
 Chosen while building, because the owner left them open. Each is easy to change:
@@ -22,7 +23,7 @@ Chosen while building, because the owner left them open. Each is easy to change:
 | | Free | Prepare to Apply (`application_prep`) | Apply with Support (`guided_support`) |
 | --- | --- | --- | --- |
 | Quiz, results and explanations | Yes | Yes | Yes |
-| Comparison: points of every part, 3 programs, PDF and Excel | Yes | Yes | Yes |
+| Comparison with the points of every part, PDF and Excel: side by side | 2 | 3 | 3 |
 | Cost calculator: saved estimates / exports in total | 3 / 3 | 10 / 10 | unlimited |
 | AI chat (coming soon) | No | Yes | Yes |
 | My applications, Documents, CV and letter training | No | Yes | Yes |
@@ -38,9 +39,16 @@ Chosen while building, because the owner left them open. Each is easy to change:
 ## The comparison
 
 - Everyone, signed out included, gets the points and maximum of every part, in the results of both quizzes, `/compare` and the explanations of version 1. The answers have no `access`, `locked` or `fit` any more.
-- Three programs side by side for everyone.
+- **Side by side:** 2 programs or 2 universities for free students and signed-out visitors, 3 with either package. `COMPARED_AT_ONCE` on the server and
+  `frontend/src/lib/comparisonLimits.json` (`{"free": 2, "application_prep": 3, "guided_support": 3}`) hold the same numbers, and the texts take them from there.
+  - The site asks `GET /api/user/package-info` after a sign-in and when the package changes (`packageUpdated`). Until the answer, and without one, the limit is 2.
+  - Every number in the texts follows the limit: "Compare programs (1 of 2)", "You can compare up to 2 programs.", "1 of 2 programs selected".
+  - With a limit of 2, the comparison page still shows a third place, on both tabs. It cannot be filled: it is a link to the packages.
+    "3 at a time with Prepare to Apply" / "3 deodată, cu Prepare to Apply". The message about the limit gets the same link below its text. With a package, neither is there.
+  - A third choice from before the package ended, or from before a sign-out is known, is not shown, and comes back when the limit is 3 again. Removing one of the two shows it in the free place.
+  - The server answers 403 to a PDF of more programs than the package has side by side, for any account. Excel, which holds the whole list, does not change.
 - The files need a signed-in account (401 otherwise), not a package. A signed-out student sees the downloads, and after a click the link to sign in, which comes back to the comparison.
-- There is no lock, no box "See the full comparison" and no link to the packages on these pages.
+- There is no lock, no box "See the full comparison" and, apart from the third place and the message about the limit, no link to the packages on these pages.
 - A comparison that a tab kept from before, with `access` "basic", is dropped: it has no points. Results saved in an account come back from there, complete.
 
 ## The calculator
@@ -63,7 +71,8 @@ Chosen while building, because the owner left them open. Each is easy to change:
   - Free: Quiz and results; Compare programs; Cost calculator; "Your quiz results explained"; the line with the calculator's limits.
   - Prepare to Apply: "Everything in Free"; AI chat (coming soon); My applications; Documents; CV and letter training; the line with the calculator's limits.
   - Apply with Support: "Everything in Prepare to Apply"; Counselling (coming soon); the line with the calculator's limits.
-  - "The full comparison: ..." is not a line of its own any more. Compare programs says what it does: "3 programs side by side, with the points of every part, PDF and Excel" / "3 programe alăturate, cu punctele fiecărei părți, PDF și Excel".
+  - "The full comparison: ..." is not a line of its own any more. Compare programs, under Free, says what it does: "2 programs side by side, with the points of every part, PDF and Excel" /
+    "2 programe alăturate, cu punctele fiecărei părți, PDF și Excel". Prepare to Apply has the line "Compare programs: 3 side by side" / "Compară programe: 3 alăturate", before the calculator's. Apply with Support does not repeat it.
 - **The packages page** has three cards: Free, Prepare to Apply, Apply with Support. The card of Free shows €0. Signed out, its button is "Start the career quiz" and opens the quiz; signed in, it is the same button as on the other cards: "Current package", or "Downgrade" through checkout.
   This replaces "no card for Free" of 0026. No card is marked "Popular", because nothing shows that one is.
 - Short descriptions: Free "Take the quiz, compare programs and count the costs" / "Fă testul, compară programe și calculează costurile"; Apply with Support "Everything for applying, with a person who guides you and checks your work" / "Tot ce ai nevoie pentru candidatură, cu un om care te îndrumă și îți verifică munca". Prepare to Apply keeps its own.
