@@ -9,5 +9,7 @@
     "directory": "./dist",
     // A link to a page such as /quiz opens the site, which then shows that page.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Cloudflare builds a preview of each pull request, and stops with an error without this.
+  "previews": {}
 }
