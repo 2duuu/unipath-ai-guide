@@ -171,11 +171,10 @@ export async function createExcelBlob(data: ComparisonExport, selected: number[]
   const listed = (items: string[]) => (items.length ? text(items.map((item) => `• ${item}`).join('\n')) : missing(c.none));
   const statusCell = (fact: ComparisonProgram['facts'][string]): CellObject => {
     if (!isKnown(fact)) return missing(c.unknown);
-    return {
-      ...text(statusText(copy, fact)),
-      ...(fact.status === 'verified'
-        ? { textColor: '#14532D', backgroundColor: '#E4F5EA' } : { textColor: '#6B3E00', backgroundColor: '#FFF5DD' }),
-    };
+    const [textColor, backgroundColor] = {
+      verified: ['#14532D', '#E4F5EA'], our_reading: ['#1D4F8C', '#E6EEF8'],
+    }[fact.status as string] ?? ['#6B3E00', '#FFF5DD'];
+    return { ...text(statusText(copy, fact)), textColor, backgroundColor };
   };
 
   const place = (p: ComparisonProgram) => (p.rank === null ? missing(view.place(p)) : number(p.rank, '0'));

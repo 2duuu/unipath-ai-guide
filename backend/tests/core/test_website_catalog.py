@@ -1,6 +1,6 @@
 """What the website's catalog holds: data/real_programs.json and data/catalog.db as they are tracked.
 
-Contract: docs/decisions/0037-real-programs-in-the-catalog.md. Nothing here says that a fact is true;
+Contract: docs/decisions/0037-real-programs-in-the-catalog.md and 0042. Nothing here says that a fact is true;
 that needs a comparison with its page. The rules of the build are in test_build_catalog.py.
 """
 import json
@@ -11,7 +11,9 @@ import pytest
 
 from tests.core.catalog_backend import BACKEND, CATALOG, WEBSITE_CATALOG, BackendCopy, catalog_rows
 from tests.core.every_answer import NEEDED, PRIORITIES, every_full_answer, every_quick_answer
-from tests.core.real_programs import FACT_KEYS, PROGRAM_KEYS, REQUIRED_TAGS, TAGS, UNIVERSITY_KEYS
+from tests.core.real_programs import (
+    COURSES_KEYS, FACT_KEYS, OPTIONAL_PROGRAM_KEYS, PROGRAM_KEYS, READINGS, REQUIRED_TAGS, TAGS, UNIVERSITY_KEYS,
+)
 
 SOURCE_FILE = BACKEND / "data" / "real_programs.json"
 COUNTRIES = {"Netherlands", "Germany"}
@@ -49,8 +51,10 @@ def test_the_file_has_the_contracts_keys_and_programs_in_both_countries(source):
     for university in source["universities"]:
         assert UNIVERSITY_KEYS - {"type"} <= set(university) <= UNIVERSITY_KEYS, university
     for program in source["programs"]:
-        assert set(program) <= PROGRAM_KEYS and REQUIRED_TAGS <= set(program["tags"]) <= TAGS, program["name"]
-        assert all(set(fact) == FACT_KEYS for fact in program["facts"].values()), program["name"]
+        assert PROGRAM_KEYS <= set(program) <= PROGRAM_KEYS | OPTIONAL_PROGRAM_KEYS, program["name"]
+        assert REQUIRED_TAGS <= set(program["tags"]) <= TAGS and set(program.get("readings", {})) <= READINGS, program["name"]
+        assert all(set(fact) == FACT_KEYS for kind in ("facts", "readings") for fact in program.get(kind, {}).values()), program["name"]
+        assert set(program.get("courses", COURSES_KEYS)) == COURSES_KEYS, program["name"]
     countries = {university["id"]: university["country"] for university in source["universities"]}
     assert {countries[program["university_id"]] for program in source["programs"]} == COUNTRIES
 
@@ -88,20 +92,35 @@ def test_every_program_is_taught_in_english_only(catalog):
     assert {row["language"] for row in catalog["programs"]} == {"English"}
 
 
-def test_every_value_is_official_with_its_source_or_our_own_tag(catalog):
+def test_every_value_has_its_source_or_is_our_own_tag(catalog):
     assert {row["basis"] for row in catalog["program_details"]} == {"official", "editorial"}
     for row in catalog["program_details"]:
         where = (row["program_id"], row["name"])
         parts = [row[name] for name in ("source_url", "excerpt", "retrieved_at", "academic_year")]
-        if row["basis"] == "editorial":
+        if row["basis"] == "editorial" and row["name"] not in READINGS:
             assert row["name"] in TAGS and not any(parts), where
             continue
+        assert (row["name"] in READINGS) == (row["basis"] == "editorial"), where
         assert row["name"] not in TAGS and all(part and part.strip() for part in parts), where
         address = urlsplit(row["source_url"])
         assert address.scheme in ("http", "https"), where
         # Addresses for examples and tests are never a university's page.
         assert not address.hostname.endswith((".test", ".example", ".invalid", "example.com", "example.org", "localhost")), where
         assert date(2026, 1, 1) <= date.fromisoformat(row["retrieved_at"]), where
+
+
+def test_at_least_85_of_the_92_programs_say_how_much_theory_they_have(catalog):
+    assert len(catalog["programs"]) >= 92
+    assert sum(row["name"] == "theory_practice" for row in catalog["program_details"]) >= 85
+
+
+def test_the_courses_are_those_of_the_file(source, catalog):
+    expected = [
+        {"id": program["id"] * 100 + place, "program_id": program["id"], "name": name, "year_of_study": None}
+        for program in sorted(source["programs"], key=lambda program: program["id"]) if "courses" in program
+        for place, name in enumerate(program["courses"]["names"], 1)]
+    assert expected, "no program has courses"
+    assert catalog["courses"] == expected
 
 
 def test_no_column_holds_a_value_without_a_source(catalog):
@@ -115,7 +134,7 @@ def test_no_column_holds_a_value_without_a_source(catalog):
     for table, columns in unsourced.items():
         for row in catalog[table]:
             assert {name: row[name] for name in columns if row[name] is not None} == {}, row["name"]
-    assert (catalog["courses"], catalog["admission_criteria"]) == ([], [])
+    assert catalog["admission_criteria"] == []
 
 
 def test_the_invented_values_belong_to_none_of_its_programs(catalog):
@@ -125,17 +144,27 @@ def test_the_invented_values_belong_to_none_of_its_programs(catalog):
 
 
 QUIZ = """
-def results(country, full_answers=()):
+def results(*countries, full_answers=(), study_preference=None, rate_first_course=False):
     quick = client.post("/api/submit/initial", json={"quiz_version": 2, "answers": [
-        {"question_id": "degree", "answer": "bachelor"}, {"question_id": "countries", "answer": [country]},
-        {"question_id": "languages", "answer": [{"language": "en", "level": "C1"}]}]})
+        {"question_id": "degree", "answer": "bachelor"}, {"question_id": "countries", "answer": list(countries)},
+        {"question_id": "languages", "answer": [{"language": "en", "level": "C1"}]},
+        {"question_id": "study_preference", "answer": study_preference}]})
     assert quick.status_code == 200, quick.text
-    full = client.post("/api/submit/extended", json={"answers": list(full_answers)}, headers={"X-Quiz-Profile-Token": quick.json()["profile_token"]})
+    headers = {"X-Quiz-Profile-Token": quick.json()["profile_token"]}
+    asked = client.get("/api/questions/extended", headers=headers)
+    assert asked.status_code == 200, asked.text
+    courses = [question for question in asked.json()["questions"] if question["id"].startswith("course_interest_")]
+    if rate_first_course:
+        full_answers = [{"question_id": question["id"], "answer": "high"} for question in courses[:1]]
+    full = client.post("/api/submit/extended", json={"answers": list(full_answers)}, headers=headers)
     assert full.status_code == 200, full.text
-    return full.json()
+    return {**full.json(), "courses": courses}
 
 result = {"NL": results("NL"), "DE": results("DE"), "RO": results("RO"),
-          "only RO": results("RO", [{"question_id": "deal_breakers", "answer": ["other_country"]}]),
+          "only RO": results("RO", full_answers=[{"question_id": "deal_breakers", "answer": ["other_country"]}]),
+          "theory": results("NL", "DE", study_preference="mostly_theory"),
+          "practice": results("NL", "DE", study_preference="applied_projects"),
+          "course": results("NL", "DE", study_preference="mostly_theory", rate_first_course=True),
           "universities": client.get("/api/universities").json()["universities"]}
 """
 
@@ -173,6 +202,27 @@ def test_a_student_who_wants_only_romania_learns_that_the_country_is_the_reason(
 def test_the_list_of_universities_names_known_deadlines(site):
     programs = [program for university in site["universities"] for program in university["programs"]]
     assert any(program["application_deadlines"] for program in programs)
+
+
+def test_two_students_who_differ_only_in_theory_or_practice_get_another_order(site):
+    theory, practice = [
+        [program["program_id"] for program in site[name]["comparison"]["programs"] if program["rank"]] for name in ("theory", "practice")]
+    assert theory, "no program has a score"
+    assert site["theory"]["total"] == site["practice"]["total"]  # only the best ones are listed, so these can differ
+    assert theory != practice
+
+
+def test_the_quiz_asks_about_courses_of_the_real_programs_and_a_rated_one_counts(site, catalog):
+    names = {row["id"]: row["name"] for row in catalog["courses"]}
+    asked = {int(question["id"].removeprefix("course_interest_")): question["question"] for question in site["course"]["courses"]}
+    assert 2 <= len(asked) <= 6
+    for id, question in asked.items():
+        assert question.endswith(names[id])
+    rated = next(iter(asked)) // 100
+    parts = {program["program_id"]: part for program in site["course"]["comparison"]["programs"]
+             for part in program["components"] if part["id"] == "courses"}
+    assert (parts[rated]["status"], parts[rated]["points"]) == ("scored", parts[rated]["max_points"])
+    assert {part["status"] for id, part in parts.items() if id != rated} == {"not_asked"}
 
 
 # --- A score for every program that has the facts ---

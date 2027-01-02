@@ -862,7 +862,7 @@ export const ro: Copy = {
         total === 0
           ? "Programele sunt grupate pe universități. Niciunul nu are încă un scor, așa că nu există un loc."
           : `Programele sunt grupate pe universități, începând cu cea la care ai cea mai bună potrivire. Cele fără scor sunt la final. Locul este cel din rezultatele testului tău, din ${count(total, "program", "programe")} cu scor.`,
-      colors: "Textul gri înclinat înseamnă că nu avem ce afișa. La surse, verde înseamnă verificat, iar galben-portocaliu înseamnă neverificat sau inventat.",
+      colors: "Textul gri înclinat înseamnă că nu avem ce afișa. La surse, verde înseamnă verificat, albastru înseamnă interpretarea noastră a paginii, iar galben-portocaliu înseamnă neverificat sau inventat.",
     },
     strengths: "Puncte tari",
     weaknesses: "Puncte slabe",
@@ -987,6 +987,8 @@ export const ro: Copy = {
     countries: { Netherlands: "Țările de Jos", Germany: "Germania", Romania: "România" },
     notVerified: "Neverificat",
     verified: "Verificat",
+    ourReading: "Interpretarea noastră a paginii",
+    notEveryStudent: "Nu primește fiecare student.",
     website: "Site-ul universității",
     tuitionUnknown: "Necunoscut. Partea de buget a scorului folosește o cifră pe care nu am verificat-o.",
     editAnswers: "Modifică răspunsurile",
@@ -1032,6 +1034,7 @@ export const ro: Copy = {
         `Programele sunt grupate pe universități, începând cu cea la care ai cea mai bună potrivire. Locul este cel din rezultatele testului tău, din ${count(total, "program potrivit", "programe potrivite")}.`,
       unknown: "Necunoscut înseamnă că nu avem o valoare sigură. Nu înseamnă niciodată zero sau gratuit.",
       unverified: "Neverificat înseamnă că valoarea este în catalogul nostru, dar fără sursă, dată sau an universitar. Verific-o la universitate.",
+      ourReading: "Interpretarea noastră a paginii înseamnă că am ales valoarea după textul paginii indicate; universitatea nu o spune în această formă.",
       points: "Punctele tari și slabe compară programul cu preferințele pe care le-ai indicat. Nu te descriu pe tine.",
       colors: "Numerele gri sunt valori de mijloc, folosite când lipsesc răspunsul sau datele. Nu arată o potrivire.",
       otherColors: "Textul gri înclinat înseamnă că nu avem ce afișa. La surse, verde înseamnă verificat, iar galben-portocaliu înseamnă neverificat.",

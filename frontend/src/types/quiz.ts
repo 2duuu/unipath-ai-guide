@@ -124,7 +124,7 @@ export type FactValue = string | number | boolean | KnownDeadline[] | FactDetail
 export interface ComparisonFact {
   value: FactValue | null;
   /** `sample`: invented, for trying quiz version 2. */
-  status: 'verified' | 'not_verified' | 'sample' | 'unknown';
+  status: 'verified' | 'our_reading' | 'not_verified' | 'sample' | 'unknown';
   source_url: string | null;
   retrieved_at: string | null;
   academic_year: string | null;

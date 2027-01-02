@@ -1,6 +1,6 @@
 """The comparison data that the full quiz of version 2 returns.
 
-Contract: docs/decisions/0019-quiz-v2-comparison.md, "Response of the full quiz" and "Facts".
+Contract: docs/decisions/0019-quiz-v2-comparison.md, "Response of the full quiz" and "Facts", and 0042, "On the page".
 The exports, saved results and privacy are in test_comparison_files.py.
 """
 import json
@@ -196,25 +196,26 @@ def _known(facts):
 @pytest.mark.parametrize("basis, source, status", [
     ("official", SOURCE, "verified"),
     ("official", {}, "not_verified"),
-    ("editorial", SOURCE, "not_verified"),
+    ("editorial", SOURCE, "our_reading"),
     ("editorial", {}, "not_verified"),
 ], ids=["official", "official without source", "editorial with source", "editorial"])
-def test_every_fact_says_whether_it_is_verified(student, basis, source, status):
+def test_every_fact_says_whether_it_is_verified_or_our_reading(student, basis, source, status):
     add_university(1, program(1))
     add_details(1, ROWS, basis, **source)
-    shown_source = SOURCE if status == "verified" else None
+    shown_source = SOURCE if status in ("verified", "our_reading") else None
     assert _known(facts_of(student.full({}))) == {
         name: fact(value, status, shown_source) for name, value in SHOWN.items()}
 
 
+@pytest.mark.parametrize("basis", ["official", "editorial"])
 @pytest.mark.parametrize("change", [
     *[{name: value} for name in SOURCE for value in (None, "", " ")],
     *[{"source_url": url} for url in ("www.example.test/fees", "ftp://example.test/fees", "javascript:alert(1)", "https://")],
 ], ids=json.dumps)
-def test_a_fact_with_an_incomplete_source_is_not_verified(student, change):
+def test_a_fact_with_an_incomplete_source_is_not_verified(student, basis, change):
     """And no part of the source is shown, so that it does not look verified."""
     add_university(1, program(1))
-    add_details(1, {"dorm": True}, **{**SOURCE, **change})
+    add_details(1, {"dorm": True}, basis, **{**SOURCE, **change})
     assert facts_of(student.full({}))["dorm"] == fact(True, "not_verified")
 
 

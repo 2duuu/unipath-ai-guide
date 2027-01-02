@@ -1,6 +1,6 @@
 """Version 2's comparison data, for the comparison page, the PDF and the Excel file.
 
-Contract: docs/decisions/0019-quiz-v2-comparison.md
+Contract: docs/decisions/0019-quiz-v2-comparison.md and 0042-recommendation-data-of-real-programs.md
 """
 from typing import Any, Dict, Optional, Sequence
 
@@ -10,7 +10,8 @@ from app.quiz.v2.scoring import Result, tuition_fee
 
 SCHEMA_VERSION = "2"
 RANKED_IN_FILE = 100
-VERIFIED, SAMPLE = "verified", "sample"
+VERIFIED, OUR_READING, SAMPLE = "verified", "our_reading", "sample"
+STATUS_OF_BASIS = {"official": VERIFIED, "editorial": OUR_READING}  # with a complete source
 
 # The keys of a program in the results that its comparison repeats
 FROM_RESULT = (
@@ -87,17 +88,17 @@ def _detail_fact(program: ProgramData, name: str, value: Any) -> Dict[str, Any]:
         return fact
     if name in program.invented:
         return {**fact, "value": value, "status": SAMPLE}
-    return {**fact, "value": value, "status": NOT_VERIFIED, **(_verified(program, name) or {})}
+    return {**fact, "value": value, "status": NOT_VERIFIED, **(_recorded(program, name) or {})}
 
 
-def _verified(program: ProgramData, name: str) -> Optional[Dict[str, Any]]:
-    """The source of an official value, if it is complete."""
+def _recorded(program: ProgramData, name: str) -> Optional[Dict[str, Any]]:
+    """The status and the source of a value, if the source is complete."""
     source = program.sources.get(name)
-    if source is None or source.basis != "official":
+    if source is None or source.basis not in STATUS_OF_BASIS:
         return None
     recorded = {
         "source_url": web_address(source.url),
         "retrieved_at": (source.retrieved_at or "").strip(),
         "academic_year": (source.academic_year or "").strip(),
     }
-    return {"status": VERIFIED, **recorded} if all(recorded.values()) else None
+    return {"status": STATUS_OF_BASIS[source.basis], **recorded} if all(recorded.values()) else None

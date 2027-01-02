@@ -76,7 +76,8 @@ The order is: `city`, `degree_level`, `duration_years`, `teaching_language`, `la
 | `status` | When |
 | --- | --- |
 | `unknown` | no valid value; `value` is `null` |
-| `verified` | from a `program_details` row with basis `official` that has an `http(s)` source URL, a retrieval date and an academic year. Only then are `source_url`, `retrieved_at` and `academic_year` filled |
+| `verified` | from a `program_details` row with basis `official` that has an `http(s)` source URL, a retrieval date and an academic year. Only then, and for `our_reading`, are `source_url`, `retrieved_at` and `academic_year` filled |
+| `our_reading` | since [0042](0042-recommendation-data-of-real-programs.md): the same with basis `editorial`. The source fields are filled too |
 | `not_verified` | any other catalog value, also the fallback for `theory_practice` |
 | `sample` | an invented value (`QUIZ_SAMPLE_DATA`) |
 

@@ -5,6 +5,9 @@ import { factText, isKnown, statusText } from '@/lib/comparison/text';
 import { dayOf } from '@/lib/deadlines';
 import type { ComparisonFact } from '@/types/quiz';
 
+/** Facts that say that something exists, not that each student gets it. */
+const NOT_FOR_ALL = ['dorm', 'scholarship'];
+
 export function FactList({ title, keys, facts, website }: {
   title: string;
   keys: string[];
@@ -35,6 +38,7 @@ export function FactList({ title, keys, facts, website }: {
                 </span>
               )}
               {key === DEADLINES && isKnown(facts[key]) && <span className="fact-source">{c.deadlines.check}</span>}
+              {NOT_FOR_ALL.includes(key) && facts[key]?.value === true && <span className="fact-source">{c.notEveryStudent}</span>}
             </dd>
           </div>
         ))}

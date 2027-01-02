@@ -50,8 +50,8 @@ export const factText = (copy: Copy, key: string, fact?: ComparisonFact): string
 
 export const statusText = (copy: Copy, fact?: ComparisonFact): string => {
   if (!isKnown(fact)) return copy.comparison.unknown;
-  const { verified, notVerified, criteria } = copy.comparison;
-  return { verified, not_verified: notVerified, sample: criteria.invented }[fact.status as 'verified' | 'not_verified' | 'sample'];
+  const { verified, ourReading, notVerified, criteria } = copy.comparison;
+  return { verified, our_reading: ourReading, not_verified: notVerified, sample: criteria.invented }[fact.status as Exclude<ComparisonFact['status'], 'unknown'>];
 };
 
 /** Each code has at most one parameter: a field, a study style or a number of courses. */

@@ -103,6 +103,7 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
   const asked = new Set(data.programs.flatMap(({ components }) =>
     components.filter(({ status }) => status !== 'not_asked').map(({ id }) => id)));
   const hasDeadline = data.programs.some(({ facts }) => isKnown(facts[DEADLINES]));
+  const ourReading = data.programs.some(({ facts }) => Object.values(facts).some(({ status }) => status === 'our_reading')) ? [c.about.ourReading] : [];
   const hasSample = data.programs.some((program) => program.sample_data);
   return {
     isCriteria: true,
@@ -139,10 +140,10 @@ function criteriaVersion(copy: Copy, data: ComparisonData): View {
     pageNotice: hasSample ? texts.sampleNotice : '',
     fileNotice: hasSample ? own.fileNotice : '',
     excelHint: own.excelHint(data.in_file.ranked + data.in_file.unranked),
-    pageNotes: [c.factsNote, c.about.unknown, own.tuitionNote, own.indexNote],
-    pdfNotes: [c.about.unknown, c.about.unverified, own.tuitionNote, own.listsNote, own.indexNote],
+    pageNotes: [c.factsNote, c.about.unknown, ...ourReading, own.tuitionNote, own.indexNote],
+    pdfNotes: [c.about.unknown, c.about.unverified, ...ourReading, own.tuitionNote, own.listsNote, own.indexNote],
     excelNotes: [
-      own.ranking(data.total), c.about.unknown, c.about.unverified, own.tuitionNote, own.listsNote, own.colors,
+      own.ranking(data.total), c.about.unknown, c.about.unverified, ...ourReading, own.tuitionNote, own.listsNote, own.colors,
       ...(data.total ? [c.about.gold] : []), own.indexNote, ...(hasDeadline ? [c.deadlines.check] : []),
     ],
   };

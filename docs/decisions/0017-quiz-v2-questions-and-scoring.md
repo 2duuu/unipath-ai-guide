@@ -141,9 +141,9 @@ from the reviewed file ([0037](0037-real-programs-in-the-catalog.md), which also
 | `specializations`, `activities`, `career_goals`, `combines`, `industries`, `work_types`, `environments`, `markets`, `work_settings` | list of option IDs | editorial |
 | `analytical_creative`, `patient_contact` | one option ID | editorial |
 | `subjects` | list of `subjects` options | official, or editorial since 0037 |
-| `theory_practice` | one `theory_practice` option | official |
-| `teaching_formats` | list of `teaching_formats` options | official |
-| `class_size` | `small`, `medium`, `large` | official |
+| `theory_practice` | one `theory_practice` option | official, or editorial since 0042 |
+| `teaching_formats` | list of `teaching_formats` options | official, or editorial since 0042 |
+| `class_size` | `small`, `medium`, `large` | official, or editorial since 0042 |
 | `international_placements`, `entrance_exam`, `state_funded`, `scholarship`, `dorm` | true or false | official |
 | `tuition_eur` | `{"eu_eea": 1000, "swiss": 2000, "other": 3000}`, any may be missing | official |
 | `living_costs_eur` | yearly amount | official |
