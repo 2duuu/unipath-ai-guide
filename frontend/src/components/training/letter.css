@@ -286,6 +286,22 @@
   margin-top: 0.5rem;
 }
 
+/* --- "Your letter" --- */
+
+.letter-whole > * + * {
+  margin-top: 0.75rem;
+}
+
+.letter-parts {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.letter-parts .letter-text textarea {
+  min-height: 8rem;
+}
+
 /* --- Details, preview and history --- */
 
 .letter-fill {
