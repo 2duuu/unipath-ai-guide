@@ -137,8 +137,6 @@ def _catalog_facts(row: UniversityDB) -> Dict[str, Tuple[str, Optional[str]]]:
     }
 
 
-
-
 def build_evidence(db: Session, result: QuizResultDB) -> EvidencePack:
     quiz = QUIZZES[result.quiz_version or 1]
     profile = _build_profile(quiz, result.quiz_answers)

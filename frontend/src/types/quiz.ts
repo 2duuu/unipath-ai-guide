@@ -80,7 +80,7 @@ export interface ComparisonComponent {
   id: string;
   /** Version 2: null unless scored. */
   points: number | null;
-  /** null: not in the student's package, or nothing to score without it. */
+  /** null: nothing to score without it. */
   max_points: number | null;
   /** Version 1: scored, neutral or not_scored. Version 2: scored, unknown or not_asked. */
   status: 'scored' | 'neutral' | 'not_scored' | 'unknown' | 'not_asked';

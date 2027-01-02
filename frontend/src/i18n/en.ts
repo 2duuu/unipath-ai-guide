@@ -25,13 +25,11 @@ export const en = {
   },
 
   common: {
-    premium: "(Premium)",
     processing: "Processing...",
     cancel: "Cancel",
     tryAgain: "Try again",
     close: "Close",
     error: "Error",
-    maybeLater: "Maybe later",
     upgradeToPremium: "Upgrade to Premium",
     seeAllPackages: "See all packages",
     startQuiz: "Start the quiz",
@@ -423,9 +421,6 @@ export const en = {
     fieldsOfStudy: "Fields of study",
     visitWebsite: "Visit the university website",
     closeDetails: "Close details",
-    lockedTitle: "Premium feature locked",
-    lockedText:
-      "The AI compatibility feature is only available with a premium package. Upgrade now to access this feature and many more!",
     fields: {
       stem: "STEM",
       business: "Business & Economics",
@@ -538,9 +533,6 @@ export const en = {
     packageUpdatedTitle: "Package updated",
     packageUpdatedText: "You have successfully switched back to the free package.",
     revertError: "We couldn't switch you back to the free package. Please try again.",
-    lockedTitle: "Premium feature locked",
-    lockedText:
-      "Downloading the PDF report is only available with a premium package. Upgrade now to access this feature and many more!",
     confirmTitle: "Are you sure?",
     confirmText: "If you switch back to the free package, you will lose access to all premium features, including:",
     confirmCancel: "Yes, cancel Premium",

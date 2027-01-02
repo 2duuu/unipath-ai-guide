@@ -113,6 +113,10 @@ export default function Costs() {
   const isFree = limit === COST_LIMITS[PackageTier.FREE].estimates;
   const limitText = isFree ? t.freeLimit(limit, COST_LIMITS[PackageTier.APPLICATION_PREP].estimates) : t.limit(limit ?? estimates.length);
 
+  // The page says it in place of "New estimate" once it knows, and not after there is room again.
+  useEffect(() => {
+    if (isFull) setRefused((before) => (before?.failure === 'full' ? null : before));
+  }, [isFull]);
   useEffect(() => setSignInReason(null), []); // an earlier sign-in was not completed
   const shownBefore = useRef(openId);
   useEffect(() => {

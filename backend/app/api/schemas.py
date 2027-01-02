@@ -64,7 +64,7 @@ class SaveQuizAttemptRequest(BaseModel):
 
 
 class ClaimPackageRequest(BaseModel):
-    package_tier: str  # "free", "basic", "premium", "elite"
+    package_tier: str  # a value of PackageTier
 
 
 class UpgradePackageRequest(BaseModel):

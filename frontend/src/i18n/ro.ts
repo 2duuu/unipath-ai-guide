@@ -32,13 +32,11 @@ export const ro: Copy = {
   },
 
   common: {
-    premium: "(Premium)",
     processing: "Se procesează...",
     cancel: "Anulează",
     tryAgain: "Încearcă din nou",
     close: "Închide",
     error: "Eroare",
-    maybeLater: "Poate mai târziu",
     upgradeToPremium: "Treci la Premium",
     seeAllPackages: "Vezi toate pachetele",
     startQuiz: "Începe testul",
@@ -429,9 +427,6 @@ export const ro: Copy = {
     fieldsOfStudy: "Domenii de studiu",
     visitWebsite: "Vizitează site-ul universității",
     closeDetails: "Închide detaliile",
-    lockedTitle: "Funcționalitate premium blocată",
-    lockedText:
-      "Funcția de compatibilitate AI este disponibilă doar cu un pachet premium. Fă upgrade acum pentru a avea acces la aceasta și la multe altele!",
     fields: {
       stem: "STEM",
       business: "Afaceri și economie",
@@ -544,9 +539,6 @@ export const ro: Copy = {
     packageUpdatedTitle: "Pachet actualizat",
     packageUpdatedText: "Ai revenit cu succes la pachetul gratuit.",
     revertError: "Nu am putut să te readucem la pachetul gratuit. Te rugăm să încerci din nou.",
-    lockedTitle: "Funcționalitate premium blocată",
-    lockedText:
-      "Descărcarea raportului PDF este disponibilă doar cu un pachet premium. Fă upgrade acum pentru a avea acces la aceasta și la multe altele!",
     confirmTitle: "Ești sigur?",
     confirmText: "Dacă revii la pachetul gratuit, vei pierde accesul la toate funcționalitățile premium, inclusiv:",
     confirmCancel: "Da, anulează Premium",

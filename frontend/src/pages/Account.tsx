@@ -1,7 +1,7 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
-import { User, FileText, Calendar, CreditCard, LogOut, Download, ChevronRight, Loader2, Package, Lock, AlertTriangle, Trash2, GraduationCap } from "lucide-react";
+import { User, FileText, Calendar, CreditCard, LogOut, Download, ChevronRight, Loader2, Package, AlertTriangle, Trash2, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,7 +62,6 @@ const Account = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
   const [packageInfo, setPackageInfo] = useState<PackageInfo | null>(null);
-  const [showLockedDialog, setShowLockedDialog] = useState(false);
   const [showRevertDialog, setShowRevertDialog] = useState(false);
   const [isReverting, setIsReverting] = useState(false);
   const { toast } = useToast();
@@ -173,21 +172,8 @@ const Account = () => {
     navigate(ROUTES.home);
   };
 
-  const hasActivePackage = packageInfo && packageInfo.package_tier !== PackageTier.FREE;
-
-  const handleDownloadPDF = (attemptId: number) => {
-    if (!hasActivePackage) {
-      setShowLockedDialog(true);
-    } else {
-      // TODO: Implement PDF download
-      alert(t.pdfComingSoon);
-    }
-  };
-
-  const handleUpgradeClick = () => {
-    setShowLockedDialog(false);
-    navigate(ROUTES.packages);
-  };
+  // TODO: Implement PDF download
+  const handleDownloadPDF = () => alert(t.pdfComingSoon);
 
   const handleRevertToFree = async () => {
     setIsReverting(true);
@@ -435,17 +421,12 @@ const Account = () => {
                                       </ul>
                                     </div>
                                   )}
-                                  <Button 
-                                    variant={hasActivePackage ? "default" : "secondary"}
-                                    className={`mt-4 gap-2 ${WRAPS} ${!hasActivePackage ? 'opacity-60' : ''}`}
-                                    onClick={() => handleDownloadPDF(result.id)}
+                                  <Button
+                                    className={`mt-4 gap-2 ${WRAPS}`}
+                                    onClick={() => handleDownloadPDF()}
                                   >
-                                    {!hasActivePackage && <Lock className="w-4 h-4" />}
-                                    {hasActivePackage && <Download className="w-4 h-4" />}
+                                    <Download className="w-4 h-4" />
                                     {t.downloadFullReport}
-                                    {!hasActivePackage && (
-                                      <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
-                                    )}
                                   </Button>
                                   <ExplanationPanel quizResultId={result.id} />
                                   <div>{deleteButton("results", result)}</div>
@@ -488,17 +469,12 @@ const Account = () => {
                                     </div>
                                   </div>
                                   <Button
-                                    variant={hasActivePackage ? "default" : "secondary"}
                                     size="sm"
-                                    className={`w-full ${WRAPS} ${!hasActivePackage ? 'opacity-60' : ''}`}
-                                    onClick={() => handleDownloadPDF(attempt.id)}
+                                    className={`w-full ${WRAPS}`}
+                                    onClick={() => handleDownloadPDF()}
                                   >
-                                    {!hasActivePackage && <Lock className="w-4 h-4 mr-2" />}
-                                    {hasActivePackage && <Download className="w-4 h-4 mr-2" />}
+                                    <Download className="w-4 h-4 mr-2" />
                                     {t.downloadReport}
-                                    {!hasActivePackage && (
-                                      <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
-                                    )}
                                   </Button>
                                   {deleteButton("attempts", attempt)}
                                 </CardContent>
@@ -614,17 +590,12 @@ const Account = () => {
 
                                 <div className="flex max-sm:flex-col gap-2">
                                   <Button
-                                    variant={hasActivePackage ? "default" : "secondary"}
                                     size="sm"
-                                    className={`flex-1 ${WRAPS} ${!hasActivePackage ? 'opacity-60' : ''}`}
-                                    onClick={() => handleDownloadPDF(latestAttempt.id)}
+                                    className={`flex-1 ${WRAPS}`}
+                                    onClick={() => handleDownloadPDF()}
                                   >
-                                    {!hasActivePackage && <Lock className="w-4 h-4 mr-2" />}
-                                    {hasActivePackage && <Download className="w-4 h-4 mr-2" />}
+                                    <Download className="w-4 h-4 mr-2" />
                                     {t.downloadReport}
-                                    {!hasActivePackage && (
-                                      <span className="ml-2 text-xs opacity-75">{en.common.premium}</span>
-                                    )}
                                   </Button>
                                   <Button
                                     variant="outline"
@@ -734,29 +705,6 @@ const Account = () => {
           </div>
         </div>
       </main>
-
-      {/* Locked Feature Dialog */}
-      <Dialog open={showLockedDialog} onOpenChange={setShowLockedDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-amber-500/10">
-              <Lock className="w-6 h-6 text-amber-600" />
-            </div>
-            <DialogTitle className="text-center">{t.lockedTitle}</DialogTitle>
-            <DialogDescription className="text-center pt-2">
-              {t.lockedText}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col sm:flex-col gap-2 sm:gap-2">
-            <Button onClick={handleUpgradeClick} className="w-full">
-              {en.common.upgradeToPremium}
-            </Button>
-            <Button variant="outline" onClick={() => setShowLockedDialog(false)} className="w-full">
-              {en.common.maybeLater}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Revert to Free Dialog */}
       <Dialog open={showRevertDialog} onOpenChange={setShowRevertDialog}>

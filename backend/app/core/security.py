@@ -212,7 +212,7 @@ def _snapshot_cipher() -> Fernet:
 
 def create_results_snapshot(results: dict) -> str:
     """Encrypt full quiz results, so that an export can prove what the student saw (docs/decisions/0013) and
-    the browser cannot read what the package does not include (0027). Never put answers or IDs of people in it.
+    nobody can read or change them on the way (0027). Never put answers or IDs of people in it.
     """
     return _snapshot_cipher().encrypt(json.dumps(results, separators=(",", ":")).encode()).decode()
 

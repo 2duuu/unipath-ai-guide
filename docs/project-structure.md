@@ -16,7 +16,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   │   ├── llm/              # "Explain these results" panel
 │   │   │   ├── costs/            # Cost calculator: the form, the totals, the split and the files
 │   │   │   ├── training/         # CV and letter training
-│   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
+│   │   │   ├── packages/         # Package cards, claim/upgrade buttons
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
 │   │   ├── contexts/             # React context providers (AuthContext)
 │   │   ├── hooks/                # Reusable React hooks

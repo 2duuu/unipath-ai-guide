@@ -250,3 +250,17 @@ it("the code of the site does not have the name or the code of the package that 
   const found = files.filter((file) => /Choose Confidently|decision_clarity/i.test(readFileSync(path.join(source, file), "utf8")));
   expect(found).toEqual([]);
 });
+
+// What does not exist yet is not sold: it says "coming soon" to every student (0040).
+it.each(LANGUAGES)("has no lock on the PDF report and AI compatibility for a free student, in %s", async (language) => {
+  const said = vi.spyOn(window, "alert").mockImplementation(() => {});
+  student("free");
+  const copy = await openSite("/universities", language);
+  const buttons = await screen.findAllByRole("button", { name: copy.universities.aiCompatibility });
+  expect(buttons[0].querySelector(".lucide-lock")).toBeNull();
+  fireEvent.click(buttons[0]);
+  expect(said).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.body.textContent).not.toMatch(/premium/i);
+  said.mockRestore();
+});

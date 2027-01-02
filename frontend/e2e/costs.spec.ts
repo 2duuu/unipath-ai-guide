@@ -366,12 +366,13 @@ for (const language of ["en", "ro"] as const) {
     const { text, main, total, control } = calculator(page, language);
     page.on("dialog", (dialog) => dialog.accept());
     const { estimates } = await signIn(page, language);
+    await page.goto(CALCULATOR);
     for (let count = 1; count <= 3; count++) {
-      await page.goto(CALCULATOR);
       await control(text.new).click();
       await expect(total).toBeVisible();
+      // Going to the same address again is a reload, which keeps the estimate open.
+      await main.locator("a[href='/cost-calculator']").first().click();
     }
-    await page.goto(CALCULATOR);
     await expect(main.getByText(say(text.freeLimit, { free: 3, n: 10 }))).toBeVisible();
     await expect(main.getByText(text.payForOne)).toBeVisible();
     await expect(main.locator("a[href='/packages']")).toHaveCount(1);

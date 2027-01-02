@@ -67,6 +67,7 @@ Chosen while building, because the owner left them open. Each is easy to change:
 - **The packages page** has three cards: Free, Prepare to Apply, Apply with Support. The card of Free shows €0. Signed out, its button is "Start the career quiz" and opens the quiz; signed in, it is the same button as on the other cards: "Current package", or "Downgrade" through checkout.
   This replaces "no card for Free" of 0026. No card is marked "Popular", because nothing shows that one is.
 - Short descriptions: Free "Take the quiz, compare programs and count the costs" / "Fă testul, compară programe și calculează costurile"; Apply with Support "Everything for applying, with a person who guides you and checks your work" / "Tot ce ai nevoie pentru candidatură, cu un om care te îndrumă și îți verifică munca". Prepare to Apply keeps its own.
+- **The PDF report of the results and "AI compatibility"** do not exist yet. They have no lock and no "Premium" any more: every student reads that they are coming soon, as students with a package did.
 - **Menus:** the calculator is open for everyone; the AI chat stays "Coming soon".
 - **Checkout:** `decision_clarity` in the address is an unknown package, and leads to the packages page. "See the next package" goes through Free, Prepare to Apply and Apply with Support.
 - "Choose Confidently" is not shown anywhere, except as the name on an old invoice.
