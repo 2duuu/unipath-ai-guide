@@ -12,8 +12,8 @@ import {
 } from '@/services/costs';
 
 /** Why a request failed. `gone`: the estimate was deleted elsewhere. `full`: the package has no room for another one. */
-export type CostFailure = 'signIn' | 'notIncluded' | 'gone' | 'full' | 'generic';
-const FAILURES: Record<number, CostFailure> = { 401: 'signIn', 403: 'notIncluded', 404: 'gone' };
+export type CostFailure = 'signIn' | 'gone' | 'full' | 'generic';
+const FAILURES: Record<number, CostFailure> = { 401: 'signIn', 404: 'gone' };
 const statusOf = (error: unknown) => (error instanceof ApiError ? error.status ?? 0 : 0);
 const failureOf = (error: unknown): CostFailure => FAILURES[statusOf(error)] ?? 'generic';
 
@@ -33,8 +33,7 @@ export interface EstimateState {
 }
 
 export interface CostsState {
-  /** Null until it is loaded. */
-  canEdit: boolean | null;
+  isLoaded: boolean;
   estimates: EstimateState[];
   limits: CostsAnswer['limits'];
   exportsUsed: number;
@@ -73,7 +72,7 @@ const RETRIES = [3000, 10_000, 20_000, 28_000];
 
 const newSession = (): Session => ({
   state: {
-    canEdit: null, estimates: [], limits: { estimates: null, exports: null }, exportsUsed: 0,
+    isLoaded: false, estimates: [], limits: { estimates: null, exports: null }, exportsUsed: 0,
     testData: { universities: [], records: [] }, rates: {}, areRatesKnown: false, period: 'month', failure: null, deletionFailure: null,
   },
   headers: {}, hasEnded: false, isLoading: false, isLoadingRates: false, timers: new Map(), running: new Map(), waitingSince: new Map(), changes: 0, tries: 0,
@@ -197,8 +196,8 @@ export async function loadCosts(): Promise<void> {
       });
       for (const id of known) receive(own, id, answer.estimates.find((each) => each.id === id));
     }
-    update(own, { canEdit: answer.can_edit, limits: answer.limits, exportsUsed: answer.exports_used, testData: answer.test_data, failure: null });
-    if (answer.can_edit) retryCosts();
+    update(own, { isLoaded: true, limits: answer.limits, exportsUsed: answer.exports_used, testData: answer.test_data, failure: null });
+    retryCosts();
   } catch (error) {
     if (!own.hasEnded) update(own, { failure: failureOf(error) });
   } finally {

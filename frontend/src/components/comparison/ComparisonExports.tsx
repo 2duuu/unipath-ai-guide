@@ -1,4 +1,4 @@
-/** PDF and Excel downloads. The server decides whether the student's package includes them. */
+/** PDF and Excel downloads. They need a signed-in account. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCopy } from '@/i18n';
@@ -8,8 +8,8 @@ import { requestComparisonExport } from '@/services/exports';
 import { today } from '@/lib/deadlines';
 import type { ComparisonData } from '@/types/quiz';
 
-type Failure = 'signIn' | 'notIncluded' | 'expired' | 'generic';
-const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn', 403: 'notIncluded' };
+type Failure = 'signIn' | 'expired' | 'generic';
+const FAILURES: Record<number, Failure> = { 400: 'expired', 401: 'signIn' };
 
 function download(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -65,7 +65,6 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
   return (
     <div className="comparison-exports">
       <h3>{e.title}</h3>
-      <p>{e.included}</p>
       <div className="comparison-files">
       <div>
       <fieldset>
@@ -100,12 +99,6 @@ export function ComparisonExports({ data, excelHint, selected, snapshot, onSignI
             <p>
               <Link to={ROUTES.login} onClick={onSignIn}>{e.signIn}</Link>{' '}
               <span>{e.signInHint}</span>
-            </p>
-          )}
-          {failure === 'notIncluded' && (
-            <p>
-              <a href={ROUTES.packages} target="_blank" rel="noopener noreferrer">{e.seePackages}</a>{' '}
-              <span>{e.newTab}</span>
             </p>
           )}
         </div>

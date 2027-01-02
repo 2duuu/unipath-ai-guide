@@ -46,7 +46,7 @@ export async function getPackageInfo(): Promise<PackageInfo> {
 }
 
 /**
- * Claim a package for free (testing - DECISION_CLARITY is free)
+ * Claim a package for free (while testing)
  */
 export async function claimPackage(packageTier: PackageTier): Promise<ClaimPackageResponse> {
   const token = tabToken();

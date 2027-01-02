@@ -4,7 +4,6 @@
 
 export enum PackageTier {
   FREE = 'free',
-  DECISION_CLARITY = 'decision_clarity',
   APPLICATION_PREP = 'application_prep',
   GUIDED_SUPPORT = 'guided_support',
 }
@@ -52,11 +51,6 @@ export const PACKAGE_DETAILS: Record<PackageTier, PackageDetails> = {
     price: '0',
     tier: PackageTier.FREE,
   },
-  [PackageTier.DECISION_CLARITY]: {
-    name: 'Choose Confidently',
-    price: '36.30',
-    tier: PackageTier.DECISION_CLARITY,
-  },
   [PackageTier.APPLICATION_PREP]: {
     name: 'Prepare to Apply',
     price: '121',
@@ -69,9 +63,6 @@ export const PACKAGE_DETAILS: Record<PackageTier, PackageDetails> = {
   },
 };
 
-/** From this package on, the comparison is full (docs/decisions/0027-free-and-full-comparison.md). */
-export const FULL_COMPARISON_PACKAGE = PACKAGE_DETAILS[PackageTier.DECISION_CLARITY].name;
-
 export function hasFeature(packageInfo: PackageInfo, feature: PackageFeature): boolean {
   return packageInfo.features.includes(feature);
 }
@@ -83,9 +74,8 @@ export function canDownloadPDF(packageInfo: PackageInfo): boolean {
 // Package tier hierarchy (lower number = lower tier)
 const TIER_HIERARCHY: Record<PackageTier, number> = {
   [PackageTier.FREE]: 0,
-  [PackageTier.DECISION_CLARITY]: 1,
-  [PackageTier.APPLICATION_PREP]: 2,
-  [PackageTier.GUIDED_SUPPORT]: 3,
+  [PackageTier.APPLICATION_PREP]: 1,
+  [PackageTier.GUIDED_SUPPORT]: 2,
 };
 
 export function isUpgrade(currentTier: PackageTier, newTier: PackageTier): boolean {

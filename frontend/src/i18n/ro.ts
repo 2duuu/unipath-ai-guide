@@ -44,7 +44,6 @@ export const ro: Copy = {
     startQuiz: "Începe testul",
     free: "Gratuit",
     vatIncluded: "TVA inclus",
-    popular: "⭐ Popular",
     loading: "Se încarcă...",
     retry: "Reîncearcă",
     connectionError: "Nu am putut contacta UniHub. Verifică conexiunea la internet și încearcă din nou.",
@@ -84,6 +83,7 @@ export const ro: Copy = {
       counselling: "Consiliere",
     },
     about: {
+      compare: "3 programe alăturate, cu punctele fiecărei părți, PDF și Excel",
       applications: "Programele, termenele și reminderele tale într-un singur loc",
       documents: "O listă de verificare pentru fiecare candidatură",
       cost_calculator: "Cât costă de fapt studiile: pe lună, înainte de sosire și pe an",
@@ -93,7 +93,6 @@ export const ro: Copy = {
     explanations: "Explicații pentru rezultatele testului",
     costLimits: (estimates: number, exports: number) => `Calculator de costuri: ${estimates} estimări salvate și ${exports} exporturi în PDF sau Excel`,
     costUnlimited: "Calculator de costuri: estimări și exporturi nelimitate",
-    fullComparison: "Comparația completă: punctele fiecărei părți, 3 programe, PDF și Excel",
     soon: "În curând",
     includedIn: (service: string, name: string) => `${service}. Inclus în ${name}`,
     everythingIn: (name: string) => `Tot ce include pachetul ${name}`,
@@ -267,10 +266,9 @@ export const ro: Copy = {
 
   packages: {
     descriptions: {
-      [PackageTier.FREE]: "Fă testul, vezi rezultatele și compară programe",
-      [PackageTier.DECISION_CLARITY]: "Înțelege-ți rezultatele și păstrează comparația într-un fișier",
+      [PackageTier.FREE]: "Fă testul, compară programe și calculează costurile",
       [PackageTier.APPLICATION_PREP]: "Ține în ordine candidaturile, termenele și documentele",
-      [PackageTier.GUIDED_SUPPORT]: "Vorbește cu un om despre alegerile și candidatura ta",
+      [PackageTier.GUIDED_SUPPORT]: "Tot ce ai nevoie pentru candidatură, cu un om care te îndrumă și îți verifică munca",
     } as Record<PackageTier, string>,
     details: {
       view: "Vezi detalii",
@@ -280,7 +278,6 @@ export const ro: Copy = {
       noteLabel: "Notă:",
       noteText: "Toate pachetele sunt gratuite în perioada de testare. În curând vom adăuga o modalitate reală de plată.",
       notes: {
-        [PackageTier.DECISION_CLARITY]: "UniHub nu prezice niciodată șansele de admitere.",
         [PackageTier.APPLICATION_PREP]: "Toate materialele de aplicare sunt scrise de elev.",
       } as Partial<Record<PackageTier, string>>,
     },
@@ -700,9 +697,6 @@ export const ro: Copy = {
       criterion: "Criteriu",
       points: "Puncte",
       // The maximum is written out, and only a whole number from 20 takes "de".
-      inPackage: (name: string) => `În ${name}`,
-      notShown: "Neafișat",
-      takeAgain: "Pachetul tău include punctele. Fă testul din nou ca să le vezi.",
       pointsOf: (points: string, max: string) => `${points} din ${max} ${Number(max) >= 20 ? "de " : ""}puncte`,
       parts: {
         field: "Domeniu",
@@ -799,23 +793,6 @@ export const ro: Copy = {
       hint: (program: string) => `Ca să adaugi ${program}, alege ce să înlocuiască.`,
       replace: (name: string) => `Înlocuiește ${name}`,
       keep: "Păstrează selecția",
-    },
-    /** What a package adds (docs/decisions/0027-free-and-full-comparison.md). */
-    full: {
-      title: "Vezi comparația completă",
-      intro: "Vezi ce se potrivește și toate informațiile. Comparația completă adaugă cât contează fiecare parte:",
-      adds: [
-        "Punctele fiecărei părți, ca să vezi ce face diferența între programele tale",
-        "Un al treilea program alături",
-        "Fișiere PDF și Excel de păstrat sau de trimis",
-      ],
-      see: "Vezi ce include",
-      partOf: (name: string) => `Face parte din pachetul ${name}.`,
-      stays: "Programele tale rămân selectate.",
-      haveIt: "Ai deja pachetul?",
-      slot: "Al treilea program, în comparația completă",
-      includedIn: (name: string) => `Inclus în ${name}`,
-      third: (name: string) => `Al treilea program face parte din pachetul ${name}.`,
     },
     listLabel: { programs: "Programele comparate", universities: "Universitățile comparate" },
     scoreLabel: "Indice de potrivire cu preferințele",
@@ -1011,7 +988,6 @@ export const ro: Copy = {
     startOver: "Ia-o de la capăt",
     exports: {
       title: "Descarcă rezultatele",
-      included: "Incluse în Choose Confidently și în toate pachetele superioare.",
       pdfPrograms: "Programe în PDF",
       pdf: "Descarcă PDF",
       excel: "Descarcă Excel",
@@ -1019,13 +995,10 @@ export const ro: Copy = {
         total === 1 ? "Fișierul Excel conține singurul program potrivit." : `Fișierul Excel conține toate cele ${count(total, "program", "programe")} potrivite.`,
       preparing: "Pregătim fișierul…",
       ready: "Fișierul a fost descărcat.",
-      newTab: "Linkul se deschide într-o filă nouă, așa că rezultatele rămân aici.",
       signIn: "Autentifică-te",
       signInHint: "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate.",
-      seePackages: "Vezi pachetele",
       errors: {
         signIn: "Autentifică-te ca să descarci fișiere.",
-        notIncluded: "Pachetul tău nu include descărcarea fișierelor.",
         expired: "Aceste rezultate au expirat. Fă din nou testul ca să le descarci.",
         generic: "Nu am putut pregăti fișierul. Încearcă din nou.",
       },
@@ -2054,8 +2027,6 @@ export const ro: Copy = {
     intro: "Adună cât te-ar costa studiile: pe lună, înainte de sosire și pe tot anul. Tu scrii sumele, iar calculatorul spune ce mai lipsește.",
     signIn: "Conectează-te ca să începi",
     signInHint: "Estimările tale se salvează în contul tău și doar tu le poți vedea.",
-    locked: "Calculatorul de costuri face parte din pachetul Choose Confidently și din cele superioare.",
-    keeps: "Estimările salvate înainte rămân aici. Le poți citi și șterge.",
     loading: "Se încarcă estimările tale...",
     loadFailed: "Nu am putut încărca estimările tale.",
     new: "Estimare nouă",
@@ -2064,6 +2035,8 @@ export const ro: Copy = {
     list: "Estimările tale",
     all: "Toate estimările mele",
     limit: (n: number) => `Pachetul tău permite ${n} estimări. Șterge una ca să adaugi alta sau alege un pachet superior.`,
+    freeLimit: (free: number, more: number) => `Calculatorul este gratuit pentru ${free} universități. Ca să adaugi alta, șterge o estimare sau ia pachetul Prepare to Apply, în care încap ${more}.`,
+    payForOne: "Plătește pentru încă o estimare: în curând",
     savedOf: (used: number, limit: number) => `${used} din ${limit} estimări salvate`,
     deleteOne: "Șterge această estimare",
     deleteAll: "Șterge toate estimările mele",
@@ -2077,7 +2050,6 @@ export const ro: Copy = {
       delete: "Nu am putut șterge. Te rugăm să încerci din nou.",
       generic: "Nu s-a salvat încă. Ce ai scris este tot aici și încercăm în continuare.",
       signIn: "Nesalvat: conectarea ta a expirat. Ce ai scris este tot aici. Conectează-te din nou ca să salvezi.",
-      notIncluded: "Nesalvat: pachetul tău nu mai include calculatorul.",
       gone: "Nesalvat: această estimare a fost ștearsă în altă filă sau pe alt dispozitiv.",
     },
     conflict: "Această estimare a fost schimbată în altă filă sau pe alt dispozitiv. Alege ce versiune păstrezi.",
@@ -2286,7 +2258,6 @@ export const ro: Copy = {
       failures: {
         generic: "Nu am putut pregăti fișierul. Nu a consumat un export, decât dacă ai deja fișierul.",
         signIn: "Conectarea ta a expirat. Conectează-te din nou ca să descarci fișierul.",
-        notIncluded: "Pachetul tău nu mai include calculatorul.",
       },
       name: (date: string) => `estimare-costuri-${date}`,
       heading: "Cât ar costa studiile",

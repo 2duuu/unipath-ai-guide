@@ -31,9 +31,10 @@ export interface PackageLine {
   soon: boolean;
 }
 
-/** How much of the cost calculator a package has (docs/decisions/0036-cost-calculator.md). */
+/** How much of the cost calculator a package has. null: unlimited (docs/decisions/0040-two-packages.md). */
+export const COST_LIMITS: Record<PackageTier, { estimates: number | null; exports: number | null }> = limits;
 function costLimits(copy: Copy, tier: PackageTier): string {
-  const { estimates, exports } = limits[tier];
+  const { estimates, exports } = COST_LIMITS[tier];
   return estimates === null || exports === null ? copy.services.costUnlimited : copy.services.costLimits(estimates, exports);
 }
 
@@ -41,13 +42,13 @@ function costLimits(copy: Copy, tier: PackageTier): string {
 function ownLines(copy: Copy, tier: PackageTier): PackageLine[] {
   const plain = (text: string) => ({ text, soon: false });
   return [
-    ...(tier === PackageTier.DECISION_CLARITY ? [plain(copy.services.fullComparison)] : []),
     ...SERVICES.filter((service) => service.package === tier).map(({ id, status }) => ({
       text: serviceName(copy, id),
       about: (copy.services.about as Partial<Record<ServiceId, string>>)[id],
       soon: status === "coming_soon",
     })),
-    plain(tier === PackageTier.FREE ? copy.services.explanations : costLimits(copy, tier)),
+    ...(tier === PackageTier.FREE ? [plain(copy.services.explanations)] : []),
+    plain(costLimits(copy, tier)),
   ];
 }
 

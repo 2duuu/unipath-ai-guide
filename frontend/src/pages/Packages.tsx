@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import CTASection from "@/components/landing/CTASection";
 import { PublicPage } from "@/components/layout/PublicPage";
 import { ClaimPackageButton } from "@/components/packages/ClaimPackageButton";
@@ -7,7 +8,7 @@ import { ViewPackageDetailsButton } from "@/components/packages/ViewPackageDetai
 import { useCopy } from "@/i18n";
 import { PackageTier, PACKAGE_DETAILS } from "@/lib/packages";
 import { ROUTES } from "@/lib/routes";
-import { isPackageSoon, packageLines } from "@/lib/services";
+import { isPackageSoon, packageLines, packageName } from "@/lib/services";
 import { tabToken } from "@/services/tabSignIn";
 
 const Packages = () => {
@@ -32,23 +33,23 @@ const Packages = () => {
         <div className="in">
           <h2 className="allp">{t.allPackages}</h2>
           <div className="plans">
-            {Object.values(PackageTier).filter((tier) => tier !== PackageTier.FREE).map((tier) => {
+            {Object.values(PackageTier).map((tier) => {
               const details = PACKAGE_DETAILS[tier];
-              const isPopular = tier === PackageTier.DECISION_CLARITY;
               return (
-                <div key={tier} className={`plan ${isPopular ? "popular" : ""}`}>
-                  {isPopular && <span className="star">{en.common.popular}</span>}
-                  <h3>{details.name}</h3>
+                <div key={tier} className="plan">
+                  <h3>{packageName(en, tier)}</h3>
                   <p className="about">{en.packages.descriptions[tier]}</p>
-                  <div className="price"><b>€{details.price}</b> <span>{en.common.vatIncluded}</span></div>
+                  <div className="price"><b>€{details.price}</b> {tier !== PackageTier.FREE && <span>{en.common.vatIncluded}</span>}</div>
                   <PackageLines lines={packageLines(en, tier)} />
                   <div className="choose">
                     {isLoggedIn || isPackageSoon(tier) ? (
                       <ClaimPackageButton packageTier={tier} className="btn go" />
+                    ) : tier === PackageTier.FREE ? (
+                      <Link to={ROUTES.quiz} className="btn go">{en.hero.startQuiz}</Link>
                     ) : (
                       <a href={ROUTES.login} className="btn go">{t.logInToGet}</a>
                     )}
-                    <ViewPackageDetailsButton packageTier={tier} className="btn quiet" variant="outline" />
+                    {tier !== PackageTier.FREE && <ViewPackageDetailsButton packageTier={tier} className="btn quiet" variant="outline" />}
                   </div>
                 </div>
               );

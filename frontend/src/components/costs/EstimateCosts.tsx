@@ -1,6 +1,6 @@
 /** The button from a program to a new estimate. Contract: "Links from other pages" in docs/decisions/0036-cost-calculator.md */
 import { useNavigate } from 'react-router-dom';
-import { useCostCalculator } from '@/hooks/use-cost-calculator';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCopy } from '@/i18n';
 import { ROUTES } from '@/lib/routes';
 
@@ -12,7 +12,7 @@ export function EstimateCosts({ program, university, isQuiet = false }: {
 }) {
   const copy = useCopy();
   const navigate = useNavigate();
-  if (!useCostCalculator()) return null;
+  if (!useAuth().user) return null;
   const button = (
     <button
       type="button"

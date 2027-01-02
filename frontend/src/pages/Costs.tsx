@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Check, LoaderCircle } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { LockedBox, SignInLink } from '@/components/applications/Account';
+import { SignInLink } from '@/components/applications/Account';
 import { NAME_LENGTH } from '@/components/applications/Forms';
 import { CostFiles } from '@/components/costs/CostFiles';
 import { CostSplit } from '@/components/costs/CostSplit';
@@ -21,7 +21,9 @@ import {
   chooseEstimate, createEstimate, deleteEstimates, isUnsaved, loadCosts, loadRates, retryCosts, saveCostsNow, useCosts, type CostFailure, type EstimateState,
 } from '@/lib/estimates';
 import { setSignInReason } from '@/lib/keptResults';
+import { PackageTier } from '@/lib/packages';
 import { ROUTES } from '@/lib/routes';
+import { COST_LIMITS } from '@/lib/services';
 import '@/components/applications/applications.css';
 import '@/components/costs/costs.css';
 
@@ -100,14 +102,16 @@ export default function Costs() {
   /** What could not be started. */
   const [refused, setRefused] = useState<{ content: Content; failure: CostFailure } | null>(null);
 
-  const { canEdit, estimates, testData, rates, period } = costs;
+  const { isLoaded, estimates, testData, rates, period } = costs;
   /** What the student pays in a month, everywhere but in the open estimate, or in another period. */
   const toPay = (content: Content, each: Period = 'month') => toPayText(costFor(each, inputOf(content, testData, rates)), copy, content.currency);
-  const isKnown = Boolean(user) && canEdit !== null;
+  const isKnown = Boolean(user) && isLoaded;
   const position = estimates.findIndex(({ id }) => id === openId);
   const estimate = isKnown && position >= 0 ? estimates[position] : null;
   const limit = costs.limits.estimates;
   const isFull = limit !== null && estimates.length >= limit;
+  const isFree = limit === COST_LIMITS[PackageTier.FREE].estimates;
+  const limitText = isFree ? t.freeLimit(limit, COST_LIMITS[PackageTier.APPLICATION_PREP].estimates) : t.limit(limit ?? estimates.length);
 
   useEffect(() => setSignInReason(null), []); // an earlier sign-in was not completed
   const shownBefore = useRef(openId);
@@ -139,8 +143,8 @@ export default function Costs() {
   useEffect(() => {
     if (!names || !isKnown) return;
     navigate(ROUTES.costs, { replace: true, state: null });
-    if (canEdit && !isFull) void start({ ...emptyContent(), program: names.program.slice(0, NAME_LENGTH), university: names.university.slice(0, NAME_LENGTH) });
-  }, [names, isKnown, canEdit, isFull, navigate, start]);
+    if (!isFull) void start({ ...emptyContent(), program: names.program.slice(0, NAME_LENGTH), university: names.university.slice(0, NAME_LENGTH) });
+  }, [names, isKnown, isFull, navigate, start]);
 
   const nameOf = (content: Content, place: number) => estimateName(content, place, testData, copy, language);
   const remove = async () => {
@@ -188,38 +192,33 @@ export default function Costs() {
               : <button type="button" className="applications-button" onClick={() => void loadCosts()}>{copy.common.tryAgain}</button>}
           </div>
         )}
-        {isKnown && !canEdit && <LockedBox>{t.locked}{estimates.length > 0 && ` ${t.keeps}`}</LockedBox>}
 
         {estimate && (
           <>
             <SavingProblems estimate={estimate} position={position} testData={testData} rates={rates} />
-            <div className={canEdit ? 'cost-columns' : undefined}>
-              {canEdit && (
-                <div>
-                  <EstimateForm key={estimate.id} estimate={estimate} testData={testData} rates={rates} />
-                </div>
-              )}
+            <div className="cost-columns">
+              <div>
+                <EstimateForm key={estimate.id} estimate={estimate} testData={testData} rates={rates} />
+              </div>
               <div className="cost-side">
-                <Totals content={estimate.content} testData={testData} rates={rates} areRatesKnown={costs.areRatesKnown} period={period} isEditable={canEdit} />
+                <Totals content={estimate.content} testData={testData} rates={rates} areRatesKnown={costs.areRatesKnown} period={period} />
                 <SaveState estimate={estimate} />
               </div>
             </div>
             <CostSplit content={estimate.content} testData={testData} rates={rates} period={period} />
             <CompareHomes content={estimate.content} testData={testData} rates={rates} period={period} />
-            {canEdit && <CostFiles key={estimate.id} content={estimate.content} position={position} costs={costs} />}
+            <CostFiles key={estimate.id} content={estimate.content} position={position} costs={costs} />
             {deletionFailure}
             <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteOne}</button>
-            {canEdit && (
-              <a
-                className="cost-bar" href={ROUTES.costs}
-                onClick={(event) => {
-                  event.preventDefault();
-                  showTotals();
-                }}
-              >
-                <span>{periodName(period, estimate.content.years, copy)}</span> <strong>{toPay(estimate.content, period)}</strong> <span className="cost-bar-more">{t.totals.seeAll}</span>
-              </a>
-            )}
+            <a
+              className="cost-bar" href={ROUTES.costs}
+              onClick={(event) => {
+                event.preventDefault();
+                showTotals();
+              }}
+            >
+              <span>{periodName(period, estimate.content.years, copy)}</span> <strong>{toPay(estimate.content, period)}</strong> <span className="cost-bar-more">{t.totals.seeAll}</span>
+            </a>
           </>
         )}
 
@@ -228,18 +227,21 @@ export default function Costs() {
             <p role="status" className="applications-status">{isDeleted && t.deleted}</p>
             {refused && (
               <div role="alert" className="applications-alert">
-                <p>{refused.failure === 'full' ? t.limit(limit ?? estimates.length) : t.failures.create}</p>
+                <p>{refused.failure === 'full' ? limitText : t.failures.create}</p>
                 {refused.failure !== 'full' && (
                   <button type="button" className="applications-button" onClick={() => void start(refused.content)}>{copy.common.tryAgain}</button>
                 )}
               </div>
             )}
-            {canEdit && (isFull ? (
-              <p>{t.limit(limit)} <Link to={ROUTES.packages}>{copy.applications.seePackages}</Link></p>
+            {isFull ? (
+              <>
+                <p>{limitText} <Link to={ROUTES.packages}>{copy.applications.seePackages}</Link></p>
+                {isFree && <p className="applications-small">{t.payForOne}</p>}
+              </>
             ) : (
               <button type="button" className="applications-button primary" onClick={() => void start(emptyContent())}>{t.new}</button>
-            ))}
-            {canEdit && limit !== null && estimates.length <= limit && <p className="applications-small cost-used">{t.savedOf(estimates.length, limit)}</p>}
+            )}
+            {limit !== null && estimates.length <= limit && <p className="applications-small cost-used">{t.savedOf(estimates.length, limit)}</p>}
             {estimates.length > 0 ? (
               <section aria-labelledby="cost-list">
                 <h2 id="cost-list" className="cost-list-title">{t.list}</h2>
@@ -260,7 +262,7 @@ export default function Costs() {
                 {deletionFailure}
                 <button type="button" className="applications-button" onClick={() => void remove()}>{t.deleteAll}</button>
               </section>
-            ) : canEdit && <p>{t.empty}</p>}
+            ) : <p>{t.empty}</p>}
           </>
         )}
       </main>

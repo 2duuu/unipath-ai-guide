@@ -98,12 +98,7 @@ const Checkout = () => {
 
   // Get next package in circular loop (includes FREE)
   const getNextPackage = (): PackageTier => {
-    const allPackages = [
-      PackageTier.FREE,
-      PackageTier.DECISION_CLARITY,
-      PackageTier.APPLICATION_PREP,
-      PackageTier.GUIDED_SUPPORT,
-    ];
+    const allPackages = Object.values(PackageTier); // from the lowest to the highest
     const currentIndex = allPackages.indexOf(packageTierParam);
     const nextIndex = (currentIndex + 1) % allPackages.length;
     return allPackages[nextIndex];

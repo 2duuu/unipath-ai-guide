@@ -1,8 +1,7 @@
 /** Three slots to add, change and remove what is compared, with a searchable picker. */
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Lock, Plus, X } from 'lucide-react';
-import { FULL_COMPARISON } from '@/components/comparison/FullComparisonBox';
+import { Plus, X } from 'lucide-react';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, useSelection, type Choice, type Selection } from '@/lib/comparison/selection';
 
@@ -18,7 +17,7 @@ export function Slots({ selection, choices }: {
 }) {
   const copy = useCopy();
   const c = copy.comparison;
-  const { selected, max } = useSelection(selection);
+  const { selected } = useSelection(selection);
   /** The slot being filled. */
   const [slot, setSlot] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -31,10 +30,10 @@ export function Slots({ selection, choices }: {
   useEffect(() => {
     if (removed.current === null) return;
     // To the first empty slot, or to what moved up into this one.
-    const index = selected.length < max ? selected.length : removed.current;
+    const index = selected.length < MAX_COMPARED ? selected.length : removed.current;
     removed.current = null;
     document.getElementById(slotId(selection, index))?.focus();
-  }, [selection, selected, max]);
+  }, [selection, selected]);
   const open = (index: number) => {
     setSlot(index);
     setSearch('');
@@ -58,26 +57,6 @@ export function Slots({ selection, choices }: {
     <>
       <ul className="comparison-slots" aria-label={c.slots.label}>
         {Array.from({ length: MAX_COMPARED }, (_, index) => {
-          if (index >= max) {
-            return (
-              <li key="locked" className="comparison-slot">
-                <a
-                  href={`#${FULL_COMPARISON}`}
-                  className="comparison-slot-locked"
-                  onClick={(event) => {
-                    // Without another entry in the browser's history.
-                    event.preventDefault();
-                    const box = document.getElementById(FULL_COMPARISON);
-                    box?.focus({ preventScroll: true });
-                    box?.scrollIntoView?.({ block: 'center' });
-                  }}
-                >
-                  <Lock aria-hidden="true" className="w-4 h-4" />
-                  {c.full.slot}
-                </a>
-              </li>
-            );
-          }
           const choice = selected[index];
           return choice ? (
             <li key={choice.id} className="comparison-slot filled">
