@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { LANGUAGES, type Language } from "@/test/comparisonFixtures";
+import countedText from "@/test/countedText.json";
 import { PROGRAMS_V2, UNIVERSITIES_V2, fullResponseV2, type ProgramV2 } from "@/test/comparisonV2";
 import { PACKAGE_INFO, UNIVERSITIES_URL, address, comparison, expectPath, openSite, reload, server, textOf, visit } from "@/test/quizResults";
 import { openResultsV2 } from "@/test/quizV2";
@@ -36,6 +37,8 @@ async function openComparison(language: Language) {
     await waitFor(() => choose(program as unknown as Named));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }
+  // Only a student with an account compares two, after pressing the button (docs/decisions/0040-two-packages.md).
+  if (localStorage.getItem("access_token") !== null) fireEvent.click(await screen.findByRole("button", { name: countedText[language].button }));
 }
 async function openApplications(language: Language) {
   await openSite("/applications", language);

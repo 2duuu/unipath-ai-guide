@@ -73,7 +73,9 @@ ESTIMATE = cost_content(university=SECRET)
 
 # The applicant's package includes applications and the training; they have application 1, with date 1, document 1, a letter and a request,
 # application 2 without anything, a CV, and estimate 1.
-SIGNED_IN, QUIZ, APPLICANT = "signed-in", "quiz-profile", "applicant"
+# The free account has no package, so its comparisons are counted.
+SIGNED_IN, QUIZ, APPLICANT, FREE = "signed-in", "quiz-profile", "applicant", "free"
+FREE_ID = 918_273
 # Name: method, path, who sends it, body
 ENDPOINTS = {
     "stats": ("GET", "/api/stats", None, None),
@@ -134,6 +136,8 @@ ENDPOINTS = {
     "delete-letter": ("DELETE", "/api/training/letters/1", APPLICANT, None),
     "save-recommendation-part": ("PUT", "/api/training/recommendations/2/request", APPLICANT, {"content": RECOMMENDATION_PART, "revision": None}),
     "delete-recommendation": ("DELETE", "/api/training/recommendations/1", APPLICANT, None),
+    "comparisons": ("GET", "/api/comparisons", FREE, None),
+    "compare": ("POST", "/api/comparisons", FREE, {"program_ids": [1, 2]}),
     "costs": ("GET", "/api/costs", APPLICANT, None),
     "exchange-rates": ("GET", "/api/costs/rates", APPLICANT, None),
     "add-estimate": ("POST", "/api/costs/estimates", APPLICANT, {"content": ESTIMATE}),
@@ -174,6 +178,7 @@ class Site:
             SIGNED_IN: {"Authorization": f"Bearer {security.create_access_token({'user_id': ACCOUNT_ID})}"},
             QUIZ: profile_headers(PROFILE_ID),
             APPLICANT: {"Authorization": f"Bearer {security.create_access_token({'user_id': APPLICANT_ID})}"},
+            FREE: {"Authorization": f"Bearer {security.create_access_token({'user_id': FREE_ID})}"},
         }
         with SessionLocal() as db:
             db.add_all([
@@ -195,6 +200,9 @@ class Site:
                 StudentProfileDB(
                     id=APPLICANT_ID, username="synthetic_applicant", email="applicant@example.com",
                     package_tier="application_prep",
+                ),
+                StudentProfileDB(
+                    id=FREE_ID, username="synthetic_free", email="free@example.com", package_tier="free",
                 ),
                 StudentProfileDB(
                     id=PROFILE_ID, name="Anonymous", gpa=3.4, fields_of_interest=["stem"],
@@ -259,7 +267,7 @@ class Site:
 
 def _assert_private(text):
     private = [SECRET, USERNAME, PASSWORD, "owner@example.com", "computer_science", "SELECT", "INSERT", "eyJ"]
-    for value in [*private, str(ACCOUNT_ID), str(PROFILE_ID), str(RESULT_ID), str(APPLICANT_ID)]:
+    for value in [*private, str(ACCOUNT_ID), str(PROFILE_ID), str(RESULT_ID), str(APPLICANT_ID), str(FREE_ID)]:
         assert value not in text, f"{value!r} was logged"
 
 

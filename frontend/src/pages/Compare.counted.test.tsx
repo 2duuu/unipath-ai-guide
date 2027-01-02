@@ -8,7 +8,7 @@ import { dictionaries } from "@/i18n";
 import { LANGUAGES, SHOWN, UNIVERSITIES, exportOf, type Language } from "@/test/comparisonFixtures";
 import countedText from "@/test/countedText.json";
 import {
-  COMPARISONS, EXPORT, PACKAGE_INFO, authenticate, comparison, expectPath, openResults, openSite, packageInfo, packageLinks, savedResults, server,
+  COMPARISONS, EXPORT, PACKAGE_INFO, authenticate, comparison, expectPath, openResults, openSite, packageInfo, packageLinks, reload, savedResults, server,
   signOut, textOf, visit,
 } from "@/test/quizResults";
 import { PAID, student, type Tier } from "@/test/services";
@@ -190,6 +190,51 @@ describe.each(LANGUAGES)("the comparison of a free student in %s", (language) =>
     expect(says()).not.toContain(text.none);
   });
 
+  it("says that none is left, and not below, when another tab used the last one", async () => {
+    student("free");
+    server.comparisons = gone(4);
+    await open(A, B);
+    await waitFor(() => expect(button()).not.toBeNull());
+    server.comparisons = gone(5);
+    fireEvent.click(button()!);
+    await waitFor(() => expect(says()).toContain(page.listed(5)));
+    expect(says()).toContain(text.noneHere);
+    expect(says(), "no pair is in these results").not.toContain(text.none);
+    expect(button()).toBeNull();
+    expect(page.articles()).toEqual([]);
+    expect(within(page.panel()).queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: ui.pdf })).toBeDisabled();
+  });
+
+  it("says the same when another tab used the last one before the PDF", async () => {
+    student("free");
+    server.comparisons = gone(4);
+    await open(A);
+    fireEvent.click(page.box(C));
+    await waitFor(() => expect(says()).toContain(page.pdfLeft(1)));
+    server.comparisons = gone(5);
+    fireEvent.click(screen.getByRole("button", { name: ui.pdf }));
+    await waitFor(() => expect(says()).toContain(text.noneHere));
+    expect(says()).not.toContain(text.none);
+    expect(screen.getByRole("button", { name: ui.pdf })).toBeDisabled();
+    expect(within(page.panel()).queryByRole("alert")).not.toBeInTheDocument();
+    expect(builders.pdf).not.toHaveBeenCalled();
+  });
+
+  it("makes the PDF while the pairs cannot be loaded, and lists its pair afterwards", async () => {
+    student("free");
+    server.failures[`GET ${COMPARISONS}`] = { status: 500 };
+    await open(A);
+    fireEvent.click(page.box(C));
+    await settle();
+    expect(server.requests(COMPARISONS, "GET").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: ui.pdf })).toBeEnabled();
+    delete server.failures[`GET ${COMPARISONS}`];
+    fireEvent.click(screen.getByRole("button", { name: ui.pdf }));
+    await waitFor(() => expect(builders.pdf).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(says()).toContain(page.listed(1)));
+  });
+
   it.each(["POST", "GET"] as const)("says when a %s fails, and can try again", async (method) => {
     student("free");
     server.failures[`${method} ${COMPARISONS}`] = method === "POST" ? { status: 500, detail: "Synthetic server text" } : {};
@@ -289,4 +334,123 @@ it("forgets the pairs at sign-out, so the next student does not get them", async
   await waitFor(() => expect(page.says()).toContain(page.left(5)));
   expect(page.articles()).toEqual([]);
   expect(page.pairs()).toEqual([]);
+});
+
+describe("after a failure", () => {
+  const page = site();
+  const alert = () => within(page.panel()).findByRole("alert");
+  const onPage = () => waitFor(() => expect(document.body, "the focus is lost").not.toHaveFocus());
+  const pressWith = async (button: HTMLElement) => {
+    button.focus();
+    fireEvent.click(button);
+    await settle();
+  };
+
+  it("\"Try again\" after loading failed counts nothing, also when the pairs were loaded before", async () => {
+    student("free");
+    await page.open(A, B);
+    await waitFor(() => expect(page.button()).not.toBeNull());
+    await page.backToResults();
+    server.failures[`GET ${COMPARISONS}`] = { status: 500 };
+    await page.openCompare({ press: false });
+    await settle();
+    delete server.failures[`GET ${COMPARISONS}`];
+    // Showing the earlier pairs, and so no alert, is fine too.
+    const shown = within(page.panel()).queryByRole("alert");
+    if (shown) fireEvent.click(within(shown).getByRole("button", { name: page.ui.tryAgain }));
+    await settle();
+    expect(posts()).toEqual([]);
+    expect(page.says()).toContain(page.left(5));
+  });
+
+  it("another pair starts with its own button, not with the failure of the one before", async () => {
+    student("free");
+    server.failures[`POST ${COMPARISONS}`] = { status: 500 };
+    await page.open(A, B);
+    await waitFor(() => expect(page.button()).not.toBeNull());
+    fireEvent.click(page.button()!);
+    await alert();
+    fireEvent.click(page.slotButton(1, page.named("remove", B)));
+    await page.pick(1, C);
+    await settle();
+    expect(within(page.panel()).queryByRole("alert")).not.toBeInTheDocument();
+    expect(page.says()).toContain(page.left(5));
+  });
+
+  it("the focus stays on the page when the button fails, and when trying again works", async () => {
+    student("free");
+    server.failures[`GET ${COMPARISONS}`] = { status: 500 };
+    await page.open(A, B);
+    const shown = await alert();
+    delete server.failures[`GET ${COMPARISONS}`];
+    await pressWith(within(shown).getByRole("button", { name: page.ui.tryAgain }));
+    await onPage();
+    server.failures[`POST ${COMPARISONS}`] = { status: 500 };
+    await pressWith(page.button()!);
+    await alert();
+    await onPage();
+  });
+
+  it("the focus stays on the page when another tab used the last one", async () => {
+    student("free");
+    server.comparisons = gone(4);
+    await page.open(A, B);
+    await waitFor(() => expect(page.button()).not.toBeNull());
+    server.comparisons = gone(5);
+    await pressWith(page.button()!);
+    expect(page.says()).toContain(page.text.noneHere);
+    await onPage();
+  });
+});
+
+describe("when the package ends", () => {
+  it("does not keep showing uncounted programs because the pairs cannot be loaded", async () => {
+    student("application_prep");
+    const page = site();
+    await openResults();
+    // The pairs arrive before the package.
+    let answer!: () => void;
+    const info = packageInfo("application_prep");
+    server.replies[PACKAGE_INFO] = Object.assign(new Promise((resolve) => (answer = () => resolve(info))), info);
+    await reload("/compare");
+    await settle();
+    await act(async () => answer());
+    await waitFor(() => page.expectSelected());
+    await page.pick(0, A);
+    await page.pick(1, B);
+    await waitFor(() => page.expectSelected(A, B));
+    await settle();
+    server.failures[`GET ${COMPARISONS}`] = { status: 500 };
+    await changePackage("free");
+    await settle();
+    expect(page.articles()).toEqual([]);
+  });
+
+  it("compares two when the package cannot be loaded", async () => {
+    student("application_prep");
+    const page = site();
+    await openResults();
+    page.add(A, B, C);
+    await page.openCompare();
+    server.failures[PACKAGE_INFO] = { status: 500 };
+    await changePackage("free");
+    await waitFor(() => page.expectSelected(A, B));
+  });
+});
+
+it("an answer that arrives after another pair was chosen does not move the focus", async () => {
+  student("free");
+  const page = site();
+  await page.open(A, B);
+  await waitFor(() => expect(page.button()).not.toBeNull());
+  let answer!: () => void;
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  server.replies[`POST ${COMPARISONS}`] = () => waiting.then(() => ({ limit: 5, pairs: [pair(A, B)] }));
+  fireEvent.click(page.button()!);
+  fireEvent.click(page.slotButton(1, page.named("remove", B)));
+  const next = page.slotButton(1, page.ui.addProgram);
+  await waitFor(() => expect(next).toHaveFocus());
+  await act(async () => answer());
+  await settle();
+  expect(next).toHaveFocus();
 });
