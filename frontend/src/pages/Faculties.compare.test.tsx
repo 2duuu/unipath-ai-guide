@@ -1,16 +1,17 @@
 /** Choosing universities to compare in the universities list (docs/contracts.md, "Comparison page"). */
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { address, comparison, openSite, stored } from "@/test/quizResults";
+import { address, comparedAtOnce, comparison, openSite, stored } from "@/test/quizResults";
+import { student } from "@/test/services";
 import { LANGUAGES, UNIVERSITIES, type University } from "@/test/comparisonFixtures";
 
 const [NORTH, SMALL, TEI, SOUTH, BARE] = UNIVERSITIES;
 
 describe.each(LANGUAGES)("the universities list in %s", (language) => {
-  const { ui, named, expectSelected } = comparison(language);
+  const { ui, named, limitMessage, expectSelected } = comparison(language);
   const button = (action: "add" | "remove", university: University) => screen.getByRole("button", { name: named(action, university) });
   const add = (...universities: University[]) => universities.forEach((university) => fireEvent.click(button("add", university)));
-  const link = (count: number) => screen.queryByRole("link", { name: `${ui.compareUniversities} (${count} ${ui.of} 3)` });
+  const link = (count: number) => screen.queryByRole("link", { name: `${ui.compareUniversities} (${count} ${ui.of} ${comparedAtOnce()})` });
   const expectAdded = (...universities: University[]) => {
     for (const university of UNIVERSITIES) {
       const isAdded = universities.includes(university);
@@ -49,10 +50,11 @@ describe.each(LANGUAGES)("the universities list in %s", (language) => {
   });
 
   it("explains the limit and changes nothing until the student chooses", async () => {
+    student("application_prep");
     await openList();
     add(NORTH, SMALL, TEI, SOUTH);
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent(ui.limitUniversities);
+    expect(alert).toHaveTextContent(limitMessage("universities"));
     expectAdded(NORTH, SMALL, TEI);
     fireEvent.click(within(alert).getByRole("button", { name: ui.keep }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -61,6 +63,7 @@ describe.each(LANGUAGES)("the universities list in %s", (language) => {
   });
 
   it("does not lose the focus when a search hid the card of the fourth", async () => {
+    student("application_prep");
     const copy = await openList();
     add(NORTH, SMALL, TEI, SOUTH);
     fireEvent.change(screen.getByRole("textbox", { name: copy.universities.searchLabel }), { target: { value: BARE.name } });
@@ -72,6 +75,7 @@ describe.each(LANGUAGES)("the universities list in %s", (language) => {
   });
 
   it("replaces a university in the same position", async () => {
+    student("application_prep");
     await openList();
     add(NORTH, SMALL, TEI, SOUTH);
     fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: named("replace", SMALL) }));

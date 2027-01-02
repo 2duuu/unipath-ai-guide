@@ -6,10 +6,11 @@ full quiz; altered ones hold the same results.
 import json
 import logging
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
-from app.core import security
+from app.core import packages, security
 from app.db.database import ProgramDB, SessionLocal, StudentProfileDB, UniversityDB
 from tests.core.access_contract import FREE_TIERS, PAID_TIERS, changed, expired_snapshot, results_in, server_with_key, snapshot_of
 from tests.core.quiz_profile_tokens import signed_token
@@ -29,6 +30,8 @@ EXPORT = "/api/exports/comparison"
 TOTAL = 12
 BAD_SNAPSHOT = {"detail": "These results are invalid or have expired"}
 NOT_FOUND = {"detail": "Program not found in these results"}
+TEXTS = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "comparisonLimits.json"
+SIDE_BY_SIDE = {"free": 2, "application_prep": 3, "guided_support": 3}
 
 
 class Exporter:
@@ -96,8 +99,9 @@ def test_excel_has_every_matched_program_by_rank(exporter):
     assert_nothing_hidden_is_shown(data)
 
 
-@pytest.mark.parametrize("ranks", [[12, 1, 7, 3], [11], list(range(TOTAL, 0, -1))], ids=["four", "one", "all"])
+@pytest.mark.parametrize("ranks", [[12, 1, 7], [11]], ids=["three", "one"])
 def test_pdf_has_the_chosen_programs_by_rank(exporter, ranks):
+    exporter.set_tier("application_prep")
     by_rank = {program["rank"]: program for program in exporter.export()["programs"]}
     data = exporter.export(format="pdf", program_ids=[by_rank[rank]["program_id"] for rank in ranks])
     assert (data["format"], data["total"]) == ("pdf", TOTAL)
@@ -139,6 +143,24 @@ def test_every_account_can_export(exporter, tier):
     assert exporter.export()["total"] == TOTAL
     first = compared(exporter.results)[0]
     assert exporter.export(format="pdf", program_ids=[first["program_id"]])["programs"] == [first]
+
+
+def test_the_website_says_the_same_numbers_side_by_side():
+    assert json.loads(TEXTS.read_text("utf-8")) == SIDE_BY_SIDE
+    assert {packages.PackageTier(tier).value: count for tier, count in packages.COMPARED_AT_ONCE.items()} == SIDE_BY_SIDE
+
+
+@pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
+def test_a_pdf_has_no_more_programs_than_the_package_has_side_by_side(exporter, tier):
+    exporter.set_tier(tier)
+    allowed = SIDE_BY_SIDE.get(tier, 2)
+    ids = [program["program_id"] for program in compared(exporter.results)]
+    assert len(exporter.export(format="pdf", program_ids=ids[:allowed])["programs"]) == allowed
+    refused = exporter.send(format="pdf", program_ids=ids[:allowed + 1])
+    assert refused.status_code == 403
+    assert "programs" not in refused.json()
+    # Excel holds the whole list for everyone.
+    assert len(exporter.export()["programs"]) == TOTAL
 
 
 @pytest.mark.parametrize("tier", [*FREE_TIERS, *PAID_TIERS])
@@ -215,12 +237,10 @@ def test_invalid_body(exporter, body):
     assert exporter.send(body).status_code == 422
 
 
-@pytest.mark.parametrize("body, expected", [
-    ({**XLSX, "snapshot": "x" * 1_500_000}, (400, BAD_SNAPSHOT)),
-    ({**PDF, "program_ids": list(range(1, 51))}, (400, BAD_SNAPSHOT)),
-], ids=["1,500,000 characters", "50 programs"])
-def test_the_limits_themselves_are_allowed(exporter, body, expected):
-    assert _result(exporter.send(body)) == expected
+def test_the_limits_themselves_are_allowed(exporter):
+    assert _result(exporter.send({**XLSX, "snapshot": "x" * 1_500_000})) == (400, BAD_SNAPSHOT)
+    # Valid, but more than any package has side by side. 0040 does not say which problem is reported first.
+    assert exporter.send({**PDF, "program_ids": list(range(1, 51))}).status_code in (400, 403)
 
 
 @pytest.mark.parametrize("kind", [

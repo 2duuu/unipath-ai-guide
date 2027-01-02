@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, storedLocally, visited } from "@/test/quizResults";
+import { student } from "@/test/services";
 import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, type Language } from "@/test/comparisonFixtures";
 import type { ComparisonExport } from "@/types/quiz";
 
@@ -47,8 +48,8 @@ const box = (program: (typeof SHOWN)[number], language: Language = "en") =>
 const { add, openCompare, backToResults } = comparison();
 
 describe("choosing the programs in the PDF", () => {
-  it("offers every shown program, starts with the selection, and allows more than three", async () => {
-    signIn();
+  it("offers every shown program, starts with the selection, and allows three with a package", async () => {
+    student("application_prep");
     await openResults();
     await openCompare();
     expect(within(group()).getAllByRole("checkbox")).toHaveLength(SHOWN.length);
@@ -62,16 +63,16 @@ describe("choosing the programs in the PDF", () => {
       if (program === A || program === C) expect(box(program)).toBeChecked();
       else expect(box(program)).not.toBeChecked();
     }
-    for (const program of [B, D, E]) fireEvent.click(box(program));
+    for (const program of [B, D]) fireEvent.click(box(program));
     fireEvent.click(box(C));
     click(UI.en.pdf);
 
     await waitFor(() => expect(downloads).toHaveLength(1));
     const body = JSON.parse(server.requests(EXPORT)[0].data);
     expect(Object.keys(body).sort()).toEqual(["format", "program_ids", "snapshot"]);
-    expect([...body.program_ids].sort()).toEqual([A, B, D, E].map(({ program_id }) => program_id).sort());
+    expect([...body.program_ids].sort()).toEqual([A, B, D].map(({ program_id }) => program_id).sort());
 
-    for (const program of [A, B, D, E]) fireEvent.click(box(program));
+    for (const program of [A, B, D]) fireEvent.click(box(program));
     expect(button("en", "pdf")).toBeDisabled();
     // The PDF choice does not change the comparison.
     comparison().expectSelected(A, C);

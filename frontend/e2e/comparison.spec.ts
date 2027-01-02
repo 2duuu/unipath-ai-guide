@@ -74,7 +74,7 @@ const articles = (page: Page) => page.getByRole("tabpanel").getByRole("article")
 
 /** From the results to the comparison page. */
 async function openCompare(page: Page, press = byPointer) {
-  await press(page.getByRole("link", { name: /^(Compare programs|Compară programe) \(\d (of|din) 3\)$/ }));
+  await press(page.getByRole("link", { name: /^(Compare programs|Compară programe) \(\d (of|din) [23]\)$/ }));
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Compare|Compară)$/);
 }
@@ -95,6 +95,9 @@ async function expectScrollableArticles(page: Page) {
   await articles(page).last().scrollIntoViewIfNeeded();
   await expect(articles(page).last()).toBeInViewport();
 }
+
+/** What the third place and the message about the limit say to a student without a package (docs/decisions/0040-two-packages.md). */
+const THIRD_PLACE = "3 at a time with Prepare to Apply";
 
 const PASSWORD = "synthetic-password-1";
 async function createAccount(page: Page) {
@@ -134,9 +137,13 @@ async function signIn(page: Page, press = byPointer) {
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 }
-/** Signs in a student without a package before the page opens. */
-async function startSignedIn(page: Page) {
+/** Signs in a student with the package Prepare to Apply, who compares three at a time, before the page opens. */
+async function startWithPackage(page: Page) {
   const { access_token } = await createAccount(page);
+  const claimed = await page.request.post("/api/user/claim-package", {
+    data: { package_tier: "application_prep" }, headers: { Authorization: `Bearer ${access_token}` },
+  });
+  expect(claimed.ok(), await claimed.text()).toBe(true);
   await page.evaluate((token) => localStorage.setItem("access_token", token), access_token);
 }
 
@@ -158,7 +165,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("a signed-out student compares three programs with all points, signs in and exports them without a package", async ({ page, isMobile }) => {
+test("a signed-out student compares two programs with all points, signs in and exports them without a package", async ({ page, isMobile }) => {
   test.slow();
   await openProgramResults(page);
   const names: string[] = [];
@@ -167,9 +174,10 @@ test("a signed-out student compares three programs with all points, signs in and
     names.push(await programName(page, index));
     scores.push(await card(page, index).locator(".score-circle").innerText());
   }
-  for (const index of [0, 1, 2, 3]) await addButton(page, index).click();
-  await expect(page.getByRole("alert")).toContainText("You can compare up to 3 programs.");
-  await expect(page.getByRole("alert").getByRole("link")).toHaveCount(0);
+  for (const index of [0, 1, 2]) await addButton(page, index).click();
+  await expect(page.getByRole("alert")).toContainText("You can compare up to 2 programs.");
+  await expect(page.getByRole("alert").getByRole("link", { name: THIRD_PLACE, exact: true })).toHaveAttribute("href", "/packages");
+  await expectNoPageOverflow(page);
   await page.getByRole("button", { name: "Keep my selection" }).click();
   await expect(page.locator(".quiz-container").locator("a[href='/packages']")).toHaveCount(0);
   await expectNoPageOverflow(page);
@@ -179,18 +187,20 @@ test("a signed-out student compares three programs with all points, signs in and
   const pdf = page.getByRole("button", { name: "Download PDF" });
   const excel = excelButton(page);
   const expectComplete = async () => {
-    await expect(articles(page)).toHaveCount(3);
+    await expect(articles(page)).toHaveCount(2);
     for (const article of await articles(page).all()) expect(await partsWithPoints(article).count()).toBeGreaterThan(1);
     for (const button of [pdf, excel]) await expect(button).toBeVisible();
-    await expect(panel.locator("a[href^='/packages']")).toHaveCount(0);
+    await expect(panel.locator("a[href^='/packages']")).toHaveCount(1);
+    await expect(slots(page).nth(2).getByRole("link", { name: THIRD_PLACE, exact: true })).toBeVisible();
+    await expect(slots(page).nth(2).getByRole("button")).toHaveCount(0);
     await expect(panel).not.toContainText(/Choose Confidently|full comparison/);
     await expectNoPageOverflow(page);
   };
   await expectComplete();
-  await signIn(page);
+  await signIn(page, byKeyboard);
   await expectComplete();
   await expect(signInLink(page)).toHaveCount(0);
-  for (const index of [0, 1, 2]) {
+  for (const index of [0, 1]) {
     expect(await partsWithPoints(articles(page).nth(index)).count()).toBeGreaterThan(1);
     await expect(articles(page).nth(index)).toContainText(names[index]);
     await expect(articles(page).nth(index)).toContainText(scores[index]);
@@ -201,14 +211,12 @@ test("a signed-out student compares three programs with all points, signs in and
   await expectNoPageOverflow(page);
   if (isMobile) await expectScrollableArticles(page);
 
-  // A fourth program goes only into the PDF.
-  await page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox", { checked: false }).first().check();
   const document = await download(page, pdf);
   expect(document.name).toMatch(/^UniHub_comparison_\d{4}-\d{2}-\d{2}\.pdf$/);
   const pages = await readPdf(document.bytes);
   const text = pdfText(pages);
-  for (const name of names.slice(0, 3)) expect(text).toContain(squash(name));
-  expect(pdfWords(pages).match(new RegExp(`\\b\\d+ of ${total}\\b`, "g"))?.length).toBeGreaterThanOrEqual(4);
+  for (const name of names.slice(0, 2)) expect(text).toContain(squash(name));
+  expect(pdfWords(pages).match(new RegExp(`\\b\\d+ of ${total}\\b`, "g"))?.length).toBeGreaterThanOrEqual(2);
 
   const workbook = await download(page, excel);
   expect(workbook.name).toMatch(/^UniHub_programs_\d{4}-\d{2}-\d{2}\.xlsx$/);
@@ -224,17 +232,17 @@ test("a signed-out student compares three programs with all points, signs in and
   expect(rows).toEqual([...rows].sort((a, b) => best(a.university) - best(b.university) || a.rank - b.rank));
   expect(new Set(rows.map(({ university }) => university)).size).toBeLessThan(rows.length); // some share a university
   for (const name of names) expect(rows.map((row) => row.name)).toContain(name);
-  // Only the best of the three compared programs is marked.
-  const compared = rows.filter(({ name }) => names.slice(0, 3).includes(name));
+  // Only the best of the two compared programs is marked.
+  const compared = rows.filter(({ name }) => names.slice(0, 2).includes(name));
   const marked = rows.filter(({ mark }) => mark);
   expect(marked.map(({ mark }) => mark)).toEqual(["★ Best match of the programs you compared"]);
-  expect(names.slice(0, 3)).toContain(marked[0].name);
+  expect(names.slice(0, 2)).toContain(marked[0].name);
   expect(marked[0].rank).toBe(Math.min(...compared.map(({ rank }) => rank)));
   expect(page.url()).toMatch(/\/compare$/);
 
   // Everything is still there on the results.
   await backToResults(page);
-  await expect(page.getByRole("link", { name: "Compare programs (3 of 3)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Compare programs (2 of 2)" })).toBeVisible();
 });
 
 test("a student who creates an account from the comparison keeps the quiz and the comparison", async ({ page }) => {
@@ -288,8 +296,9 @@ test("a student who creates an account from the comparison keeps the quiz and th
   for (const name of names) expect(text).toContain(squash(name));
 });
 
-test("the whole journey works with the keyboard alone", async ({ page }) => {
+test("the whole journey works with the keyboard alone, with a package", async ({ page }) => {
   test.slow();
+  await startWithPackage(page);
   await openProgramResults(page, byKeyboard);
   const names = await Promise.all([0, 1, 2, 3].map((index) => programName(page, index)));
   for (const index of [0, 1, 2, 3]) await byKeyboard(addButton(page, index));
@@ -338,9 +347,8 @@ test("the whole journey works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/compare$/);
 
-  await signIn(page, byKeyboard);
   await expect(articles(page)).toHaveCount(3);
-  const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").first();
+  const box = page.getByRole("group", { name: "Programs in the PDF" }).getByRole("checkbox").nth(1); // one of the three: a fourth would be refused
   const checked = await box.isChecked();
   await tabTo(box);
   await page.keyboard.press("Space");
@@ -380,7 +388,7 @@ test("tabbing backwards never hides the focused control", async ({ page }) => {
     return hidden;
   };
 
-  await startSignedIn(page);
+  await startWithPackage(page);
   await openProgramResults(page);
   for (const index of [0, 1, 2]) await addButton(page, index).click();
   const firstOnCard = card(page, 0).getByRole("button", { name: /^Remove from comparison: / });
@@ -580,7 +588,8 @@ test("comparing and exporting work in Romanian", async ({ page }) => {
   expect(readXlsx(excel.bytes).map((sheet) => sheet.name)).toEqual(["Programe", "Date și surse", "Despre acest fișier"]);
 });
 
-test("a student compares universities from the list without taking the quiz", async ({ page, isMobile }) => {
+test("a student with a package compares three universities from the list without taking the quiz", async ({ page, isMobile }) => {
+  await startWithPackage(page);
   await page.goto("/universities");
   const names = page.locator("h3.font-display");
   await expect(names.first()).toBeVisible();
@@ -590,6 +599,8 @@ test("a student compares universities from the list without taking the quiz", as
     // The first one not added yet, because an added one has another button.
     added.push((await add.first().getAttribute("aria-label") ?? await add.first().innerText()).replace("Add to comparison: ", ""));
     await add.first().click();
+    // The limit is 2 until the site knows the package.
+    if (index === 0) await expect(page.getByRole("link", { name: "Compare universities (1 of 3)" })).toBeVisible();
   }
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("You can compare up to 3 universities.");
@@ -626,7 +637,7 @@ test("the bar in the universities list does not block the cards beside its link"
   await page.goto("/universities");
   const add = page.getByRole("button", { name: /^Add to comparison: / });
   await add.first().click();
-  const link = page.getByRole("link", { name: "Compare universities (1 of 3)" });
+  const link = page.getByRole("link", { name: "Compare universities (1 of 2)" });
   const button = add.nth(8);
   // Scroll until the button is level with the link, which covers only its middle or nothing of it.
   await expect(async () => {
@@ -638,7 +649,7 @@ test("the bar in the universities list does not block the cards beside its link"
   const { x, y, height } = (await button.boundingBox())!;
   expect(x + 12).toBeLessThan((await link.boundingBox())!.x);
   await page.mouse.click(x + 12, y + height / 2);
-  await expect(page.getByRole("link", { name: "Compare universities (2 of 3)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Compare universities (2 of 2)" })).toBeVisible();
 });
 
 /** Scrolls down, follows a header link to the page that is already open, and expects only a scroll to the top. */
@@ -672,7 +683,7 @@ async function expectOnlyScrollsUp(page: Page, isMobile: boolean, link: string, 
 test("the header link to the open universities list scrolls up and keeps the comparison", async ({ page, isMobile }) => {
   await page.goto("/universities");
   await page.getByRole("button", { name: /^Add to comparison: / }).first().click();
-  const compare = page.getByRole("link", { name: "Compare universities (1 of 3)" });
+  const compare = page.getByRole("link", { name: "Compare universities (1 of 2)" });
   await expect(compare).toBeVisible();
   await expectOnlyScrollsUp(page, isMobile, "Universities");
   await expect(compare).toBeVisible();

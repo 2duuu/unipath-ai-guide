@@ -8,13 +8,14 @@ import { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 
 import type { ComparisonProgram } from "@/types/quiz";
 import { SHOWN, UNIVERSITIES, fullQuizResponse, type Language, type University } from "./comparisonFixtures";
 import romanian from "./romanian.json";
+import servicesText from "./servicesText.json";
 
 /** Visible strings that docs/contracts.md fixes. */
 export const UI = {
   en: {
     comparePrograms: "Compare programs", add: "Add to comparison", remove: "Remove from comparison",
     empty: "You have not added any programs yet.", score: "Preference match index", noChance: "It is not an admission chance.",
-    limit: "You can compare up to 3 programs.", replace: "Replace", keep: "Keep my selection",
+    limit: "You can compare up to {n} programs.", replace: "Replace", keep: "Keep my selection",
     edit: "Edit answers", reset: "Start over", pdf: "Download PDF", excel: "Download Excel", of: "of",
     group: "Programs in the PDF", signIn: "Sign in", packages: "See packages",
     signInHint: "Your quiz will be saved to your account, and you will come back to these results.",
@@ -23,7 +24,7 @@ export const UI = {
     backToResults: "Back to your results", compareUniversities: "Compare universities",
     selection: "Your selection", addProgram: "Add a program", addUniversity: "Add a university", change: "Change",
     chooseProgram: "Choose a program", chooseUniversity: "Choose a university", search: "Search by name",
-    nothingFound: "Nothing matches your search.", limitUniversities: "You can compare up to 3 universities.",
+    nothingFound: "Nothing matches your search.", limitUniversities: "You can compare up to {n} universities.",
     yourMatches: "Your matches", matchesHere: "of the programs in your results", bestMatch: "Best match",
     noMatchHere: "None of the programs in your results is at this university.",
     quizForMatches: "Take the full quiz to see your matches here.", tryAgain: "Try again",
@@ -335,6 +336,16 @@ export async function openResults(language: Language = "en") {
   return copy;
 }
 
+/** How many the student compares side by side, by what the server answers about the account (docs/decisions/0040-two-packages.md). */
+export function comparedAtOnce() {
+  const { package_tier } = server.replies[PACKAGE_INFO] as Partial<ReturnType<typeof packageInfo>>;
+  const isKnown = localStorage.getItem("access_token") !== null && !server.failures[PACKAGE_INFO];
+  return isKnown && ["application_prep", "guided_support"].includes(package_tier ?? "") ? 3 : 2;
+}
+/** The links to the packages, which a place or a message without a package has. */
+export const packageLinks = (inside: HTMLElement) =>
+  within(inside).queryAllByRole("link").filter((link) => link.getAttribute("href") === "/packages");
+
 type Item = ComparisonProgram | University;
 /** How the contract names a program or a university in buttons. */
 const label = (item: Item) => ("program_id" in item ? `${item.program_name}, ${item.university_name}` : item.name);
@@ -351,7 +362,9 @@ export function comparison(language: Language = "en") {
     screen.getByText(`Synthetic reasoning ${program.program_id}`).closest<HTMLElement>(".match-card")!;
   const cardButton = (action: "add" | "remove", program: ComparisonProgram) =>
     within(card(program)).getByRole("button", { name: named(action, program) });
-  const compareLink = (count: number) => screen.getByRole("link", { name: `${ui.comparePrograms} (${count} ${ui.of} 3)` });
+  const compareLink = (count: number) => screen.getByRole("link", { name: `${ui.comparePrograms} (${count} ${ui.of} ${comparedAtOnce()})` });
+  const limitMessage = (kind: "programs" | "universities" = "programs") =>
+    ui[kind === "programs" ? "limit" : "limitUniversities"].replace("{n}", String(comparedAtOnce()));
 
   // On the comparison page.
   const pageHeading = () => screen.getByRole("heading", { level: 1, name: ui.heading });
@@ -373,7 +386,7 @@ export function comparison(language: Language = "en") {
     });
 
   return {
-    ui, label, named, card, cardButton, compareLink, pageHeading, tab, panel, slots, articles, slotButton, dialog, choices,
+    ui, label, named, card, cardButton, compareLink, limitMessage, pageHeading, tab, panel, slots, articles, slotButton, dialog, choices,
     add: (...programs: ComparisonProgram[]) => programs.forEach((program) => fireEvent.click(cardButton("add", program))),
     /** On the quiz results: exactly these programs are marked as added. */
     expectAdded: (shown: ComparisonProgram[], ...programs: ComparisonProgram[]) => {
@@ -385,7 +398,7 @@ export function comparison(language: Language = "en") {
       expect(compareLink(programs.length)).toHaveAttribute("href", "/compare");
     },
     openCompare: async () => {
-      fireEvent.click(screen.getByRole("link", { name: new RegExp(`^${ui.comparePrograms} \\(\\d ${ui.of} 3\\)$`) }));
+      fireEvent.click(screen.getByRole("link", { name: new RegExp(`^${ui.comparePrograms} \\(\\d ${ui.of} ${comparedAtOnce()}\\)$`) }));
       await screen.findByRole("heading", { level: 1, name: ui.heading });
       expect(address()).toBe("/compare");
     },
@@ -396,7 +409,7 @@ export function comparison(language: Language = "en") {
     },
     choose: (item: Item) => fireEvent.click(choices([item])[0].element),
     article: (item: Item) => within(panel()).getByRole("article", { name: (name) => name.includes(title(item)) }),
-    /** On the comparison page: exactly these are compared, in this order, and the other slots are empty. */
+    /** On the comparison page: exactly these are compared, in this order. The other slots are empty, or lead to the packages. */
     expectSelected: (...items: Item[]) => {
       const kind = tab("programs").getAttribute("aria-selected") === "true" ? "addProgram" : "addUniversity";
       const shown = articles();
@@ -407,7 +420,12 @@ export function comparison(language: Language = "en") {
         expect(slotButton(index, named("change", item))).toBeEnabled();
         expect(slotButton(index, named("remove", item))).toBeEnabled();
       });
-      for (let index = items.length; index < 3; index++) expect(slotButton(index, ui[kind])).toBeEnabled();
+      for (let index = items.length; index < comparedAtOnce(); index++) expect(slotButton(index, ui[kind])).toBeEnabled();
+      for (let index = comparedAtOnce(); index < 3; index++) {
+        expect(within(slots()[index]).queryAllByRole("button")).toEqual([]);
+        expect(within(slots()[index]).getByRole("link", { name: servicesText[language].thirdPlace })).toHaveAttribute("href", "/packages");
+      }
+      expect(packageLinks(panel())).toHaveLength(3 - comparedAtOnce());
     },
     /** Works for tabs that react to pressing and for those that react to clicking. */
     openTab: (name: "programs" | "universities") => {

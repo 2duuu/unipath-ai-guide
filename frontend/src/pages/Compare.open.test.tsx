@@ -1,6 +1,6 @@
 /**
- * The results and the comparison have no locks: everyone, signed out included, sees the points of every part and compares three
- * programs (docs/decisions/0040-two-packages.md, "The comparison"). Everything is real except HTTP. Files: Quiz.exports.test.tsx.
+ * The results and the comparison have no locks: everyone, signed out included, sees the points of every part and compares two
+ * programs (docs/decisions/0040-two-packages.md, "The comparison"). The limit: Compare.limit.test.tsx. Everything is real except HTTP. Files: Quiz.exports.test.tsx.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -15,7 +15,7 @@ import { v2Copy } from "@/test/quizV2Copy";
 
 type Item = Parameters<ReturnType<typeof comparison>["named"]>[1];
 const as = (item: unknown) => item as Item;
-const [A, B, C] = PROGRAMS_V2;
+const [A, B] = PROGRAMS_V2;
 const WHO = ["signed out", "free"] as const;
 const arrive = (who: (typeof WHO)[number]) => {
   if (who === "signed out") return;
@@ -28,12 +28,12 @@ const accountHas = (given: object) => {
   server.account = { saved_at: SAVED_AT, comparison: given, snapshot: FRESH_SNAPSHOT } as unknown as typeof server.account;
 };
 
-/** What the page itself, without the header and the footer, says or shows about packages and locks. */
-function expectNoLocks() {
+/** What the page itself, without the header and the footer, says or shows about packages and locks. Only the third place leads to them. */
+function expectNoLocks(thirdPlaces = 0) {
   const own = [...document.querySelectorAll<HTMLElement>("main, .quiz-container")];
   expect(own).not.toEqual([]);
   for (const part of own) {
-    expect(part.querySelectorAll("a[href^='/packages']"), "links to the packages").toHaveLength(0);
+    expect(part.querySelectorAll("a[href^='/packages']"), "links to the packages").toHaveLength(thirdPlaces);
     expect(part.querySelectorAll("svg.lucide-lock"), "locks").toHaveLength(0);
     expect(textOf(part)).not.toMatch(/Choose Confidently|Included in|Inclus în|full comparison|comparația completă/i);
     expect(textOf(part)).not.toMatch(/\bnull\b|undefined|\bNaN\b/);
@@ -60,22 +60,22 @@ describe.each(ALL)("for a student who is $who, in $language", ({ language, who }
     expectNoLocks();
   });
 
-  it("the comparison has three places, the points of every part and the files", async () => {
+  it("the comparison has two programs, the points of every part and the files", async () => {
     await openResultsV2("full", fullResponseV2(), language);
-    for (const program of [A, B, C]) fireEvent.click(screen.getByRole("button", { name: page.named("add", as(program)) }));
-    fireEvent.click(screen.getByRole("link", { name: `${ui.comparePrograms} (3 ${ui.of} 3)` }));
-    await waitFor(() => page.expectSelected(as(A), as(B), as(C)));
-    for (const program of [A, B, C]) expectPoints(page.article(as(program)), program, language);
+    for (const program of [A, B]) fireEvent.click(screen.getByRole("button", { name: page.named("add", as(program)) }));
+    fireEvent.click(screen.getByRole("link", { name: `${ui.comparePrograms} (2 ${ui.of} 2)` }));
+    await waitFor(() => page.expectSelected(as(A), as(B)));
+    for (const program of [A, B]) expectPoints(page.article(as(program)), program, language);
     for (const name of [ui.pdf, ui.excel]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
-    expectNoLocks();
+    expectNoLocks(1);
   });
 
   it("version 1's comparison has them too", async () => {
     await openResults(language);
     const copy = dictionaries[language];
-    page.add(SHOWN[0], SHOWN[1], SHOWN[2]);
+    page.add(SHOWN[0], SHOWN[1]);
     await page.openCompare();
-    page.expectSelected(SHOWN[0], SHOWN[1], SHOWN[2]);
+    page.expectSelected(SHOWN[0], SHOWN[1]);
     const text = textOf(page.article(SHOWN[0]));
     const scored = SHOWN[0].components.filter(({ points, max_points }) => points !== null && max_points > 0);
     expect(scored.length).toBeGreaterThan(3);
@@ -84,7 +84,7 @@ describe.each(ALL)("for a student who is $who, in $language", ({ language, who }
       expect(text, id).toContain(`${copy.comparison.components[id]} ${written} / ${max_points}`);
     }
     expect(screen.getByRole("button", { name: ui.pdf })).toBeInTheDocument();
-    expectNoLocks();
+    expectNoLocks(1);
   });
 });
 
@@ -139,7 +139,7 @@ describe("a comparison that a tab kept from before", () => {
     await waitFor(() => expect(page.articles()).toHaveLength(1));
     expectPoints(page.article(as(A)), A, "en");
     expect(server.requests("/api/quiz/latest-results", "PUT"), "the old one is not saved").toEqual([]);
-    expectNoLocks();
+    expectNoLocks(1);
   });
 
   it.each([["full", { access: "full" }], ["none, as the server answers now", {}]])("stays when its access is %s", async (_case, access) => {

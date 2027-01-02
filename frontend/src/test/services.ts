@@ -154,13 +154,16 @@ const COST_LIMITS = { free: "3", application_prep: "10", guided_support: null };
 const limitLine = (language: Language, tier: Tier) =>
   (COST_LIMITS[tier] === null ? texts[language].noLimits : texts[language].limits.replace(/\{n\}/g, COST_LIMITS[tier]));
 const everythingIn = (language: Language, tier: Tier) => `${texts[language].everythingIn} ${packageName(language, tier)}`;
+/** Free compares 2 programs at a time; Apply with Support does not repeat this line (0040). */
+const threeAtOnce = (language: Language) => texts[language].threeAtOnce;
 /** The lines that this package adds to the one below it. */
 export function linesOf(language: Language, tier: Tier): Line[] {
   const services = SERVICES.filter((each) => each.package === tier).map(({ id, status }) =>
     ({ name: SERVICE_NAMES[language][id], soon: status === "coming_soon", explained: EXPLAINED.includes(id) }));
   const plain = (name: string) => ({ name, soon: false, explained: false });
   return [
-    ...services, ...(tier === "free" ? [plain(EXPLANATIONS[language])] : []), plain(limitLine(language, tier)),
+    ...services, ...(tier === "free" ? [plain(EXPLANATIONS[language])] : []),
+    ...(tier === "application_prep" ? [plain(threeAtOnce(language))] : []), plain(limitLine(language, tier)),
   ];
 }
 export function contentsOf(language: Language, tier: Tier): Line[] {
@@ -169,8 +172,8 @@ export function contentsOf(language: Language, tier: Tier): Line[] {
 }
 
 const known = (language: Language) =>
-  // The limits first, because they start with the name of a service.
-  [...TIERS.map((tier) => limitLine(language, tier)), ...TIERS.map((tier) => everythingIn(language, tier)), EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
+  // These first, because they start with the name of a service.
+  [threeAtOnce(language), ...TIERS.map((tier) => limitLine(language, tier)), ...TIERS.map((tier) => everythingIn(language, tier)), EXPLANATIONS[language], ...Object.values(SERVICE_NAMES[language])];
 /** A line that the contract does not have keeps its whole text as its name. */
 function readLine(language: Language, item: Element): Line {
   const text = textOf(item);

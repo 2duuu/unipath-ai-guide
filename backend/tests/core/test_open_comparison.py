@@ -170,9 +170,9 @@ def test_an_encrypted_text_that_is_not_a_snapshot_is_refused(client):
 @pytest.mark.parametrize("choice", ["xlsx", "pdf"])
 def test_the_files_need_an_account_and_no_package(client, choice):
     body = _full_quiz(client, {})
-    ids = [program["program_id"] for program in body["comparison"]["programs"][:3]]
+    ids = [program["program_id"] for program in body["comparison"]["programs"][:2]]
     request = {"format": choice, "snapshot": body["snapshot"], **({"program_ids": ids} if choice == "pdf" else {})}
     assert client.post(EXPORT, json=request).status_code == 401
     data = _ok(client.post(EXPORT, json=request, headers=sign_in("free")))
-    assert data["programs"][:3] == body["comparison"]["programs"][:3]
-    assert len(data["programs"]) == (3 if choice == "pdf" else 12)
+    assert data["programs"][:2] == body["comparison"]["programs"][:2]
+    assert len(data["programs"]) == (2 if choice == "pdf" else 12)

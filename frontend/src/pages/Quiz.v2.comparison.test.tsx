@@ -9,9 +9,10 @@ import {
   PROGRAMS_V2, SNAPSHOT_V2, TEXT_V2, UNIVERSITIES_V2, fullResponseV2, type ProgramV2,
 } from "@/test/comparisonV2";
 import {
-  TAB_KEY, UNIVERSITIES_URL, address, click, comparison, finishQuickQuiz, openSite, server, statusText, stored, storedLocally, visit,
+  TAB_KEY, UNIVERSITIES_URL, address, click, comparedAtOnce, comparison, finishQuickQuiz, openSite, server, statusText, stored, storedLocally, visit,
   visited, type Copy,
 } from "@/test/quizResults";
+import { student } from "@/test/services";
 import {
   KINDS, card, findQuestion, findResults, forward, openResultsV2, replyWith, response, startFull, type V2Result,
 } from "@/test/quizV2";
@@ -38,7 +39,7 @@ function controls(language: Language, item: unknown, result: V2Result) {
 }
 
 describe.each(LANGUAGES)("the quick quiz's results in %s", (language) => {
-  const { ui, named: nameOf, expectSelected } = comparison(language);
+  const { ui, named: nameOf, limitMessage, expectSelected } = comparison(language);
   const reply = response("quick");
   // A fourth university passes the limit.
   reply.unranked.push({ ...reply.unranked[0], university_id: 45, university_name: "Example Romanian University" } as unknown as V2Result);
@@ -48,7 +49,7 @@ describe.each(LANGUAGES)("the quick quiz's results in %s", (language) => {
     return { ...structuredClone(UNIVERSITIES_V2[0]), id, name, name_en: name } as University;
   });
   const on = (index: number) => controls(language, items[index], results[index]);
-  const link = (count: number) => screen.queryByRole("link", { name: `${ui.compareUniversities} (${count} ${ui.of} 3)` });
+  const link = (count: number) => screen.queryByRole("link", { name: `${ui.compareUniversities} (${count} ${ui.of} ${comparedAtOnce()})` });
 
   it("add ranked and unranked universities, which the universities tab then compares", async () => {
     server.replies[UNIVERSITIES_URL] = { universities: items, total: items.length };
@@ -76,11 +77,12 @@ describe.each(LANGUAGES)("the quick quiz's results in %s", (language) => {
     expect(stored.slice(writes)).toEqual([]);
   });
 
-  it("explain the limit of three universities and let the student replace one", async () => {
+  it("explain the limit of three universities and let the student with a package replace one", async () => {
+    student("application_prep");
     await openResultsV2("quick", reply, language);
     for (const index of [0, 1, 2, 3]) on(index).press("add");
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent(ui.limitUniversities);
+    expect(alert).toHaveTextContent(limitMessage("universities"));
     expect(alert).toHaveFocus();
     [true, true, true, false].forEach((isAdded, index) => on(index).expectAdded(isAdded));
     fireEvent.click(within(alert).getByRole("button", { name: nameOf("replace", items[1]) }));
@@ -91,7 +93,7 @@ describe.each(LANGUAGES)("the quick quiz's results in %s", (language) => {
 });
 
 describe.each(LANGUAGES)("the full quiz's results in %s", (language) => {
-  const { ui, compareLink, openCompare, expectSelected, backToResults, named: nameOf } = comparison(language);
+  const { limitMessage, compareLink, openCompare, expectSelected, backToResults, named: nameOf } = comparison(language);
   const reply = fullResponseV2();
   const results = [...reply.matches, ...reply.unranked];
   const on = (program: ProgramV2) => controls(language, program, results.find(({ program_id }) => program_id === program.program_id)!);
@@ -113,11 +115,12 @@ describe.each(LANGUAGES)("the full quiz's results in %s", (language) => {
     expect(compareLink(1)).toBeInTheDocument();
   });
 
-  it("explain the limit of three programs and let the student replace one", async () => {
+  it("explain the limit of three programs and let the student with a package replace one", async () => {
+    student("application_prep");
     await openResultsV2("full", reply, language);
     for (const program of [A, U1, B, U2]) on(program).press("add");
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent(ui.limit);
+    expect(alert).toHaveTextContent(limitMessage());
     on(U2).expectAdded(false);
     fireEvent.click(within(alert).getByRole("button", { name: nameOf("replace", named(U1)) }));
     for (const program of PROGRAMS_V2) on(program).expectAdded([A, U2, B].includes(program));
@@ -167,13 +170,13 @@ it("forgets the programs and the kept comparison when starting over", async () =
 });
 
 describe("starting over and the chosen universities", () => {
-  const { ui, named: nameOf, expectSelected, slotButton } = comparison();
+  const { named: nameOf, expectSelected } = comparison();
   const offerUniversities = (universities: University[]) => {
     server.replies[UNIVERSITIES_URL] = { universities, total: universities.length };
   };
-  const openUniversities = async () => {
+  const openUniversities = async (...chosen: University[]) => {
     await visit("/compare?tab=universities");
-    await waitFor(() => slotButton(2, ui.addUniversity));
+    await waitFor(() => expectSelected(...chosen));
   };
 
   it.each(KINDS)("clears them on version 2's results of the %s quiz", async (kind) => {
@@ -187,15 +190,13 @@ describe("starting over and the chosen universities", () => {
       fireEvent.click(forward(copy));
       await findResults(copy, "full");
     }
-    await openUniversities();
-    expectSelected(technical, engineering);
+    await openUniversities(technical, engineering);
     await visit("/quiz");
     await findResults(copy, kind);
 
     click(copy.comparison.startOver);
     await findQuestion("degree");
     await openUniversities();
-    expectSelected();
   });
 
   // Regression guard: version 1's results do not offer universities.
@@ -209,8 +210,7 @@ describe("starting over and the chosen universities", () => {
     await finishQuickQuiz(copy.quiz);
     click(copy.comparison.startOver);
     await screen.findByText("Synthetic quick?");
-    await openUniversities();
-    expectSelected(technical);
+    await openUniversities(technical);
   });
 });
 
