@@ -859,7 +859,7 @@ export const en = {
         total === 0
           ? "Programs are listed by university. None of them has a score yet, so there is no rank."
           : `Programs are listed by university, the one with your best match first and those without a score last. The rank is the place in your quiz results, out of ${total} ${total === 1 ? "program" : "programs"} with a score.`,
-      colors: "Grey italic text means that there is nothing to show. In the sources, green means verified and amber means not verified or invented.",
+      colors: "Grey italic text means that there is nothing to show. In the sources, green means verified, blue means our reading of the page and amber means not verified or invented.",
     },
     strengths: "Strong points",
     weaknesses: "Weak points",
@@ -987,6 +987,8 @@ export const en = {
     countries: { Netherlands: "Netherlands", Germany: "Germany", Romania: "Romania" } as Record<string, string>,
     notVerified: "Not verified",
     verified: "Verified",
+    ourReading: "Our reading of the page",
+    notEveryStudent: "Not every student gets one.",
     website: "University website",
     tuitionUnknown: "Unknown. The budget part of the score uses a figure we have not verified.",
     editAnswers: "Edit answers",
@@ -1032,6 +1034,7 @@ export const en = {
         `Programs are listed by university, the one with your best match first. The rank is the place in your quiz results, out of ${total} matched ${total === 1 ? "program" : "programs"}.`,
       unknown: "Unknown means that we have no reliable value. It never means zero or free.",
       unverified: "Not verified means that our catalog has the value but no recorded source, date or academic year. Check it with the university.",
+      ourReading: "Our reading of the page means that we chose the value from words on the linked page; the university does not state it in this form.",
       points: "Strong and weak points compare the program with the preferences you stated. They do not describe you.",
       colors: "Grey numbers are middle values, used without an answer or data. They are not a match.",
       otherColors: "Grey italic text means that there is nothing to show. In the sources, green means verified and amber means not verified.",

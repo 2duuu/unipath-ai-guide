@@ -623,6 +623,10 @@
   color: #14532d;
 }
 
+.fact-status.our_reading {
+  color: #1d4f8c;
+}
+
 .comparison-exports {
   margin-top: 2rem;
   padding: 1.5rem;

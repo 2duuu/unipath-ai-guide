@@ -33,19 +33,22 @@ courses. For the 92 real programs these were unknown, so those answers changed n
   one. Neither says that every student gets it.
 - **Entrance exam** is true if a test or an aptitude procedure takes part in deciding who gets a place. A check that is only advice is false.
 - Unknown stays unknown. `state_funded` is unknown for all: the Netherlands and Germany have no such place, and the owner has not decided how the quiz treats that.
+- The academic year of a value is the one that the page names, or else 2026-2027, the year in which it was read.
 - English requirements are not stored as `language_level`, because that removes programs and the pages use other scales.
 
 ## On the page, in the PDF and in the Excel file
 
 - A fact of the comparison with the basis `editorial` and a complete source has the new status `our_reading`, with `source_url`, `retrieved_at` and `academic_year`.
   With an incomplete source, or none, it stays `not_verified`. Old saved results do not change.
-- `our_reading` is shown as "Our reading of the page" / "Interpretarea noastră a paginii", with the link, like a verified fact.
+- `our_reading` is shown as "Our reading of the page" / "Interpretarea noastră a paginii", with the link, like a verified fact, but in blue.
+  Where one is shown, a note says that we chose the value and the university does not state it in this form.
 - When `dorm` or `scholarship` is known and true, the list of facts on the page says under it "Not every student gets one." / "Nu primește fiecare student."
 
 ## Not in it
 
 The entry requirements for a Romanian student (diploma, subjects, English tests) are collected, but the site has no place for them yet. `bac_profiles` and `places` are
-filled in where the page is clear. They are for the student profile, a later step.
+filled in where the page is clear: a page that asks only for the theoretical track accepts `real` and `uman`, and one that requires maths in
+the Bac accepts `real`. It stays empty where a separate maths test is another way in. They are for the student profile, a later step.
 
 ## Acceptance checks
 

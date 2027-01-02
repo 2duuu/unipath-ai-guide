@@ -1,7 +1,8 @@
 """Build the website's catalog, data/catalog.db, from data/real_programs.json.
 
 Run from backend/: python -m scripts.build_catalog
-Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "Details for the build".
+Contract: docs/decisions/0037-real-programs-in-the-catalog.md, "Details for the build",
+and 0042-recommendation-data-of-real-programs.md, "Three kinds of values".
 """
 import json
 import os
@@ -12,7 +13,7 @@ from typing import Any, Dict, List
 from sqlalchemy import create_engine, insert
 
 from app.db.catalog import CATALOG_PATH, CATALOG_TABLES
-from app.db.database import Base, ProgramDB, ProgramDetailDB, UniversityDB
+from app.db.database import Base, CourseDB, ProgramDB, ProgramDetailDB, UniversityDB
 from app.matching.comparison import web_address
 from app.quiz.v2.data import is_day, is_valid
 
@@ -21,9 +22,15 @@ FIRST_ID = 1000  # the test catalog has the lower ones
 
 UNIVERSITY_KEYS = {"id", "name", "country", "city", "website"}
 PROGRAM_KEYS = {"id", "university_id", "name", "degree_level", "field", "facts", "tags"}
+OPTIONAL_PROGRAM_KEYS = frozenset({"readings", "courses"})
 SOURCE_KEYS = {"source_url", "excerpt", "retrieved_at", "academic_year"}
 REQUIRED_TAGS = {"quiz_field", "specializations"}
-TAGS = REQUIRED_TAGS | {"subjects", "activities", "combines"}
+TAGS = REQUIRED_TAGS | {
+    "subjects", "activities", "combines", "analytical_creative", "work_settings", "work_types", "industries", "environments", "markets",
+    "patient_contact",
+}
+READINGS = {"theory_practice", "teaching_formats", "class_size", "career_goals"}  # ours, from words on a page
+MAX_COURSES = 10
 FACTS = {
     "teaching_language", "program_page", "city", "application_deadlines", "length_semesters", "semester_fee_eur", "places",
     "bac_profiles", "extra_language", "tuition_eur", "living_costs_eur", "city_population", "language_level", "entrance_exam",
@@ -45,7 +52,8 @@ def build_catalog(source: Path, target: Path) -> None:
                 Base.metadata.create_all(connection, tables=CATALOG_TABLES)
                 for table, items in rows.items():
                     # Every row with the same columns; what is missing stays empty, not the table's default.
-                    connection.execute(insert(table), [{**dict.fromkeys(_columns(items)), **item} for item in items])
+                    if items:
+                        connection.execute(insert(table), [{**dict.fromkeys(_columns(items)), **item} for item in items])
         finally:
             engine.dispose()
         built.chmod(0o644)
@@ -95,7 +103,7 @@ def _check_id(where: str, id: Any, used: set) -> None:
 
 
 def _rows(data: Dict[str, List[dict]]) -> dict:
-    universities, programs, details = [], [], []
+    universities, programs, details, courses = [], [], [], []
     ids, names = set(), set()
     for item in data["universities"]:
         where = _where("University", item)
@@ -112,17 +120,21 @@ def _rows(data: Dict[str, List[dict]]) -> dict:
     used, taken = set(), set()
     for item in data["programs"]:
         where = _where("Program", item)
-        _check_keys(where, item, PROGRAM_KEYS)
+        _check_keys(where, item, PROGRAM_KEYS, OPTIONAL_PROGRAM_KEYS)
         _check_id(where, item["id"], used)
         for key in ("name", "degree_level", "field"):
             _check(_is_text(item[key]), f"{where}: {key} is empty")
         _check(item["university_id"] in ids, f"{where}: its university is not in the file")
         _check((item["university_id"], item["name"]) not in taken, f"{where}: the university has this name twice")
         taken.add((item["university_id"], item["name"]))
-        facts, tags = item["facts"], item["tags"]
-        _check(isinstance(facts, dict) and isinstance(tags, dict), f"{where}: facts and tags must be objects")
+        facts, tags, readings = item["facts"], item["tags"], item.get("readings", {})
+        for key, values in (("facts", facts), ("tags", tags), ("readings", readings)):
+            _check(isinstance(values, dict), f"{where}: {key} must be an object")
         details += _facts(where, item["id"], facts)
+        details += _readings(where, item["id"], readings)
         details += _tags(where, item["id"], tags)
+        if "courses" in item:
+            courses += _courses(f"{where}, courses", item["id"], item["courses"])
         semesters = facts["length_semesters"]["value"] if "length_semesters" in facts else None
         programs.append({
             **{key: item[key] for key in ("id", "university_id", "name", "degree_level", "field")},
@@ -130,24 +142,44 @@ def _rows(data: Dict[str, List[dict]]) -> dict:
             "duration_years": semesters // 2 if semesters and semesters % 2 == 0 else None,
         })
     details.sort(key=lambda row: (row["program_id"], row["name"]))
-    return {UniversityDB.__table__: universities, ProgramDB.__table__: programs, ProgramDetailDB.__table__: details}
+    return {UniversityDB.__table__: universities, ProgramDB.__table__: programs, ProgramDetailDB.__table__: details, CourseDB.__table__: courses}
 
 
 def _facts(where: str, program_id: int, facts: dict) -> List[dict]:
     _check("teaching_language" in facts, f"{where}: missing teaching_language")
-    rows = []
-    for name, fact in facts.items():
-        at = f"{where}, {name}"
-        _check(name in FACTS, f"{at}: not a fact")
-        _check(isinstance(fact, dict), f"{at}: must be an object")
-        _check_keys(at, fact, SOURCE_KEYS | {"value"})
-        for key in sorted(SOURCE_KEYS):
-            _check(_is_text(fact[key]), f"{at}: {key} is empty")
-        _check(web_address(fact["source_url"]) is not None, f"{at}: source_url is not an address")
-        _check(is_day(fact["retrieved_at"]), f"{at}: retrieved_at is not a date")
-        _check(is_valid(name, fact["value"]), f"{at}: the value has the wrong form")
-        rows.append({"program_id": program_id, "name": name, "basis": "official", **fact})
-    return rows
+    return [_sourced(where, program_id, name, fact, FACTS, "fact", "official") for name, fact in facts.items()]
+
+
+def _readings(where: str, program_id: int, readings: dict) -> List[dict]:
+    return [_sourced(where, program_id, name, reading, READINGS, "reading", "editorial") for name, reading in readings.items()]
+
+
+def _sourced(where: str, program_id: int, name: str, entry: Any, allowed: set, kind: str, basis: str) -> dict:
+    at = f"{where}, {name}"
+    _check(name in allowed, f"{at}: not a {kind}")
+    _check_source(at, entry, "value")
+    _check(is_valid(name, entry["value"]), f"{at}: the value has the wrong form")
+    return {"program_id": program_id, "name": name, "basis": basis, **entry}
+
+
+def _check_source(at: str, entry: Any, content: str) -> None:
+    """An object with `content` and a complete source."""
+    _check(isinstance(entry, dict), f"{at}: must be an object")
+    _check_keys(at, entry, SOURCE_KEYS | {content})
+    for key in sorted(SOURCE_KEYS):
+        _check(_is_text(entry[key]), f"{at}: {key} is empty")
+    _check(web_address(entry["source_url"]) is not None, f"{at}: source_url is not an address")
+    _check(is_day(entry["retrieved_at"]), f"{at}: retrieved_at is not a date")
+
+
+def _courses(at: str, program_id: int, entry: Any) -> List[dict]:
+    _check_source(at, entry, "names")
+    names = entry["names"]
+    _check(isinstance(names, list) and 1 <= len(names) <= MAX_COURSES, f"{at}: names must be a list of 1 to {MAX_COURSES}")
+    _check(all(_is_text(name) and name == name.strip() for name in names), f"{at}: a name is empty or has spaces at its ends")
+    _check(len(set(names)) == len(names), f"{at}: a name is used twice")
+    # The same IDs in every build, so that saved ratings keep their course.
+    return [{"id": program_id * 100 + place, "program_id": program_id, "name": name} for place, name in enumerate(names, 1)]
 
 
 def _tags(where: str, program_id: int, tags: dict) -> List[dict]:
