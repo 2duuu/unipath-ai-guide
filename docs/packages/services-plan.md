@@ -3,6 +3,9 @@
 Status: **approved by the owner on 2026-12-25**, with the recommended answer to all three decisions. Nothing here is built yet.
 The navbar (PR 48) is merged. SERV-1 has its contract: [0026](../decisions/0026-one-list-of-services.md).
 
+**Changed on 2027-01-02 by [0040](../decisions/0040-two-packages.md):** there are two packages, Prepare to Apply and Apply with Support. Everything that this plan puts in package 1 is free, except the AI chat, which is in Prepare to Apply.
+Where this page speaks of package 1, or of the free and the paid comparison, it is history.
+
 ## Why
 
 The package menu lists 20 benefits. Some are the same thing twice, some are parts of another one, and many do not exist.
@@ -14,14 +17,14 @@ After this plan there are 8 services. Each has one name, one page and one packag
 
 | Service | Page | From package | Today |
 | --- | --- | --- | --- |
-| Quiz and results | `/quiz` | Free; PDF report from 1 | Works; the PDF report is not built |
-| Compare programs | `/compare` | Free: basic; full from 1 | Works, with everything open to everyone |
-| Cost calculator | `/cost-calculator` | 1; more estimates and files from 2 and 3 | Works with the student's own amounts ([0036](../decisions/0036-cost-calculator.md)) |
-| AI chat | new | 1 | Not built |
-| My applications | `/applications` | 2 | Works |
-| Documents | `/documents` | 2 | Checklist works; no review by a person |
-| CV and letter training | `/cv-and-letter-training` | 2 | The CV ([0028](../decisions/0028-cv-and-letter-training.md)), the motivation letter ([0033](../decisions/0033-motivation-letter.md)) and the recommendation letter ([0034](../decisions/0034-recommendation-letter.md)) work |
-| Counselling | new | 3 | Not built; needs people |
+| Quiz and results | `/quiz` | Free | Works; the PDF report is not built |
+| Compare programs | `/compare` | Free | Works, complete for everyone |
+| Cost calculator | `/cost-calculator` | Free for 3 universities; more with a package | Works with the student's own amounts ([0036](../decisions/0036-cost-calculator.md)) |
+| AI chat | new | Prepare to Apply | Not built |
+| My applications | `/applications` | Prepare to Apply | Works |
+| Documents | `/documents` | Prepare to Apply | Checklist works; no review by a person |
+| CV and letter training | `/cv-and-letter-training` | Prepare to Apply | The CV ([0028](../decisions/0028-cv-and-letter-training.md)), the motivation letter ([0033](../decisions/0033-motivation-letter.md)) and the recommendation letter ([0034](../decisions/0034-recommendation-letter.md)) work |
+| Counselling | new | Apply with Support | Not built; needs people |
 
 Counselling includes the video sessions, a person's review of the CV, letter and document list, and Peer insights.
 

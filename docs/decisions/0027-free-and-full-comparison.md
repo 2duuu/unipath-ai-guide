@@ -3,6 +3,8 @@
 Status: accepted. Task SERV-3 of the [plan](../packages/services-plan.md), approved by the owner on 2026-12-25; the owner put it before SERV-2 on 2026-12-25.
 Look: the owner's [mockup](https://claude.ai/artifact/QtjcNH5LVTB6wCJPZMUHmm), except that "What matches" and "What does not match" are open (decision 1 of the plan).
 
+**Changed by [0040](0040-two-packages.md):** the comparison is complete for everyone. The locks, the box, the limit of two programs and `access`, `locked` and `fit` are gone. Only the encrypted snapshot of this page is still true.
+
 ## Who gets what
 
 "Full" is a signed-in account whose package includes `tradeoff_analysis` (Choose Confidently and higher). Everyone else, signed out included, gets "basic".

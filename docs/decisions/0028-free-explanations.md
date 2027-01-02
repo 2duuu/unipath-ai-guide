@@ -3,6 +3,8 @@
 Status: accepted. Task SERV-2 of the [plan](../packages/services-plan.md), step 2 of the [roadmap](../roadmap.md); started by the owner on 2026-12-26.
 Changes [0005](0005-llm-strategy.md) (access), [0016](0016-quiz-versions.md) rule 7 and [0026](0026-one-list-of-services.md) (package lists). The locks are those of [0027](0027-free-and-full-comparison.md).
 
+**Changed by [0040](0040-two-packages.md):** no points are locked any more, so the explanation of version 1 is the same for every package.
+
 ## Why more than removing a check
 
 "Explain these results", under each saved quick quiz on the account page, knew only version 1 of the quiz. For version 2, the default, it always ended in an error,

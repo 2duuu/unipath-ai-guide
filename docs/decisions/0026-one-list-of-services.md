@@ -2,6 +2,7 @@
 
 Status: accepted. Task SERV-1 of the [plan](../packages/services-plan.md), approved by the owner on 2026-12-25.
 **Changed by [0028](0028-cv-and-letter-training.md):** `cv_letters` is called "CV and letter training" / "Antrenament pentru CV și scrisori", and is `available` at `/cv-and-letter-training`.
+**Changed by [0040](0040-two-packages.md):** Choose Confidently is gone and its services are free, the packages page has a card for Free, and the AI chat is in Prepare to Apply.
 It replaces the "Package menu" section of `docs/contracts.md`, and in [0025](0025-navbar-order-and-profile-panel.md) only the entries
 "Compare programs" and "Documents" of the mobile menu.
 
