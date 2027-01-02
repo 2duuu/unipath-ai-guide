@@ -46,7 +46,7 @@ export async function getPackageInfo(): Promise<PackageInfo> {
 }
 
 /**
- * Claim a package for free (testing - DECISION_CLARITY is free)
+ * Claim a package for free (while testing)
  */
 export async function claimPackage(packageTier: PackageTier): Promise<ClaimPackageResponse> {
   const token = tabToken();
@@ -114,19 +114,4 @@ export async function downloadRecommendationsPDF(): Promise<Blob> {
   }
 
   return response.blob();
-}
-
-/**
- * Trigger PDF download in browser
- */
-export async function triggerPDFDownload(): Promise<void> {
-  const blob = await downloadRecommendationsPDF();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `unipath-recommendations-${new Date().toISOString().split('T')[0]}.pdf`;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
 }

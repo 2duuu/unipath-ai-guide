@@ -116,12 +116,11 @@ def explain_results(
     user_id: int,
     tier: str,
     result: QuizResultDB,
-    is_full: bool,
     settings: LLMSettings,
     provider: Optional[LLMProvider],
 ) -> ExplainResultsOutput:
     result_id = result.id
-    pack = build_evidence(db, result, is_full)
+    pack = build_evidence(db, result)
     summary, universities = deterministic.explain(pack)
     output, fallback_reason = _try_llm(db, user_id, tier, pack, settings, provider)
 

@@ -71,7 +71,7 @@ errors: they return 200 with a deterministic explanation and a `fallback_reason`
   - `provider_unavailable`: timeout, connection error or error response after retries;
   - `invalid_output`: the model's answer failed validation;
   - `insufficient_evidence`: the saved result has no university that is still in the catalog.
-- `evidence` lists everything available, not only cited items. Without the full comparison, the points of locked parts are left out (0028).
+- `evidence` lists everything available, not only cited items.
 - `universities` keeps the **saved** order; `rank` starts at 1. A university no longer in
   the catalog stays in place with `university_id: null`, no reasons or tradeoffs, and a
   `missing_data` note.
@@ -162,7 +162,7 @@ These names are fixed so tests can be written before the code.
     including an infinite timeout or a base URL that is not `http(s)://…`, disables the feature.
   - Variables: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`,
     `LLM_TIMEOUT_SECONDS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_MAX_RETRIES`,
-    `LLM_MONTHLY_TOKENS_<TIER>` (for example `LLM_MONTHLY_TOKENS_DECISION_CLARITY`), and
+    `LLM_MONTHLY_TOKENS_<TIER>` (for example `LLM_MONTHLY_TOKENS_APPLICATION_PREP`), and
     `LLM_BACKUPS`, a list of more services (`docs/decisions/0035-switching-between-ai-services.md`).
 - `service.py`
   - `get_llm_provider(settings)`: a FastAPI dependency; `None` when disabled or incomplete,
@@ -228,8 +228,7 @@ Quiz version 2 returns schema version 2: `docs/decisions/0019-quiz-v2-comparison
 - `snapshot` is encrypted, so only the server can read it. It lasts 24 hours and holds all `total` programs with all points.
   It holds no answers, profile ID or account ID. It never works as an access or quiz profile
   token, and those never work as a snapshot.
-- What a student without the full comparison gets, and `access`, `locked` and `fit`, are in
-  [decision 0027](decisions/0027-free-and-full-comparison.md).
+- Every student gets all points, signed in or not ([decision 0040](decisions/0040-two-packages.md)).
 
 ### ComparisonProgram
 
@@ -333,11 +332,12 @@ is `no_answer`, except for `courses` and `international`, where it is `no_data`.
 | 200 | Allowed | below |
 | 401 | Missing or invalid access token, or the account is gone | `{"detail": "..."}` |
 | 422 | Invalid body | FastAPI validation error |
-| 403 | The package lacks `comparison_export`; an unrecognised package counts as free | `{"detail": "Your package does not include this feature"}` |
+| 403 | A PDF of more than 2 programs, without a package ([0040](decisions/0040-two-packages.md)) | `{"detail": "Your package does not include this many programs"}` |
 | 400 | The snapshot is malformed, expired, changed or of another type | `{"detail": "These results are invalid or have expired"}` |
 | 404 | A `program_ids` entry is not in the snapshot | `{"detail": "Program not found in these results"}` |
+| 409 | Without a package: a PDF of 2 programs that were not compared yet, and none of the 5 comparisons is left. Otherwise it counts as one ([0040](decisions/0040-two-packages.md)) | `{"detail": "There are no comparisons left"}` |
 
-Checks run in that order. 200, 400, 403 and 404 have `Cache-Control: no-store`. The body, and so the
+Checks run in that order. 200, 400, 403, 404 and 409 have `Cache-Control: no-store`. The body, and so the
 snapshot, is never logged.
 
 ```json
@@ -373,7 +373,7 @@ snapshot, is never logged.
 | Unknown value | Unknown | Necunoscut |
 | Unverified value | Not verified | Neverificat |
 | Ranking | {rank} of {total} | {rank} din {total} |
-| Limit message (`alert`) | You can compare up to 3 programs. With the basic comparison: 2 ([0027](decisions/0027-free-and-full-comparison.md)) | Poți compara cel mult 3 programe. |
+| Limit message (`alert`) | You can compare up to {2, or 3 with a package} programs. | Poți compara cel mult {2, sau 3 cu un pachet} programe. |
 | Replace button in it | Replace {program}, {university} | Înlocuiește {program}, {university} |
 | Close button in it | Keep my selection | Păstrează selecția |
 | Edit | Edit answers | Modifică răspunsurile |
@@ -415,8 +415,7 @@ snapshot, is never logged.
 - Signed out: pressing a button makes no request and shows an `alert` with a "Sign in" / "Autentifică-te"
   link and the text "Your quiz will be saved to your account, and you will come back to these
   results." / "Testul tău va fi salvat în cont, iar apoi te vei întoarce la aceste rezultate."
-  401 shows the same. The link opens in the same tab (see "Signing in from the results"). 403 shows
-  an `alert` with a "See packages" / "Vezi pachetele" link, which opens a new tab. 400 says that the results have expired. Other errors say to try again.
+  401 shows the same. The link opens in the same tab (see "Signing in from the results"). 400 says that the results have expired. Other errors say to try again.
 - While a file is prepared both buttons are disabled and a `status` says so.
 - File names hold no personal data: `UniHub_comparison_{date}.pdf` and `UniHub_programs_{date}.xlsx`
   in English, `UniHub_comparatie_{date}.pdf` and `UniHub_programe_{date}.xlsx` in Romanian.
@@ -751,10 +750,10 @@ link "Compare programs" / "Compară programe" to `/compare`.
 ### Universities
 
 - Each card in the universities list has "Add to comparison: {university}" / "Adaugă la comparație:
-  {university}", and "Remove from comparison: ..." once added. A fourth shows an `alert` "You can compare up to 3
-  universities." / "Poți compara cel mult 3 universități." with "Replace {university}" buttons and
-  "Keep my selection". With at least one selected, a link "Compare universities ({n} of 3)" /
-  "Compară universități ({n} din 3)" opens `/compare?tab=universities`.
+  {university}", and "Remove from comparison: ..." once added. One more than the limit (2, or 3 with a package, [0040](decisions/0040-two-packages.md)) shows an `alert` "You can compare up to {max}
+  universities." / "Poți compara cel mult {max} universități." with "Replace {university}" buttons and
+  "Keep my selection". With at least one selected, a link "Compare universities ({n} of {max})" /
+  "Compară universități ({n} din {max})" opens `/compare?tab=universities`.
 - `GET /api/universities` adds to each university, keeping all existing fields:
 
 ```json
@@ -804,7 +803,7 @@ link "Compare programs" / "Compară programe" to `/compare`.
 
 ### Package menu
 
-- The services in the menu, their packages and states: `docs/decisions/0026-one-list-of-services.md`.
+- The services in the menu, their packages and states: `docs/decisions/0026-one-list-of-services.md`, changed by `docs/decisions/0040-two-packages.md`.
 - The order of the header, the profile panel and the mobile menu: `docs/decisions/0025-navbar-order-and-profile-panel.md`.
 - The mobile menu fits below the page header on any screen height. When its links need more room,
   the menu itself scrolls, so every link can be reached by touch and keyboard.

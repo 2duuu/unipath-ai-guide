@@ -33,9 +33,9 @@ def test_defaults_are_off_and_bounded(settings_from):
     settings = settings_from({})
     assert settings.enabled is False
     assert (settings.timeout_seconds, settings.max_output_tokens, settings.max_retries) == (10, 1200, 1)
-    # The free package too: docs/decisions/0028-free-explanations.md
+    # The free package too: docs/decisions/0040-two-packages.md
     assert settings.monthly_token_limits == {
-        "free": 10_000, "decision_clarity": 60_000, "application_prep": 120_000, "guided_support": 240_000}
+        "free": 10_000, "application_prep": 120_000, "guided_support": 240_000}
 
 
 def test_every_variable_is_read(settings_from):
@@ -45,15 +45,23 @@ def test_every_variable_is_read(settings_from):
         "LLM_MAX_OUTPUT_TOKENS": "900",
         "LLM_MAX_RETRIES": "3",
         "LLM_MONTHLY_TOKENS_FREE": "777",
-        "LLM_MONTHLY_TOKENS_DECISION_CLARITY": "1111",
+        "LLM_MONTHLY_TOKENS_APPLICATION_PREP": "1111",
         "LLM_MONTHLY_TOKENS_GUIDED_SUPPORT": "2222",
     })
     assert settings.enabled is True
     assert (settings.base_url, settings.model) == (COMPLETE["LLM_BASE_URL"], COMPLETE["LLM_MODEL"])
     assert (settings.timeout_seconds, settings.max_output_tokens, settings.max_retries) == (7, 900, 3)
     assert settings.monthly_token_limits["free"] == 777
-    assert settings.monthly_token_limits["decision_clarity"] == 1111
+    assert settings.monthly_token_limits["application_prep"] == 1111
     assert settings.monthly_token_limits["guided_support"] == 2222
+
+
+@pytest.mark.parametrize("value", ["1111", "many"])
+def test_the_setting_of_the_package_that_is_gone_is_ignored(settings_from, value):
+    """A server that still has it keeps working."""
+    settings = settings_from({**COMPLETE, "LLM_MONTHLY_TOKENS_DECISION_CLARITY": value})
+    assert set(settings.monthly_token_limits) == {"free", "application_prep", "guided_support"}
+    assert isinstance(get_llm_provider(settings), OpenAICompatibleProvider)
 
 
 def test_complete_configuration_creates_the_provider(settings_from):
@@ -81,7 +89,7 @@ def test_an_unset_variable_means_no_provider(settings_from, missing):
     ("LLM_TIMEOUT_SECONDS", "nan"),
     ("LLM_TIMEOUT_SECONDS", "0"),
     ("LLM_MAX_RETRIES", "many"),
-    ("LLM_MONTHLY_TOKENS_DECISION_CLARITY", "many"),
+    ("LLM_MONTHLY_TOKENS_APPLICATION_PREP", "many"),
     ("LLM_BASE_URL", "not a url"),
     ("LLM_BASE_URL", "llm.example.test/v1"),
     ("LLM_BASE_URL", "ftp://llm.example.test/v1"),

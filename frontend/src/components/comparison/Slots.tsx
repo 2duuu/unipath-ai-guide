@@ -1,8 +1,8 @@
 /** Three slots to add, change and remove what is compared, with a searchable picker. */
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Lock, Plus, X } from 'lucide-react';
-import { FULL_COMPARISON } from '@/components/comparison/FullComparisonBox';
+import { Plus, X } from 'lucide-react';
+import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { useCopy } from '@/i18n';
 import { MAX_COMPARED, useSelection, type Choice, type Selection } from '@/lib/comparison/selection';
 
@@ -61,20 +61,7 @@ export function Slots({ selection, choices }: {
           if (index >= max) {
             return (
               <li key="locked" className="comparison-slot">
-                <a
-                  href={`#${FULL_COMPARISON}`}
-                  className="comparison-slot-locked"
-                  onClick={(event) => {
-                    // Without another entry in the browser's history.
-                    event.preventDefault();
-                    const box = document.getElementById(FULL_COMPARISON);
-                    box?.focus({ preventScroll: true });
-                    box?.scrollIntoView?.({ block: 'center' });
-                  }}
-                >
-                  <Lock aria-hidden="true" className="w-4 h-4" />
-                  {c.full.slot}
-                </a>
+                <MoreAtOnceLink className="comparison-slot-locked" />
               </li>
             );
           }

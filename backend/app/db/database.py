@@ -254,7 +254,7 @@ class StudentProfileDB(Base):
     last_login = Column(String, nullable=True)  # Last login timestamp
     
     # Package & Subscription
-    package_tier = Column(String, default="free")  # free, decision_clarity, application_prep, guided_support
+    package_tier = Column(String, default="free")  # free, application_prep, guided_support; read it with tier_of
     package_purchased_at = Column(String, nullable=True)  # When package was purchased
     package_expires_at = Column(String, nullable=True)  # Package expiration date (if applicable)
     
@@ -355,7 +355,7 @@ class InvoiceDB(Base):
     
     # Invoice details
     invoice_number = Column(String, unique=True, nullable=False, index=True)
-    package_tier = Column(String, nullable=False)  # decision_clarity, application_prep, guided_support
+    package_tier = Column(String, nullable=False)  # also of packages that are not sold any more
     package_name = Column(String, nullable=False)  # Display name
     amount = Column(Float, nullable=False)  # Price in EUR
     currency = Column(String, default="EUR")
@@ -531,6 +531,18 @@ class CostExportDB(Base):
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
     format = Column(String, nullable=False)  # pdf, xlsx
     key = Column(String, nullable=False)  # from the page, so that a repeated request counts once
+    created_at = Column(String, nullable=False)  # ISO 8601, UTC
+
+
+class ComparisonDB(Base):
+    """A pair of programs that a free student compared, for the limit. Contract: docs/decisions/0040-two-packages.md"""
+    __tablename__ = "student_comparisons"
+    __table_args__ = (UniqueConstraint("student_profile_id", "first_program_id", "second_program_id"),)
+    
+    id = Column(Integer, primary_key=True)
+    student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False, index=True)
+    first_program_id = Column(BigInteger, nullable=False)  # the lower of the two
+    second_program_id = Column(BigInteger, nullable=False)
     created_at = Column(String, nullable=False)  # ISO 8601, UTC
 
 

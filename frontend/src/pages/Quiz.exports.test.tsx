@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { EXPORT, UI, address, click, comparison, openResults, server, statusText, stored, storedLocally, visited } from "@/test/quizResults";
+import { student } from "@/test/services";
 import { LANGUAGES, SHOWN, SNAPSHOT, exportOf, type Language } from "@/test/comparisonFixtures";
 import type { ComparisonExport } from "@/types/quiz";
 
@@ -47,8 +48,8 @@ const box = (program: (typeof SHOWN)[number], language: Language = "en") =>
 const { add, openCompare, backToResults } = comparison();
 
 describe("choosing the programs in the PDF", () => {
-  it("offers every shown program, starts with the selection, and allows more than three", async () => {
-    signIn();
+  it("offers every shown program, starts with the selection, and allows more than three with a package", async () => {
+    student("application_prep");
     await openResults();
     await openCompare();
     expect(within(group()).getAllByRole("checkbox")).toHaveLength(SHOWN.length);
@@ -80,7 +81,7 @@ describe("choosing the programs in the PDF", () => {
 
 /** COMPARE-7: the file highlights the best of these. */
 it("gives the Excel file the programs in the comparison, not those ticked for the PDF", async () => {
-  signIn();
+  student("application_prep"); // without one, a third box cannot be ticked
   await openResults();
   add(C, B);
   await openCompare();
@@ -146,11 +147,10 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
 
   it.each([
     { status: 401, link: "signIn", path: /^\/login/ },
-    { status: 403, link: "packages", path: /^\/packages/ },
     { status: 400, message: { en: /expired/i, ro: /expirat/i } },
     { status: 500, message: { en: /try again/i, ro: /încearc|reîncearc/i } },
     { status: undefined, message: { en: /try again/i, ro: /încearc|reîncearc/i } }, // no connection
-  ] as { status?: number; link?: "signIn" | "packages"; path?: RegExp; message?: Record<Language, RegExp> }[])(
+  ] as { status?: number; link?: "signIn"; path?: RegExp; message?: Record<Language, RegExp> }[])(
     "explains a failure with status $status and keeps the results", async ({ status, link, path, message }) => {
       signIn();
       server.failures[EXPORT] = { status, detail: "Synthetic server text" };
@@ -162,7 +162,7 @@ describe.each(LANGUAGES)("exporting in %s", (language) => {
       const alert = await screen.findByRole("alert"); // exactly one: not the quiz's own expired-session notice
       if (link) {
         const found = within(alert).getByRole("link", { name: ui[link] });
-        expect(found.getAttribute("target") ?? "_self").toBe(link === "signIn" ? "_self" : "_blank");
+        expect(found.getAttribute("target") ?? "_self").toBe("_self");
         expect(found.getAttribute("href")).toMatch(path!);
       } else {
         expect(alert).toHaveTextContent(message![language]);

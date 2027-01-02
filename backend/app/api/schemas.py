@@ -64,7 +64,7 @@ class SaveQuizAttemptRequest(BaseModel):
 
 
 class ClaimPackageRequest(BaseModel):
-    package_tier: str  # "free", "basic", "premium", "elite"
+    package_tier: str  # a value of PackageTier
 
 
 class UpgradePackageRequest(BaseModel):
@@ -100,8 +100,6 @@ class FullQuizResponse(MatchResponse):
 class CriteriaMatchResponse(MatchResponse):
     """Version 2's results (docs/decisions/0017), in both quizzes."""
     scoring_version: str
-    # "basic" or "full" (docs/decisions/0027)
-    access: str
     unranked: List[Dict[str, Any]]
     total: Dict[str, int]
     filtered: List[Dict[str, Any]]
@@ -136,6 +134,18 @@ class ComparisonExportRequest(BaseModel):
         if (self.format == "pdf") != (self.program_ids is not None):
             raise ValueError("program_ids is required for pdf and not allowed for xlsx")
         if self.program_ids and len(set(self.program_ids)) != len(self.program_ids):
+            raise ValueError("program_ids must not repeat")
+        return self
+
+
+class CompareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    program_ids: List[ProgramId] = Field(min_length=2, max_length=2)
+
+    @model_validator(mode="after")
+    def check_program_ids(self):
+        if len(set(self.program_ids)) != 2:
             raise ValueError("program_ids must not repeat")
         return self
 

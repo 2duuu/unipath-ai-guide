@@ -39,7 +39,7 @@ let sent: Sent[];
 let override: (request: Sent) => { status: number; data: unknown } | undefined;
 const sentTo = (url: string) => sent.filter((request) => request.url === url);
 
-const COMPARISON = { access: "full", schema_version: "1", scoring_version: "full-quiz-3", total: 0, programs: [] };
+const COMPARISON = { schema_version: "1", scoring_version: "full-quiz-3", total: 0, programs: [] };
 /** By path, or by method and path. */
 const SUCCESS: Record<string, unknown> = {
   "/api/questions/initial": { questions: [QUESTION] },

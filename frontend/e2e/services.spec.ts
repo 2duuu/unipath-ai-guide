@@ -1,6 +1,6 @@
 /**
  * The services in the package menu and in the mobile menu: what fits on the screen, and the keyboard alone, against the real API
- * (docs/decisions/0026-one-list-of-services.md, with 0028 for the training and 0036 for the cost calculator). Names, states and order: Navbar.services.test.tsx.
+ * (docs/decisions/0026-one-list-of-services.md, with 0028 for the training and 0036 and 0040 for the cost calculator). Names, states and order: Navbar.services.test.tsx.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -10,7 +10,7 @@ const NAMES = {
 };
 const TOGGLE = { en: "Toggle navigation menu", ro: "Deschide sau închide meniul de navigare" };
 const LANGUAGES = ["en", "ro"] as const;
-// Most services locked, and all available.
+// Three services locked, and all available.
 const TIERS = ["free", "guided_support"] as const;
 type Language = (typeof LANGUAGES)[number];
 
@@ -85,7 +85,7 @@ test("the package menu works with the keyboard alone and skips what is coming so
   const button = header.locator("[aria-haspopup=menu]");
   const menu = page.getByRole("menu");
   const entries = [
-    "Quiz and results", "Compare programs", "Cost calculator. Included in Choose Confidently", "My applications. Included in Prepare to Apply",
+    "Quiz and results", "Compare programs", "Cost calculator", "My applications. Included in Prepare to Apply",
     "Documents. Included in Prepare to Apply",
     "CV and letter training. Included in Prepare to Apply", "Upgrade to Premium",
   ];
@@ -215,8 +215,9 @@ for (const language of LANGUAGES) {
       await page.setViewportSize({ width, height });
       await page.goto("/packages");
       const open = page.getByRole("button", { name: language === "en" ? "View details" : "Vezi detalii" });
-      await expect(open).toHaveCount(3);
-      for (const index of [0, 1, 2]) {
+      // Of the two packages, and of Free if its card has one too.
+      await expect(open.nth(1)).toBeVisible();
+      for (let index = 0; index < await open.count(); index++) {
         await open.nth(index).click();
         const dialog = page.getByRole("dialog");
         await page.waitForTimeout(400); // it opens with a short animation

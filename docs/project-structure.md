@@ -16,7 +16,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   │   ├── llm/              # "Explain these results" panel
 │   │   │   ├── costs/            # Cost calculator: the form, the totals, the split and the files
 │   │   │   ├── training/         # CV and letter training
-│   │   │   ├── packages/         # Package cards, claim/upgrade buttons, PDF download
+│   │   │   ├── packages/         # Package cards, claim/upgrade buttons
 │   │   │   └── ui/               # shadcn/ui primitives (generated; edit sparingly)
 │   │   ├── contexts/             # React context providers (AuthContext)
 │   │   ├── hooks/                # Reusable React hooks
@@ -36,7 +36,7 @@ UniHub is split into two applications plus shared documentation. Each folder has
 │   │   ├── api/
 │   │   │   ├── schemas.py        # Request/response models
 │   │   │   ├── serializers.py    # Engine results -> JSON
-│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, llm, applications, training, letters, recommendations, costs
+│   │   │   └── routes/           # system, auth, quiz, universities, packages, exports, comparisons, llm, applications, training, letters, recommendations, costs
 │   │   ├── core/                 # security.py (JWT, hashing), hosting.py (settings of the host), packages.py (tiers and features)
 │   │   ├── db/                   # database.py (engine, ORM models), queries.py, persistence.py
 │   │   ├── costs/                # records.py: the invented costs of the test universities

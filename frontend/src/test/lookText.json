@@ -32,7 +32,6 @@
     "last": "Start with the first question",
     "ready": "Ready to try it?",
     "notes": {
-      "decision_clarity": "UniHub never predicts admission chances.",
       "application_prep": "All application materials are written by the student."
     },
     "gone": ["What our students say", "Maria Popescu", "Andrei Ionescu", "Elena Dumitrescu", "See the packages"]
@@ -70,7 +69,6 @@
     "last": "Începe cu prima întrebare",
     "ready": "Vrei să încerci?",
     "notes": {
-      "decision_clarity": "UniHub nu prezice niciodată șansele de admitere.",
       "application_prep": "Toate materialele de aplicare sunt scrise de elev."
     },
     "gone": ["Ce spun elevii noștri", "Maria Popescu", "Andrei Ionescu", "Elena Dumitrescu", "Vezi pachetele"]

@@ -104,4 +104,5 @@ In `en.ts` and `ro.ts`. The old texts of the title, part 3, part 8, the footer a
 
 The owner keeps several old texts for now, knowing that they are not true yet: 5000+ students, 150+ faculties, 95% satisfaction, a model trained on thousands of students, a psychometric profile,
 "GDPR compliant", replies within 24 hours, free sessions with counsellors, and the contact details and dead links in the footer.
-Point 5 of "The first version" in [the roadmap](../roadmap.md) says that they are checked and changed before the opening.
+On 2027-01-02 the owner decided that the claims on the homepage are not changed, so that is no step of the roadmap any more.
+What does not work yet, such as the sessions and the dead links, stays in point 5 of "The first version" in [the roadmap](../roadmap.md).

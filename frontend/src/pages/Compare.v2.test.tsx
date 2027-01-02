@@ -13,6 +13,7 @@ import {
   EXPORT, FRESH_SNAPSHOT, LATEST, SAVED_AT, SUBMIT, UI, UNIVERSITIES_URL, click, comparison, openResults, reload, server, textOf, type Copy,
 } from "@/test/quizResults";
 import { openResultsV2, question, type V2Response } from "@/test/quizV2";
+import { student } from "@/test/services";
 import { PARTS, v2Copy } from "@/test/quizV2Copy";
 
 const builders = vi.hoisted(() => ({ pdf: vi.fn(), excel: vi.fn() }));
@@ -24,7 +25,9 @@ type Item = Parameters<ReturnType<typeof comparison>["named"]>[1];
 const as = (item: ProgramV2) => item as unknown as Item;
 const ALL = PROGRAMS_V2.map(as);
 
+/** With a package, because many of these compare three programs. */
 beforeEach(() => {
+  student("application_prep");
   server.replies[UNIVERSITIES_URL] = { universities: UNIVERSITIES_V2, total: UNIVERSITIES_V2.length };
 });
 afterEach(() => vi.restoreAllMocks());
@@ -371,11 +374,12 @@ describe("keeping version 2's results", () => {
   const requests = (method: string) => server.requests(LATEST, method);
 
   it("shows them after a reload of the tab, signed out", async () => {
+    localStorage.removeItem("access_token");
     await open();
     await reload("/compare");
     await waitFor(() => expect(slots()).toHaveLength(3));
     expect(await offered()).toEqual(ALL);
-    await fill(U1, D);
+    await fill(U1); // two need an account
     expect(text(U1)).toContain(TEXT_V2.en.noScore);
     expect(server.requests(LATEST)).toEqual([]);
   });

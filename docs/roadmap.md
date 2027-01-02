@@ -23,11 +23,11 @@ Not placed yet: the rest of step 4 and step 8. The owner also talks to 15 studen
 
 Free, for students who want to study in English in the Netherlands or Germany. It needs:
 
-1. The cost calculator (step 5). Done on 2026-12-31.
+1. The cost calculator (step 5). Done on 2026-12-31, and free for 3 universities since 2027-01-02 ([0040](decisions/0040-two-packages.md)).
 2. Real programs in place of the invented ones (part of step 11). Built on 2026-12-31: 92 English bachelor's programs in the Netherlands and Germany, with a source for every fact and gaps shown as unknown; the Romanian universities are hidden until their data is real. Still to do: the owner reviews our labels, and every deadline and tuition amount is compared with its page again before the opening. [0037](decisions/0037-real-programs-in-the-catalog.md).
 3. Hosting and a hosted database (part of step 13). Free plans first; no money is spent without the owner's word. Chosen on 2027-01-01: Cloudflare, Render and Neon. The code is ready ([0038](decisions/0038-hosting-on-free-plans.md)); still to do: the steps in [hosting.md](hosting.md), then a check of the whole journey online.
 4. Password reset, a privacy policy and terms (part of step 13). Someone with legal knowledge checks the texts, because some students are under 18.
-5. Pages that tell the truth: what does not work yet is hidden or says "coming soon", and the homepage does not claim 5,000 students or a trained AI. The new look of the public pages was built on 2027-01-01 and keeps these texts for now; what has to change is listed in [0039](decisions/0039-new-look.md).
+5. Pages that tell the truth: what does not work yet is hidden or says "coming soon". The new look of the public pages was built on 2027-01-01 and keeps some old texts, listed in [0039](decisions/0039-new-look.md).
 
 Not in it: payments, the admin panel, e-mail reminders, the PDF report, the AI chat and Romania. The AI that works with students' own texts stays off.
 
@@ -43,11 +43,11 @@ Decided by the owner on 2026-12-31:
 
 | # | Step | Status and notes |
 | --- | --- | --- |
-| 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | Done. [Services plan](packages/services-plan.md) |
+| 1 | Locked pages for free accounts, then the free and full comparison (SERV-3) | Done. [Services plan](packages/services-plan.md). Since 2027-01-02 there are two packages, and the comparison is free for 2 programs at a time, 5 times ([0040](decisions/0040-two-packages.md)) |
 | 2 | Free explanations of the results (SERV-2) | Done. [0028](decisions/0028-free-explanations.md) |
 | 3 | "CV and letter training" (APPLY-4): one service where the student picks the CV, the motivation letter or the recommendation letter | Done, in three parts: the page and the CV ([0028](decisions/0028-cv-and-letter-training.md), [0029](decisions/0029-cv-for-high-school-students.md), [0030](decisions/0030-phrasing-help-in-the-cv.md)), the motivation letter ([0033](decisions/0033-motivation-letter.md)) and the recommendation letter ([0034](decisions/0034-recommendation-letter.md)). The name replaces "CV and letters". [Design](applications/applications-design.md) |
 | 4 | More synthetic data in the catalog, for testing | Started: the invented costs of 10 "Test Universities" ([0036](decisions/0036-cost-calculator.md)). The rest is not started. See "Synthetic data" below |
-| 5 | Cost calculator (COST-1), with the student's own amounts | Built: own costs, the trip to the university, other costs by country, automatic exchange rates, the cost for a month, a semester, a year or the whole degree, a scholarship, the split with a chart, PDF and Excel, and limits by package. [0036](decisions/0036-cost-calculator.md). COST-2 and COST-3 of the [design](applications/cost-calculator-design.md) come later |
+| 5 | Cost calculator (COST-1), with the student's own amounts | Built: own costs, the trip to the university, other costs by country, automatic exchange rates, the cost for a month, a semester, a year or the whole degree, a scholarship, the split with a chart, PDF and Excel, and limits by package. [0036](decisions/0036-cost-calculator.md). Free for 3 universities since 2027-01-02 ([0040](decisions/0040-two-packages.md)); paying for one single calculation comes with the payments. COST-2 and COST-3 of the [design](applications/cost-calculator-design.md) come later |
 | 6 | "Book a session" and the contact form: a booking system and messages that really arrive | Moved here by the owner, after the other features. Today the page says "Appointment confirmed!" and "sent" but saves and sends nothing; this step ends both (part of SERV-4). Real sessions also need people, see "Later" |
 | 7 | Reminder system: notifications that reach students when the site is closed | The bell, the countdown and the Google Calendar link exist ([0022](decisions/0022-reminders-and-google-calendar.md)). By e-mail or as phone notifications, and a number on the profile that disappears once seen; see "Reminder system" below. It can share its sending with step 6 and the password reset. Built and tested without real e-mails, switched on at launch |
 | 8 | AI feedback on letters (APPLY-5; done so far: rephrasing in the CV, [0031](decisions/0031-rephrasing-with-ai-in-the-cv.md), an interview in the CV, [0032](decisions/0032-interview-for-a-cv-entry.md), one in the motivation letter, [0033](decisions/0033-motivation-letter.md), and the switch between AI services, [0035](decisions/0035-switching-between-ai-services.md)), then the own-words check (APPLY-6) | [Design](applications/applications-design.md) |
@@ -60,7 +60,7 @@ Decided by the owner on 2026-12-31:
 | --- | --- | --- |
 | 11 | Real university data, started on 2026-12-31 (see the working order above): programs, costs, deadlines and required documents, with their sources | Search each university site once and collect [its costs](applications/cost-data-and-estimates.md) too. It replaces all synthetic data. Also open the sources of the country costs in the cost calculator and check their amounts, which were confirmed only through search results ([0036](decisions/0036-cost-calculator.md)) |
 | 12 | Admin panel, part 1: admin and packages | Added by the owner on 2026-12-30. Needed once packages can no longer be claimed for free. See "Admin panel and consultants" below |
-| 13 | Launch preparation, partly needed for the first version: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments | No money is spent before launch without the owner's word |
+| 13 | Launch preparation, partly needed for the first version: hosting and the hosted database, password reset by e-mail, privacy policy and terms, payments. With the payments come the new prices of the two packages and of one single cost calculation (the owner's first idea: about 5 euros) | No money is spent before launch without the owner's word |
 
 ## Later, without a date
 

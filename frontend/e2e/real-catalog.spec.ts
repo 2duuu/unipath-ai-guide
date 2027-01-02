@@ -6,6 +6,7 @@
  * nothing here names one. Contract: docs/decisions/0037-real-programs-in-the-catalog.md
  */
 import { expect, test, type Page } from "@playwright/test";
+import countedText from "../src/test/countedText.json" with { type: "json" };
 import realFacts from "../src/test/realFactsText.json" with { type: "json" };
 
 const API = "http://127.0.0.1:8086";
@@ -47,7 +48,17 @@ for (const { language, code, country, shown } of STUDENTS) {
       return route.continue({ url: API + pathname + search });
     });
     if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
-    await page.addInitScript((value) => localStorage.setItem("unihub.language", value), language);
+    // Comparing two programs needs a free account (docs/decisions/0040-two-packages.md).
+    const username = `synthetic_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const account = await page.request.post(`${API}/api/auth/register`, {
+      data: { username, email: `${username}@example.com`, password: "synthetic-pass-1" },
+    });
+    expect(account.ok(), await account.text()).toBe(true);
+    const { access_token: token } = await account.json();
+    await page.addInitScript(([code, value]) => {
+      localStorage.setItem("unihub.language", code);
+      localStorage.setItem("access_token", value);
+    }, [language, token]);
 
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     const forward = page.getByRole("button", { name: new RegExp(`^(${[quiz.v2.skip, quiz.next, quiz.submit].join("|")})$`) });
@@ -93,6 +104,7 @@ for (const { language, code, country, shown } of STUDENTS) {
 
     await expect(page).toHaveURL(/\/compare$/);
     const articles = page.getByRole("tabpanel").getByRole("article");
+    await button(countedText[language].button).click();
     await expect(articles).toHaveCount(2);
     for (const [position, { program_name, facts }] of compared.entries()) {
       const article = articles.nth(position);

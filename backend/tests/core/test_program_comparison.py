@@ -332,9 +332,8 @@ def test_response_describes_the_shown_programs_and_counts_all(twelve_programs):
 
     assert set(body) == {"profile_id", "match_type", "matches", "comparison", "snapshot"}
     comparison = body["comparison"]
-    assert set(comparison) == {"access", "schema_version", "scoring_version", "total", "programs"}
-    assert (comparison["access"], comparison["schema_version"], comparison["scoring_version"]) == (
-        "full", "1", "full-quiz-3")
+    assert set(comparison) == {"schema_version", "scoring_version", "total", "programs"}
+    assert (comparison["schema_version"], comparison["scoring_version"]) == ("1", "full-quiz-3")
     assert comparison["total"] == 12
     assert len(body["matches"]) == 10
 
@@ -366,7 +365,7 @@ def test_no_matches(site):
     body = submit_full_quiz(site, {"fields_of_interest": ["other"]})
     assert body["matches"] == []
     assert body["comparison"] == {
-        "access": "full", "schema_version": "1", "scoring_version": "full-quiz-3", "total": 0, "programs": []}
+        "schema_version": "1", "scoring_version": "full-quiz-3", "total": 0, "programs": []}
     assert results_in(body["snapshot"])["programs"] == []
 
 
@@ -417,7 +416,7 @@ def test_snapshot_is_not_an_access_or_quiz_profile_token(site):
     snapshot = submit_full_quiz(site)["snapshot"]
     # Also when the claims name an existing account and profile.
     with SessionLocal() as db:
-        account = StudentProfileDB(username="synthetic_owner", package_tier="decision_clarity")
+        account = StudentProfileDB(username="synthetic_owner", package_tier="application_prep")
         db.add(account)
         db.commit()
         account_id = account.id

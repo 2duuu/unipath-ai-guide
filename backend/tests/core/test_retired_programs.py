@@ -51,7 +51,6 @@ def get(path):
 result = {path: get(path) for path in ("/api/quiz/latest-results", "/api/applications", "/api/quiz/results", "/api/quiz/attempts",
                                        "/api/training", "/api/costs")}
 latest = result["/api/quiz/latest-results"]
-latest["comparison"] and latest["comparison"].pop("access")
 exported = client.post("/api/exports/comparison", json={"format": "xlsx", "snapshot": latest.pop("snapshot")}, headers=headers)
 assert exported.status_code == 200, exported.text
 result["exported"] = exported.json()["programs"]

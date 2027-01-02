@@ -1,7 +1,7 @@
 # Cost calculator: design
 
 Status: **COST-1 is built**, see [0036](../decisions/0036-cost-calculator.md), which wins where the two differ. COST-2 and COST-3 are planned. Requested by the owner on 2026-12-24.
-**Package: Package 1 and higher**, decided by the owner on 2026-12-25, because it helps with choosing a program (before: Package 2).
+**Free for 3 universities since 2027-01-02 ([0040](../decisions/0040-two-packages.md)).** Before: **Package 1 and higher**, decided by the owner on 2026-12-25, because it helps with choosing a program (before: Package 2).
 It belongs with the deadline calendar and application help (`applications-design.md` in this folder, being
 written on branch `claude/brave-clarke-6w8mov`).
 

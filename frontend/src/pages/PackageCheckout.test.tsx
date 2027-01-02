@@ -48,6 +48,8 @@ describe("PackageCheckout query parameters", () => {
   describe("unknown or missing package", () => {
     it.each([
       ["an unknown tier", "?package=x"],
+      ["the package that is gone (0040)", "?package=decision_clarity"],
+      ["the package that is gone, for a free student", "?package=decision_clarity&from=free"],
       ["a tier in the wrong case", "?package=FREE"],
       ["an empty value (regression guard)", "?package="],
       ["an object prototype key", "?package=toString"],
@@ -64,10 +66,10 @@ describe("PackageCheckout query parameters", () => {
   });
 
   describe("valid package with an unknown from (regression guards: current code already ignores it)", () => {
-    it.each(["x", "FREE", "", "toString"])(
+    it.each(["x", "FREE", "", "toString", "decision_clarity"])(
       "renders a plain purchase when from=%j",
       async (from) => {
-        const { container } = renderCheckout(`?package=${PackageTier.DECISION_CLARITY}&from=${from}`);
+        const { container } = renderCheckout(`?package=${PackageTier.APPLICATION_PREP}&from=${from}`);
         await settle();
 
         expect(screen.queryByText(t.upgradeLabel)).not.toBeInTheDocument();
@@ -75,12 +77,12 @@ describe("PackageCheckout query parameters", () => {
         expect(screen.queryByText(t.newFeaturesTitle)).not.toBeInTheDocument();
         expect(screen.queryByText(t.lostFeaturesTitle)).not.toBeInTheDocument();
         expect(screen.getByText(t.summaryTitle.default)).toBeInTheDocument();
-        expect(screen.getByText("€36.30")).toBeInTheDocument();
+        expect(screen.getByText("€121.00")).toBeInTheDocument();
         const withUnknownFrom = container.textContent;
 
         // The visible page must match the same package without a from value
         // (markup is not compared because animation styles differ per render).
-        const { container: plain } = renderCheckout(`?package=${PackageTier.DECISION_CLARITY}`);
+        const { container: plain } = renderCheckout(`?package=${PackageTier.APPLICATION_PREP}`);
         await waitFor(() => expect(plain.textContent).toContain(t.total));
         expect(withUnknownFrom).toBe(plain.textContent);
       },
@@ -89,34 +91,24 @@ describe("PackageCheckout query parameters", () => {
 
   describe("valid package with a valid from (regression guards)", () => {
     it("shows the upgrade state from the free tier to a paid tier at full price", async () => {
-      renderCheckout(`?package=${PackageTier.DECISION_CLARITY}&from=${PackageTier.FREE}`);
+      renderCheckout(`?package=${PackageTier.APPLICATION_PREP}&from=${PackageTier.FREE}`);
       await settle();
 
       expect(screen.getByText(t.upgradeLabel)).toBeInTheDocument();
       expect(
-        screen.getByText(t.upgradeNotice("Free", "Choose Confidently")),
+        screen.getByText(t.upgradeNotice("Free", "Prepare to Apply")),
       ).toBeInTheDocument();
       expect(screen.getByText(t.summaryTitle.upgrade)).toBeInTheDocument();
-      expect(screen.getByText("€36.30")).toBeInTheDocument();
-    });
-
-    it("shows the upgrade state between paid tiers with the price difference", async () => {
-      renderCheckout(`?package=${PackageTier.APPLICATION_PREP}&from=${PackageTier.DECISION_CLARITY}`);
-      await settle();
-
-      expect(screen.getByText(t.upgradeLabel)).toBeInTheDocument();
-      expect(screen.getByText("€84.70")).toBeInTheDocument();
-      expect(screen.getByText(t.priceBreakdown("121", "36.30"))).toBeInTheDocument();
-      expect(screen.getByText(t.payDifference)).toBeInTheDocument();
+      expect(screen.getByText("€121.00")).toBeInTheDocument();
     });
 
     it("shows the downgrade state from a higher tier", async () => {
-      renderCheckout(`?package=${PackageTier.DECISION_CLARITY}&from=${PackageTier.GUIDED_SUPPORT}`);
+      renderCheckout(`?package=${PackageTier.APPLICATION_PREP}&from=${PackageTier.GUIDED_SUPPORT}`);
       await settle();
 
       expect(screen.getByText(t.warningLabel)).toBeInTheDocument();
       expect(
-        screen.getByText(t.downgradeNotice("Apply with Support", "Choose Confidently")),
+        screen.getByText(t.downgradeNotice("Apply with Support", "Prepare to Apply")),
       ).toBeInTheDocument();
       expect(screen.getByText(t.summaryTitle.downgrade)).toBeInTheDocument();
       expect(screen.getByText(t.downgradeIsFree)).toBeInTheDocument();

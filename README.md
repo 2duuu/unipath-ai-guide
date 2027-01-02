@@ -17,7 +17,7 @@ The project is a full-stack application:
 1. Open the quiz and answer the initial profile questions.
 2. Review university matches based on the submitted profile.
 3. Continue with the extended questionnaire for more specific program matches.
-4. Compare up to three programs. Without an account the results stay in the open tab; with one, every
+4. Compare two programs side by side, or three with a package. Without an account the results stay in the open tab; with one, every
    finished quiz and the latest comparison are saved and can be deleted again.
 5. Select a support package or send feedback about the recommendations.
 

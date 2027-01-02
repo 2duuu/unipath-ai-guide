@@ -3,7 +3,7 @@ from app.db.database import SessionLocal
 from tests.core.access_contract import results_in  # noqa: F401
 
 SCHEMA_VERSION = "2"
-COMPARISON_KEYS = {"access", "schema_version", "scoring_version", "total", "total_unranked", "in_file", "programs"}
+COMPARISON_KEYS = {"schema_version", "scoring_version", "total", "total_unranked", "in_file", "programs"}
 # Equal to those of the same program in the results
 SHARED_KEYS = {
     "rank", "program_id", "program_name", "university_name", "field", "match_score", "coverage", "components", "grades",

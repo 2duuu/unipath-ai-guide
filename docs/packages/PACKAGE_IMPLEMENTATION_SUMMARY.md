@@ -1,5 +1,7 @@
 # Package System Implementation - Complete! ✅
 
+> **Out of date.** This describes the first version, with three packages. What is true now: [0040](../decisions/0040-two-packages.md).
+
 ## What Was Implemented
 
 I've successfully implemented a complete package-based access control system for your UniPath AI Guide application. Users with the **"Choose Confidently"** package (€36.30) and higher tiers now have access to download PDF summaries of their AI recommendations.

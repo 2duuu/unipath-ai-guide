@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 from sqlalchemy.orm import Session
 
 from app.db.database import QuizResultDB, UniversityDB
-from app.matching.access import fit_of
+from app.matching.fit import fit_of
 from app.quiz.v2.answers import InvalidAnswer, check_answers
 from app.quiz.v2.data import load_catalog
 from app.quiz.v2.questions import QUICK

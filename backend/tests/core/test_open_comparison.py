@@ -1,7 +1,7 @@
-"""Version 1's comparison for a free student and with the package, and the encrypted snapshot of both versions.
+"""Version 1's comparison, which is complete for everyone, and the encrypted snapshot of both versions.
 
-Contract: docs/decisions/0027-free-and-full-comparison.md. Version 2's answers are in
-tests/quiz_v2/test_free_and_full.py.
+Contract: docs/decisions/0040-two-packages.md, and 0027-free-and-full-comparison.md for the snapshot. Version 2's answers
+are in tests/quiz_v2/test_open_comparison.py.
 """
 import base64
 import binascii
@@ -14,11 +14,8 @@ import pytest
 from app.core import security
 from tests.core.access_contract import (
     FREE_TIERS,
-    FULL_TIERS,
-    assert_no_points_but_the_open_ones,
-    basic_comparison,
-    basic_of,
-    dictionaries,
+    PAID_TIERS,
+    assert_complete,
     results_in,
     server_with_key,
     set_tier,
@@ -53,45 +50,40 @@ def _ok(response):
 # --- Version 1's answers ---
 
 
-@pytest.mark.parametrize("tier", ["signed out", *FREE_TIERS])
-def test_a_free_student_gets_the_points_of_the_field_only(client, tier):
-    full = _full_quiz(client, sign_in())
-    body = _full_quiz(client, {} if tier == "signed out" else sign_in(tier))
-    assert without_secrets(body) == basic_of(full)
-    assert set(body) == {"profile_id", "match_type", "matches", "comparison", "snapshot"}  # "access" is in the comparison
-    assert_no_points_but_the_open_ones(body)
+def _assert_all_points(body):
+    assert set(body) == {"profile_id", "match_type", "matches", "comparison", "snapshot"}
+    assert_complete(body)
+    assert body["comparison"]["programs"]
     for program in body["comparison"]["programs"]:
-        assert program["strengths"] and "fit" not in program
-        assert [part["id"] for part in program["components"] if "locked" not in part] == ["field"]
-
-
-@pytest.mark.parametrize("tier", FULL_TIERS)
-def test_every_paid_package_gets_all_points(client, tier):
-    comparison = _full_quiz(client, sign_in(tier))["comparison"]
-    assert comparison["access"] == "full"
-    assert not [found for found in dictionaries(comparison) if "locked" in found or "fit" in found]
-    for program in comparison["programs"]:
         assert sum(part["points"] for part in program["components"]) == pytest.approx(program["match_score"])
+
+
+def test_everyone_gets_the_points_of_every_part(client):
+    """Signed out, free, and every package that an account can have: the same answer."""
+    signed_out = _full_quiz(client, {})
+    _assert_all_points(signed_out)
+    for tier in [*FREE_TIERS, *PAID_TIERS]:
+        body = _full_quiz(client, sign_in(tier))
+        assert without_secrets(body) == without_secrets(signed_out), tier
 
 
 @pytest.mark.parametrize("sign_in_header", ["Bearer not-a-jwt", "Bearer ", "ended"])
 def test_a_bad_sign_in_never_loses_a_finished_quiz(client, sign_in_header):
     if sign_in_header == "ended":
         sign_in_header = f"Bearer {signed_token({'type': 'refresh', 'user_id': 1})}"
-    full = _full_quiz(client, sign_in())
-    body = _full_quiz(client, {"Authorization": sign_in_header})
-    assert without_secrets(body) == basic_of(full)
+    _assert_all_points(_full_quiz(client, {"Authorization": sign_in_header}))
 
 
-def test_saved_results_follow_the_package_and_stay_complete(client):
-    full, account = _full_quiz(client, sign_in())["comparison"], sign_in("free")
-    snapshot = _full_quiz(client, account)["snapshot"]
-    basic = basic_comparison(full)
-    assert _ok(client.put(LATEST, json={"snapshot": snapshot}, headers=account))["comparison"] == basic
-    for tier, expected in (("free", basic), ("decision_clarity", full), (None, basic), ("application_prep", full)):
+def test_saved_results_are_complete_with_every_package(client):
+    """Also results of a student who was signed out during the quiz."""
+    body, account = _full_quiz(client, {}), sign_in("free")
+    saved = _ok(client.put(LATEST, json={"snapshot": body["snapshot"]}, headers=account))
+    assert saved["comparison"] == body["comparison"]
+    for tier in [*FREE_TIERS, *PAID_TIERS]:
         set_tier(account, tier)
         loaded = _ok(client.get(LATEST, headers=account))
-        assert loaded["comparison"] == expected, tier
+        assert loaded["comparison"] == body["comparison"], tier
+        assert_complete(loaded)
         assert len(results_in(loaded["snapshot"])["programs"]) == 12
 
 
@@ -176,14 +168,11 @@ def test_an_encrypted_text_that_is_not_a_snapshot_is_refused(client):
 
 
 @pytest.mark.parametrize("choice", ["xlsx", "pdf"])
-def test_a_snapshot_made_while_free_exports_everything_with_the_package(client, choice):
-    full, account = _full_quiz(client, sign_in()), sign_in("free")
-    body = _full_quiz(client, account)
-    ids = [program["program_id"] for program in body["comparison"]["programs"][:3]]
+def test_the_files_need_an_account_and_no_package(client, choice):
+    body = _full_quiz(client, {})
+    ids = [program["program_id"] for program in body["comparison"]["programs"][:2]]
     request = {"format": choice, "snapshot": body["snapshot"], **({"program_ids": ids} if choice == "pdf" else {})}
-    assert client.post(EXPORT, json=request, headers=account).status_code == 403
-    set_tier(account, "decision_clarity")
-    data = _ok(client.post(EXPORT, json=request, headers=account))
-    assert "access" not in data
-    assert data["programs"][:3] == full["comparison"]["programs"][:3]
-    assert len(data["programs"]) == (3 if choice == "pdf" else 12)
+    assert client.post(EXPORT, json=request).status_code == 401
+    data = _ok(client.post(EXPORT, json=request, headers=sign_in("free")))
+    assert data["programs"][:2] == body["comparison"]["programs"][:2]
+    assert len(data["programs"]) == (2 if choice == "pdf" else 12)

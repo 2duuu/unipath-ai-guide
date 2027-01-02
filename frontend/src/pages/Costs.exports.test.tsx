@@ -9,7 +9,7 @@ import { hold, links, resetClock } from "@/test/applications";
 import { say } from "@/test/documents";
 import { textOf } from "@/test/quizResults";
 import { alerts, catchDownloads, flush, main, page, resetDownloads, type Download } from "@/test/training";
-import { COST_TEXT, EXAMPLE, EXPORTS, costAccount, expectTotals, atLeast, exported, openSaved, signedIn, startClock, type Tier } from "@/test/costs";
+import { COST_TEXT, EXAMPLE, EXPORTS, costAccount, exported, openSaved, signedIn, startClock, type Tier } from "@/test/costs";
 
 vi.setConfig({ testTimeout: 30_000 }); // some make several files
 let downloads: Download[];
@@ -31,7 +31,7 @@ const start = (format: Format, language?: Language) => fireEvent.click(button(fo
 const pageSays = (text: string) => waitFor(() => expect(textOf(main())).toContain(text), { timeout: 10_000 });
 const left = (language: Language, n: number, limit = 3) => say(COST_TEXT[language].files.left, { left: n, limit });
 const PRIVATE = { ...EXAMPLE, program: "Private synthetic program" };
-async function open(tier: Tier = "decision_clarity", used = 0, language: Language = "en") {
+async function open(tier: Tier = "free", used = 0, language: Language = "en") {
   signedIn(tier);
   costAccount.exports = Array.from({ length: used }, (_, index) => `earlier-key-${index}`);
   await openSaved(PRIVATE, language);
@@ -41,7 +41,7 @@ describe.each(LANGUAGES)("downloading in %s", (language) => {
   const text = COST_TEXT[language].files;
 
   it("gives a file after the server has agreed, and each one is an export", async () => {
-    await open("decision_clarity", 0, language);
+    await open("free", 0, language);
     expect(page().getByRole("heading", { level: 2, name: text.title })).toBeInTheDocument();
     expect(textOf(main()), "it is about the student").not.toMatch(/\bparent|părin/i);
     await pageSays(left(language, 3));
@@ -66,7 +66,7 @@ describe.each(LANGUAGES)("downloading in %s", (language) => {
   });
 
   it("says when none is left, with a way to the packages", async () => {
-    await open("decision_clarity", 2, language);
+    await open("free", 2, language);
     await pageSays(left(language, 1));
     expect(textOf(main())).not.toContain(text.usedAll);
     expect(links("/packages")).toEqual([]);
@@ -94,17 +94,10 @@ it("has more exports with a higher package, less those used before", async () =>
 });
 
 it("has none left after a change to a package with fewer than were used", async () => {
-  await open("decision_clarity", 5);
+  await open("free", 5);
   await pageSays(own.usedAll);
   expect(textOf(main())).not.toMatch(/-\d/);
   for (const format of FORMATS) expect(button(format)).toBeDisabled();
-});
-
-it("is not there without the package", async () => {
-  await open("free");
-  await expectTotals("en", { month: atLeast("en", 850) });
-  expect(textOf(main())).not.toContain(own.title);
-  for (const format of FORMATS) expect(page().queryByRole("button", { name: own[format] })).toBeNull();
 });
 
 describe("a file that fails", () => {
@@ -149,7 +142,7 @@ describe("a file that fails", () => {
   });
 
   it("because another tab used the last export is not downloaded", async () => {
-    await open("decision_clarity", 2);
+    await open("free", 2);
     costAccount.exports.push("key-of-another-tab");
     start("xlsx");
     await pageSays(own.usedAll);

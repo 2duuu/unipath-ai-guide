@@ -43,7 +43,7 @@ def make_settings():
     from app.llm.config import LLMSettings
 
     def make(**overrides):
-        tiers = ("decision_clarity", "application_prep", "guided_support")
+        tiers = ("free", "application_prep", "guided_support")
         values = {
             "enabled": True,
             "base_url": "https://llm.example.test/v1",

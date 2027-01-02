@@ -1,5 +1,5 @@
 /**
- * Who can use the page "Cost calculator", its list of estimates and deleting them (docs/decisions/0036-cost-calculator.md, "Page").
+ * Who can use the page "Cost calculator", its list of estimates and deleting them (docs/decisions/0036-cost-calculator.md, "Page", and 0040-two-packages.md).
  * Everything is real except HTTP and the clock.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -40,31 +40,13 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
   });
 
-  it("is only a locked box without the package", async () => {
+  it("is open for a student without a package", async () => {
     signedIn("free");
     await openCalculator(language);
-    await waitFor(() => expect(lock()).toHaveLength(1));
-    expect(textOf(main())).toContain(text.locked);
-    expect(links("/packages")).toHaveLength(1);
-    expect(textOf(main())).not.toContain(text.deleteAll);
-    expect([fields().length, queryPress(text.new).length, listed().length]).toEqual([0, 0, 0]);
-  });
-
-  it("lets a student without the package read and delete what was saved", async () => {
-    signedIn("free");
-    const { id } = saved(withCosts({ rent: paid("month", 300) }, { program: "Robotics", university: "Synthetic University" }));
-    saved();
-    await openCalculator(language);
-    await waitFor(() => expect(lock()).toHaveLength(1));
-    expect(textOf(main())).toContain(text.locked);
-    expect(queryPress(text.new)).toEqual([]);
-    await openFromList("Robotics, Synthetic University");
-    await expectTotals(language, { month: atLeast(language, 300) });
-    expect([...fields()].filter((each) => !totalRegion(language).contains(each)), "only the period can be chosen").toEqual([]);
-    expect(totalRegion(language).querySelectorAll("input:not([type=radio]), select, textarea")).toHaveLength(0);
-    expect(await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text.deleteOne })))).not.toBe("");
-    await waitFor(() => expect(costAccount.estimates.map((each) => each.id)).not.toContain(id));
-    expect(server.requests(ESTIMATES, "POST")).toEqual([]);
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    expect(textOf(main())).toContain(say(text.savedOf, { used: 0, limit: 3 }));
+    expect([lock().length, links("/packages").length]).toEqual([0, 0]);
+    expect(textOf(main())).not.toContain(text.payForOne);
   });
 
   it("lists each estimate with its name and its monthly total", async () => {
@@ -109,12 +91,20 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     ]));
   });
 
-  it.each([["decision_clarity", 3], ["application_prep", 10]] as const)("starts as many estimates as %s has room for and says why", async (tier, limit) => {
+  it.each([["free", 3], ["application_prep", 10]] as const)("starts as many estimates as %s has room for and says why", async (tier, limit) => {
+    const why = tier === "free" ? say(text.freeLimit, { free: 3, n: 10 }) : say(text.limit, { n: limit });
+    const other = tier === "free" ? say(text.limit, { n: limit }) : say(text.freeLimit, { free: 3, n: 10 });
     signedIn(tier);
     for (let count = 1; count < limit; count++) saved();
     await openNew(language);
     await visit(CALCULATOR);
-    await waitFor(() => expect(textOf(main())).toContain(say(text.limit, { n: limit })));
+    await waitFor(() => expect(textOf(main())).toContain(why));
+    expect(textOf(main())).not.toContain(other);
+    expect(links("/packages")).toHaveLength(1);
+    // Nothing can be paid yet, so this is only text, and has no price.
+    expect(textOf(main()).split(text.payForOne)).toHaveLength(tier === "free" ? 2 : 1);
+    expect(queryPress(text.payForOne)).toEqual([]);
+    expect(links("/packages").filter((link) => textOf(link).includes(text.payForOne))).toEqual([]);
     expect(textOf(main())).toContain(say(text.savedOf, { used: limit, limit }));
     expect(listed()).toHaveLength(limit);
     expect(queryPress(text.new)).toEqual([]);
@@ -124,6 +114,37 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
     await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text.deleteOne })));
     await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
     expect(textOf(main())).toContain(say(text.savedOf, { used: limit - 1, limit }));
+    for (const gone of [why, text.payForOne]) expect(textOf(main())).not.toContain(gone);
+  });
+
+  it("says the same to a free student when another tab took the last place", async () => {
+    signedIn("free");
+    saved();
+    saved();
+    await openCalculator(language);
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    saved();
+    await press(text.new);
+    await waitFor(() => expect(textOf(main())).toContain(say(text.freeLimit, { free: 3, n: 10 })));
+    expect(textOf(main()), "there is no package").not.toContain(say(text.limit, { n: 3 }));
+    expect(costAccount.estimates).toHaveLength(3);
+  });
+
+  it("says it once, and no longer after an estimate is deleted, when another tab took the last place", async () => {
+    signedIn("free");
+    saved();
+    saved();
+    await openCalculator(language);
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    saved();
+    await press(text.new);
+    const why = say(text.freeLimit, { free: 3, n: 10 });
+    await waitFor(() => expect(listed()).toHaveLength(3));
+    expect.soft(textOf(main()).split(why).length - 1, "times").toBe(1);
+    await openFromList(say(text.numbered, { n: 1 }));
+    await answering("yes", () => fireEvent.click(page().getByRole("button", { name: text.deleteOne })));
+    await waitFor(() => expect(queryPress(text.new)).toHaveLength(1));
+    expect(textOf(main()), "there is room again").not.toContain(why);
   });
 
   it("deletes one estimate after a question", async () => {
@@ -158,7 +179,7 @@ describe.each(LANGUAGES)("the page in %s", (language: Language) => {
 });
 
 describe("the limit of the package", () => {
-  const { new: start, limit, savedOf } = COST_TEXT.en;
+  const { new: start, limit, savedOf, freeLimit, payForOne } = COST_TEXT.en;
   const words = (text: string) => text.split(/\{\w+\}/).at(-1)!; // what follows the numbers
 
   it("does not exist in the highest package", async () => {
@@ -169,14 +190,15 @@ describe("the limit of the package", () => {
     await waitFor(() => expect(listed()).toHaveLength(21));
     expect(queryPress(start)).toHaveLength(1);
     for (const text of [limit, savedOf]) expect(textOf(main())).not.toContain(words(text));
+    for (const text of [freeLimit.split("{")[0], payForOne]) expect(textOf(main())).not.toContain(text);
   });
 
   it("closes no estimate from a higher package", async () => {
-    signedIn("decision_clarity");
+    signedIn("free");
     for (let n = 1; n <= 5; n++) saved(content({ program: `Program ${n}` }));
     await openCalculator();
     await waitFor(() => expect(listed()).toHaveLength(5));
-    expect(textOf(main())).toContain(say(limit, { n: 3 }));
+    expect(textOf(main())).toContain(say(freeLimit, { free: 3, n: 10 }));
     expect(queryPress(start)).toEqual([]);
     await openFromList("Program 5");
     type(COST_TEXT.en.program, "Changed");
@@ -205,7 +227,7 @@ describe("the page", () => {
     delete server.failures[`GET ${COSTS}`];
     const release = hold(`GET ${COSTS}`);
     await press(copy.common.tryAgain);
-    expect(textOf(main())).not.toContain(COST_TEXT.en.locked);
+    expect(textOf(main())).not.toContain(COST_TEXT.en.payForOne);
     await release();
     await waitFor(() => expect(queryPress(COST_TEXT.en.new)).toHaveLength(1));
     expect(alerts()).toBe("");

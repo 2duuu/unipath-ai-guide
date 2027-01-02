@@ -12,6 +12,7 @@ import {
 import {
   LANGUAGES, OWNERSHIP, PROGRAMS, SHOWN, TEXT, TOTAL, UNIVERSITIES, UNIVERSITY_FACTS, at, fullQuizResponse, type University,
 } from "@/test/comparisonFixtures";
+import { student } from "@/test/services";
 import { squash } from "@/test/readFiles";
 
 const [A, B, C, D, E] = SHOWN;
@@ -88,6 +89,7 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
   });
 
   it("swaps a program in its place and announces it", async () => {
+    student("application_prep");
     await openResults(language);
     add(A, B, C);
     await openCompare();
@@ -138,6 +140,7 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
   });
 
   it("moves later programs up after a removal, announces it and focuses the first empty slot", async () => {
+    student("application_prep");
     await openResults(language);
     add(A, B, C);
     await openCompare();
@@ -178,6 +181,7 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
   });
 
   it("shows the six facts of a university, without unsourced figures", async () => {
+    student("application_prep");
     await openSite("/compare", language);
     await compareUniversities(NORTH, SMALL, BARE);
     const { unknown, notVerified } = TEXT[language];
@@ -207,6 +211,7 @@ describe.each(LANGUAGES)("the comparison page in %s", (language) => {
   });
 
   it("says what the results hold for each university, never as a score", async () => {
+    student("application_prep");
     // Two of the five programs are at the first university, in different fields.
     server.replies[SUBMIT] = fullQuizResponse([A, B, C, { ...at(A, D), field: "business" }, E]);
     await openResults(language);

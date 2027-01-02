@@ -1,8 +1,7 @@
-"""The basic and the full answer, and snapshots, by docs/decisions/0027-free-and-full-comparison.md.
+"""Accounts of every package, complete answers, and snapshots, by docs/decisions/0040-two-packages.md.
 
-`basic_of` works out what a free student may get from the complete answer to the same quiz, so the
-tests compare whole answers: anything more in one is a failure. The rule of 0018 is written out
-here from the document, not taken from the app.
+Everyone gets the same complete answer to a quiz. The rule of 0018, which the explanations of version 2 use, is written
+out here from the document, not taken from the app.
 """
 import importlib.util
 import time
@@ -12,14 +11,12 @@ from datetime import datetime, timedelta
 from app.core import security
 from app.db.database import SessionLocal, StudentProfileDB
 
-OPEN_PART = "field"
-MISSING = ("unknown", "not_asked")
-FULL_TIERS = ["decision_clarity", "application_prep", "guided_support"]
-# None: the column is empty. The last two are not packages: one never was, one is written wrongly.
-FREE_TIERS = ["free", None, "", "synthetic_unknown", "DECISION_CLARITY"]
+PAID_TIERS = ["application_prep", "guided_support"]
+# All of these count as free. None: the column is empty. The last one is a package that is gone; the two before it never were one.
+FREE_TIERS = ["free", None, "", "synthetic_unknown", "DECISION_CLARITY", "decision_clarity"]
 
 
-def sign_in(tier="decision_clarity", username=None):
+def sign_in(tier="free", username=None):
     """The headers of a new account with this package."""
     with SessionLocal() as db:
         number = db.query(StudentProfileDB).count()
@@ -56,37 +53,6 @@ def fit_of(components):
     }
 
 
-def _basic_part(part):
-    if part["id"] == OPEN_PART and part["status"] not in MISSING:
-        return part
-    if part["status"] in MISSING:
-        return {**part, "max_points": part["max_points"] if part["id"] == OPEN_PART else None}
-    return {**part, "points": None, "max_points": None, "locked": True}
-
-
-def _basic_program(program, is_criteria):
-    basic = {**program, "components": [_basic_part(part) for part in program["components"]]}
-    return {**basic, "fit": fit_of(program["components"])} if is_criteria else basic
-
-
-def basic_comparison(comparison):
-    is_criteria = comparison["schema_version"] == "2"
-    return {**comparison, "access": "basic",
-            "programs": [_basic_program(program, is_criteria) for program in comparison["programs"]]}
-
-
-def basic_of(full):
-    """What the same quiz answers without the package, but for the snapshot and the profile's token."""
-    basic = without_secrets(full)
-    if basic.get("comparison"):
-        basic["comparison"] = basic_comparison(basic["comparison"])
-    if "scoring_version" in basic:  # version 2
-        basic["access"] = "basic"
-        for results in ("matches", "unranked"):
-            basic[results] = [_basic_program(result, True) for result in basic[results]]
-    return basic
-
-
 def without_secrets(body):
     return {key: deepcopy(value) for key, value in body.items()
             if key not in ("snapshot", "profile_id", "profile_token")}
@@ -100,16 +66,15 @@ def dictionaries(value):
         yield from dictionaries(item)
 
 
-def assert_no_points_but_the_open_ones(body):
-    """Also under a key that the contract does not know."""
-    for found in dictionaries(body):
-        points = {key: value for key, value in found.items() if "point" in key.lower() and value is not None}
-        assert not points or found.get("id") == OPEN_PART, found
-
-
-def without_access(comparison):
-    """The comparison as the snapshot holds it."""
-    return {key: value for key, value in comparison.items() if key != "access"}
+def assert_complete(body):
+    """The points of every scored part and the maximum of every part, and nothing about a lock."""
+    parts = [found for found in dictionaries(body) if "max_points" in found]
+    for part in parts:
+        assert part["max_points"] is not None, part
+        # Version 1 also has "neutral" and "not_scored", with points. Only missing data has none.
+        assert (part["points"] is None) == (part["status"] in ("unknown", "not_asked")), part
+    assert parts or not body.get("matches"), "no result has its points"
+    assert {key for found in dictionaries(body) for key in found} & {"access", "locked", "fit"} == set()
 
 
 # --- Snapshots ---

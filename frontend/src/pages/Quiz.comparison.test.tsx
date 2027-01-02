@@ -13,13 +13,14 @@ import {
 import {
   COMPONENTS, LANGUAGES, PROGRAMS, RAW_ID, SHOWN, SNAPSHOT, TEXT, TOTAL, countFacts, fullQuizResponse,
 } from "@/test/comparisonFixtures";
+import { student } from "@/test/services";
 import romanianTexts from "@/test/romanian.json";
 
 const [A, B, C, D, E] = SHOWN;
 
 describe.each(LANGUAGES)("selecting programs in %s", (language) => {
   const {
-    ui, named, card, cardButton, compareLink, articles, article, add, expectAdded, expectSelected, openCompare, backToResults,
+    ui, named, limitMessage, card, cardButton, compareLink, articles, article, add, expectAdded, expectSelected, openCompare, backToResults,
   } = comparison(language);
 
   it("starts empty, adds and removes from a card, and leads to the comparison", async () => {
@@ -49,11 +50,12 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
   });
 
   it("explains the limit and changes nothing until the student chooses", async () => {
+    student("application_prep");
     await openResults(language);
     add(A, B, C, D);
 
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent(ui.limit);
+    expect(alert).toHaveTextContent(limitMessage());
     expect(alert).toHaveFocus();
     expectAdded(SHOWN, A, B, C);
     for (const program of [A, B, C]) expect(within(alert).getByRole("button", { name: named("replace", program) })).toBeEnabled();
@@ -67,6 +69,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
   });
 
   it("replaces a program in the same position", async () => {
+    student("application_prep");
     await openResults(language);
     add(A, B, C, D);
     fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: named("replace", B) }));
@@ -79,6 +82,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
   });
 
   it("shows the same index and rank as the results, with their meaning", async () => {
+    student("application_prep");
     await openResults(language);
     add(A, B, D);
     const scores = new Map([A, B, D].map((program) => [program, card(program).querySelector(".score-circle")!.textContent!]));
@@ -95,6 +99,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
   });
 
   it("lists all nine score parts as text, with notes and parts that were not scored", async () => {
+    student("application_prep");
     await openResults(language);
     add(A, B, C);
     await openCompare();
@@ -125,6 +130,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
   });
 
   it("marks unverified and unknown facts, never as zero or free, and links to a known website", async () => {
+    student("application_prep");
     await openResults(language);
     // The cards: tuition is always unknown, and duration and language may be.
     for (const program of SHOWN) {
@@ -217,6 +223,7 @@ describe.each(LANGUAGES)("selecting programs in %s", (language) => {
 const { ui, card, cardButton, article, add, expectAdded, expectSelected, openCompare, backToResults } = comparison();
 
 it("describes in words how close a program is to the best match", async () => {
+  student("application_prep");
   await openResults();
   add(A, B, C);
   await openCompare();
@@ -239,6 +246,7 @@ it.each([
   const tied = { ...B, match_score: A.match_score };
   const close = { ...C, match_score: A.match_score - 1.4 };
   server.replies[SUBMIT] = fullQuizResponse([A, tied, close, D, E]);
+  student("application_prep");
   await openResults(language);
   add(A, tied, close);
   await openCompare();
@@ -302,6 +310,7 @@ it("shows the existing notice when the quiz session expired while editing", asyn
 });
 
 it("writes nothing about the selection to storage, and nothing about the comparison to localStorage, cookies or URLs", async () => {
+  student("application_prep");
   await openResults();
   const [writes, requests, addresses] = [stored.length, server.sent.length, visited.length];
   add(A, B, C, D);

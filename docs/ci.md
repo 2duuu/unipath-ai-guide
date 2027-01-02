@@ -186,8 +186,8 @@ website's own, `backend/data/catalog.db`, without invented values ([decision 003
   and results are ranked (scores 0–100, highest first) with an explanation for each.
 - Keyboard: answering and moving on work with the keyboard (desktop).
 - Full quiz: program recommendations after the quick quiz.
-- Comparison page and exports: add, limit, replace and remove programs, the basic comparison of a free student, getting the package in
-  checkout and then the full comparison without a new quiz, and the downloaded PDF and Excel files, in English and Romanian and with the keyboard alone.
+- Comparison page and exports: add, limit, replace and remove programs, the complete comparison of a student without an account,
+  signing in for the files, and the downloaded PDF and Excel files, in English and Romanian and with the keyboard alone.
 - Signing in from the results: a student who creates an account from the comparison returns to the
   same comparison and results, and the quiz is in the account.
 - Comparing universities: added from the universities list, without the quiz.

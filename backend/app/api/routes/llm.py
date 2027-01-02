@@ -4,7 +4,7 @@ from typing import Optional, Union
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.schemas import ExplainResultsRequest
-from app.core.packages import PackageFeature, PackageTier, has_feature_access
+from app.core.packages import tier_of
 from app.core.security import get_current_user_id
 from app.db.database import QuizResultDB, SessionLocal, StudentProfileDB
 from app.llm.config import LLMSettings, get_llm_settings
@@ -35,11 +35,6 @@ def explain_quiz_results(
         if not user:
             raise HTTPException(status_code=401, detail="Could not validate credentials")
 
-        try:
-            tier = PackageTier(user.package_tier or PackageTier.FREE)
-        except ValueError:
-            tier = PackageTier.FREE
-
         # Someone else's result looks exactly like a missing one.
         result = db.query(QuizResultDB).filter(
             QuizResultDB.id == request.quiz_result_id,
@@ -60,7 +55,6 @@ def explain_quiz_results(
             except InvalidAnswer:
                 raise HTTPException(status_code=409, detail=NOT_EXPLAINABLE) from None
 
-        is_full = has_feature_access(tier, PackageFeature.TRADEOFF_ANALYSIS)
-        return explain_results(db, user_id, tier.value, result, is_full, settings, provider)
+        return explain_results(db, user_id, tier_of(user.package_tier).value, result, settings, provider)
     finally:
         db.close()

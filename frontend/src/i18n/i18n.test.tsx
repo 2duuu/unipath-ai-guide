@@ -156,10 +156,10 @@ function leaves(node: Node, path = "copy"): Leaf[] {
 // brand names, people's names, universal terms, words spelled alike, and numbers.
 const SAME_IN_BOTH = new Set([
   "Email", "Quiz", "Total", "Contact", "Blog", "FAQ", "STEM", "Upgrade", "Downgrade",
-  "Upgrade:", "Premium", "(Premium)", "⭐ Popular", "N/A", "Student",
+  "Upgrade:", "Premium", "(Premium)", "N/A", "Student",
   "AI", "5000+", "150+", "95%",
   "14:00", "10:00", "Uni", "Hub", "UniHub", "English", "EN", "RO", "en-GB", "ro-RO",
-  "Choose Confidently", "Prepare to Apply", "Apply with Support", "Program", "Personal",
+  "Prepare to Apply", "Apply with Support", "Program", "Personal",
   "Document", "Document: {name}", "Document: 3", // 0024: a function gets 3 as its name here
   "Example University", // 0039: the invented university of the example
   "Modern", "Compact", // 0029: names of designs
@@ -197,6 +197,13 @@ describe("Romanian dictionary", () => {
     const old = (["en", "ro"] as const).flatMap((lang) =>
       leaves(dictionaries[lang]).filter((l) => OLD_NAMES.test(l.value)).map((l) => `${lang}: ${l.path}: ${l.value}`));
     expect(old).toEqual([]);
+  });
+
+  it("does not name the package that is gone, nor call a package popular (0040), in both languages", async () => {
+    const { dictionaries } = await loadI18n();
+    const found = (["en", "ro"] as const).flatMap((lang) =>
+      leaves(dictionaries[lang]).filter((l) => /Choose Confidently|\bpopular(?!\p{L})/iu.test(l.value)).map((l) => `${lang}: ${l.path}: ${l.value}`));
+    expect(found).toEqual([]);
   });
 
   it("uses comma-below ș and ț, not the cedilla look-alikes", async () => {
