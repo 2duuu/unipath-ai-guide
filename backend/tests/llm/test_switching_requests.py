@@ -167,13 +167,15 @@ def _explain(site):
         return "/api/llm/explain-results", {"quiz_result_id": result.id}
 
 
-def _letter(site):
-    return f"{LETTERS}/{site.rephrasing.owner.apply(**PROGRAM)['id']}/interview", LETTER_BODY
+def _letter(write):
+    return lambda site: (f"{LETTERS}/{site.rephrasing.owner.apply(**PROGRAM)['id']}/interview", {**LETTER_BODY, "write": write})
 
 
-# How many answers of the AI each one uses: an interview that is done asks for the text at once, and for a paragraph once more if it is refused.
+# How many answers of the AI each one uses: an interview for the CV that is done asks for the text at once. One for a letter writes only when it is
+# asked to (docs/decisions/0041-the-whole-letter-from-the-answers.md), and asks for a paragraph once more if it is refused.
 REQUESTS = {
-    "rephrase": (lambda _: (URL, BODY), 1), "cv-interview": (lambda _: (INTERVIEW, INTERVIEW_BODY), 2), "letter-interview": (_letter, 3), "explain-results": (_explain, 1),
+    "rephrase": (lambda _: (URL, BODY), 1), "cv-interview": (lambda _: (INTERVIEW, INTERVIEW_BODY), 2),
+    "letter-question": (_letter(False), 1), "letter-paragraph": (_letter(True), 2), "explain-results": (_explain, 1),
 }
 
 

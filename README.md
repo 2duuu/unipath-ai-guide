@@ -68,6 +68,8 @@ npm install
 ./backend/start_api.sh
 ```
 
+It reads your own settings from `backend/.env` when that file is there, such as those that turn the AI on. Copy `backend/.env.example` to start one.
+
 **Manual setup** (if you prefer your own virtual environment). From the repository root on Windows PowerShell:
 
 ```powershell

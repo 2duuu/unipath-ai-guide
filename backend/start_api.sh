@@ -39,4 +39,11 @@ echo "   Docs: http://localhost:8084/docs"
 echo "Press Ctrl+C to stop the server"
 echo ""
 
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8084
+# Settings of your own, such as the AI: copy .env.example to .env. Git ignores it.
+ENV_FILE=()
+if [ -f .env ]; then
+    echo "Using the settings in backend/.env"
+    ENV_FILE=(--env-file .env)
+fi
+
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8084 ${ENV_FILE[@]+"${ENV_FILE[@]}"}

@@ -1,5 +1,5 @@
 /**
- * The motivation letter on the real site (docs/decisions/0033-motivation-letter.md). Only HTTP is fake, as in training.ts.
+ * The motivation letter on the real site (docs/decisions/0033-motivation-letter.md and 0041-the-whole-letter-from-the-answers.md). Only HTTP is fake, as in training.ts.
  * lettersText.json holds the strings that the contract fixes; those of the CV are in trainingText.json. All texts are invented.
  */
 import { expect, vi } from "vitest";
@@ -16,8 +16,8 @@ export const LETTERS = "/cv-and-letter-training/motivation-letter";
 export const SECTIONS = ["opening", "field", "experiences", "program", "next"] as const;
 export type Section = (typeof SECTIONS)[number];
 export type LetterPart = Section | "details";
-export type LetterStep = LetterPart | "preview";
-export const STEPS: LetterStep[] = [...SECTIONS, "details", "preview"];
+export type LetterStep = LetterPart | "letter" | "preview";
+export const STEPS: LetterStep[] = [...SECTIONS, "letter", "details", "preview"];
 export interface Answer { about: string; question: string; answer: string }
 export interface SectionContent { answers: Answer[]; text: string; draft: string | null }
 export const DETAILS = {

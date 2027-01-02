@@ -1,5 +1,6 @@
 """The questions and the paragraph for a section of the motivation letter ("Interview", "What is sent" and "Checks of the paragraph" in
-docs/decisions/0033-motivation-letter.md), which adds to the interview of 0032 and the checks of 0031.
+docs/decisions/0033-motivation-letter.md), which adds to the interview of 0032 and the checks of 0031. "API" in
+docs/decisions/0041-the-whole-letter-from-the-answers.md: only `write: true` writes.
 
 No service is called: the provider is a FakeProvider, and conftest.py refuses every real request. All texts are synthetic.
 The checks 1 to 7 have their near misses in test_rephrase_checks.py, and those of a question in test_interview.py; here only that they are used.
@@ -59,12 +60,14 @@ class Interview:
         return self.owner.send("POST", f"{LETTERS}/{application or self.application}/interview", body, headers)
 
     def ask(self, body=BODY):
-        """The answer: exactly one of what to ask about, a paragraph, or a reason for having neither."""
+        """The answer: exactly one of what to ask about, a paragraph, or a reason for having neither. None of them when there is nothing left to ask."""
         response = self.post(body)
         assert response.status_code == 200, response.text
         answer = response.json()
         assert set(answer) == {"question", "about", "paragraph", "fallback_reason"}
-        assert [answer[name] is not None for name in ("about", "paragraph", "fallback_reason")].count(True) == 1, answer
+        given = [name for name in ("about", "paragraph", "fallback_reason") if answer[name] is not None]
+        assert len(given) == 1 or (not given and body["write"] is False), answer
+        assert answer["paragraph"] is None or body["write"] is True, "it writes only when it is asked to"
         assert answer["question"] is None or answer["about"] is not None
         return answer
 
@@ -85,6 +88,9 @@ def letter(rephrasing):
 
 def answer_of(**values):
     return {"question": None, "about": None, "paragraph": None, "fallback_reason": None, **values}
+
+
+NOTHING_LEFT = answer_of()
 
 
 def question(about, words=None):
@@ -142,7 +148,7 @@ def test_the_question_is_in_the_language_of_the_page_and_the_paragraph_in_that_o
 
 
 @pytest.mark.parametrize("body", [
-    WRITE, {**BODY, "write": True}, {**BODY, "answers": answers("field")}, {**BODY, "answers": [*answers("field", "noticed", "tried", "question", answer=""), RADIO]},
+    WRITE, {**BODY, "write": True}, {**WRITE, "answers": answers("field")}, {**WRITE, "answers": [*answers("field", "noticed", "tried", "question", answer=""), RADIO]},
 ], ids=["write-now", "one-answer", "all-four", "all-four-one-answered"])
 def test_when_it_is_time_to_write_nothing_is_asked(letter, body):
     text = "One broken part can stop a whole radio."
@@ -152,10 +158,27 @@ def test_when_it_is_time_to_write_nothing_is_asked(letter, body):
     assert letter.usage() == [(letter.owner.id, current_month(), ROW, 100, 50)]
 
 
-def test_when_the_ai_is_done_it_writes_in_the_same_request(letter):
+def test_when_the_ai_is_done_nothing_is_left_and_nothing_is_written(letter):
     provider = letter.configure(DONE, writing(GOOD))
-    assert letter.ask({**WRITE, "write": False}) == paragraph(GOOD)
-    assert len(provider.requests) == len(letter.usage()) == 2
+    assert letter.ask({**WRITE, "write": False}) == NOTHING_LEFT
+    assert len(provider.requests) == len(letter.usage()) == 1
+    assert letter.history() == []
+
+
+@pytest.mark.parametrize("given", [
+    answers("field"), [*answers("field", "noticed", "tried", "question", answer=""), RADIO], answers("field", answer=""), answers("field", answer=" \n "),
+], ids=["answered", "one-answered", "skipped", "only-spaces"])
+def test_after_four_answers_nothing_is_left_and_the_ai_is_not_asked(letter, given):
+    provider = letter.configure(writing("One broken part can stop a whole radio."))
+    assert letter.ask({**BODY, "answers": given}) == NOTHING_LEFT
+    assert provider.requests == [] and letter.usage() == [] and letter.history() == []
+
+
+def test_four_answers_are_four_in_every_section(letter):
+    provider = letter.configure(writing("One broken part can stop a whole radio."))
+    for section in TOPICS:
+        assert letter.ask({**BODY, "section": section, "answers": answers(section)}) == NOTHING_LEFT, section
+    assert provider.requests == [] and letter.history() == []
 
 
 @pytest.mark.parametrize("asked", [[], answers("field", "part", answer=" \n ")], ids=["nothing", "skipped"])
@@ -166,7 +189,7 @@ def test_the_ai_is_not_done_before_there_is_an_answer(letter, asked):
 
 
 @pytest.mark.parametrize("body", [
-    {**NOTHING, "write": True}, {**BODY, "answers": answers("field", answer="")}, {**BODY, "answers": answers("field", "part", answer=" \n "), "write": True},
+    {**NOTHING, "write": True}, {**WRITE, "answers": answers("field", answer="")}, {**BODY, "answers": answers("field", "part", answer=" \n "), "write": True},
 ], ids=["write-now", "all-skipped", "only-spaces"])
 def test_without_any_answer_nothing_is_sent(letter, body):
     provider = letter.configure(writing(GOOD))
@@ -298,7 +321,7 @@ def test_love_and_childhood_are_found_as_romanian_says_them(letter, sentence):
 
 def test_praise_is_dropped_in_every_section(letter):
     for section in TOPICS:
-        body = {**BODY, "section": section, "answers": answers(section)}
+        body = {**WRITE, "section": section, "answers": answers(section)}
         letter.configure(writing("It is a prestigious program."), writing("One broken part can stop a whole radio."))
         assert letter.ask(body) == paragraph("One broken part can stop a whole radio.")
 
@@ -503,9 +526,12 @@ def test_a_provider_that_fails_ends_the_request(letter, error):
 
 @pytest.mark.parametrize("setting", [2000, 200])
 def test_asking_has_at_most_400_tokens_and_writing_600(letter, setting):
-    provider = letter.configure(DONE, writing("I love radios."), writing(GOOD), max_output_tokens=setting)
-    assert letter.ask({**WRITE, "write": False}) == paragraph(GOOD)
-    ask, *write = [request.max_output_tokens for request in provider.requests]
+    provider = letter.configure(DONE, max_output_tokens=setting)
+    assert letter.ask({**WRITE, "write": False}) == NOTHING_LEFT
+    [ask] = [request.max_output_tokens for request in provider.requests]
+    provider = letter.configure(writing("I love radios."), writing(GOOD), max_output_tokens=setting)
+    assert letter.ask(WRITE) == paragraph(GOOD)
+    write = [request.max_output_tokens for request in provider.requests]
     assert 0 < ask <= min(400, setting)
     assert len(write) == 2
     for tokens in write:
@@ -580,10 +606,13 @@ OWN_DETAILS = {
 
 def both_requests(letter, body):
     """The request for a question and the one for a paragraph."""
-    provider = letter.configure(DONE, writing(GOOD))
-    letter.ask({**body, "write": False})
-    assert len(provider.requests) == 2
-    return provider.requests
+    requests = []
+    for write, reply in ((False, DONE), (True, writing(GOOD))):
+        provider = letter.configure(reply, reply)
+        letter.ask({**body, "write": write})
+        assert len(provider.requests) == 1
+        requests += provider.requests
+    return requests
 
 
 def test_the_requests_have_the_answers_and_the_names_of_the_program_and_nothing_else(letter):

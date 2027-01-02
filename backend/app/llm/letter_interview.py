@@ -1,4 +1,4 @@
-"""An interview about one section of a motivation letter, and a paragraph from its answers. Contract: docs/decisions/0033-motivation-letter.md"""
+"""An interview about one section of a motivation letter, and a paragraph from its answers. Contract: docs/decisions/0033-motivation-letter.md and 0041"""
 import logging
 from typing import List, Optional
 
@@ -28,7 +28,10 @@ def interview_for_letter(
     db: Session, user_id: int, tier: str, names: List[str], program: str, university: str, talk: LetterInterviewRequest,
     settings: LLMSettings, provider: Optional[LLMProvider],
 ) -> dict:
-    """The next question, a paragraph, or the reason why there is neither. `names` are the student's, to leave them out."""
+    """The next question, a paragraph if `talk.write`, or the reason why there is none. `names` are the student's, to leave them out.
+
+    All are null when nothing is left to ask.
+    """
     if provider is None or not settings.rephrase_usable:
         return _answer(fallback_reason="disabled")
 
@@ -45,14 +48,15 @@ def interview_for_letter(
     has_facts = any(each["answer"].strip() for each in answers)
     left = [about for about in LETTER_TOPICS[talk.section] if about not in {each["about"] for each in answers}]
 
-    if left and not talk.write:
+    if not talk.write:
+        if not left:
+            return _answer()
         request = build_question_request(
             talk.section, talk.ask_in, program, university, answers, left, settings.max_output_tokens)
         asked = [each["question"] for each in answers]
         found = next_question(
             db, user_id, tier, TASK, request, settings, provider, talk.ask_in, given, left, asked, has_facts)
-        if found:
-            return _answer(**found)
+        return _answer(**(found or {}))
 
     if not has_facts:
         return _answer(fallback_reason="no_facts")

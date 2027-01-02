@@ -1,4 +1,4 @@
-/** Short questions about a section, and a first paragraph by the AI when the student asks for it. Contract: "A section" in docs/decisions/0033-motivation-letter.md */
+/** Short questions about a section, and a paragraph by the AI when the student asks for it. Contract: "A section" in docs/decisions/0033-motivation-letter.md, and 0041 */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Field } from '@/components/applications/Forms';
@@ -19,10 +19,12 @@ interface Talk {
   isUnseen: boolean;
   question: string | null;
   about: string | null;
+  /** The AI has nothing left to ask. */
+  isDone: boolean;
   paragraph: string | null;
   failure: RephraseFailure | null;
 }
-const IDLE: Talk = { isWorking: false, isLast: false, isUnseen: false, question: null, about: null, paragraph: null, failure: null };
+const IDLE: Talk = { isWorking: false, isLast: false, isUnseen: false, question: null, about: null, isDone: false, paragraph: null, failure: null };
 
 function AnswerField({ label, value, onChange, fieldRef, readOnly, describedBy }: {
   label: string;
@@ -130,6 +132,7 @@ export function LetterInterview({ application, section, language, answers, hasAi
   const titleRef = useRef<HTMLHeadingElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const draftRef = useRef<HTMLHeadingElement>(null);
+  const doneRef = useRef<HTMLParagraphElement>(null);
   const edits = useRef(new Map<string, string>());
   /** An answer by hand moves the focus to the next question. */
   const shouldFocus = useRef(false);
@@ -155,30 +158,37 @@ export function LetterInterview({ application, section, language, answers, hasAi
     if (talk.paragraph && !isElsewhere()) draftRef.current?.focus();
   }, [talk.paragraph]);
   useEffect(() => {
+    if (talk.isDone && !isElsewhere()) doneRef.current?.focus();
+  }, [talk.isDone]);
+  useEffect(() => {
     if (!shouldFocus.current) return;
     shouldFocus.current = false;
-    (answerRef.current ?? titleRef.current)?.focus();
+    (answerRef.current ?? doneRef.current ?? titleRef.current)?.focus();
   }, [answers.length]);
 
   const send = async (said: LetterAnswer[], write: boolean) => {
     asked.current += 1;
     const turn = asked.current;
     titleRef.current?.focus(); // the pressed button may go away
-    setTalk((now) => ({ ...now, isWorking: true, isLast: write, isUnseen: false, paragraph: null, failure: null }));
+    setTalk((now) => ({ ...now, isWorking: true, isLast: write, isUnseen: false, isDone: false, paragraph: null, failure: null }));
     const result = await interviewForLetter(application, { section, language, ask_in: page, answers: said, write }, authHeaders()).catch(() => FAILED);
     if (asked.current !== turn) return;
     setTalk({
       isWorking: false, isLast: write, isUnseen: isElsewhere(),
       question: result.question, about: result.about, paragraph: result.paragraph, failure: result.fallback_reason,
+      isDone: !result.about && !result.paragraph && !result.fallback_reason,
     });
   };
   const withReply = (words: string) => (question && about ? [...answers, { about, question, answer: words.trim() }] : answers);
   const reply = (words: string, write = false) => {
     const said = withReply(words);
     setAnswer('');
-    shouldFocus.current = isAlone;
+    const isLast = said.length >= MAX_ANSWERS && !write;
+    shouldFocus.current = isAlone || isLast;
     onAnswers(said);
-    if (!isAlone) void send(said, write);
+    if (isAlone) return;
+    if (isLast) setTalk(IDLE);
+    else void send(said, write);
   };
   useEffect(() => {
     pending.current = () => {
@@ -225,7 +235,7 @@ export function LetterInterview({ application, section, language, answers, hasAi
           ))}
         </ul>
       )}
-      {hasAi && !paragraph && !isAlone && (
+      {hasAi && !paragraph && !isAlone && (!isFull || hasFacts) && (
         <div className="letter-notice">
           {!isAsking && !answers.length && <p>{t.hint}</p>}
           <p className="applications-small">{t.notice}</p>
@@ -254,7 +264,7 @@ export function LetterInterview({ application, section, language, answers, hasAi
             )}
           </div>
         </form>
-      ) : isAlone ? <p>{t.nowWrite}</p> : paragraph ? (
+      ) : isAlone ? <p>{!hasAi && `${t.writingOff} `}{t.nowWrite}</p> : paragraph ? (
         <div className="letter-draft">
           <h4 ref={draftRef} tabIndex={-1}><Sparkles aria-hidden="true" />{t.draft}</h4>
           <p className="training-check">{t.draftCheck}</p>
@@ -275,14 +285,15 @@ export function LetterInterview({ application, section, language, answers, hasAi
         </div>
       ) : failure ? (
         CAN_TRY_AGAIN.includes(failure) && <button type="button" className="applications-button" onClick={again}>{ai.again}</button>
+      ) : !isWorking && (isFull || talk.isDone) ? (
+        <>
+          <p ref={doneRef} tabIndex={-1}>{t.sectionDone}</p>
+          {hasFacts && <button type="button" className="applications-button" onClick={() => void send(answers, true)}>{t.write}</button>}
+        </>
       ) : !isWorking && (
         <div className="training-buttons">
-          {isFull ? (
-            <button type="button" className="applications-button" onClick={() => void send(answers, true)}>{t.write}</button>
-          ) : (
-            <button type="button" className="applications-button" onClick={() => void send(answers, false)}>{answers.length ? t.goOn : ai.interview.start}</button>
-          )}
-          {!isFull && hasFacts && <button type="button" className="applications-quiet" onClick={() => void send(answers, true)}>{ai.interview.write}</button>}
+          <button type="button" className="applications-button" onClick={() => void send(answers, false)}>{answers.length ? t.goOn : ai.interview.start}</button>
+          {hasFacts && <button type="button" className="applications-quiet" onClick={() => void send(answers, true)}>{ai.interview.write}</button>}
         </div>
       )}
       <p role="status" className="applications-status">{isWorking ? ai.working : talk.isUnseen && !failure && ai.ready}</p>

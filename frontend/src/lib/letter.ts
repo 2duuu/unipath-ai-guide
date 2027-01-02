@@ -33,6 +33,10 @@ export const isBlankText = ({ text }: LetterText) => !text.trim();
 export const writtenParts = (letter: LetterContents): LetterSection[] => LETTER_SECTIONS.filter((section) => !isBlankText(letter[section]));
 /** Whether a section has a text or an answer. */
 export const isStarted = ({ text, answers }: LetterText) => Boolean(text.trim()) || answers.some(({ answer }) => answer.trim());
+/** Whether the questions of a section need no more answers before the AI writes the letter. */
+export const isReady = (section: LetterText) => isStarted(section) || section.answers.length >= MAX_ANSWERS;
+/** Whether the AI can write a section: it has no text, and something to write from. */
+export const canBeWritten = (section: LetterText) => isBlankText(section) && isStarted(section);
 /** What another letter can take from this one. "Why this program" is about one program only. */
 export const canBeCopied = (letter: LetterContents) => LETTER_SECTIONS.some((section) => section !== 'program' && isStarted(letter[section]));
 export const isEmptyLetter = (letter: LetterContents) => !LETTER_SECTIONS.some((section) => isStarted(letter[section]));

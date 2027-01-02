@@ -32,4 +32,10 @@ Write-Host "Press Ctrl+C to stop the server"
 Write-Host ""
 
 # Calling the venv's python directly avoids Activate.ps1, which the execution policy may block.
-& $venvPython -m uvicorn app.main:app --host 0.0.0.0 --port 8084
+# Settings of your own, such as the AI: copy .env.example to .env. Git ignores it.
+$envFile = @()
+if (Test-Path ".env") {
+    Write-Host "Using the settings in backend\.env"
+    $envFile = @("--env-file", ".env")
+}
+& $venvPython -m uvicorn app.main:app --host 0.0.0.0 --port 8084 @envFile

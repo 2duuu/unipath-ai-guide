@@ -1,4 +1,4 @@
-/** A letter, one step at a time. Contract: "The letter" in docs/decisions/0033-motivation-letter.md */
+/** A letter, one step at a time. Contract: "The letter" in docs/decisions/0033-motivation-letter.md, and 0041 */
 import { useEffect, useId, useRef, useState } from 'react';
 import { CopyBox } from '@/components/training/CopyBox';
 import { LetterDetails } from '@/components/training/LetterDetails';
@@ -7,15 +7,29 @@ import { LetterProgress } from '@/components/training/LetterProgress';
 import { LetterSection } from '@/components/training/LetterSection';
 import { SaveState } from '@/components/training/Saving';
 import { StepList } from '@/components/training/StepList';
+import { WholeLetter } from '@/components/training/WholeLetter';
+import { useLetterWriting } from '@/hooks/use-letter-writing';
 import { LANGUAGES, useCopy, type Language } from '@/i18n';
-import { canBeCopied, isEmptyLetter, writtenParts } from '@/lib/letter';
-import { letterOf, letterPlace, saveNow, startFrom, thisVisit, writePart, type TrainingState } from '@/lib/training';
+import { canBeCopied, isBlankText, isEmptyLetter, isStarted, writtenParts, type LetterContents } from '@/lib/letter';
+import { isUnsaved, letterOf, letterPlace, partState, saveNow, startFrom, thisVisit, writePart, type Place, type TrainingState } from '@/lib/training';
 import type { Application } from '@/services/applications';
-import { LETTER_PARTS, LETTER_SECTIONS, type LetterPart, type LetterSection as Section } from '@/services/training';
+import { LETTER_SECTIONS, type LetterPart, type LetterSection as Section } from '@/services/training';
 
-const STEPS = [...LETTER_PARTS, 'preview'] as const;
+const STEPS = [...LETTER_SECTIONS, 'letter', 'details', 'preview'] as const;
 type Step = (typeof STEPS)[number];
+/** Where a letter opens. */
+const firstStep = (letter: LetterContents): Step => {
+  const blank = LETTER_SECTIONS.find((section) => isBlankText(letter[section]));
+  if (!blank) return 'preview';
+  return LETTER_SECTIONS.every((section) => isStarted(letter[section])) ? 'letter' : blank;
+};
 const isSection = (step: Step): step is Section => (LETTER_SECTIONS as readonly string[]).includes(step);
+
+/** What is not saved first, then what was. */
+const rankOf = (state: TrainingState, place: Place) => {
+  const part = partState(state, place);
+  return isUnsaved(place, part) ? 2 : Number(part.isTouched);
+};
 
 /** Give it the application as its key. */
 export function LetterSteps({ state, application, applications, onDeleted }: {
@@ -27,12 +41,19 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
   const { cv, letter: t, progress } = useCopy().training;
   const letter = letterOf(state, application.id);
   const written = writtenParts(letter);
-  const [step, setStep] = useState<Step>(() => LETTER_SECTIONS.find((section) => !written.includes(section)) ?? 'preview');
+  const [step, setStep] = useState(() => firstStep(letter));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shouldFocus = useRef(false);
   const pending = useRef<(() => void) | null>(null);
+  const writing = useLetterWriting(application.id, letter, state.isDeleting);
+  const hasAi = state.canEdit === true && state.rephrase;
   const languageId = useId();
   const index = STEPS.indexOf(step);
+  // "Your letter" has the texts of all sections: the one that is not saved yet says how it goes.
+  const placesOf = (sections: readonly Section[]) => sections.map((section) => letterPlace(application.id, section));
+  const shown = step === 'letter'
+    ? placesOf(LETTER_SECTIONS).sort((one, other) => rankOf(state, other) - rankOf(state, one))[0]
+    : letterPlace(application.id, step === 'preview' ? 'details' : step);
   const others = applications.filter(({ id }) => id !== application.id);
   const sources = isEmptyLetter(letter) ? others.filter(({ id }) => canBeCopied(letterOf(state, id))) : [];
 
@@ -105,7 +126,7 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
         <p className="applications-small">{cv.stepOf(index + 1, STEPS.length)}</p>
         <div className="training-step-title">
           <h2 id="letter-step" ref={headingRef} tabIndex={-1}>{t.steps[step]}</h2>
-          <SaveState part={letterPlace(application.id, step === 'preview' ? 'details' : step)} state={state} />
+          <SaveState part={shown} state={state} />
         </div>
         {isSection(step) && (
           <LetterSection
@@ -114,10 +135,11 @@ export function LetterSteps({ state, application, applications, onDeleted }: {
             section={step}
             content={letter[step]}
             language={letter.details.language}
-            hasAi={state.canEdit === true && state.rephrase}
+            hasAi={hasAi}
             pending={pending}
           />
         )}
+        {step === 'letter' && <WholeLetter application={application.id} letter={letter} hasAi={hasAi} writing={writing} onOpen={go} />}
         {step === 'details' && <LetterDetails application={application} content={letter.details} state={state} />}
         {step === 'preview' && (
           <LetterPreview

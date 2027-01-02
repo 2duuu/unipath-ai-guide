@@ -1,7 +1,7 @@
 /**
  * Choosing a letter, its steps, starting from another one, deleting it, the locked page and the ways there
  * (docs/decisions/0033-motivation-letter.md, "The page" and "Other pages"). Everything is real except HTTP and the clock.
- * One section: Letter.section.test.tsx. The preview, the PDFs and the history: Letter.preview.test.tsx. Saving: Letter.saving.test.tsx.
+ * One section: Letter.section.test.tsx. "Your letter": Letter.whole.test.tsx. The preview, the PDFs and the history: Letter.preview.test.tsx. Saving: Letter.saving.test.tsx.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
@@ -238,6 +238,8 @@ describe("a letter", () => {
     for (const each of SECTIONS) savedLetter(robotics, each, WRITTEN);
     await openLetter(robotics);
     expectStep("preview");
+    const names = stepButtons().map((each) => each.getAttribute("aria-label") ?? textOf(each));
+    expect(names.filter((name) => name.includes(text.parts.letter)), "\"Your letter\" is never marked as written").toEqual([expect.stringMatching(new RegExp(`${text.parts.letter}$`))]);
   });
 
   it("of one application is not that of another", async () => {
