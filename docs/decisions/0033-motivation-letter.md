@@ -2,6 +2,7 @@
 
 Status: accepted. Part 2 of step APPLY-4 of the [design](../applications/applications-design.md). It adds to [0028](0028-cv-and-letter-training.md) to [0032](0032-interview-for-a-cv-entry.md), whose rules on accounts, saving, package, errors, checks of the AI, budget and privacy hold here unless this page says otherwise. It uses the same store, checks, provider, budget and PDF writer, not a second system.
 **Changed by [0034](0034-recommendation-letter.md):** the recommendation letter works too, so its "Coming soon" on the cards, the packages and `/documents` is gone.
+**Changed by [0041](0041-the-whole-letter-from-the-answers.md):** the AI writes the whole letter when the questions of all sections are answered, in a new step "Your letter"; the tips are under every text; and the page says when automatic writing is off.
 
 Decided by the owner on 2026-12-29:
 

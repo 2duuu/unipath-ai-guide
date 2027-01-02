@@ -7,12 +7,18 @@ import { isBlankText, MAX_TEXT } from '@/lib/letter';
 import { countWords, generalSentence, isUnchanged } from '@/lib/letterChecks';
 import type { LetterText } from '@/services/training';
 
-function MakeItOwn({ text, language, onShow }: { text: string; language: Language; onShow: (sentence: string) => void }) {
+function MakeItOwn({ text, language, firstIdea, onShow }: {
+  text: string;
+  language: Language;
+  firstIdea: number;
+  onShow: (sentence: string) => void;
+}) {
   const { own: t } = useCopy().training.letter;
   const id = useId();
   const [index, setIndex] = useState(0);
   const general = language === 'en' ? generalSentence(text) : '';
-  const ideas = general ? [null, ...t.ideas] : t.ideas;
+  const own = [...t.ideas.slice(firstIdea), ...t.ideas.slice(0, firstIdea)];
+  const ideas = general ? [null, ...own] : own;
   const idea = ideas[index % ideas.length];
   return (
     <section className="letter-own" aria-labelledby={id}>
@@ -26,13 +32,15 @@ function MakeItOwn({ text, language, onShow }: { text: string; language: Languag
   );
 }
 
-export function LetterTextField({ title, content, language, fieldRef, titleRef, onType, children }: {
+export function LetterTextField({ title, content, language, fieldRef, titleRef, firstIdea = 0, onType, children }: {
   title: string;
   content: LetterText;
   /** Of the letter. */
   language: Language;
   fieldRef: RefObject<HTMLTextAreaElement>;
   titleRef?: RefObject<HTMLHeadingElement>;
+  /** The tip to begin with, so that several fields do not all show the same one. */
+  firstIdea?: number;
   onType: (text: string) => void;
   /** Between the text and the tips. */
   children?: ReactNode;
@@ -69,7 +77,7 @@ export function LetterTextField({ title, content, language, fieldRef, titleRef, 
         {hasText && draft !== null && <p className={isStill ? 'letter-origin still' : 'letter-origin'}><Icon aria-hidden="true" />{isStill ? t.unchanged : t.changed}</p>}
       </div>
       {children}
-      {hasText && <MakeItOwn text={text} language={language} onShow={show} />}
+      {hasText && <MakeItOwn text={text} language={language} firstIdea={firstIdea} onShow={show} />}
     </section>
   );
 }

@@ -298,8 +298,9 @@
   margin-top: 1rem;
 }
 
-.letter-parts .letter-text textarea {
-  min-height: 8rem;
+.applications .letter-parts .letter-text textarea {
+  height: 7.5rem;
+  min-height: 5rem;
 }
 
 /* --- Details, preview and history --- */

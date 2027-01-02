@@ -30,6 +30,7 @@ function Part({ application, section, letter, hasAi, shouldFocus }: {
       language={letter.details.language}
       fieldRef={fieldRef}
       titleRef={titleRef}
+      firstIdea={(LETTER_SECTIONS.indexOf(section) + 2) % t.own.ideas.length}
       onType={(text) => writePart(letterPlace(application, section), { ...content, text })}
     >
       {!hasAi && isBlankText(content) && given.length > 0 && (

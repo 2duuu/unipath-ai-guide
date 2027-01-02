@@ -20,7 +20,7 @@ From top to bottom:
    - All ready, and a blank section has an answer that is not empty: what is sent, the note about rules of 0033, and the button **"Write my letter from my answers"**.
    - All ready, but no blank section has such an answer: only the part 3 below.
 2. **Without AI** (off, or not for this student) and with a blank section: "Automatic writing is off right now. Write each part in your own words from your answers." Under each blank part, the student's answers of it that are not empty are listed with their questions.
-3. **The letter:** the five sections in their order, each with its name as a heading (level 3) and a field with that name as its label, the number of words, where the text came from, and the tips below. It is the same text as in the step of the section, saved in the same way. Fields are always there, so a student can also write alone.
+3. **The letter:** the five sections in their order, each with its name as a heading (level 3) and a field with that name as its label, the number of words, where the text came from, and the tips below, which begin with another idea in each part. It is the same text as in the step of the section, saved in the same way. Fields are always there, so a student can also write alone.
 
 ### Writing
 
@@ -28,12 +28,12 @@ From top to bottom:
 - Each paragraph goes **into the text at once**, as an unchanged draft (`text` and `draft` are the paragraph), and is saved. The press is the student's decision, and a text that is not blank is never replaced: not one from before, and not one that the student starts to type while the AI writes. Such a paragraph is then only in the history.
 - While it works, "Writing: {section} ({n} of {total})" is announced, and the button cannot be pressed twice. It goes on while the student opens another step of the letter. After leaving the letter or signing out, nothing more is asked or put in.
 - At the end, "Your letter is ready. Now make it your own: change every part until it sounds like you." is announced when every section that was asked for is written, and the focus goes to the heading of the first part that was written, unless the student is writing somewhere.
-- `invalid_output` or `no_facts` for a section: the others are still written, then an alert "Not written: {sections}. Try again, or write it yourself." Any other reason, or a failed request, stops: the alert is the text of 0032 for it, and what was written stays. The button is still there for what is blank. After `disabled` or `budget_exceeded` it is not, until the page is opened again.
+- `invalid_output` or `no_facts` for a section: the others are still written, then an alert "Not written: {sections}. Try again, or write it yourself." Any other reason, or a failed request, stops: the alert is the text of 0032 for it, and what was written stays. The button is still there for what is blank. A section that the student starts to write before its turn is not sent any more. After `disabled` or `budget_exceeded` it is not, until the page is opened again.
 
 ## In a section
 
 - With AI, the last question no longer leads to a paragraph by itself. After four answers, or when the AI has nothing left to ask: "That is all for this section. Go on to the next one. When every section is answered, the AI writes your letter in "Your letter"." "Write a paragraph from my answers" stays below it, for a student who wants only this section, and "Write it now" stays during the questions. Both show the draft as in 0033. After four answers no request is made.
-- After four skipped answers the same text is shown, without the button. 
+- After four skipped answers the same text is shown, without the button.
 - The hint before the questions: "Answer up to 4 short questions in each section. Then the AI writes your letter from your answers."
 - **Without AI**, after the last question: "Automatic writing is off right now." before "Now write it in your own words. Your answers stay here." So nobody waits for a letter that does not come.
 - **Tips for rephrasing** (before: "Make it your own"), with the same ideas, are shown for **every** text that is not blank, also one that the student wrote alone, with and without AI.
@@ -73,3 +73,5 @@ The start scripts `backend/start_api.ps1` and `backend/start_api.sh` read `backe
 ## Tried
 
 2027-01-02, two invented students, `@cf/google/gemma-4-26b-a4b-it`: each letter of five paragraphs took 6 to 11 seconds, and all ten paragraphs passed the checks. One was still wrong in meaning ("notițe bune", good notes, became "note bune", good grades), as in 0033. That is why the student is asked to read and change every part.
+
+The whole journey on the site with the real AI, in English on a wide screen and in Romanian on a phone: the letter was there after 4 to 5 seconds, and nothing in it was missing from the answers. The AI left out the last answer, "thank you for reading".
