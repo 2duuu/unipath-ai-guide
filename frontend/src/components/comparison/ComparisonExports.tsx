@@ -6,7 +6,6 @@ import { MoreAtOnceLink } from '@/components/comparison/MoreAtOnceLink';
 import { useCopy } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
 import { isCounted, loadCounted, useCounted } from '@/lib/comparison/counted';
-import { programChoice } from '@/lib/keptResults';
 import { ROUTES } from '@/lib/routes';
 import { ApiError } from '@/services/api';
 import { requestComparisonExport } from '@/services/exports';
@@ -52,8 +51,9 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
   const isFull = limit !== null && chosen.length >= limit;
   const { user } = useAuth();
   const { counted } = useCounted();
-  /** What the PDF would count, if anything. */
-  const counting = user && limit !== null && chosen.length > 1 && counted && !isCounted(counted, chosen) ? counted : null;
+  /** The PDF counts as a comparison, as far as we know. */
+  const isNew = user && limit !== null && chosen.length > 1 && !(counted && isCounted(counted, chosen));
+  const counting = isNew ? counted : null;
   const isNoneLeft = counting !== null && counting.pairs.length >= counting.limit;
   const busy = progress === 'busy';
 
@@ -64,7 +64,7 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
       const date = today();
       if (format === 'pdf') {
         const result = await requestComparisonExport({ format, snapshot, program_ids: chosen });
-        if (counting) void loadCounted();
+        if (isNew) void loadCounted();
         const { createPdfBlob } = await import('@/lib/comparison/pdf');
         download(await createPdfBlob(result), e.pdfFile(date));
       } else {
@@ -100,7 +100,7 @@ export function ComparisonExports({ data, excelHint, selected, limit, snapshot, 
         ))}
       </fieldset>
         {isFull && <p>{e.pdfLimit(limit)} <MoreAtOnceLink className="underline" /></p>}
-        {counting && <PdfCount counted={counting} choices={data.programs.map(programChoice)} />}
+        {counting && <PdfCount counted={counting} />}
         <button type="button" className="action-button primary" disabled={busy || !chosen.length || isNoneLeft} onClick={() => exportFile('pdf')}>
           {e.pdf}
         </button>

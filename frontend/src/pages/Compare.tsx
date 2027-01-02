@@ -71,7 +71,7 @@ function Programs({ onDeleted }: { onDeleted: () => void }) {
   const compared = programs.length === 0 ? (
     <p className="comparison-empty">{c.empty}</p>
   ) : !isOpen ? (
-    <UncountedPair pair={pair} choices={choices} onCounted={open} />
+    <UncountedPair pair={pair} choices={choices} onOpen={open} />
   ) : (
     <div ref={comparedRef} className="compared-programs" role="group" aria-label={c.listLabel.programs} tabIndex={0}>
       {programs.map((program) => <ComparedProgram key={program.program_id} program={program} view={view} />)}

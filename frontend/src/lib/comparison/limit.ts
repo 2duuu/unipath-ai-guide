@@ -14,7 +14,7 @@ const apply = (tier: PackageTier) => {
   universitySelection.setMax(max);
 };
 
-/** After a sign-in, and when the package changes. Without an answer the limit stays. */
+/** After a sign-in, and when the package changes. Without an answer the limit is that of a free student. */
 export async function askComparisonLimit(): Promise<void> {
   isSignedIn = true;
   const own = ++latest;
@@ -22,7 +22,7 @@ export async function askComparisonLimit(): Promise<void> {
     const { package_tier: tier } = await getPackageInfo();
     if (own === latest) apply(tier);
   } catch {
-    // The comparison works with the lower limit too.
+    if (own === latest) apply(PackageTier.FREE);
   }
 }
 
