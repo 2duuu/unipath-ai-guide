@@ -31,8 +31,11 @@ courses. For the 92 real programs these were unknown, so those answers changed n
 - **Career goals** are sorted from what the page says about jobs.
 - **Dorm** is true if rooms are kept for the students of the university, also by a student union. **Scholarship** is true if a bachelor's student from the EU can ask for
   one. Neither says that every student gets it.
-- **Entrance exam** is true if a test or an aptitude procedure takes part in deciding who gets a place. A check that is only advice is false.
+- **Entrance exam** is true if a test or an aptitude procedure takes part in deciding who gets a place. A check that is only advice is false, and so is free admission or a
+  lottery alone. "Restricted admission" without more is unknown.
 - Unknown stays unknown. `state_funded` is unknown for all: the Netherlands and Germany have no such place, and the owner has not decided how the quiz treats that.
+- **Working abroad** (`international_placements`) is true if the program offers an exchange, a semester or an internship abroad. A study trip is not enough.
+- **Courses** are names of real courses. Themes, specializations and fields of work are left out.
 - The academic year of a value is the one that the page names, or else 2026-2027, the year in which it was read.
 - English requirements are not stored as `language_level`, because that removes programs and the pages use other scales.
 
@@ -47,8 +50,8 @@ courses. For the 92 real programs these were unknown, so those answers changed n
 ## Not in it
 
 The entry requirements for a Romanian student (diploma, subjects, English tests) are collected, but the site has no place for them yet. `bac_profiles` and `places` are
-filled in where the page is clear: a page that asks only for the theoretical track accepts `real` and `uman`, and one that requires maths in
-the Bac accepts `real`. It stays empty where a separate maths test is another way in. They are for the student profile, a later step.
+filled in only where the program's own page is clear: it names the profiles, or requires maths in the Bac, which means `real`. A general list of
+diplomas is not enough, and the value stays empty where a separate maths test is another way in. They are for the student profile, a later step.
 
 ## Acceptance checks
 

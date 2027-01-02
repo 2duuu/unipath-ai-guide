@@ -149,7 +149,7 @@
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/actuarial-science/study-programme",
-     "excerpt": "During practicals you learn how to work with various mathematical and statistical computer programmes.",
+     "excerpt": "Lectures (8 hours): Lectures give an introductory overview into the course content.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -290,13 +290,6 @@
      "excerpt": "The UvA Student Housing Office helps international students in finding furnished accommodation for their first year of study. While the University of Amsterdam does not own these rooms, it collaborates with external housing providers like DUWO, De Key, and Student Experience to increase housing availability. Rooms are allocated through a randomized lottery system, and a positive lottery result is not guaranteed. You ",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
-    },
-    "international_placements": {
-     "value": true,
-     "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/ancient-studies/study-programme",
-     "excerpt": "The highlight of the second year is the excursion abroad, together with students of Archaeology and Classics.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
     }
    },
    "readings": {
@@ -351,13 +344,12 @@
      "Ancient Philosophy",
      "Philosophy of the Humanities",
      "Religion in Antiquity",
-     "ACASA excursion",
      "The Classical Canon 2: The Sociology of Cultural Selection",
      "Classical Reception and Creative Writing",
      "Lieux de mémoire"
     ],
     "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/ancient-studies/study-programme",
-    "excerpt": "The Classical Canon 1: The Heritage of Antiquity; Historical Sources; Classics Beyond Antiquity; Ancient Philosophy; Philosophy of the Humanities; Religion in Antiquity; ACASA excursion; The Classical Canon 2: The Sociology of Cultural Selection; Classical Reception and Creative Writing; Lieux de mémoire",
+    "excerpt": "The Classical Canon 1: The Heritage of Antiquity; Historical Sources; Classics Beyond Antiquity; Ancient Philosophy; Philosophy of the Humanities; Religion in Antiquity; The Classical Canon 2: The Sociology of Cultural Selection; Classical Reception and Creative Writing; Lieux de mémoire",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -1999,10 +1991,6 @@
    },
    "courses": {
     "names": [
-     "Media Innovations & Society",
-     "Crises & Resilience",
-     "Marketing & Entertainment",
-     "Health & Sustainability",
      "Communication Research 1: The Basics",
      "Communication Theme 1: Media Innovations & Society",
      "Communication Research 2: Content Analysis",
@@ -2011,7 +1999,7 @@
      "Skills Bootcamp"
     ],
     "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/communication-science/study-programme",
-    "excerpt": "Media Innovations & Society; Crises & Resilience; Marketing & Entertainment; Health & Sustainability; Communication Research 1: The Basics; Communication Theme 1: Media Innovations & Society; Communication Research 2: Content Analysis; Communication Theme 2: Crises & Resilience; Communication Research 3: Survey & Experiment; Skills Bootcamp",
+    "excerpt": "Communication Research 1: The Basics; Communication Theme 1: Media Innovations & Society; Communication Research 2: Content Analysis; Communication Theme 2: Crises & Resilience; Communication Research 3: Survey & Experiment; Skills Bootcamp",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -3066,11 +3054,6 @@
    },
    "courses": {
     "names": [
-     "International Relations",
-     "Comparative Politics",
-     "Public Policy and Governance",
-     "Political Theory",
-     "Political Economy",
      "Academic skills for political scientists I",
      "Introduction to political science",
      "Research project I",
@@ -3078,7 +3061,7 @@
      "Academic skills for political scientists II"
     ],
     "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/political-science/study-programme",
-    "excerpt": "International Relations; Comparative Politics; Public Policy and Governance; Political Theory; Political Economy; Academic skills for political scientists I; Introduction to political science; Research project I; History of political thought; Academic skills for political scientists II",
+    "excerpt": "Academic skills for political scientists I; Introduction to political science; Research project I; History of political thought; Academic skills for political scientists II",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -3381,19 +3364,11 @@
    },
    "courses": {
     "names": [
-     "Work and Organisational Psychology",
-     "Psychological Methods",
-     "Brain and Cognition",
-     "Social Psychology",
-     "Clinical Psychology",
-     "Clinical Neuropsychology (Dutch)",
-     "Clinical Developmental Psychology",
      "Introductory Psychology and Brain & Cognition",
-     "Research Methods & Statistics",
-     "Research Participation"
+     "Research Methods & Statistics"
     ],
     "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/psychology/study-programme",
-    "excerpt": "Work and Organisational Psychology; Psychological Methods; Brain and Cognition; Social Psychology; Clinical Psychology; Clinical Neuropsychology (Dutch); Clinical Developmental Psychology; Introductory Psychology and Brain & Cognition; Research Methods & Statistics; Research Participation",
+    "excerpt": "Introductory Psychology and Brain & Cognition; Research Methods & Statistics",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -3693,16 +3668,10 @@
      "Observations of everyday life",
      "Statistical analysis",
      "Text analysis",
-     "Sociological Craft",
-     "Urban Society",
-     "Race, Gender, and Sexuality in Times of Fascism",
-     "Migration & Citizenship",
-     "Globalising Cultures",
-     "Health & Society",
-     "Education & Work"
+     "Sociological Craft"
     ],
     "source_url": "https://www.uva.nl/en/bachelors/bachelorsprogrammes/sociology/study-programme",
-    "excerpt": "Observations of everyday life; Statistical analysis; Text analysis; Sociological Craft; Urban Society; Race, Gender, and Sexuality in Times of Fascism; Migration & Citizenship; Globalising Cultures; Health & Society; Education & Work",
+    "excerpt": "Observations of everyday life; Statistical analysis; Text analysis; Sociological Craft",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -3946,7 +3915,7 @@
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.uu.nl/en/bachelors/english-language-and-culture/study-programme",
-     "excerpt": "During the programme, you will encounter various types of teaching.",
+     "excerpt": "Lectures 10% Tutorials 10% Practicals 10% Group study 15%",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -4242,7 +4211,7 @@
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.uu.nl/en/bachelors/history/study-programme",
-     "excerpt": "During the programme, you will encounter various types of teaching.",
+     "excerpt": "Lectures 10% Tutorials 20% Excursions 10% Independent study 60%",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -4291,14 +4260,12 @@
      "Research Lab 1",
      "Research Lab 2",
      "Contemporary History",
-     "Power, Religion and Identity",
      "Cities and Citizens",
      "Research seminar A Power, Religion and Identity",
-     "Specialization History, Political Conflict in Modern Europe",
      "Cities, States, Empires"
     ],
     "source_url": "https://www.uu.nl/en/bachelors/history/study-programme",
-    "excerpt": "Ancient History; Medieval History; Research Lab 1; Research Lab 2; Contemporary History; Power, Religion and Identity; Cities and Citizens; Research seminar A Power, Religion and Identity; Specialization History, Political Conflict in Modern Europe; Cities, States, Empires",
+    "excerpt": "Ancient History; Medieval History; Research Lab 1; Research Lab 2; Contemporary History; Cities and Citizens; Research seminar A Power, Religion and Identity; Cities, States, Empires",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -4388,7 +4355,7 @@
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.uu.nl/en/bachelors/literary-studies/study-programme",
-     "excerpt": "During the programme, you will encounter various types of teaching.",
+     "excerpt": "Lectures 10% Tutorials 20% Group study 25% Independent study 45%",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -4538,7 +4505,7 @@
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.uu.nl/en/bachelors/media-and-culture/study-programme",
-     "excerpt": "During the programme, you will encounter various types of teaching.",
+     "excerpt": "Lectures 10% Tutorials 20% Group study 25% Independent study 45%",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -5017,7 +4984,7 @@
     "scholarship": {
      "value": true,
      "source_url": "https://www.uu.nl/en/bachelors/general-information/how-to-apply/scholarships-and-grants",
-     "excerpt": "Philosophy, Politics and Economics scholarship programme",
+     "excerpt": "Philosophy, Politics and Economics scholarship programme – For incoming PPE students with EU/EEA citizenship whose background or experiences can contribute to a more diverse and inclusive student community.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -5465,19 +5432,6 @@
      "excerpt": "During the Study Abroad period, a second African language course will be offered.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
     }
    },
    "readings": {
@@ -5623,19 +5577,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/archaeology/about-the-programme1",
      "excerpt": "Or you may opt to study abroad.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -5789,19 +5730,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/arts-media-and-society/about-the-programme/study-programme",
      "excerpt": "You can either follow electives or a minor from another programme in Leiden, do an internship in the Netherlands or abroad, or study abroad at a university in our network.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -5959,19 +5887,6 @@
      "excerpt": "Within the programme in Cultural Anthropology and Development Sociology (CADS) you are encouraged to study abroad for a semester or do an internship, for instance in a museum, company or NGO.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
     }
    },
    "readings": {
@@ -6113,19 +6028,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/data-science-and-artificial-intelligence/about-the-programme/programme-structure",
      "excerpt": "dents can choose to follow a minor at Leiden University, Delft University or Erasmus University Rotterdam (LDE); follow electives offered by LIACS or study abroad.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -6270,19 +6172,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/english-language-and-culture",
      "excerpt": "Also, in the third year, you will have the opportunity to choose a minor, do an internship or study abroad.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -6444,19 +6333,6 @@
      "excerpt": "ortunity to test and develop your knowledge and skills by participating in our hands-on PRINS consultancy course, as well as the opportunity to do an internship or go on international exchange.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
     }
    },
    "readings": {
@@ -6519,19 +6395,6 @@
     "work_settings": [
      "office"
     ]
-   },
-   "courses": {
-    "names": [
-     "International Order and Disorder",
-     "Systems of Belief and Religion",
-     "Social Justice and Human Rights",
-     "Environment and Society",
-     "Technology and Society"
-    ],
-    "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/international-studies/about-the-programme",
-    "excerpt": "International Order and Disorder; Systems of Belief and Religion; Social Justice and Human Rights; Environment and Society; Technology and Society",
-    "retrieved_at": "2027-01-02",
-    "academic_year": "2026-2027"
    }
   },
   {
@@ -6631,19 +6494,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/liberal-arts-and-sciences-global-challenges-leiden-university-college/about-the-programme",
      "excerpt": "Elective space for minors, study abroad, internships or various courses",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -6801,26 +6651,13 @@
      "excerpt": "Because I wanted an extra challenge, I decided to study abroad.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
     }
    },
    "readings": {
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/linguistics/about-the-programme/programme-structure",
-     "excerpt": "You will learn to develop and conduct language experiments, while working in one of our four language laboratories: the Babylab, EEG lab, Phonetics lab, or the Eye-tracking lab.",
+     "excerpt": "You will spend an average of 14 hours on lectures or tutorials, and the rest of your time on independent study.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -6956,19 +6793,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/philosophy-global-and-comparative-perspectives/about-the-programme",
      "excerpt": "can help you arrange a study abroad or find an internship position.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -7133,19 +6957,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/political-science/international-relations-and-organisations/about-the-programme/extra-challenge",
      "excerpt": "In the third year of your IRO study programme, you can choose to do electives or a minor, study abroad, or do an internship.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -7316,30 +7127,17 @@
     },
     "entrance_exam": {
      "value": true,
-     "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/psychology/admission-and-application/required-documents",
-     "excerpt": "Do you have a functional impairment and require extra time for the Online Assessment (see",
+     "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/psychology/admission-and-application/selection-and-placement",
+     "excerpt": "bases the selection, for the academic year 2027-2028, on: The grade average of your secondary school*; The results on the Online Assessment; A draw",
      "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
+     "academic_year": "2027-2028"
     }
    },
    "readings": {
     "theory_practice": {
      "value": "mostly_theory",
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/psychology/about-the-programme",
-     "excerpt": "In practicals you work on your skills.",
+     "excerpt": "In the lectures the literature you have read comes alive and you build your knowledge of the subject at hand.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -7485,19 +7283,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/science-for-sustainable-societies/about-the-programme",
      "excerpt": "can help you arrange a study semester abroad.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -7651,19 +7436,6 @@
      "excerpt": "For example, I was able to go on exchange to Tokyo, Japan, where meeting new people and experiencing different perspectives broadened my understanding of global security and safety issues.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
     }
    },
    "readings": {
@@ -7731,11 +7503,10 @@
     "names": [
      "Terrorism & Counter-terrorism",
      "Cyber Threats",
-     "War & Peace Building",
-     "Skills Labs"
+     "War & Peace Building"
     ],
     "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/security-studies/about-the-programme",
-    "excerpt": "Terrorism & Counter-terrorism; Cyber Threats; War & Peace Building; Skills Labs",
+    "excerpt": "Terrorism & Counter-terrorism; Cyber Threats; War & Peace Building",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -7817,19 +7588,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/south-and-southeast-asian-studies/about-the-programme",
      "excerpt": "The whole of the first semester of the third year is spent abroad for language immersion.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -7981,19 +7739,6 @@
      "value": true,
      "source_url": "https://www.universiteitleiden.nl/en/education/study-programmes/bachelor/urban-studies",
      "excerpt": "In the first semester of your third year, you will have the opportunity to do an internship, study at a university abroad or do a minor, consisting of a selection of courses of your choice.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "bac_profiles": {
-     "value": {
-      "accepted": [
-       "real",
-       "uman"
-      ],
-      "theoretical_only": true
-     },
-     "source_url": "https://www.universiteitleiden.nl/binaries/content/assets/algemeen/onderwijs/general-admission-diploma-requirements.pdf",
-     "excerpt": "Romania: Diplomă de Baccalaureate - Filiera Teoretică (theoretical track)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -8155,7 +7900,7 @@
     "scholarship": {
      "value": true,
      "source_url": "https://www.eur.nl/en/education/practical-matters/scholarships-grants/students-coming-rotterdam/entrepreneurial-spirit-scholarship",
-     "excerpt": "EU/EEA",
+     "excerpt": "Nationalities: EU/EEA Partcipating faculties: Rotterdam School of Management (RSM) Level of study: Bachelor (prospective)",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -9581,11 +9326,10 @@
      "History & Social Sciences",
      "Dutch History in a Globalising World",
      "International Economic Relations",
-     "Focus Areas: Economic History, International Relations",
      "Social and Cultural History"
     ],
     "source_url": "https://www.eur.nl/en/bachelor/international-bachelor-history/programme-overview",
-    "excerpt": "Global History; Heuristic Skills and Sources; History of Early-Modern Societies; Rethinking History; History of Modern Societies; History & Social Sciences; Dutch History in a Globalising World; International Economic Relations; Focus Areas: Economic History, International Relations; Social and Cultural History",
+    "excerpt": "Global History; Heuristic Skills and Sources; History of Early-Modern Societies; Rethinking History; History of Modern Societies; History & Social Sciences; Dutch History in a Globalising World; International Economic Relations; Social and Cultural History",
     "retrieved_at": "2027-01-02",
     "academic_year": "2026-2027"
    }
@@ -10216,18 +9960,6 @@
     "industries": [
      "automotive_transportation"
     ]
-   },
-   "courses": {
-    "names": [
-     "Aerodynamics and wind energy",
-     "Control and operations",
-     "Propulsion systems",
-     "Structures and materials"
-    ],
-    "source_url": "https://www.tudelft.nl/en/onderwijs/opleidingen/bachelors/ae/bsc-aerospace-engineering/about-the-programme",
-    "excerpt": "Aerodynamics and wind energy; Control and operations; Propulsion systems; Structures and materials",
-    "retrieved_at": "2027-01-02",
-    "academic_year": "2026-2027"
    }
   },
   {
@@ -10315,7 +10047,7 @@
     "entrance_exam": {
      "value": true,
      "source_url": "https://www.tudelft.nl/en/onderwijs/opleidingen/bachelors/computer-science-and-engineering/bachelor-of-computer-science-and-engineering/from-application-to-enrollment/selection-procedure",
-     "excerpt": "For the selection part all candidates will be tested on two selection criteria:",
+     "excerpt": "Your ranking number will be based on your test results and a lottery draw.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -10818,7 +10550,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -10979,7 +10711,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -11151,7 +10883,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -11300,7 +11032,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -11445,7 +11177,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -11603,7 +11335,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -11778,7 +11510,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.cit.tum.de/en/cit/studies/students/international-degree-seeking-students/",
-     "excerpt": "Unlike in other countries, German universities do not run student dorms. TUM also does not organize accommodation for students. It does, however, support them with information, tips, and addresses for",
+     "excerpt": "Most student dorms are managed by the Munich Student Union (Studierendenwerk). All international degree-seeking students can apply for a dorm room through the Student Union immediately after admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -11809,17 +11541,6 @@
      "value": "balanced",
      "source_url": "https://www.tum.de/en/studies/degree-programs/detail/sustainable-management-and-technology-bachelor-of-science-bsc",
      "excerpt": "Greater emphasis is also placed on developing methodological, social, and personal competencies through a project study and the Bachelor’s thesis.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "teaching_formats": {
-     "value": [
-      "traditional_lectures",
-      "interactive_seminars",
-      "project_based"
-     ],
-     "source_url": "https://www.tum.de/fileadmin/w00bfo/www/Studium/Studienangebot/Lesbare_Fassung/Bachelor/Sustainable_Management_and_Technology_BA_FPSO_25022026.pdf",
-     "excerpt": "n der Anlage 1 für ein Modul angegeben, dass dieses in englischer oder deutscher Sprache abgehalten wird, so gibt die oder der Prüfende spätestens zu Vorlesungsbeginn die Unterrichtssprache verbindlich in geeigneter Weis … 6 W E Based Policy and Management CS0158 Seminar in Innovation 4 4 3./4./5. … Greater emphasis is also placed on developing methodological, social, and personal competencies through a project study and the Bachelor’s thesis.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -11911,7 +11632,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.fu-berlin.de/en/studium/international/degree_seeking/housing/index.html",
-     "excerpt": "This page offers information about the different housing options in Berlin. Unfortunately, the Freie Universität itself does not offer dormitories or other accommodation for degree-seeking students. There are however multiple other options. We strongly advise to start searching for housing as early as possible, as demand can be high. Below, you will find an overview of different housing options, key considerations, a",
+     "excerpt": "The Studierendenwerk Berlin offers a wide range of affordable housing options for students in over 30 residence halls across the city.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12048,7 +11769,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12230,7 +11951,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12245,13 +11966,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/bioengineering-bsc",
      "excerpt": "6th semester: Work placement or study abroad",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/bioengineering-bsc",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -12413,7 +12127,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12596,7 +12310,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12611,13 +12325,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/engineering-for-sustainability-bsc",
      "excerpt": "In the sixth semester, you’ll complete an internship or study abroad before concluding your degree in the seventh semester with your bachelor’s thesis and a colloquium.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/engineering-for-sustainability-bsc",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -12770,7 +12477,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12944,7 +12651,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -12975,23 +12682,6 @@
      "value": "applied_science",
      "source_url": "https://www.hochschule-rhein-waal.de/en/gender-and-diversity-ba",
      "excerpt": "In the 6th semester, you’ll choose between an internship or a semester abroad and develop your skills in a new setting.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "teaching_formats": {
-     "value": [
-      "traditional_lectures",
-      "interactive_seminars"
-     ],
-     "source_url": "https://www.hochschule-rhein-waal.de/en/gender-and-diversity-ba",
-     "excerpt": "Guest lecture on transfer pricing … : 22.08.2023 Examination Regulations 2020 Total 122 74 28 9 3 8 210 30 30 30 30 30 30 30 Abbreviations: CH - Contact Hours per Week; L = Lecture; S = Seminar; E = Exercise; Pra = Practical Training; Pro = Project; EX = T",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "class_size": {
-     "value": "medium",
-     "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/Modulhandbuch_GD_2023.pdf",
-     "excerpt": "Eva Maria Hinterhuber Module Size of Group Workload Contact Hours Self-Study Credit Points up to 72 150 h 60 h 90 h 5 Formal Prerequisites Recommended Prerequisites Further Information - - - Learning Outcomes* After successful completion of the module: • Students know about the history and academic study of gender, gender equality activism and antidiscrimination movements.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13119,7 +12809,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13294,7 +12984,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13309,13 +12999,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/infotronic-systems-engineering-bsc",
      "excerpt": "In the sixth semester, the choice is yours: spend a semester abroad or complete an internship semester.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/infotronic-systems-engineering-bsc",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -13336,13 +13019,6 @@
      ],
      "source_url": "https://www.hochschule-rhein-waal.de/en/infotronic-systems-engineering-bsc",
      "excerpt": "The best part is that you’ll improve your language skills naturally along the way – in lectures and practical sessions, while working on projects and through everyday interaction with your international fellow students. … As part of an interdisciplinary project, you’ll work independently on a practical topic and gain valuable experience collaborating with students from other degree programmes in the faculty. … 7 CI_1.03 Laboratory: Analog and digital engineering ...............................................................",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "class_size": {
-     "value": "medium",
-     "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/KU/Downloads_Infotronic_Systems/CIE_Modulhandbuch_f%C3%BCr_Studierende_mit_Studienbeginn_bis_SS_2020.pdf",
-     "excerpt": "CI_W.05 150 h 5 CP 1 semester 4th or 5th Winter or semester summer semester Courses Teaching Self-study Planned time group size Lecture: 22.5 h / 2 SWS 105 h 45 h / Lecture: Exercise: 22.5 h / 2 SWS 90 TU open Exercise: 40 students Learning outcomes / Competences and qualifications profile This course enables students to create models of technical systems and to analyze them via simulations.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13473,7 +13149,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13488,13 +13164,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/international-business-administration-ba",
      "excerpt": "In the sixth semester, you’ll either spend a semester abroad or complete an internship with a company in Germany or abroad.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/international-business-administration-ba",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -13664,7 +13333,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13679,13 +13348,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/international-business-and-management-ba",
      "excerpt": "Compulsory semester abroad",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/international-business-and-management-ba",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -13706,13 +13368,6 @@
      ],
      "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/2026.10.06_Modulhandbuch_IBM.pdf",
      "excerpt": "Content The lecture covers two aspects: (1) Bookkeeping • Introduction into accounting – a common overview of both parts • The accounting equation and system of accounts • Recording of business transactions • The adjusti … Practical projects, industry partnerships and field trips ensure that the course is particularly practice-oriented. … recruiting, onboarding, training and development) and their influence on organisational outcomes by applying the knowledge of HR cases in order to enhance students’ abilities in making informed decisions when crafting HR",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "class_size": {
-     "value": "medium",
-     "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/2026.10.06_Modulhandbuch_IBM.pdf",
-     "excerpt": "Wögen Tadsen Size of group Workload Contact Hours Self-Study Credit Points 60 150 h 60 h 90 h 5 Formal Prerequisites Recommended Prerequisites Further Information - - - Learning Outcomes Upon successful completion of the module, students will be able to: • Explain the characteristics of business administration by exploring primary and support activities of Porter`s Value Chain in order to foster a holistic understand",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13854,7 +13509,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -13869,13 +13524,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/international-relations-ba",
      "excerpt": "Through projects, industry contacts, and an integrated internship or study-abroad semester, you’ll have the opportunity to gain first-hand experience of international career fields.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/international-relations-ba",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -13896,13 +13544,6 @@
      ],
      "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/2026.06.17_Modulhandbuch_IR.pdf",
      "excerpt": "In the first semester, the programme initially provides for more traditional teaching formats with the aim of imparting knowledge in lectures and accompanying exercises. … Thesis E 12 12 IR 7 6042 Colloquium E 3 3 Total 124 87 0 25 4 8 210 30 30 30 30 30 30 30 Abbreviations: CH = Contact Hours per Week; L = Lecture; S = Seminar; E = Exercise; Pra = Practical Training; Pro = Project; EX = T … By carefully selecting specific compulsory elective modules and practical projects, you can refine your profile with a view to your chosen career path.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "class_size": {
-     "value": "medium",
-     "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/2026.06.17_Modulhandbuch_IR.pdf",
-     "excerpt": "Jakob Lempp Module Size of Group Workload Contact Hours Self-Study Credit Points 60 150 h 60 h 90 h 5 Formal Prerequisites Recommended Prerequisites Further Information - - - Learning Outcomes Upon successful completion of this module, students will be able to: • Describe, recognize and discuss the various dimensions of international relations and key concepts, relevant for the analysis of international relations.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14040,7 +13681,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14082,13 +13723,6 @@
      ],
      "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/Modulhandbuch_ITL_2025.pdf",
      "excerpt": "P 5 5 TL 7 6041 Bachelor Thesis P 12 12 TL 7 6042 Colloquium P 3 3 Total 122 81 4 25 6 6 210 30 30 30 30 30 30 30 Abbreviations: CH = Contact Hours; V = Lecture; S = Seminar; Ü = Exercise; Pra = Practice, Pro = Project;  … Field trips, practical projects and application-based case studies.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "class_size": {
-     "value": "medium",
-     "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/Modulhandbuch_ITL_2025.pdf",
-     "excerpt": "Norbert Required module 1 Winter Term - English Dautzenberg Size of Group Workload Contact Hours Self-Study Credit Points 60 150 h 60 h 90 h 5 Formal Prerequisites Recommended Prequisites Futher Information - - - Learning Outcomes Upon successful completion of the module, students will be able to: • Understand the business background of the tax rules with which they are faced in their future studies.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14225,7 +13859,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14240,13 +13874,6 @@
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/mobility-and-logistics-bsc",
      "excerpt": "In the sixth semester, it’s time to gain practical experience: you can either complete an internship with a company or spend a semester abroad.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "entrance_exam": {
-     "value": false,
-     "source_url": "https://www.hochschule-rhein-waal.de/en/mobility-and-logistics-bsc",
-     "excerpt": "This degree programme has restricted admission.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     }
@@ -14398,7 +14025,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14567,7 +14194,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14736,7 +14363,7 @@
     "dorm": {
      "value": true,
      "source_url": "https://www.hochschule-rhein-waal.de/en/study/all-about-university-life/accommodation",
-     "excerpt": "Finding accommodation can be challenging, especially at the start of your degree. The following tips will give you an initial overview and make it easier for you to find suitable accommodation.",
+     "excerpt": "The Studierendenwerk Düsseldorf runs student halls of residence in Kleve and Kamp-Lintfort.",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
@@ -14777,13 +14404,6 @@
      ],
      "source_url": "https://www.hochschule-rhein-waal.de/en/sustainable-tourism-ba",
      "excerpt": "We combine up-to-date specialist knowledge with practical projects and real-life examples, so that you can apply your knowledge straight away and use it to tackle real-world challenges. … Work on case studies, projects, interdisciplinary courses, field trips and compulsory elective modules to tailor your academic profile to your individual interests.",
-     "retrieved_at": "2027-01-02",
-     "academic_year": "2026-2027"
-    },
-    "class_size": {
-     "value": "medium",
-     "source_url": "https://www.hochschule-rhein-waal.de/fileadmin/upload_redaktion/Fakult%C3%A4ten/G%C3%96/Modulhandb%C3%BCcher/261022_nt_modulhandbuch-2.pdf",
-     "excerpt": "Diana Marquardt Gruppengröße Workload Präsenzzeit Eigenstudium ECTS-Punkte bis zu 72 150 h 60 h 90 h 5 Teilnahmevoraussetzungen empfohlene Voraussetzungen weitere Informationen - - - Lernergebnisse / Kompetenzen* Nach erfolgreichem Abschluss können die Studierenden die grundlegenden Nachfragestrukturen (Reisemotivation, Urlaubertypologien) sowie neue Trends im Tourismus beschreiben und verschiedene Angebotsformen in",
      "retrieved_at": "2027-01-02",
      "academic_year": "2026-2027"
     },
